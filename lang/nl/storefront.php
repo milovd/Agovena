@@ -419,6 +419,7 @@ return [
     ],
     'highlights' => [
         'title' => 'Waarom bij ons',
+        'lede' => 'Eén winkelwagen, snelle levering en alles in je account.',
         'aria' => 'Sterke punten van de winkel',
         'defaults' => [
             ['icon' => 'cart', 'title' => 'Eén winkelwagen voor alles', 'text' => 'Bestel producten, downloads en diensten samen.'],

@@ -703,6 +703,7 @@ return [
                 'faq_answer' => 'Answer',
                 'add_faq_item' => 'Add question',
                 'add_highlight_item' => 'Add highlight',
+                'highlights_image_hint' => 'Leave empty to use a product image from your catalog.',
                 'highlight_icons' => [
                     'cart' => 'Cart',
                     'download' => 'Download',

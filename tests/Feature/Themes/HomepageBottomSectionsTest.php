@@ -7,6 +7,7 @@ use App\Agovena\Theme\ThemeConfig;
 use App\Agovena\Theme\ThemeManager;
 use App\Livewire\Admin\Appearance\Customize;
 use App\Models\User;
+use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use Tests\Support\CreatesStaff;
 
@@ -135,4 +136,37 @@ test('the footer keeps the essentials and shows configured business details', fu
         ->toContain(route('customer.orders.index'))
         ->not->toContain(route('customer.downloads'))
         ->not->toContain('store-footer__legal-inline');
+});
+
+test('highlights pair a feature image with a swipeable, keyboard reachable card rail', function (): void {
+    Storage::fake('public');
+    Storage::disk('public')->put('theme/why.jpg', 'image');
+    homepageWith([['type' => 'highlights', 'title' => 'Why us', 'lede' => 'Short and clear.', 'image' => 'theme/why.jpg']]);
+
+    $stored = collect(app(ThemeManager::class)->config()->sections())->firstWhere('type', 'highlights');
+    expect($stored['image'])->toBe('theme/why.jpg');
+
+    $html = $this->get('/')->assertOk()->getContent();
+    $dom = new DOMDocument;
+    @$dom->loadHTML($html);
+    $xpath = new DOMXPath($dom);
+
+    $feature = $xpath->query('//section[contains(@class,"store-highlights")]//figure[contains(@class,"store-highlights__feature")]');
+    expect($feature)->toHaveCount(1)
+        ->and($xpath->query('.//img[contains(@src,"theme/why.jpg")]', $feature->item(0)))->toHaveCount(1)
+        ->and($xpath->query('.//h2[@id="highlights-heading"]', $feature->item(0))->item(0)?->textContent)->toBe('Why us');
+
+    $rail = $xpath->query('//ul[contains(@class,"store-highlights__list")]')->item(0);
+    expect($rail->getAttribute('tabindex'))->toBe('0')
+        ->and($rail->getAttribute('aria-labelledby'))->toBe('highlights-heading')
+        ->and($rail->getAttribute('style'))->toBe('')
+        ->and($xpath->query('./li', $rail))->toHaveCount(4);
+});
+
+test('highlights fall back to an ink feature tile when the store has no images', function (): void {
+    homepageWith([['type' => 'highlights', 'title' => '']]);
+
+    $html = $this->get('/')->assertOk()->getContent();
+
+    expect($html)->toContain('store-highlights__feature store-highlights__feature--plain');
 });

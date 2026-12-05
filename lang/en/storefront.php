@@ -419,6 +419,7 @@ return [
     ],
     'highlights' => [
         'title' => 'Why shop with us',
+        'lede' => 'One cart, fast delivery and everything in your account.',
         'aria' => 'Store highlights',
         'defaults' => [
             ['icon' => 'cart', 'title' => 'One cart for everything', 'text' => 'Order products, downloads and services together.'],

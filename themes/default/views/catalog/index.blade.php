@@ -1,13 +1,14 @@
 @php
     $showExcerpt = ($themeConfig?->bool('catalog.show_excerpt', false) ?? false);
-    $fallbackPromoImage = $products
+    $catalogImages = collect($products->all())
         ->map(static fn ($product): ?string => \App\Agovena\Media\ProductMedia::primaryUrl($product))
+        ->merge(collect($categories->all())->map(static fn ($category): ?string => \App\Agovena\Media\PublicMedia::url($category->image_path)))
         ->filter()
-        ->first()
-        ?? $categories
-            ->map(static fn ($category): ?string => \App\Agovena\Media\PublicMedia::url($category->image_path))
-            ->filter()
-            ->first();
+        ->unique()
+        ->values();
+    $fallbackPromoImage = $catalogImages->first();
+    // Highlights prefer a different picture than the promo so the two blocks never repeat one image.
+    $fallbackHighlightImage = $catalogImages->get(1) ?? $catalogImages->first();
 @endphp
 
 <div class="store-home">
@@ -55,7 +56,7 @@
                     'fallbackImage' => $fallbackPromoImage,
                 ])
             @elseif ($type === 'highlights')
-                @include('theme::sections.highlights', ['section' => $section])
+                @include('theme::sections.highlights', ['section' => $section, 'fallbackImage' => $fallbackHighlightImage])
             @elseif ($type === 'faq')
                 @include('theme::sections.faq', ['section' => $section])
             @elseif ($type === 'trust_strip')

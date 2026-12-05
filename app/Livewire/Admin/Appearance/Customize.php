@@ -257,6 +257,7 @@ final class Customize extends Component
                 'type' => 'highlights',
                 'title' => __('storefront.highlights.title'),
                 'lede' => '',
+                'image' => '',
                 'items' => $this->defaultSectionItems('highlights'),
             ],
             'faq' => [

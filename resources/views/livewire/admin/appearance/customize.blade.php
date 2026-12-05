@@ -268,6 +268,7 @@
                                                 <div class="ag-field"><label class="ag-field__label" for="section-{{ $index }}-title">{{ __('common.title') }}</label><input id="section-{{ $index }}-title" class="ag-input" type="text" wire:model="sections.{{ $index }}.title" placeholder="{{ $isFaq ? __('storefront.faq.title') : __('storefront.highlights.title') }}"></div>
                                                 @unless ($isFaq)
                                                     <div class="ag-field"><label class="ag-field__label" for="section-{{ $index }}-lede">{{ __('admin.appearance.customize.sections.lede') }}</label><input id="section-{{ $index }}-lede" class="ag-input" type="text" wire:model="sections.{{ $index }}.lede"></div>
+                                                    <div class="ag-field"><label class="ag-field__label" for="section-{{ $index }}-image">{{ __('admin.appearance.customize.sections.image') }}</label><input id="section-{{ $index }}-image" class="ag-input" type="text" wire:model="sections.{{ $index }}.image"><p class="ag-field__hint">{{ __('admin.appearance.customize.sections.highlights_image_hint') }}</p></div>
                                                 @endunless
                                                 @if (! array_key_exists('items', $section))
                                                     <p class="ag-field__hint">{{ __('admin.appearance.customize.sections.items_default') }}</p>

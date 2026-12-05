@@ -197,6 +197,7 @@ final class ThemeConfig
         $out = ['type' => $type, 'title' => $this->cleanText($section['title'] ?? '', 240)];
         if ($type === 'highlights') {
             $out['lede'] = $this->cleanText($section['lede'] ?? '', 300);
+            $out['image'] = $this->safeMediaPath($section['image'] ?? '');
         }
         if (! array_key_exists('items', $section)) {
             return $out;

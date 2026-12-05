@@ -3,7 +3,12 @@
         ? $section['items']
         : (is_array(__('storefront.highlights.defaults')) ? __('storefront.highlights.defaults') : []);
     $title = ($section['title'] ?? '') !== '' ? $section['title'] : __('storefront.highlights.title');
-    $lede = $section['lede'] ?? '';
+    $lede = ($section['lede'] ?? '') !== '' ? $section['lede'] : __('storefront.highlights.lede');
+    $image = $section['image'] ?? '';
+    $imageUrl = is_string($image) && $image !== ''
+        ? (str_starts_with($image, 'http') ? $image : \App\Agovena\Media\PublicMedia::url($image))
+        : null;
+    $imageUrl ??= is_string($fallbackImage ?? null) ? $fallbackImage : null;
     $icons = [
         'cart' => '<path d="M6 6h15l-1.5 9h-12z"/><path d="M6 6 5 3H2"/><circle cx="9" cy="20" r="1"/><circle cx="18" cy="20" r="1"/>',
         'download' => '<path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/>',
@@ -17,23 +22,34 @@
 @endphp
 @if ($items !== [])
 <section class="store-section store-highlights" aria-labelledby="highlights-heading">
-    <div class="store-highlights__panel">
-        <div class="store-highlights__intro">
-            <h2 id="highlights-heading" class="store-highlights__title">{{ $title }}</h2>
-            @if ($lede !== '')
-                <p class="store-highlights__lede">{{ $lede }}</p>
+    <div @class(['store-highlights__bento', 'store-highlights__bento--compact' => count($items) <= 2])>
+        <figure @class(['store-highlights__feature', 'store-highlights__feature--plain' => ! $imageUrl])>
+            @if ($imageUrl)
+                <img class="store-highlights__image" src="{{ $imageUrl }}" alt="" loading="lazy">
             @endif
-        </div>
-        <ul class="store-highlights__list" role="list" style="--highlight-count: {{ count($items) }}">
+            <figcaption class="store-highlights__caption">
+                <h2 id="highlights-heading" class="store-highlights__title">{{ $title }}</h2>
+                @if ($lede !== '')
+                    <p class="store-highlights__lede">{{ $lede }}</p>
+                @endif
+            </figcaption>
+        </figure>
+
+        {{-- A swipeable rail on phones, a 2x2 bento beside the image on wider screens. --}}
+        <ul class="store-highlights__list" role="list" tabindex="0" aria-labelledby="highlights-heading">
             @foreach ($items as $item)
+                @php($iconPaths = $icons[$item['icon'] ?? ''] ?? $icons['cart'])
                 <li class="store-highlights__item">
                     <span class="store-highlights__icon" aria-hidden="true">
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">{!! $icons[$item['icon'] ?? ''] ?? $icons['cart'] !!}</svg>
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">{!! $iconPaths !!}</svg>
                     </span>
-                    <h3 class="store-highlights__item-title">{{ $item['title'] ?? '' }}</h3>
-                    @if (($item['text'] ?? '') !== '')
-                        <p class="store-highlights__item-text">{{ $item['text'] }}</p>
-                    @endif
+                    <div class="store-highlights__copy">
+                        <h3 class="store-highlights__item-title">{{ $item['title'] ?? '' }}</h3>
+                        @if (($item['text'] ?? '') !== '')
+                            <p class="store-highlights__item-text">{{ $item['text'] }}</p>
+                        @endif
+                    </div>
+                    <svg class="store-highlights__mark" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round">{!! $iconPaths !!}</svg>
                 </li>
             @endforeach
         </ul>

@@ -703,6 +703,7 @@ return [
                 'faq_answer' => 'Antwoord',
                 'add_faq_item' => 'Vraag toevoegen',
                 'add_highlight_item' => 'Sterk punt toevoegen',
+                'highlights_image_hint' => 'Laat leeg om een productafbeelding uit je catalogus te gebruiken.',
                 'highlight_icons' => [
                     'cart' => 'Winkelwagen',
                     'download' => 'Download',
