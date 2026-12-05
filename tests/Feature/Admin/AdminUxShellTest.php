@@ -354,7 +354,7 @@ test('dashboard chart exposes daily values in an accessible table without changi
 
     $document = new DOMDocument;
     @$document->loadHTML('<?xml encoding="utf-8"?>'.$component->set('chartRange', '90')->set('chartType', 'bar')->html());
-    expect((new DOMXPath($document))->query('//table[@id="dashboard-chart-data"]/tbody/tr'))->toHaveCount(90);
+    expect((new DOMXPath($document))->query('//table[@id="dashboard-chart-data"]/tbody/tr'))->toHaveCount(13);
 });
 
 test('dashboard chart data table localizes nonzero money and full dates', function () {
@@ -413,14 +413,35 @@ test('dashboard chart disables animations during Livewire and theme replacement'
         ->and($script)->toContain('config.animate === false');
 });
 
-test('dashboard chart ranges return the requested number of daily points', function () {
+test('dashboard chart ranges return daily points and weekly points for 90 days', function () {
     $this->createStaff();
     $metrics = app(DashboardMetrics::class);
 
     expect($metrics->build('7')['revenueSeries']['labels'])->toHaveCount(7)
+        ->and($metrics->build('7')['revenueSeries']['bucket'])->toBe('day')
         ->and($metrics->build('14')['revenueSeries']['labels'])->toHaveCount(14)
-        ->and($metrics->build('90')['revenueSeries']['labels'])->toHaveCount(90)
         ->and(count($metrics->build('month')['revenueSeries']['labels']))->toBeBetween(1, 31);
+
+    // 90 daily points squeeze bars and spikes to a few pixels; the long range is grouped per week.
+    $quarter = $metrics->build('90');
+    expect($quarter['revenueSeries']['bucket'])->toBe('week')
+        ->and($quarter['revenueSeries']['labels'])->toHaveCount(13)
+        ->and($quarter['revenueSeries']['dates'][0])->toBe(now()->startOfDay()->subDays(89)->toDateString())
+        ->and(end($quarter['revenueSeries']['date_ends']))->toBe(now()->toDateString())
+        ->and($quarter['orderSeries']['values'])->toHaveCount(13);
+});
+
+test('weekly dashboard points sum every day of their week', function () {
+    $this->createStaff();
+    Order::factory()->count(2)->create(['created_at' => now()->subDays(89)]);
+    Order::factory()->create(['created_at' => now()->subDays(84)]);
+    Order::factory()->create(['created_at' => now()]);
+
+    $orders = app(DashboardMetrics::class)->build('90')['orderSeries']['values'];
+
+    expect($orders[0])->toBe(3)
+        ->and(end($orders))->toBe(1)
+        ->and(array_sum($orders))->toBe(4);
 });
 
 test('dashboard chart renders filled revenue bars and selected line markers', function () {

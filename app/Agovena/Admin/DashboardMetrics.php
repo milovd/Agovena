@@ -30,6 +30,9 @@ final class DashboardMetrics
 
     private const ACTIVE_USER_PREVIEW_LIMIT = 8;
 
+    /** Ranges longer than this are grouped per week so bars and lines stay readable. */
+    private const DAILY_POINT_LIMIT = 31;
+
     public function __construct(
         private readonly ModuleManager $modules,
     ) {}
@@ -37,8 +40,8 @@ final class DashboardMetrics
     /**
      * @return array{
      *     metrics: list<array{id: string, label: string, value: string, hint: ?string, href: ?string}>,
-     *     revenueSeries: array{labels: list<string>, dates: list<string>, values: list<int>, currency: string, precision: int},
-     *     orderSeries: array{labels: list<string>, values: list<int>},
+     *     revenueSeries: array{labels: list<string>, dates: list<string>, date_ends: list<string>, values: list<int>, currency: string, precision: int, bucket: string},
+     *     orderSeries: array{labels: list<string>, dates: list<string>, date_ends: list<string>, values: list<int>, bucket: string},
      *     supportTicketCount: int,
      *     supportTickets: EloquentCollection<int, Ticket>,
      *     supportTicketsAvailable: bool,
@@ -147,11 +150,16 @@ final class DashboardMetrics
             ? Ticket::query()->where('status', '!=', TicketStatus::Closed)->count()
             : 0;
         $activeUserSnapshot = $this->activeUsers();
+        $revenue = $this->dailyPaidRevenue($from, $days, $displayCurrency);
 
         return [
             'metrics' => $metrics,
-            'revenueSeries' => $this->dailyPaidRevenue($from, $days, $displayCurrency),
-            'orderSeries' => $this->dailyOrderCounts($from, $days),
+            'revenueSeries' => [
+                ...$this->bucketed(['labels' => $revenue['labels'], 'dates' => $revenue['dates'], 'values' => $revenue['values']], $days),
+                'currency' => $revenue['currency'],
+                'precision' => $revenue['precision'],
+            ],
+            'orderSeries' => $this->bucketed($this->dailyOrderCounts($from, $days), $days),
             'supportTicketCount' => $supportTicketCount,
             'supportTickets' => $supportTickets,
             'supportTicketsAvailable' => $canViewTickets,
@@ -287,7 +295,7 @@ final class DashboardMetrics
     }
 
     /**
-     * @return array{labels: list<string>, values: list<int>}
+     * @return array{labels: list<string>, dates: list<string>, values: list<int>}
      */
     private function dailyOrderCounts(CarbonImmutable $from, int $days): array
     {
@@ -307,8 +315,39 @@ final class DashboardMetrics
 
         return [
             'labels' => $series['labels'],
+            'dates' => $series['dates'],
             'values' => $series['values'],
         ];
+    }
+
+    /**
+     * Groups a daily series into seven day buckets, counted from the first day, when the range is long.
+     * Every point keeps its first and last day so the chart and the data table can name the period.
+     *
+     * @param  array{labels: list<string>, dates: list<string>, values: list<int>}  $series
+     * @return array{labels: list<string>, dates: list<string>, date_ends: list<string>, values: list<int>, bucket: string}
+     */
+    private function bucketed(array $series, int $days): array
+    {
+        $dates = $series['dates'];
+        if ($days <= self::DAILY_POINT_LIMIT) {
+            return ['labels' => $series['labels'], 'dates' => $dates, 'date_ends' => $dates, 'values' => $series['values'], 'bucket' => 'day'];
+        }
+
+        $labels = [];
+        $starts = [];
+        $ends = [];
+        $values = [];
+        foreach (array_chunk(array_keys($series['values']), 7) as $week) {
+            $first = $week[0];
+            $last = $week[array_key_last($week)];
+            $labels[] = $series['labels'][$first];
+            $starts[] = $dates[$first];
+            $ends[] = $dates[$last];
+            $values[] = array_sum(array_map(fn (int $index): int => $series['values'][$index], $week));
+        }
+
+        return ['labels' => $labels, 'dates' => $starts, 'date_ends' => $ends, 'values' => $values, 'bucket' => 'week'];
     }
 
     /**

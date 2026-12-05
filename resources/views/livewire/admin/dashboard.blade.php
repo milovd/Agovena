@@ -112,6 +112,7 @@
                     'currencyPrecision' => $revenueSeries['precision'],
                     'labels' => $revenueSeries['labels'],
                     'dates' => $revenueSeries['dates'] ?? [],
+                    'dateEnds' => ($revenueSeries['bucket'] ?? 'day') === 'week' ? $revenueSeries['date_ends'] : [],
                     'axisLabels' => [
                         'revenue' => __('admin.dashboard.charts.revenue_axis'),
                         'orders' => __('admin.dashboard.charts.orders_axis'),
@@ -244,7 +245,9 @@
                             <tbody>
                                 @foreach ($revenueSeries['dates'] as $index => $date)
                                     <tr>
-                                        <th scope="row">{{ \Carbon\CarbonImmutable::parse($date)->locale(app()->getLocale())->isoFormat('LL') }}</th>
+                                        <th scope="row">
+                                            {{ \Carbon\CarbonImmutable::parse($date)->locale(app()->getLocale())->isoFormat('LL') }}@if (($revenueSeries['bucket'] ?? 'day') === 'week' && $revenueSeries['date_ends'][$index] !== $date) - {{ \Carbon\CarbonImmutable::parse($revenueSeries['date_ends'][$index])->locale(app()->getLocale())->isoFormat('LL') }}@endif
+                                        </th>
                                         <td>{{ $chartMoneyFormatter->format($revenueSeries['values'][$index]) }}</td>
                                         <td>{{ number_format($orderSeries['values'][$index], 0, ',', app()->getLocale() === 'nl' ? '.' : ',') }}</td>
                                     </tr>

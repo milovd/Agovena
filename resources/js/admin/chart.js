@@ -356,6 +356,8 @@ export function registerChartComponents(Alpine) {
             };
             const isBarChart = config.type === 'bar';
             const dates = Array.isArray(config.dates) ? config.dates.map(parseIsoDate) : [];
+            // Weekly points carry their last day so the tooltip can name the whole week.
+            const dateEnds = Array.isArray(config.dateEnds) ? config.dateEnds.map(parseIsoDate) : [];
             const shortDate = new Intl.DateTimeFormat(locale, { month: 'short', day: 'numeric' });
             const longDate = new Intl.DateTimeFormat(locale, { month: 'short', day: 'numeric', year: 'numeric' });
             const labels = (config.labels || []).map((label, index) => (dates[index] ? shortDate.format(dates[index]) : label));
@@ -499,6 +501,10 @@ export function registerChartComponents(Alpine) {
                                 callbacks: {
                                     title(items) {
                                         const index = items[0]?.dataIndex;
+
+                                        if (dates[index] && dateEnds[index] && dateEnds[index].getTime() !== dates[index].getTime()) {
+                                            return longDate.formatRange(dates[index], dateEnds[index]);
+                                        }
 
                                         return dates[index] ? longDate.format(dates[index]) : (items[0]?.label ?? '');
                                     },
