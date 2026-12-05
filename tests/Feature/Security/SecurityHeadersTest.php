@@ -37,7 +37,8 @@ test('local debug csp allows vite including the hot-file origin', function () {
             ->and($csp)->toContain('http://127.0.0.1:5173')
             ->and($csp)->toContain('ws://127.0.0.1:5173')
             ->and($csp)->toContain('http://127.0.0.1:5174')
-            ->and($csp)->toContain('ws://127.0.0.1:5174');
+            ->and($csp)->toContain('ws://127.0.0.1:5174')
+            ->and($csp)->toMatch('#font-src [^;]*http://127\.0\.0\.1:5173#');
     } finally {
         if ($previous === false) {
             @unlink($hot);

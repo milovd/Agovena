@@ -62,6 +62,8 @@ final class SecurityHeaders
             $vite = $this->viteDevOrigins();
             $script .= ' '.$vite;
             $style .= ' '.$vite;
+            // In dev the theme fonts are served by Vite, not by the app origin.
+            $font .= ' '.$vite;
             $connect .= ' '.$vite;
         }
 
