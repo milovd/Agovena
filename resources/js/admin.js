@@ -6,8 +6,10 @@ import { registerBulkSelection } from './admin/bulk-selection.js';
 import { registerSearchSelect } from './admin/search-select.js';
 import { registerCalendar } from './admin/calendar.js';
 import { registerChartComponents } from './admin/chart.js';
+import { registerCustomizerComponents } from './admin/customizer.js';
 import { registerInvoiceComponents } from './admin/invoices.js';
 import { registerPageEditorComponents } from './admin/page-editor.js';
+import { registerPasswordConfirm } from './admin/password-confirm.js';
 import { registerProductComponents } from './admin/products.js';
 import { registerSettingsComponents } from './admin/settings.js';
 import { preserveAdminThemeAcrossNavigation, registerShellComponents } from './admin/shell.js';
@@ -25,5 +27,7 @@ document.addEventListener('alpine:init', () => {
     registerSettingsComponents(Alpine);
     registerInvoiceComponents(Alpine);
     registerPageEditorComponents(Alpine);
+    registerCustomizerComponents(Alpine);
+    registerPasswordConfirm(Alpine);
     Alpine.data('agFileUpload', fileUploadState);
 });

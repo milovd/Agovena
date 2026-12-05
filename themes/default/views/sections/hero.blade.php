@@ -94,16 +94,16 @@
 >
     <div class="store-hero__copy">
         <div class="store-hero__intro">
-            <h1 id="hero-heading" class="store-hero__title">{{ $title }}</h1>
+            <h1 id="hero-heading" class="store-hero__title" @previewEdit($sectionIndex ?? null, 'title')>{{ $title }}</h1>
 
             @if (! empty($section['lede']))
-                <p class="store-hero__lede">{{ $section['lede'] }}</p>
+                <p class="store-hero__lede" @previewEdit($sectionIndex ?? null, 'lede')>{{ $section['lede'] }}</p>
             @endif
 
             <div class="store-hero__actions">
                 @if (! empty($section['cta_label']))
                     <a class="store-btn store-btn--primary store-btn--hero" href="{{ ($section['cta_href'] ?? '') !== '' ? $section['cta_href'] : '#catalog' }}">
-                        {{ $section['cta_label'] }}
+                        <span @previewEdit($sectionIndex ?? null, 'cta_label')>{{ $section['cta_label'] }}</span>
                         {!! $rowArrow !!}
                     </a>
                 @endif
@@ -115,15 +115,15 @@
 
         @if ($promises !== [])
             <ul class="store-hero__promises" role="list">
-                @foreach ($promises as $promise)
+                @foreach ($promises as $promiseIndex => $promise)
                     <li class="store-hero__promise">
                         <span class="store-hero__promise-icon" aria-hidden="true">
                             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">{!! $promiseIcons[$promise['icon']] ?? $promiseIcons['returns'] !!}</svg>
                         </span>
                         <span class="store-hero__promise-text">
-                            <strong>{{ $promise['title'] }}</strong>
+                            <strong @if (array_key_exists('promises', $section)) @previewEdit($sectionIndex ?? null, 'promises.'.$promiseIndex.'.title') @endif>{{ $promise['title'] }}</strong>
                             @if ($promise['text'] !== '')
-                                <span>{{ $promise['text'] }}</span>
+                                <span @if (array_key_exists('promises', $section)) @previewEdit($sectionIndex ?? null, 'promises.'.$promiseIndex.'.text') @endif>{{ $promise['text'] }}</span>
                             @endif
                         </span>
                     </li>

@@ -189,9 +189,6 @@ final class Show extends Component
         $customer = null;
         if ($this->customerId !== null && $this->customerId !== (int) $this->order->customer_id) {
             $customer = Customer::query()->findOrFail($this->customerId);
-            if (! $this->requireRecentPassword('saveOrder')) {
-                return;
-            }
         }
 
         $openInvoice = $this->order->invoices()->where('status', InvoiceStatus::Issued)->value('id');
@@ -275,10 +272,6 @@ final class Show extends Component
     public function cancelUnpaid(CancelUnpaidOrder $cancel): void
     {
         $this->authorizeCancelUnpaid();
-
-        if (! $this->requireRecentPassword('cancelUnpaid')) {
-            return;
-        }
 
         /** @var User $staff */
         $staff = Auth::user();

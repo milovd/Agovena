@@ -157,12 +157,33 @@ test('extension catalogue uses one two-column grid with manifest category tags a
         ->and($css)->toContain('grid-template-columns: repeat(2, minmax(0, 1fr))');
 });
 
-test('module rows give package artwork a portrait well without enlarging generic package marks', function () {
+test('module rows give package covers a 16:9 thumbnail without enlarging generic package marks', function () {
     $css = file_get_contents(resource_path('css/admin/screens/_packages.css'));
 
     expect($css)->toContain('.ag-preset-module-row .ag-package-mark {')
-        ->toContain('width: 4.5rem;')
-        ->toContain('height: 5.625rem;');
+        ->toContain('width: 8rem;')
+        ->toContain('height: 4.5rem;')
+        ->toContain('.ag-preset-module-row .ag-package-mark img { object-fit: cover; }')
+        ->toMatch('/\.ag-package-mark \{[^}]*width: 2\.5rem;/');
+});
+
+test('package and theme cards show their artwork full-bleed on top without an inner padded well', function () {
+    $packages = file_get_contents(resource_path('css/admin/screens/_packages.css'));
+    $themes = file_get_contents(resource_path('css/admin/screens/_themes.css'));
+    $rule = static fn (string $css, string $selector): string => preg_match('/(^|\n)'.preg_quote($selector, '/').' \{([^}]*)\}/', $css, $match) === 1 ? $match[2] : '';
+
+    foreach ([$rule($packages, '.ag-package-card'), $rule($themes, '.c-theme-card')] as $card) {
+        expect($card)->toContain('overflow: hidden;')
+            ->toContain('flex-direction: column;')
+            ->not->toContain('padding:');
+    }
+
+    expect($rule($packages, '.ag-package-card__media'))->toContain('aspect-ratio:')
+        ->and($packages)->toContain('.ag-package-card__media .ag-package-mark img { object-fit: cover; }')
+        ->and($rule($packages, '.ag-package-card__body'))->toContain('padding: var(--ag-space-4);')
+        ->and($rule($themes, '.c-theme-card__preview'))->toContain('aspect-ratio: 16 / 9;')->not->toContain('border-radius')
+        ->and($rule($themes, '.c-theme-card__preview img'))->toContain('object-fit: cover;')->not->toContain('max-height')
+        ->and($rule($themes, '.c-theme-card__body'))->toContain('padding: var(--ag-space-4);');
 });
 
 test('extension search uses a supported magnifier icon', function () {

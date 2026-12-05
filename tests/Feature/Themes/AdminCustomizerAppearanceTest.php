@@ -55,8 +55,12 @@ test('all four tabs retain their schema controls and existing repeater actions i
             $html = Livewire\Livewire::actingAs($staff)->test(Customize::class)->set('tab', $tab)->html();
             $xpath = customizerXpath($html);
             $models = [];
-            foreach ($xpath->query('//*[@*[name()="wire:model"]]') as $control) {
-                $models[] = $control->getAttribute('wire:model');
+            foreach ($xpath->query('//*[@*[starts-with(name(), "wire:model")]]') as $control) {
+                foreach ($control->attributes as $attribute) {
+                    if (str_starts_with($attribute->name, 'wire:model')) {
+                        $models[] = $attribute->value;
+                    }
+                }
             }
             $expected = [];
             foreach ($keys as $key) {

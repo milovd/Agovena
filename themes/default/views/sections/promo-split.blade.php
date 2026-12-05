@@ -13,14 +13,14 @@
     <div @class(['store-promo__layout', 'store-promo__layout--text' => ! $imageUrl])>
         <div class="store-promo__copy">
             @if (! empty($section['title']))
-                <h2 id="promo-heading" class="store-promo__title">{{ $section['title'] }}</h2>
+                <h2 id="promo-heading" class="store-promo__title" @previewEdit($sectionIndex ?? null, 'title')>{{ $section['title'] }}</h2>
             @endif
             @if (! empty($section['body']))
-                <p class="store-promo__body">{{ $section['body'] }}</p>
+                <p class="store-promo__body" @previewEdit($sectionIndex ?? null, 'body')>{{ $section['body'] }}</p>
             @endif
             @if (! empty($section['cta_label']))
                 <a class="store-promo__cta" href="{{ $section['cta_href'] ?? '#catalog' }}">
-                    <span>{{ $section['cta_label'] }}</span>
+                    <span @previewEdit($sectionIndex ?? null, 'cta_label')>{{ $section['cta_label'] }}</span>
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
                 </a>
             @endif

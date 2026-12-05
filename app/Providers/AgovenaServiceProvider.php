@@ -75,6 +75,7 @@ use App\Agovena\Tax\StaticCatalogTaxRateProvider;
 use App\Agovena\Tax\VatnodeRemoteTaxRateProvider;
 use App\Agovena\Theme\StorefrontBrand;
 use App\Agovena\Theme\ThemeManager;
+use App\Agovena\Theme\ThemePreview;
 use App\Agovena\Theme\ThemeSurface;
 use App\Agovena\Webhooks\WebhookEventSubscriber;
 use App\Events\CreditNoteIssued;
@@ -109,6 +110,7 @@ use Illuminate\Auth\Listeners\SendEmailVerificationNotification;
 use Illuminate\Database\Migrations\Migrator;
 use Illuminate\Mail\Events\MessageSent;
 use Illuminate\Notifications\Events\NotificationFailed;
+use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Queue;
@@ -150,6 +152,7 @@ class AgovenaServiceProvider extends ServiceProvider
         $this->app->singleton(ShippingQuoteResolver::class, ModuleShippingQuoteResolver::class);
         $this->app->singleton(OrderFulfillmentPresenter::class, ShippingOrderFulfillmentPresenter::class);
         $this->app->singleton(ThemeManager::class);
+        $this->app->scoped(ThemePreview::class);
         $this->app->singleton(InvoiceDocumentView::class);
         $this->app->singleton(SettingsRepository::class);
         $this->app->singleton(PushTransport::class, MinishlinkPushTransport::class);
@@ -208,6 +211,9 @@ class AgovenaServiceProvider extends ServiceProvider
             return $user->hasPermissionTo('customers.view', User::GUARD)
                 || $user->hasPermissionTo('users.view', User::GUARD);
         });
+
+        // Theme views mark text the customizer may edit in place; the attribute only renders in the draft preview.
+        Blade::directive('previewEdit', static fn (string $expression): string => '<?php echo app(\App\Agovena\Theme\ThemePreview::class)->editAttribute('.$expression.'); ?>');
 
         Event::subscribe(WebhookEventSubscriber::class);
         Event::listen(Registered::class, SendEmailVerificationNotification::class);

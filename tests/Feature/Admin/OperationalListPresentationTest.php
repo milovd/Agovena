@@ -5,7 +5,6 @@ declare(strict_types=1);
 use App\Agovena\Physical\Http\Livewire\Admin\MethodsIndex;
 use App\Agovena\Physical\Http\Livewire\Admin\ZonesIndex;
 use App\Enums\TicketStatus;
-use App\Livewire\Admin\Content\NavigationIndex;
 use App\Livewire\Admin\Content\PagesIndex;
 use App\Livewire\Admin\Currencies\Index as CurrenciesIndex;
 use App\Livewire\Admin\PlanChanges\Index as PlanChangesIndex;
@@ -33,7 +32,6 @@ test('operational lists share the Admin list surface and page header', function 
     CurrenciesIndex::class,
     TicketsIndex::class,
     PagesIndex::class,
-    NavigationIndex::class,
     PlanChangesIndex::class,
     MethodsIndex::class,
     ZonesIndex::class,

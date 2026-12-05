@@ -150,7 +150,9 @@ final class ThemeManager
     {
         $theme ??= $this->active();
 
-        return new ThemeConfig($theme, $this->schemaFor($theme), $this->settings);
+        $overrides = app(ThemePreview::class)->overridesFor($theme->id) ?? [];
+
+        return new ThemeConfig($theme, $this->schemaFor($theme), $this->settings, $overrides);
     }
 
     public function schemaFor(Theme $theme): ThemeSettingsSchema

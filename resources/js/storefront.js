@@ -12,6 +12,7 @@ import { registerHeaderComponents } from './storefront/header.js';
 import { registerHomeComponents } from './storefront/home.js';
 import { registerOptionSliderComponents } from './storefront/option-slider.js';
 import { registerProductComponents } from './storefront/product.js';
+import { initThemePreview } from './storefront/theme-preview.js';
 
 document.addEventListener('alpine:init', () => {
     const Alpine = window.Alpine;
@@ -28,3 +29,9 @@ document.addEventListener('alpine:init', () => {
 
 initCookieConsent();
 initMediaSkeletons();
+
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initThemePreview, { once: true });
+} else {
+    initThemePreview();
+}

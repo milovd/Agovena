@@ -5,9 +5,9 @@
 <section id="categories" class="store-section store-categories" aria-labelledby="categories-heading">
     <div class="store-section__header store-section__header--row">
         <div>
-            <h2 id="categories-heading" class="store-section__title">{{ $section['title'] ?? 'Shop by category' }}</h2>
+            <h2 id="categories-heading" class="store-section__title" @previewEdit($sectionIndex ?? null, 'title')>{{ $section['title'] ?? 'Shop by category' }}</h2>
             @if (! empty($section['lede']))
-                <p class="store-section__lede">{{ $section['lede'] }}</p>
+                <p class="store-section__lede" @previewEdit($sectionIndex ?? null, 'lede')>{{ $section['lede'] }}</p>
             @endif
         </div>
         <a class="store-section__link" href="{{ route('storefront.categories') }}">{{ __('storefront.nav.all_categories') }}</a>

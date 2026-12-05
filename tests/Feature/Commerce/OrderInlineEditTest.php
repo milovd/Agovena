@@ -110,13 +110,13 @@ it('saves contact details and the due date from the order page', function (): vo
         ->and($order->fresh()->due_at?->format('Y-m-d H:i'))->toBe('2026-12-01 10:00');
 });
 
-it('picks another customer with the search select and saves after a recent password', function (): void {
+it('picks another customer with the search select and saves without a password prompt', function (): void {
     $staff = $this->createStaff();
     $order = inlineOrder();
     $invoice = app(IssueInvoiceFromOrder::class)->handle($order);
     $newOwner = Customer::factory()->create(['name' => 'Picked Customer', 'email' => 'picked@example.test']);
 
-    $component = Livewire::actingAs($staff)->test(Show::class, ['order' => $order])
+    Livewire::actingAs($staff)->test(Show::class, ['order' => $order])
         ->call('openPicker', 'customer')
         ->assertSee(__('admin.orders.inline.search'))
         ->set('pickerTerm', 'Picked')
@@ -127,12 +127,9 @@ it('picks another customer with the search select and saves after a recent passw
         ->assertSet('details.customerName', 'Picked Customer')
         ->assertSet('details.customerEmail', 'picked@example.test')
         ->call('saveOrder')
-        ->assertSet('showingPasswordConfirmation', true);
-
-    expect($order->fresh()->customer_id)->not->toBe($newOwner->id);
-
-    confirmInlinePassword($staff);
-    $component->call('saveOrder')->assertHasNoErrors()->assertSee(__('admin.orders.inline.saved_reissued'));
+        ->assertSet('showingPasswordConfirmation', false)
+        ->assertHasNoErrors()
+        ->assertSee(__('admin.orders.inline.saved_reissued'));
 
     expect($order->fresh()->customer_id)->toBe($newOwner->id)
         ->and($invoice->fresh()->status)->toBe(InvoiceStatus::Void);

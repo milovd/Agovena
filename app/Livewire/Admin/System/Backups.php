@@ -15,6 +15,8 @@ use App\Livewire\Concerns\RequiresRecentPassword;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Throwable;
 
@@ -25,7 +27,17 @@ final class Backups extends Component
         confirmRecentPassword as protected confirmRecentPasswordAfterAuthorization;
     }
 
+    /** Backups listed (and selectable) on the page; bulk selections are capped at this. */
+    private const LISTED_LIMIT = 100;
+
     public string $lastResult = '';
+
+    /** @var array<int, mixed> */
+    public array $selectedBackupPaths = [];
+
+    /** @var array{deleted: int, kept: int, skipped: int}|null */
+    #[Locked]
+    public ?array $bulkDeleteResult = null;
 
     public string $backupInterval = BackupSchedule::DEFAULT_INTERVAL;
 
@@ -88,6 +100,53 @@ final class Backups extends Component
         );
     }
 
+    /**
+     * Bulk counterpart of deleteBackup(): only artifacts listed on this page are accepted and each one
+     * goes through BackupManager::deleteBackup(). Unknown or traversal paths are skipped, artifacts the
+     * manager refuses to delete are kept. Restore is intentionally never offered in bulk.
+     */
+    public function bulkDeleteBackups(BackupManager $backupManager): void
+    {
+        $this->authorize('backups.manage');
+
+        if (count($this->selectedBackupPaths) > self::LISTED_LIMIT) {
+            throw ValidationException::withMessages(['selectedBackupPaths' => __('admin.backups.bulk_limit', ['max' => self::LISTED_LIMIT])]);
+        }
+        $paths = array_filter(
+            $this->selectedBackupPaths,
+            static fn (mixed $path): bool => is_string($path) && $path !== '',
+        );
+        $invalid = count($this->selectedBackupPaths) - count($paths);
+        $requested = array_values(array_unique($paths));
+        if ($requested === [] && $invalid === 0) {
+            throw ValidationException::withMessages(['selectedBackupPaths' => __('admin.backups.bulk_empty')]);
+        }
+
+        // The selection stays while the password modal is open, so the retry deletes the same artifacts.
+        if (! $this->requireRecentPassword('bulkDeleteBackups')) {
+            return;
+        }
+
+        $listed = array_column($this->listedBackupFiles(), 'path');
+        $result = ['deleted' => 0, 'kept' => 0, 'skipped' => $invalid];
+        foreach ($requested as $path) {
+            /** @var string $path */
+            if (! in_array($path, $listed, true)) {
+                $result['skipped']++;
+
+                continue;
+            }
+            if ($backupManager->deleteBackup($path)->success) {
+                $result['deleted']++;
+            } else {
+                $result['kept']++;
+            }
+        }
+
+        $this->selectedBackupPaths = [];
+        $this->bulkDeleteResult = $result;
+    }
+
     public function restoreBackup(string $path): void
     {
         $this->authorize('backups.manage');
@@ -127,6 +186,14 @@ final class Backups extends Component
                 ? $successMessage
                 : __('admin.backups.action_failed', ['code' => $result->errorCode ?? 'unknown']),
         );
+    }
+
+    /**
+     * @return array<int, array{name: string, path: string, modifiedAt: int, size: int}>
+     */
+    private function listedBackupFiles(): array
+    {
+        return array_slice($this->backupFiles(), 0, self::LISTED_LIMIT);
     }
 
     /**
@@ -175,7 +242,7 @@ final class Backups extends Component
         $this->authorize('backups.view');
 
         $allFiles = $this->backupFiles();
-        $files = array_slice($allFiles, 0, 100);
+        $files = array_slice($allFiles, 0, self::LISTED_LIMIT);
         $lastHeartbeat = $scheduler->lastHeartbeat();
         $schedulerHealthy = $lastHeartbeat !== null && $lastHeartbeat->gte(now()->subMinutes(10));
 

@@ -95,6 +95,4 @@
         {{ __('admin.maintenance.recovery_text') }}
         <code>php artisan agovena:maintenance off</code>
     </p>
-
-    @include('livewire.admin.partials.confirm-password-modal')
 </div>

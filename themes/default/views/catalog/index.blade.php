@@ -29,8 +29,14 @@
             @endif
         </section>
     @else
+        @php $isPreview = app(\App\Agovena\Theme\ThemePreview::class)->isActive(); @endphp
         @foreach ($sections as $section)
-            @php $type = $section['type'] ?? ''; @endphp
+            @php
+                $type = $section['type'] ?? '';
+                $sectionIndex = $loop->index;
+            @endphp
+            {{-- The customizer preview outlines and selects sections through this box-less wrapper. --}}
+            @if ($isPreview)<div class="ag-preview-section" data-ag-section="{{ $sectionIndex }}" data-ag-section-label="{{ __('admin.appearance.customize.sections.types.'.$type) }}">@endif
             @if ($type === 'hero')
                 @include('theme::sections.hero', [
                     'section' => $section,
@@ -64,6 +70,7 @@
             @elseif ($type === 'rich_text')
                 @include('theme::sections.rich-text', ['section' => $section])
             @endif
+            @if ($isPreview)</div>@endif
         @endforeach
 
         @if ($products->isEmpty() && collect($sections)->where('type', 'featured_products')->isEmpty())

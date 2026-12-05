@@ -6,13 +6,15 @@ namespace App\Livewire\Admin\Appearance;
 
 use App\Agovena\Theme\ThemeConfig;
 use App\Agovena\Theme\ThemeManager;
+use App\Agovena\Theme\ThemePreview;
 use Illuminate\Support\Arr;
 use Illuminate\Validation\Rule;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 final class Customize extends Component
 {
-    public string $tab = 'design';
+    public string $tab = 'homepage';
 
     /** @var array<string, mixed> */
     public array $values = [];
@@ -22,6 +24,30 @@ final class Customize extends Component
 
     /** @var list<array{text: string, short: string, emphasis: string, href: string, highlight: bool}> */
     public array $uspItems = [];
+
+    /** The homepage section whose settings are open in the side panel. */
+    public ?int $selectedSection = null;
+
+    public string $device = 'desktop';
+
+    /** Identifies this editing session's unsaved draft for the preview frame. */
+    #[Locked]
+    public string $previewToken = '';
+
+    #[Locked]
+    public string $draftHash = '';
+
+    #[Locked]
+    public string $savedHash = '';
+
+    /** Fingerprint of everything except in-place text; a change here reloads the preview. */
+    #[Locked]
+    public string $layoutHash = '';
+
+    /** Section text the preview patches in place without reloading. */
+    private const INLINE_TEXT_KEYS = ['title', 'lede', 'eyebrow', 'body', 'cta_label'];
+
+    private const INLINE_ITEM_KEYS = ['title', 'text', 'question', 'answer'];
 
     public function mount(ThemeManager $themes): void
     {
@@ -37,6 +63,139 @@ final class Customize extends Component
             (is_array($usp) && $usp !== []) ? $usp : $config->uspItems()
         );
         $this->values = Arr::undot($flat);
+
+        $this->previewToken = ThemePreview::newToken();
+        $this->storeDraft($themes);
+        $this->savedHash = $this->draftHash;
+    }
+
+    /** Keeps the preview draft in step with the panel after every change. */
+    public function rendering(): void
+    {
+        if ($this->previewToken === '' || auth()->user()?->can('theme.manage') !== true) {
+            return;
+        }
+
+        $themes = app(ThemeManager::class);
+        if ($this->draftFingerprint($themes) === $this->draftHash) {
+            return;
+        }
+
+        $previousLayout = $this->layoutHash;
+        $this->storeDraft($themes);
+        if ($this->layoutHash !== $previousLayout) {
+            $this->dispatch('customizer-preview-refresh');
+        }
+    }
+
+    public function selectSection(int $index): void
+    {
+        $this->tab = 'homepage';
+        $this->selectedSection = isset($this->sections[$index]) ? $index : null;
+        if ($this->selectedSection !== null) {
+            $this->dispatch('customizer-section-selected', index: $this->selectedSection);
+        }
+    }
+
+    public function closeSection(): void
+    {
+        $this->selectedSection = null;
+    }
+
+    public function setDevice(string $device): void
+    {
+        $this->device = in_array($device, ['desktop', 'tablet', 'mobile'], true) ? $device : 'desktop';
+    }
+
+    private function storeDraft(ThemeManager $themes): void
+    {
+        $user = auth()->user();
+        if ($user === null) {
+            return;
+        }
+
+        $flat = $this->draftValues($themes);
+        $this->draftHash = md5((string) json_encode($flat));
+        $this->layoutHash = md5((string) json_encode($this->withoutInlineText($flat)));
+        app(ThemePreview::class)->store((int) $user->getAuthIdentifier(), $this->previewToken, $themes->active()->id, $flat);
+    }
+
+    /**
+     * @param  array<string, mixed>  $flat
+     * @return array<string, mixed>
+     */
+    private function withoutInlineText(array $flat): array
+    {
+        $sections = is_array($flat['homepage.sections'] ?? null) ? $flat['homepage.sections'] : [];
+        foreach ($sections as $i => $section) {
+            foreach (self::INLINE_TEXT_KEYS as $key) {
+                if (array_key_exists($key, $section)) {
+                    $sections[$i][$key] = ($section[$key] ?? '') === '' ? '' : '*';
+                }
+            }
+            foreach (['items', 'promises'] as $list) {
+                foreach (is_array($section[$list] ?? null) ? $section[$list] : [] as $j => $item) {
+                    foreach (self::INLINE_ITEM_KEYS as $key) {
+                        if (is_array($item) && array_key_exists($key, $item)) {
+                            $sections[$i][$list][$j][$key] = ($item[$key] ?? '') === '' ? '' : '*';
+                        }
+                    }
+                }
+            }
+        }
+        $flat['homepage.sections'] = $sections;
+
+        return $flat;
+    }
+
+    private function draftFingerprint(ThemeManager $themes): string
+    {
+        return md5((string) json_encode($this->draftValues($themes)));
+    }
+
+    /**
+     * The panel state as flat theme settings, cleaned like a save. Values that would fail
+     * validation (colors, select options) fall back to the saved ones instead of reaching the page.
+     *
+     * @return array<string, mixed>
+     */
+    private function draftValues(ThemeManager $themes): array
+    {
+        $theme = $themes->active();
+        $schema = $themes->schemaFor($theme);
+        $flat = Arr::dot($this->values);
+
+        foreach ($schema->fields as $field) {
+            if (in_array($field->key, ['homepage.sections', 'header.usp_items'], true) || ! array_key_exists($field->key, $flat)) {
+                continue;
+            }
+            $value = $flat[$field->key];
+            $valid = match (true) {
+                $field->type === 'boolean' => true,
+                $field->type === 'color' || str_starts_with($field->key, 'colors.') => is_string($value) && preg_match('/^#[0-9a-fA-F]{6}$/', $value) === 1,
+                $field->type === 'select' && $field->options !== null => in_array((string) $value, array_map('strval', $field->options), true),
+                default => is_scalar($value) || $value === null,
+            };
+            if (! $valid) {
+                unset($flat[$field->key]);
+
+                continue;
+            }
+            if ($field->type === 'boolean') {
+                $flat[$field->key] = filter_var($value, FILTER_VALIDATE_BOOLEAN);
+            }
+        }
+        foreach (array_keys($flat) as $key) {
+            if (str_starts_with($key, 'colors.') && ! (is_string($flat[$key]) && preg_match('/^#[0-9a-fA-F]{6}$/', $flat[$key]) === 1)) {
+                unset($flat[$key]);
+            }
+        }
+
+        $config = $themes->config($theme);
+        $flat['homepage.sections'] = $config->normalizeSections($this->sections);
+        $flat['header.usp_items'] = $config->normalizeUspItems($this->uspItems);
+
+        return $flat;
     }
 
     public function save(ThemeManager $themes): void
@@ -68,6 +227,7 @@ final class Customize extends Component
         $flat['homepage.sections'] = $themes->config()->normalizeSections($this->sections);
         $flat['header.usp_items'] = $themes->config()->normalizeUspItems($this->uspItems);
         $themes->config()->setMany($flat);
+        $this->savedHash = $this->draftFingerprint($themes);
 
         session()->flash('status', __('admin.appearance.customize.saved'));
     }
@@ -104,11 +264,15 @@ final class Customize extends Component
             return;
         }
         [$this->sections[$index], $this->sections[$swap]] = [$this->sections[$swap], $this->sections[$index]];
+        if ($this->selectedSection === $index) {
+            $this->selectedSection = $swap;
+        }
     }
 
     public function removeSection(int $index): void
     {
         array_splice($this->sections, $index, 1);
+        $this->selectedSection = null;
     }
 
     public function addTrustItem(int $sectionIndex): void
@@ -279,6 +443,7 @@ final class Customize extends Component
                 'body' => '',
             ],
         };
+        $this->selectSection(array_key_last($this->sections));
     }
 
     public function render(ThemeManager $themes)
@@ -292,11 +457,13 @@ final class Customize extends Component
             'theme' => $theme,
             'groups' => $groups,
             'tabs' => [
-                'design' => __('admin.appearance.customize.tabs.design'),
+                'homepage' => __('admin.appearance.customize.tabs.homepage'),
                 'header' => __('admin.appearance.customize.tabs.header'),
                 'storefront' => __('admin.appearance.customize.tabs.storefront'),
-                'homepage' => __('admin.appearance.customize.tabs.homepage'),
+                'design' => __('admin.appearance.customize.tabs.design'),
             ],
+            'previewUrl' => route('storefront.home', [ThemePreview::QUERY_KEY => $this->previewToken]),
+            'dirty' => $this->draftFingerprint($themes) !== $this->savedHash,
         ])->layout('layouts.admin', [
             'title' => __('admin.appearance.customize.title'),
         ]);

@@ -219,10 +219,9 @@ test('theme customize saves accent and hero title', function () {
     $this->actingAs($staff)
         ->get('/admin/appearance/customize')
         ->assertOk()
-        ->assertSee('theme-customizer__workspace', false)
-        ->assertSee('theme-customizer__tabs', false)
-        ->assertSee('ag-product-tabs', false)
-        ->assertSee('theme-customizer__save-bar', false)
+        ->assertSee('theme-editor__panel', false)
+        ->assertSee('theme-editor__tabs', false)
+        ->assertSee('theme-editor__stage', false)
         ->assertDontSee('theme-customizer__identity', false)
         ->assertDontSee('style="margin-top: 1rem;"', false);
 
@@ -244,9 +243,12 @@ test('theme customize exposes shared tabs and both color mode palettes', functio
     $this->actingAs($staff)
         ->get('/admin/appearance/customize')
         ->assertOk()
-        ->assertSee('ag-product-tabs', false)
+        ->assertSee('theme-editor__tabs', false)
         ->assertSee(__('admin.appearance.customize.tabs.design'), false)
         ->assertSee(__('admin.appearance.customize.tabs.homepage'), false)
+        ->assertSee(__('admin.appearance.customize.tabs.storefront'), false);
+
+    Livewire\Livewire::actingAs($staff)->test(Customize::class)->set('tab', 'design')
         ->assertSee(__('admin.appearance.theme_fields.colors.dark_surface'), false)
         ->assertSee(__('admin.appearance.theme_fields.appearance.default_color_mode'), false)
         ->assertDontSee('theme-customizer__navigation', false);
@@ -273,10 +275,10 @@ test('homepage editor exposes persisted section fields and reloads edited values
     $editor = Livewire\Livewire::actingAs($staff)->test(Customize::class)
         ->set('tab', 'homepage')
         ->assertSee('wire:click="customizeHeroPromises(0)"', false)
-        ->assertSee('wire:model="sections.0.cta_href"', false)
-        ->assertSee('wire:model="sections.1.lede"', false)
-        ->assertSee('wire:model="sections.2.lede"', false)
-        ->assertSee('wire:model="sections.3.cta_href"', false)
+        ->assertSeeHtml('="sections.0.cta_href"')
+        ->assertSeeHtml('="sections.1.lede"')
+        ->assertSeeHtml('="sections.2.lede"')
+        ->assertSeeHtml('="sections.3.cta_href"')
         ->assertSet('sections.0.eyebrow', $sections[0]['eyebrow'])
         ->assertSet('sections.3.cta_href', $sections[3]['cta_href']);
 
@@ -313,10 +315,10 @@ test('trust strip edits stored items rather than an ignored section title', func
 
     $editor = Livewire\Livewire::actingAs($staff)->test(Customize::class)
         ->set('tab', 'homepage')
-        ->assertSee('wire:model="sections.4.items.0.title"', false)
-        ->assertSee('wire:model="sections.4.items.0.text"', false)
+        ->assertSeeHtml('="sections.4.items.0.title"')
+        ->assertSeeHtml('="sections.4.items.0.text"')
         ->assertSee('wire:click="addTrustItem(4)"', false)
-        ->assertDontSee('wire:model="sections.4.title"', false)
+        ->assertDontSeeHtml('="sections.4.title"')
         ->assertSet('sections.4.items.0.title', $original[0]['title']);
 
     $editor->set('sections.4.items.0.title', '<b>Protected</b> checkout')
@@ -350,7 +352,7 @@ test('header owns USP editing without duplicating its controls on homepage', fun
 
     Livewire\Livewire::actingAs($staff)->test(Customize::class)
         ->set('tab', 'header')
-        ->assertSee('wire:model="uspItems.0.text"', false)
+        ->assertSeeHtml('="uspItems.0.text"')
         ->assertSee('wire:click="addUspItem"', false)
         ->set('uspItems.0.text', 'Header benefit')
         ->call('save')
@@ -364,8 +366,8 @@ test('header owns USP editing without duplicating its controls on homepage', fun
         ->assertSet('uspItems.0.text', 'Header benefit');
     Livewire\Livewire::actingAs($staff)->test(Customize::class)
         ->set('tab', 'homepage')
-        ->assertDontSee('wire:model="uspItems.0.text"', false)
-        ->assertSee('wire:model="sections.4.items.0.title"', false);
+        ->assertDontSeeHtml('="uspItems.0.text"')
+        ->assertSeeHtml('="sections.4.items.0.title"');
 });
 
 test('homepage retains every stored section field when saving from Header', function () {
@@ -391,7 +393,7 @@ test('homepage retains every stored section field when saving from Header', func
     Livewire\Livewire::actingAs($staff)->test(Customize::class)
         ->set('tab', 'homepage')
         ->assertSet('sections', $sections)
-        ->assertSee('wire:model="sections.5.body"', false);
+        ->assertSeeHtml('="sections.5.body"');
 });
 
 test('trust strip add action respects the six item limit and section boundary', function () {
@@ -547,7 +549,7 @@ test('hero promises can be customized, limited and saved from the homepage edito
         ->set('tab', 'homepage')
         ->call('customizeHeroPromises', 0)
         ->assertCount('sections.0.promises', 3)
-        ->assertSee('wire:model="sections.0.promises.0.title"', false)
+        ->assertSeeHtml('="sections.0.promises.0.title"')
         ->assertDontSee('wire:click="addHeroPromise(0)"', false)
         ->call('addHeroPromise', 0)
         ->assertCount('sections.0.promises', 3)

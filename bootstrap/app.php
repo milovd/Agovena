@@ -4,6 +4,7 @@ use App\Agovena\Api\ApiError;
 use App\Agovena\Backups\BackupSchedule;
 use App\Agovena\Installation\ApplicationSchemaStatus;
 use App\Agovena\Theme\ThemeErrorRenderer;
+use App\Http\Middleware\ApplyThemePreview;
 use App\Http\Middleware\EnforceAbusePolicy;
 use App\Http\Middleware\EnforceApiIpAllowlist;
 use App\Http\Middleware\EnforceStorefrontMaintenance;
@@ -77,6 +78,7 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
         $middleware->web(append: [
             SetLocale::class,
+            ApplyThemePreview::class,
             SecurityHeaders::class,
             EnforceStorefrontMaintenance::class,
         ]);

@@ -6,7 +6,6 @@ namespace App\Livewire\Admin\System;
 
 use App\Agovena\Admin\AdminRegistrar;
 use App\Agovena\Maintenance\MaintenanceMode;
-use App\Livewire\Concerns\RequiresRecentPassword;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Livewire\Component;
@@ -14,9 +13,6 @@ use Livewire\Component;
 final class Maintenance extends Component
 {
     use AuthorizesRequests;
-    use RequiresRecentPassword {
-        confirmRecentPassword as protected confirmRecentPasswordAfterAuthorization;
-    }
 
     private const ENDS_AT_FORMAT = 'Y-m-d\TH:i';
 
@@ -53,10 +49,6 @@ final class Maintenance extends Component
             'endsAt' => __('admin.maintenance.ends_at_label'),
         ]);
 
-        if (! $this->requireRecentPassword('enable')) {
-            return;
-        }
-
         $wasEnabled = $maintenance->enabled();
         $endsAt = $this->endsAt === ''
             ? null
@@ -71,19 +63,9 @@ final class Maintenance extends Component
     {
         $this->authorize(MaintenanceMode::PERMISSION);
 
-        if (! $this->requireRecentPassword('disable')) {
-            return;
-        }
-
         $maintenance->disable();
 
         session()->flash('status', __('admin.maintenance.disabled'));
-    }
-
-    public function confirmRecentPassword(): void
-    {
-        $this->authorize(MaintenanceMode::PERMISSION);
-        $this->confirmRecentPasswordAfterAuthorization();
     }
 
     private function timezone(): string

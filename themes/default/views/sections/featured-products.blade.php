@@ -1,8 +1,8 @@
 <section id="catalog" class="store-section store-catalog" aria-labelledby="featured-heading">
     <div class="store-section__header">
-        <h2 id="featured-heading" class="store-section__title">{{ $section['title'] ?? 'Featured products' }}</h2>
+        <h2 id="featured-heading" class="store-section__title" @previewEdit($sectionIndex ?? null, 'title')>{{ $section['title'] ?? 'Featured products' }}</h2>
         @if (! empty($section['lede']))
-            <p class="store-section__lede">{{ $section['lede'] }}</p>
+            <p class="store-section__lede" @previewEdit($sectionIndex ?? null, 'lede')>{{ $section['lede'] }}</p>
         @endif
     </div>
 

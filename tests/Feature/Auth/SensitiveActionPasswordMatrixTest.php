@@ -26,7 +26,7 @@ uses(CreatesStaff::class);
  * Sensitive-action recent-password matrix (v0.1):
  *
  * REQUIRES recent password:
- * - refund, invoice void, unpaid-order cancel, record manual payment
+ * - refund, invoice void, record manual payment, order delete
  * - credit note issue
  * - service terminate
  * - package purge
@@ -34,13 +34,16 @@ uses(CreatesStaff::class);
  * - disable/regenerate 2FA
  * - extension secret credential saves (Mollie/Stripe/PostNL/Pterodactyl keys)
  * - admin API token create/revoke
- * - storefront maintenance mode on/off and maintenance page changes
+ * - backup delete (single and bulk) and restore
+ * - customer anonymize/delete, store credit adjustments, other users' password/2FA
  *
  * Does NOT require recent password:
  * - ordinary product/CMS/theme customize edits
  * - module/extension enable/disable without secret mutation
  * - non-secret extension settings
  * - customer self-service API tokens (account holder already authenticated)
+ * - reversible operations: storefront maintenance mode on/off, unpaid-order cancel,
+ *   order customer reassignment, marking a customer email verified/unverified
  */
 test('issuing a credit note from admin requires a recent password', function () {
     $staff = $this->createStaff();
@@ -153,25 +156,30 @@ test('admin API token create requires a recent password', function () {
     expect($staff->fresh()->tokens()->count())->toBe(1);
 });
 
-test('turning storefront maintenance mode on requires a recent password', function () {
+test('turning storefront maintenance mode on does not require a recent password', function () {
     $staff = $this->createStaff();
 
     Livewire::actingAs($staff)
         ->test(AdminMaintenance::class)
         ->call('enable')
-        ->assertSet('showingPasswordConfirmation', true);
-
-    expect(app(MaintenanceMode::class)->state()->enabled)->toBeFalse();
-
-    session([
-        ConfirmsRecentPassword::SESSION_KEY => time(),
-        ConfirmsRecentPassword::SESSION_USER_KEY => $staff->id,
-    ]);
-
-    Livewire::actingAs($staff)
-        ->test(AdminMaintenance::class)
-        ->call('enable')
-        ->assertSet('showingPasswordConfirmation', false);
+        ->assertHasNoErrors();
 
     expect(app(MaintenanceMode::class)->state()->enabled)->toBeTrue();
+});
+
+test('a confirmed password stays valid for three hours by default', function () {
+    $staff = $this->createStaff();
+    $this->actingAs($staff);
+    $confirmations = app(ConfirmsRecentPassword::class);
+
+    expect($confirmations->timeoutSeconds())->toBe(10800);
+
+    session([
+        ConfirmsRecentPassword::SESSION_KEY => time() - 10700,
+        ConfirmsRecentPassword::SESSION_USER_KEY => $staff->id,
+    ]);
+    expect($confirmations->confirmed())->toBeTrue();
+
+    session([ConfirmsRecentPassword::SESSION_KEY => time() - 10801]);
+    expect($confirmations->confirmed())->toBeFalse();
 });

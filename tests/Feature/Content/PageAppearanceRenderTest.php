@@ -72,15 +72,17 @@ test('view-only staff retain the responsive page list without management control
         ->assertDontSee(route('admin.appearance.pages.edit', $draft), false);
 });
 
-test('the page form groups real metadata, editor and publication controls without changing editor hooks', function (): void {
+test('the page editor shows a document sheet with title, URL, editor and visibility without changing editor hooks', function (): void {
     $manager = $this->createStaff([], ['pages.view', 'pages.manage']);
     $page = Page::query()->create(['title' => 'Existing page', 'slug' => 'existing-page', 'body' => 'Safe copy', 'status' => 'draft']);
 
     foreach ([route('admin.appearance.pages.create'), route('admin.appearance.pages.edit', $page)] as $url) {
         $this->actingAs($manager)->get($url)
             ->assertOk()
-            ->assertSee('class="ag-card ag-page-form__metadata"', false)
-            ->assertSee('class="ag-card ag-page-form__content" aria-labelledby="page-editor-label"', false)
+            ->assertSee('class="ag-card ag-page-form__metadata page-doc__sheet"', false)
+            ->assertSee('class="ag-page-form__content" aria-labelledby="page-editor-label"', false)
+            ->assertSee('id="page-title" class="page-doc__title"', false)
+            ->assertSee('class="page-doc__slug-prefix"', false)
             ->assertSee('class="ag-card ag-page-form__publication" aria-labelledby="page-status-heading"', false)
             ->assertSee('id="page-status-heading" class="ag-card__title"', false)
             ->assertDontSee('admin-panel ag-page-form', false)
@@ -92,7 +94,8 @@ test('the page form groups real metadata, editor and publication controls withou
             ->assertSee('wire:model="image"', false)
             ->assertSee('wire:model="imageAlt"', false)
             ->assertSee('wire:click="uploadImage"', false)
-            ->assertSee('wire:model="status"', false)
+            ->assertSee('wire:model.live="status"', false)
+            ->assertSee('form="page-form"', false)
             ->assertSee('wire:submit="save"', false);
     }
 });

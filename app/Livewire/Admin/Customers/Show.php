@@ -327,10 +327,6 @@ final class Show extends Component
     {
         $this->authorize('customers.manage');
 
-        if (! $this->requireRecentPassword($verified ? 'markEmailVerified' : 'markEmailUnverified')) {
-            return;
-        }
-
         $this->customer->loadMissing('user');
         if (! $this->customer->user instanceof User) {
             return;

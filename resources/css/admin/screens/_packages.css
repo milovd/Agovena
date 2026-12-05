@@ -63,34 +63,42 @@
 .ag-package-section + .ag-package-section { margin-top: var(--ag-space-6); }
 .ag-package-section > .admin-panel__title { margin-bottom: var(--ag-space-3); }
 
+/* Package cards: a full-bleed cover on top (like the marketplace), clipped by the card radius. */
 .ag-package-card {
-  display: grid;
-  grid-template-columns: 8rem minmax(0, 1fr);
-  gap: var(--ag-space-4);
+  display: flex;
+  flex-direction: column;
   min-width: 0;
-  min-height: 12rem;
-  padding: var(--ag-space-3);
+  overflow: hidden;
   background: var(--ag-color-surface);
   border: 1px solid var(--ag-color-border-container);
   border-radius: var(--ag-radius-lg);
   box-shadow: var(--ag-shadow-sm);
 }
 
-.ag-package-card__media { min-width: 0; }
+.ag-package-card__media {
+  aspect-ratio: var(--ag-package-cover-ratio, 21 / 9);
+  min-width: 0;
+  overflow: hidden;
+  border-bottom: 1px solid var(--ag-color-border);
+  background: var(--ag-color-primary-soft);
+}
 .ag-package-card__media .ag-package-mark {
   width: 100%;
   height: 100%;
-  min-height: 10rem;
   border: 0;
-  background: var(--ag-color-primary-soft);
+  border-radius: 0;
+  background: linear-gradient(135deg, var(--ag-color-primary-soft), color-mix(in srgb, var(--ag-color-primary) 18%, var(--ag-color-surface)));
   color: var(--ag-color-primary);
 }
+.ag-package-card__media .ag-package-mark img { object-fit: cover; }
 .ag-package-card__media .ag-package-mark > .ag-icon { width: 3rem; height: 3rem; }
 .ag-package-card__body {
   display: flex;
+  flex: 1 1 auto;
   flex-direction: column;
   gap: var(--ag-space-2);
   min-width: 0;
+  padding: var(--ag-space-4);
 }
 .ag-package-card__top {
   display: flex;
@@ -128,10 +136,14 @@
 }
 
 .ag-preset-module-row .ag-package-mark {
-  width: 4.5rem;
-  height: 5.625rem;
-  flex: 0 0 4.5rem;
+  width: 8rem;
+  height: 4.5rem;
+  flex: 0 0 8rem;
+  border: 0;
+  background: var(--ag-color-primary-soft);
+  color: var(--ag-color-primary);
 }
+.ag-preset-module-row .ag-package-mark img { object-fit: cover; }
 
 .ag-package-card__title {
   margin: 0;
@@ -192,10 +204,9 @@
   .ag-package-grid { grid-template-columns: 1fr; }
 }
 @media (max-width: 520px) {
-  .ag-package-card { grid-template-columns: 4.5rem minmax(0, 1fr); gap: var(--ag-space-3); }
-  .ag-package-card__media .ag-package-mark { min-height: 5rem; height: 5rem; }
-  .ag-package-card__media .ag-package-mark > .ag-icon { width: 2rem; height: 2rem; }
-  .ag-package-card__controls { grid-column: 1 / -1; }
+  .ag-package-card { --ag-package-cover-ratio: 2 / 1; }
+  .ag-package-card__body { padding: var(--ag-space-3) var(--ag-space-4) var(--ag-space-4); }
+  .ag-preset-module-row .ag-package-mark { width: 6rem; height: 3.375rem; flex-basis: 6rem; }
 }
 
 /* Store setup - preset board (Modules > Available) */

@@ -16,7 +16,7 @@ final class ConfirmsRecentPassword
 
     public function timeoutSeconds(): int
     {
-        return max(60, (int) config('agovena.security.password_timeout', 900));
+        return max(60, (int) config('agovena.security.password_timeout', 10800));
     }
 
     public function confirmed(): bool

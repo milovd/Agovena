@@ -5,7 +5,25 @@
   white-space: normal;
 }
 
+.ag-table--backups .ag-table__select-col { width: 2.25rem; }
+.ag-backups-bulk__result { margin: 0 var(--ag-space-4) var(--ag-space-3); }
+
 @media (max-width: 720px) {
+  /* Row checkbox sits in the card corner; the mobile selection bar replaces the clipped header controls. */
+  .ag-table--backups thead .ag-bulk-selection__select,
+  .ag-table--backups thead .ag-bulk-selection__actions { display: none; }
+  .ag-backups-bulk .ag-catalog-bulk-mobile { margin: 0 var(--ag-space-3); }
+  .ag-table--backups tbody tr { position: relative; }
+  .ag-table--backups tbody td.ag-table__select-col {
+    position: absolute;
+    top: var(--ag-space-3);
+    right: var(--ag-space-3);
+    display: block;
+    width: auto;
+    padding: var(--ag-space-2) 0;
+  }
+  .ag-table--backups tbody td.ag-table__select-col::before { content: none; }
+  .ag-table--backups tbody td.ag-table__select-col + td { padding-right: 2.25rem; }
   .ag-table--backups tbody td.ag-table__actions { grid-template-columns: minmax(0, 1fr); }
   .ag-table--backups tbody td.ag-table__actions .ag-row-actions {
     display: flex;

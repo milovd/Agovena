@@ -97,25 +97,25 @@ test('updating the message while maintenance is on writes an update audit entry'
         ->and(AuditLog::query()->where('action', 'maintenance.updated')->count())->toBe(1);
 });
 
-test('turning maintenance on or off requires a recent password', function () {
+test('turning maintenance on or off is reversible and does not ask for a recent password', function () {
     $owner = $this->createStaff();
 
-    Livewire::actingAs($owner)
+    $html = Livewire::actingAs($owner)
         ->test(AdminMaintenance::class)
         ->set('message', 'Pending')
         ->call('enable')
-        ->assertSet('showingPasswordConfirmation', true);
+        ->assertHasNoErrors()
+        ->html();
 
-    expect(app(MaintenanceMode::class)->state()->enabled)->toBeFalse();
-
-    app(MaintenanceMode::class)->enable(null, null);
+    expect($html)->not->toContain('id="recent-password"')
+        ->and(app(MaintenanceMode::class)->state()->enabled)->toBeTrue();
 
     Livewire::actingAs($owner)
         ->test(AdminMaintenance::class)
         ->call('disable')
-        ->assertSet('showingPasswordConfirmation', true);
+        ->assertHasNoErrors();
 
-    expect(app(MaintenanceMode::class)->state()->enabled)->toBeTrue();
+    expect(app(MaintenanceMode::class)->state()->enabled)->toBeFalse();
 });
 
 test('the maintenance form validates the message length and the expected end time', function () {

@@ -15,6 +15,8 @@ final class ThemeConfig
         private readonly Theme $theme,
         private readonly ThemeSettingsSchema $schema,
         private readonly SettingsRepository $settings,
+        /** @var array<string, mixed> Unsaved draft values that win over stored ones (customizer preview). */
+        private readonly array $overrides = [],
     ) {}
 
     public function theme(): Theme
@@ -29,6 +31,10 @@ final class ThemeConfig
 
     public function get(string $key, mixed $default = null): mixed
     {
+        if (array_key_exists($key, $this->overrides)) {
+            return $this->overrides[$key];
+        }
+
         $stored = $this->settings->get($this->theme->settingsGroup(), $key, null);
         if ($stored !== null) {
             return $stored;
@@ -49,6 +55,10 @@ final class ThemeConfig
         $stored = $this->settings->allInGroup($this->theme->settingsGroup());
 
         foreach ($stored as $key => $value) {
+            $values[$key] = $value;
+        }
+
+        foreach ($this->overrides as $key => $value) {
             $values[$key] = $value;
         }
 

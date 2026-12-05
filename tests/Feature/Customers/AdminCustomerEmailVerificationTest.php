@@ -12,19 +12,15 @@ use Tests\Support\CreatesStaff;
 
 uses(CreatesStaff::class);
 
-test('staff can mark a linked customer email as verified', function () {
+test('staff can mark a linked customer email as verified without a password prompt', function () {
     $customer = Customer::factory()->unverified()->create();
     $staff = $this->createStaff(permissions: ['customers.view', 'customers.manage']);
-
-    $this->withSession([
-        ConfirmsRecentPassword::SESSION_KEY => time(),
-        ConfirmsRecentPassword::SESSION_USER_KEY => $staff->id,
-    ]);
 
     Livewire::actingAs($staff)
         ->test(AdminCustomerShow::class, ['customer' => $customer])
         ->call('markEmailVerified')
-        ->assertHasNoErrors();
+        ->assertHasNoErrors()
+        ->assertSet('showingPasswordConfirmation', false);
 
     expect($customer->user?->fresh()?->hasVerifiedEmail())->toBeTrue();
 

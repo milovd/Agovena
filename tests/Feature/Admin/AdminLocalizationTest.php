@@ -145,7 +145,7 @@ test('theme customize labels come from the theme schema keys', function () {
     $this->actingAs($staff)
         ->get('/admin/appearance/customize')
         ->assertOk()
-        ->assertSee(__('admin.appearance.theme_fields.colors.accent', [], 'nl'), false)
+        ->assertSee(__('admin.appearance.customize.tabs.design', [], 'nl'), false)
         ->assertSee(__('admin.appearance.customize.tabs.storefront', [], 'nl'), false)
         ->assertSee(__('admin.appearance.customize.tabs.homepage', [], 'nl'), false);
 });

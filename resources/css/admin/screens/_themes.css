@@ -4,12 +4,12 @@
   gap: var(--ag-space-4);
 }
 
+/* Theme cards share the package card shape: full-bleed preview on top, clipped by the card radius. */
 .c-theme-card {
-  display: grid;
-  grid-template-columns: minmax(8rem, 36%) minmax(0, 1fr);
-  gap: var(--ag-space-4);
+  display: flex;
+  flex-direction: column;
   min-width: 0;
-  padding: var(--ag-space-3);
+  overflow: hidden;
   border: 1px solid var(--ag-color-border-container);
   border-radius: var(--ag-radius-lg);
   background: var(--ag-color-surface);
@@ -19,10 +19,10 @@
 .c-theme-card__preview {
   display: grid;
   place-items: center;
+  aspect-ratio: 16 / 9;
   min-width: 0;
-  min-height: 11rem;
   overflow: hidden;
-  border-radius: var(--ag-radius-md);
+  border-bottom: 1px solid var(--ag-color-border);
   background: var(--ag-color-primary-soft);
   color: var(--ag-color-primary);
 }
@@ -31,15 +31,17 @@
   display: block;
   width: 100%;
   height: 100%;
-  max-height: 15rem;
-  object-fit: contain;
+  object-fit: cover;
+  object-position: top center;
 }
 
 .c-theme-card__body {
   display: flex;
+  flex: 1 1 auto;
   flex-direction: column;
   gap: var(--ag-space-2);
   min-width: 0;
+  padding: var(--ag-space-4);
 }
 
 .c-theme-card__top {
@@ -88,7 +90,5 @@
 }
 
 @media (max-width: 520px) {
-  .c-theme-card { grid-template-columns: minmax(0, 1fr); }
-  .c-theme-card__preview { min-height: 9rem; }
   .c-theme-card__actions .ag-btn { width: 100%; }
 }

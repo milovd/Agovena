@@ -22,7 +22,9 @@ final class SecurityHeaders
         }
 
         $response->headers->set('X-Content-Type-Options', 'nosniff');
-        $response->headers->set('X-Frame-Options', (string) config('agovena.security.headers.frame', 'DENY'));
+        // The customizer frames its own draft preview; nothing else may be framed.
+        $framedPreview = $request->attributes->get(ApplyThemePreview::ATTRIBUTE) === true;
+        $response->headers->set('X-Frame-Options', $framedPreview ? 'SAMEORIGIN' : (string) config('agovena.security.headers.frame', 'DENY'));
         $response->headers->set('Referrer-Policy', (string) config('agovena.security.headers.referrer', 'strict-origin-when-cross-origin'));
         $paymentPolicy = $request->routeIs('paddle.checkout')
             ? 'payment=(self "https://buy.paddle.com" "https://sandbox-buy.paddle.com")'
@@ -77,7 +79,7 @@ final class SecurityHeaders
             "form-action 'self'",
             "base-uri 'self'",
             "object-src 'none'",
-            "frame-ancestors 'none'",
+            $request->attributes->get(ApplyThemePreview::ATTRIBUTE) === true ? "frame-ancestors 'self'" : "frame-ancestors 'none'",
         ];
 
         if ($paddleCheckout) {

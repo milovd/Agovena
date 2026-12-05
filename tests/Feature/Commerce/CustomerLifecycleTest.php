@@ -7,7 +7,6 @@ use Agovena\Modules\Provisioning\Http\Livewire\Customer\ServiceShow;
 use Agovena\Modules\Provisioning\Http\Livewire\Customer\ServicesIndex;
 use Agovena\Modules\Provisioning\Models\ServiceInstance;
 use Agovena\Modules\Provisioning\ProvisioningService;
-use App\Agovena\Auth\ConfirmsRecentPassword;
 use App\Agovena\Availability\InventoryService;
 use App\Agovena\Availability\Models\InventoryStock;
 use App\Agovena\Cart\CartService;
@@ -164,7 +163,7 @@ test('staff without cancel or void permission cannot cancel an unpaid order', fu
         ->and(Gate::forUser($staff)->allows('invoices.void'))->toBeFalse();
 });
 
-test('staff unpaid cancel requires recent password confirmation', function () {
+test('staff unpaid cancel does not require a recent password', function () {
     $customer = Customer::factory()->create();
     $product = Product::factory()->active()->create(['price_amount' => 1100]);
     app(CartService::class)->add($product->id, 1);
@@ -176,18 +175,6 @@ test('staff unpaid cancel requires recent password confirmation', function () {
     ]);
 
     $staff = $this->createStaff();
-
-    Livewire::actingAs($staff)
-        ->test(AdminOrderShow::class, ['order' => $order])
-        ->call('cancelUnpaid')
-        ->assertSet('showingPasswordConfirmation', true);
-
-    expect($order->fresh()->status->value)->toBe('pending');
-
-    session([
-        ConfirmsRecentPassword::SESSION_KEY => time(),
-        ConfirmsRecentPassword::SESSION_USER_KEY => $staff->id,
-    ]);
 
     Livewire::actingAs($staff)
         ->test(AdminOrderShow::class, ['order' => $order])

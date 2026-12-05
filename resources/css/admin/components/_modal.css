@@ -42,6 +42,142 @@
   gap: var(--ag-space-2);
 }
 
+/* Recent password confirmation (sudo mode) dialog */
+.ag-password-confirm {
+  z-index: 90;
+}
+
+.ag-password-confirm__backdrop {
+  background: rgb(15 23 42 / 0.5);
+  backdrop-filter: blur(2px);
+  animation: ag-password-confirm-fade 140ms ease-out;
+}
+
+.ag-password-confirm__panel {
+  display: flex;
+  flex-direction: column;
+  width: min(24rem, 100%);
+  padding: 0;
+  overflow: hidden;
+  border-radius: calc(var(--ag-radius-lg) + 4px);
+  box-shadow: 0 24px 48px -12px rgb(15 23 42 / 0.35), var(--ag-shadow-md);
+  animation: ag-password-confirm-rise 160ms ease-out;
+}
+
+.ag-password-confirm__body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--ag-space-2);
+  padding: var(--ag-space-6) var(--ag-space-6) var(--ag-space-5);
+  text-align: center;
+}
+
+.ag-password-confirm__icon {
+  display: inline-grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  margin-bottom: var(--ag-space-1);
+  border-radius: 999px;
+  color: var(--ag-color-primary);
+  background: var(--ag-color-primary-soft);
+  box-shadow: 0 0 0 6px color-mix(in srgb, var(--ag-color-primary-soft) 45%, transparent);
+}
+
+.ag-password-confirm__title {
+  margin: 0;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--ag-color-text);
+}
+
+.ag-password-confirm__text {
+  margin: 0;
+  max-width: 19rem;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--ag-color-text-muted);
+}
+
+.ag-password-confirm__account {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ag-space-2);
+  max-width: 100%;
+  margin-top: var(--ag-space-2);
+  padding: 0.25rem 0.75rem;
+  border: 1px solid var(--ag-color-border);
+  border-radius: 999px;
+  color: var(--ag-color-text-muted);
+  background: var(--ag-color-surface-muted);
+}
+
+.ag-password-confirm__account svg {
+  flex: none;
+}
+
+.ag-password-confirm__account-input {
+  min-width: 0;
+  width: auto;
+  field-sizing: content;
+  max-width: 16rem;
+  padding: 0;
+  border: 0;
+  font: inherit;
+  font-size: 0.8125rem;
+  color: inherit;
+  text-overflow: ellipsis;
+  background: transparent;
+  outline: none;
+  pointer-events: none;
+}
+
+.ag-password-confirm__field {
+  width: 100%;
+  margin-top: var(--ag-space-3);
+  text-align: left;
+}
+
+.ag-password-confirm__field .ag-input {
+  width: 100%;
+}
+
+.ag-password-confirm__field .ag-input[aria-invalid="true"] {
+  border-color: var(--ag-color-danger);
+}
+
+.ag-password-confirm__footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--ag-space-2);
+  padding: var(--ag-space-3) var(--ag-space-6);
+  border-top: 1px solid var(--ag-color-border);
+  background: var(--ag-color-surface-muted);
+}
+
+@media (max-width: 30rem) {
+  .ag-password-confirm__footer .ag-btn {
+    flex: 1 1 0;
+  }
+}
+
+@keyframes ag-password-confirm-fade {
+  from { opacity: 0; }
+}
+
+@keyframes ag-password-confirm-rise {
+  from { opacity: 0; transform: translateY(6px) scale(0.98); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ag-password-confirm__backdrop,
+  .ag-password-confirm__panel {
+    animation: none;
+  }
+}
+
 .ag-confirm {
   margin-top: var(--ag-space-4);
   padding: var(--ag-space-4);

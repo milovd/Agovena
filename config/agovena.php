@@ -108,7 +108,7 @@ return [
 
     'security' => [
         'privileged_two_factor' => filter_var(env('AGOVENA_PRIVILEGED_2FA', true), FILTER_VALIDATE_BOOLEAN),
-        'password_timeout' => (int) env('AGOVENA_PASSWORD_TIMEOUT', 900),
+        'password_timeout' => (int) env('AGOVENA_PASSWORD_TIMEOUT', 10800),
         'headers' => [
             'enabled' => filter_var(env('AGOVENA_SECURITY_HEADERS', true), FILTER_VALIDATE_BOOLEAN),
             'csp' => env('AGOVENA_CSP'),

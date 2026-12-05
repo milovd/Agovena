@@ -107,7 +107,7 @@ test('the customizer adds, customizes and limits faq and highlight items', funct
         ->assertSee('wire:click="customizeSectionItems(0)"', false)
         ->call('customizeSectionItems', 0)
         ->assertCount('sections.0.items', count(__('storefront.faq.defaults')))
-        ->assertSee('wire:model="sections.0.items.0.question"', false)
+        ->assertSeeHtml('="sections.0.items.0.question"')
         ->call('addSectionItem', 0)
         ->call('removeSectionItem', 0, 0)
         ->call('customizeSectionItems', 1)
