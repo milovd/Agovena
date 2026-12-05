@@ -17,24 +17,26 @@
 @endphp
 @if ($items !== [])
 <section class="store-section store-highlights" aria-labelledby="highlights-heading">
-    <div class="store-highlights__intro">
-        <h2 id="highlights-heading" class="store-highlights__title">{{ $title }}</h2>
-        @if ($lede !== '')
-            <p class="store-highlights__lede">{{ $lede }}</p>
-        @endif
+    <div class="store-highlights__panel">
+        <div class="store-highlights__intro">
+            <h2 id="highlights-heading" class="store-highlights__title">{{ $title }}</h2>
+            @if ($lede !== '')
+                <p class="store-highlights__lede">{{ $lede }}</p>
+            @endif
+        </div>
+        <ul class="store-highlights__list" role="list" style="--highlight-count: {{ count($items) }}">
+            @foreach ($items as $item)
+                <li class="store-highlights__item">
+                    <span class="store-highlights__icon" aria-hidden="true">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">{!! $icons[$item['icon'] ?? ''] ?? $icons['cart'] !!}</svg>
+                    </span>
+                    <h3 class="store-highlights__item-title">{{ $item['title'] ?? '' }}</h3>
+                    @if (($item['text'] ?? '') !== '')
+                        <p class="store-highlights__item-text">{{ $item['text'] }}</p>
+                    @endif
+                </li>
+            @endforeach
+        </ul>
     </div>
-    <ul class="store-highlights__list" role="list">
-        @foreach ($items as $item)
-            <li class="store-highlights__item">
-                <span class="store-highlights__icon" aria-hidden="true">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">{!! $icons[$item['icon'] ?? ''] ?? $icons['cart'] !!}</svg>
-                </span>
-                <h3 class="store-highlights__item-title">{{ $item['title'] ?? '' }}</h3>
-                @if (($item['text'] ?? '') !== '')
-                    <p class="store-highlights__item-text">{{ $item['text'] }}</p>
-                @endif
-            </li>
-        @endforeach
-    </ul>
 </section>
 @endif
