@@ -98,28 +98,78 @@
         <span class="ag-loading__text">{{ __('admin.categories.loading') }}</span>
     </div>
 
+    @if ($bulkResult !== null)
+        <div class="ag-alert {{ $bulkResult['failed'] || $bulkResult['skipped'] ? 'ag-alert--danger' : 'ag-alert--success' }}" role="status" aria-live="polite" tabindex="-1">
+            {{ __('admin.categories.bulk_result', $bulkResult) }}
+        </div>
+    @endif
+
+    @if ($bulkDeleteResult !== null)
+        <div class="ag-alert {{ $bulkDeleteResult['failed'] || $bulkDeleteResult['skipped'] || $bulkDeleteResult['in_use'] ? 'ag-alert--danger' : 'ag-alert--success' }}" role="status" aria-live="polite" tabindex="-1">
+            {{ __('admin.categories.bulk_delete_result', $bulkDeleteResult) }}
+        </div>
+    @endif
+
     @if ($categories->isEmpty())
         <div class="ag-empty" role="status">
             <p class="ag-empty__title">{{ $search ? __('admin.categories.empty.filtered_title') : __('admin.categories.empty.title') }}</p>
             <p class="ag-empty__text">{{ $search ? __('admin.categories.empty.filtered_text') : __('admin.categories.empty.text') }}</p>
         </div>
     @else
+        @php
+            $canBulk = auth()->user()?->canAny(['categories.update', 'categories.delete']) ?? false;
+            $visibleIds = $categories->getCollection()->pluck('id')->map(static fn ($id) => (string) $id)->all();
+            $selectedIds = array_map(static fn ($id) => is_int($id) || is_string($id) ? (string) $id : '', $selectedCategoryIds);
+            $allSelected = $visibleIds !== [] && array_diff($visibleIds, $selectedIds) === [];
+            $toggleLabel = __($allSelected ? 'admin.categories.bulk_deselect_page' : 'admin.categories.bulk_select_page');
+        @endphp
+        <div
+            class="ag-bulk-selection__scope"
+            @if ($canBulk)
+                x-data="agBulkSelection"
+                data-bulk-model="selectedCategoryIds"
+                data-bulk-visible="{{ json_encode($visibleIds) }}"
+                data-bulk-count-label="{{ __('admin.categories.bulk_selected', ['count' => '__COUNT__']) }}"
+                data-bulk-select-label="{{ __('admin.categories.bulk_select_page') }}"
+                data-bulk-deselect-label="{{ __('admin.categories.bulk_deselect_page') }}"
+            @endif
+        >
+        @if ($canBulk)
+            @error('selectedCategoryIds') <div class="ag-alert ag-alert--danger" role="alert">{{ $message }}</div> @enderror
+            <div class="ag-toolbar ag-catalog-bulk-mobile" role="region" aria-label="{{ __('admin.categories.bulk_selected', ['count' => count($selectedCategoryIds)]) }}">
+                <button type="button" class="ag-bulk-selection__select" role="checkbox" aria-checked="{{ $allSelected ? 'true' : 'false' }}" @click="toggleAll" :aria-checked="ariaChecked" title="{{ $toggleLabel }}" :title="toggleLabel" aria-label="{{ $toggleLabel }}" :aria-label="toggleLabel"><x-ag.icon name="check" :size="13" /></button>
+                <span aria-live="polite" x-text="countLabel">{{ __('admin.categories.bulk_selected', ['count' => count($selectedCategoryIds)]) }}</span>
+                @include('livewire.admin.categories.partials.bulk-menu', ['menuId' => 'category-bulk-actions-mobile', 'selectedCount' => count($selectedCategoryIds)])
+            </div>
+        @endif
         <div class="ag-table-wrap ag-catalog-table-wrap" role="region" aria-label="{{ __('admin.categories.title') }}" tabindex="0" wire:loading.class="is-loading" wire:target="search">
             <table class="ag-table ag-table--categories">
                 <thead>
                     <tr>
+                        @if ($canBulk)
+                            <th scope="col" class="ag-table__select-col"><button type="button" class="ag-bulk-selection__select" role="checkbox" aria-checked="{{ $allSelected ? 'true' : 'false' }}" @click="toggleAll" :aria-checked="ariaChecked" title="{{ $toggleLabel }}" :title="toggleLabel" aria-label="{{ $toggleLabel }}" :aria-label="toggleLabel"><x-ag.icon name="check" :size="13" /></button></th>
+                        @endif
                         <th scope="col" class="ag-table__thumb-col"><span class="visually-hidden">{{ __('common.image') }}</span></th>
-                        <th scope="col">{{ __('common.name') }}</th>
+                        <th scope="col">{{ __('common.name') }} @if ($canBulk)<span class="ag-bulk-selection__count" aria-live="polite" x-text="countLabel">{{ __('admin.categories.bulk_selected', ['count' => count($selectedCategoryIds)]) }}</span>@endif</th>
                         <th scope="col" class="ag-table__col--md">{{ __('admin.categories.parent_column') }}</th>
                         <th scope="col" class="ag-table__col--lg">{{ __('common.slug') }}</th>
                         <th scope="col">{{ __('common.products') }}</th>
                         <th scope="col">{{ __('common.status') }}</th>
-                        <th scope="col"><span class="visually-hidden">{{ __('common.actions') }}</span></th>
+                        <th scope="col" class="ag-bulk-selection__header-actions">
+                            @if ($canBulk)
+                                @include('livewire.admin.categories.partials.bulk-menu', ['menuId' => 'category-bulk-actions', 'selectedCount' => count($selectedCategoryIds)])
+                            @else
+                                <span class="visually-hidden">{{ __('common.actions') }}</span>
+                            @endif
+                        </th>
                     </tr>
                 </thead>
                 <tbody>
                     @foreach ($categories as $category)
-                        <tr wire:key="category-{{ $category->id }}">
+                        <tr wire:key="category-{{ $category->id }}" @class(['ag-catalog-row--selectable' => $canBulk])>
+                            @if ($canBulk)
+                                <td class="ag-table__select-col ag-catalog-cell--select"><x-ag.checkbox id="category-select-{{ $category->id }}" wire:model="selectedCategoryIds" value="{{ $category->id }}" aria-label="{{ __('admin.categories.bulk_select_row', ['name' => $category->name]) }}" /></td>
+                            @endif
                             <td class="ag-table__thumb-col">
                                 @php $categoryThumbUrl = \App\Agovena\Media\PublicMedia::url($category->image_path); @endphp
                                 @if ($categoryThumbUrl)
@@ -141,23 +191,22 @@
                                 <x-ag.badge :variant="$category->is_active ? 'success' : 'muted'">{{ $category->is_active ? __('common.active') : __('common.inactive') }}</x-ag.badge>
                             </td>
                             <td class="ag-table__actions">
-                                <div class="ag-row-actions">
+                                <x-ag.row-actions>
                                     @can('categories.update')
                                         <button type="button" class="ag-icon-btn" wire:click="edit({{ $category->id }})" title="{{ __('admin.categories.actions.edit') }}" aria-label="{{ __('admin.categories.actions.edit_aria', ['name' => $category->name]) }}">
                                             <x-ag.icon name="pencil" :size="16" />
                                         </button>
                                     @endcan
                                     @can('categories.delete')
-                                        <button type="button" class="ag-icon-btn ag-icon-btn--danger" wire:click="confirmDelete({{ $category->id }})" title="{{ __('admin.categories.actions.delete') }}" aria-label="{{ __('admin.categories.actions.delete_aria', ['name' => $category->name]) }}">
-                                            <x-ag.icon name="trash" :size="16" />
-                                        </button>
+                                        <button type="button" class="ag-icon-btn ag-icon-btn--danger" wire:click="confirmDelete({{ $category->id }})" title="{{ __('admin.categories.actions.delete') }}" aria-label="{{ __('admin.categories.actions.delete_aria', ['name' => $category->name]) }}"><x-ag.icon name="trash" :size="16" /></button>
                                     @endcan
-                                </div>
+                                </x-ag.row-actions>
                             </td>
                         </tr>
                     @endforeach
                 </tbody>
             </table>
+        </div>
         </div>
         <div class="ag-pagination">{{ $categories->links() }}</div>
     @endif

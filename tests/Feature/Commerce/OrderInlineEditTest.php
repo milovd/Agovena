@@ -64,7 +64,8 @@ it('shows the order as a form only to staff who may update orders', function ():
 
     Livewire::actingAs($this->createStaff())->test(Show::class, ['order' => $order])
         ->assertSee('wire:click="saveOrder"', false)
-        ->assertSee('wire:click="openPicker(&#039;customer&#039;)"', false)
+        ->assertSee('data-field="customer"', false)
+        ->assertSee('@click="toggle()"', false)
         ->assertSee('wire:model="details.billing.line1"', false)
         ->assertSee(route('admin.customers.show', $order->customer_id), false);
 

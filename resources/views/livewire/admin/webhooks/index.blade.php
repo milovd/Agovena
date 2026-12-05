@@ -1,5 +1,11 @@
 <div class="admin-page admin-page--webhooks ag-list-page">
-    <x-ag.page-header :heading="__('admin.webhooks.title')" :lede="__('admin.webhooks.lede')" />
+    <x-ag.page-header :heading="__('admin.webhooks.title')" :lede="__('admin.webhooks.lede')">
+        <x-slot:actions>
+            @can('webhooks.manage')
+                <a class="ag-btn ag-btn--primary" href="#webhook-form">{{ __('admin.webhooks.create') }}</a>
+            @endcan
+        </x-slot:actions>
+    </x-ag.page-header>
 
     @if (session('status'))
         <p class="ag-alert ag-alert--success" role="status">{{ session('status') }}</p>
@@ -17,7 +23,7 @@
                 <x-ag.card.description>{{ __('admin.webhooks.form_lede') }}</x-ag.card.description>
             </x-ag.card.header>
             <x-ag.card.content>
-                <form class="ag-form" wire:submit="save">
+                <form id="webhook-form" class="ag-form" wire:submit="save">
                     <div class="ag-grid ag-grid--2">
                         <div class="ag-field">
                             <label class="ag-field__label" for="webhook-name">{{ __('admin.webhooks.name') }}</label>
@@ -77,9 +83,18 @@
                 <x-ag.card.description>{{ __('admin.webhooks.endpoints_lede') }}</x-ag.card.description>
             </x-ag.card.header>
             <x-ag.card.content>
+                <x-ag.table-toolbar filters>
+                    <div class="ag-toolbar__filters">
+                        <div class="ag-field ag-field--inline">
+                            <label class="visually-hidden" for="webhook-endpoint-search">{{ __('common.search_list', ['list' => __('admin.webhooks.endpoints')]) }}</label>
+                            <input id="webhook-endpoint-search" class="ag-input ag-input--search" type="search" wire:model.live.debounce.300ms="endpointSearch" placeholder="{{ __('common.search_list', ['list' => __('admin.webhooks.endpoints')]) }}">
+                        </div>
+                    </div>
+                </x-ag.table-toolbar>
                 @if ($endpoints->isEmpty())
                     <div class="ag-empty ag-empty--soft" role="status">
-                        <p class="ag-empty__text">{{ __('admin.webhooks.empty') }}</p>
+                        <p class="ag-empty__text">{{ $endpointSearch !== '' ? __('common.no_matching_results') : __('admin.webhooks.empty') }}</p>
+                        @if ($endpointSearch !== '')<button type="button" class="ag-btn ag-btn--ghost" wire:click="$set('endpointSearch', '')">{{ __('common.clear_search') }}</button>@endif
                     </div>
                 @else
                     <div class="ag-table-wrap ag-table-wrap--mobile-cards" role="region" tabindex="0" aria-label="{{ __('admin.webhooks.endpoints') }}">
@@ -151,9 +166,18 @@
                 <x-ag.card.description>{{ __('admin.webhooks.delivery_log_lede') }}</x-ag.card.description>
             </x-ag.card.header>
             <x-ag.card.content>
+                <x-ag.table-toolbar filters>
+                    <div class="ag-toolbar__filters">
+                        <div class="ag-field ag-field--inline">
+                            <label class="visually-hidden" for="webhook-delivery-search">{{ __('common.search_list', ['list' => __('admin.webhooks.delivery_log')]) }}</label>
+                            <input id="webhook-delivery-search" class="ag-input ag-input--search" type="search" wire:model.live.debounce.300ms="deliverySearch" placeholder="{{ __('common.search_list', ['list' => __('admin.webhooks.delivery_log')]) }}">
+                        </div>
+                    </div>
+                </x-ag.table-toolbar>
                 @if ($deliveries->isEmpty())
                     <div class="ag-empty ag-empty--soft" role="status">
-                        <p class="ag-empty__text">{{ __('admin.webhooks.no_deliveries') }}</p>
+                        <p class="ag-empty__text">{{ $deliverySearch !== '' ? __('common.no_matching_results') : __('admin.webhooks.no_deliveries') }}</p>
+                        @if ($deliverySearch !== '')<button type="button" class="ag-btn ag-btn--ghost" wire:click="$set('deliverySearch', '')">{{ __('common.clear_search') }}</button>@endif
                     </div>
                 @else
                     <div class="ag-table-wrap ag-table-wrap--mobile-cards" role="region" tabindex="0" aria-label="{{ __('admin.webhooks.delivery_log') }}">

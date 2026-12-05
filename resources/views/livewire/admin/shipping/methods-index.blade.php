@@ -2,6 +2,9 @@
     <x-ag.page-header :heading="__('shipping::admin.methods_title')" :lede="__('shipping::admin.methods_lede')">
         <x-slot:actions>
             <a class="ag-btn ag-btn--secondary" href="{{ route('admin.shipping.zones') }}">{{ __('shipping::admin.zones_link') }}</a>
+            @can('shipping.manage')
+                <button type="button" class="ag-btn ag-btn--primary" wire:click="$toggle('showForm')" aria-expanded="{{ $showForm ? 'true' : 'false' }}">{{ __('shipping::admin.add_method') }}</button>
+            @endcan
         </x-slot:actions>
     </x-ag.page-header>
 
@@ -9,14 +12,14 @@
         <p class="ag-alert ag-alert--success" role="status">{{ session('status') }}</p>
     @endif
 
-    @can('shipping.manage')
-        <form wire:submit="save" class="ag-form ag-section c-shipping__form">
-            <header class="ag-section__header c-shipping__heading">
+    @if ($showForm && auth()->user()?->can('shipping.manage'))
+        <form id="shipping-method-form" wire:submit="save" class="ag-card ag-form c-shipping__form" aria-labelledby="shipping-method-form-heading">
+            <header class="ag-card__header">
                 <x-ag.icon-tile name="truck" tone="blue" />
-                <h2 class="ag-section__title">{{ __('shipping::admin.add_method') }}</h2>
+                <h2 id="shipping-method-form-heading" class="ag-card__title">{{ __('shipping::admin.add_method') }}</h2>
             </header>
-            <div class="ag-section__body">
-                <div class="ag-grid ag-grid--2">
+            <div class="ag-card__content">
+                <div class="ag-grid ag-grid--2 c-shipping__fields">
                     <div class="ag-field">
                         <label class="ag-field__label" for="m-name">{{ __('shipping::admin.name') }}</label>
                         <input id="m-name" class="ag-input" type="text" wire:model="name" required>
@@ -77,22 +80,34 @@
                             @error('tiers_json') <p class="ag-field__error" role="alert">{{ $message }}</p> @enderror
                         </div>
                     @endif
-                    <div class="ag-field c-shipping__active">
-                        <label class="ag-check">
-                            <input type="checkbox" wire:model="is_active">
-                            <span>{{ __('shipping::admin.active') }}</span>
-                        </label>
+                    <div class="ag-field c-shipping__switch">
+                        <x-ag.switch id="m-active" wire:model="is_active" :label="__('shipping::admin.active')" />
                     </div>
                 </div>
-                <div class="ag-form__actions c-shipping__actions">
-                    <button type="submit" class="ag-btn ag-btn--primary" wire:loading.attr="disabled" wire:target="save">{{ __('shipping::admin.save') }}</button>
-                </div>
             </div>
+            <footer class="ag-card__footer c-shipping__footer">
+                <button type="submit" class="ag-btn ag-btn--primary" wire:loading.attr="disabled" wire:target="save">{{ __('shipping::admin.save') }}</button>
+                <button type="button" class="ag-btn ag-btn--secondary" wire:click="$set('showForm', false)">{{ __('common.cancel') }}</button>
+            </footer>
         </form>
-    @endcan
+    @endif
+
+    <x-ag.table-toolbar filters>
+        <div class="ag-toolbar__filters">
+            <div class="ag-field ag-field--inline ag-field--search">
+                <label class="visually-hidden" for="shipping-method-search">{{ __('common.search_list', ['list' => __('shipping::admin.methods_title')]) }}</label>
+                <input id="shipping-method-search" class="ag-input ag-input--search" type="search" wire:model.live.debounce.300ms="search" placeholder="{{ __('common.search_list', ['list' => __('shipping::admin.methods_title')]) }}">
+            </div>
+        </div>
+    </x-ag.table-toolbar>
 
     @if ($methods->isEmpty())
-        <div class="ag-empty" role="status"><p class="ag-empty__title">{{ __('shipping::admin.empty_methods') }}</p></div>
+        <div class="ag-empty" role="status">
+            <p class="ag-empty__title">{{ $search !== '' ? __('common.no_matching_results') : __('shipping::admin.empty_methods') }}</p>
+            @if ($search !== '')
+                <p class="ag-empty__actions"><button type="button" class="ag-btn ag-btn--secondary" wire:click="$set('search', '')">{{ __('common.clear_search') }}</button></p>
+            @endif
+        </div>
     @else
         <div class="ag-table-wrap c-shipping__table-wrap" role="region" aria-label="{{ __('shipping::admin.methods_title') }}" tabindex="0">
             <table class="ag-table c-shipping__table">

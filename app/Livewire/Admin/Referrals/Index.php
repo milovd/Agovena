@@ -36,6 +36,10 @@ final class Index extends Component
 
     public string $expiresAt = '';
 
+    public string $codeSearch = '';
+
+    public string $attributionSearch = '';
+
     public function mount(): void
     {
         $this->authorize('referrals.view');
@@ -172,11 +176,21 @@ final class Index extends Component
 
         return view('livewire.admin.referrals.index', [
             'attributions' => ReferralAttribution::query()
+                ->when(trim($this->attributionSearch) !== '', function ($query): void {
+                    $term = '%'.trim($this->attributionSearch).'%';
+                    $query->where(static fn ($attributions) => $attributions->where('code_snapshot', 'like', $term)
+                        ->orWhereHas('order', static fn ($order) => $order->where('number', 'like', $term)));
+                })
                 ->with(['code', 'order', 'referrer', 'referred'])
                 ->latest('id')
                 ->limit(100)
                 ->get(),
             'codes' => ReferralCode::query()
+                ->when(trim($this->codeSearch) !== '', function ($query): void {
+                    $term = '%'.trim($this->codeSearch).'%';
+                    $query->where(static fn ($codes) => $codes->where('code', 'like', $term)
+                        ->orWhereHas('customer', static fn ($customer) => $customer->where('name', 'like', $term)));
+                })
                 ->with('customer')
                 ->withCount('visits')
                 ->withSum('visits', 'clicks_count')

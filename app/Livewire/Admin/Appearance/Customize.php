@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Livewire\Admin\Appearance;
 
+use App\Agovena\Theme\ThemeConfig;
 use App\Agovena\Theme\ThemeManager;
 use Illuminate\Support\Arr;
 use Illuminate\Validation\Rule;
@@ -132,6 +133,94 @@ final class Customize extends Component
         array_splice($this->sections[$sectionIndex]['items'], $itemIndex, 1);
     }
 
+    public function addHeroPromise(int $sectionIndex): void
+    {
+        if (($this->sections[$sectionIndex]['type'] ?? null) !== 'hero') {
+            return;
+        }
+        if (! array_key_exists('promises', $this->sections[$sectionIndex])) {
+            $this->customizeHeroPromises($sectionIndex);
+        }
+        $promises = is_array($this->sections[$sectionIndex]['promises'] ?? null) ? $this->sections[$sectionIndex]['promises'] : [];
+        if (count($promises) >= 3) {
+            return;
+        }
+        $promises[] = ['icon' => ThemeConfig::HERO_PROMISE_ICONS[0], 'title' => '', 'text' => ''];
+        $this->sections[$sectionIndex]['promises'] = array_values($promises);
+    }
+
+    public function removeHeroPromise(int $sectionIndex, int $promiseIndex): void
+    {
+        if (($this->sections[$sectionIndex]['type'] ?? null) !== 'hero'
+            || ! isset($this->sections[$sectionIndex]['promises'][$promiseIndex])) {
+            return;
+        }
+
+        array_splice($this->sections[$sectionIndex]['promises'], $promiseIndex, 1);
+    }
+
+    /** Copies the theme default promises into a hero that still uses them, so the merchant can edit them. */
+    public function customizeHeroPromises(int $sectionIndex): void
+    {
+        if (($this->sections[$sectionIndex]['type'] ?? null) !== 'hero'
+            || array_key_exists('promises', $this->sections[$sectionIndex])) {
+            return;
+        }
+        $defaults = __('storefront.hero.default_promises');
+        $this->sections[$sectionIndex]['promises'] = is_array($defaults) ? array_values($defaults) : [];
+    }
+
+    /** Copies the theme default items into a highlights or FAQ section, so the merchant can edit them. */
+    public function customizeSectionItems(int $sectionIndex): void
+    {
+        $type = $this->sections[$sectionIndex]['type'] ?? null;
+        if (! isset(ThemeConfig::SECTION_ITEM_LIMITS[$type]) || array_key_exists('items', $this->sections[$sectionIndex])) {
+            return;
+        }
+        $this->sections[$sectionIndex]['items'] = $this->defaultSectionItems($type);
+    }
+
+    public function addSectionItem(int $sectionIndex): void
+    {
+        $type = $this->sections[$sectionIndex]['type'] ?? null;
+        if (! isset(ThemeConfig::SECTION_ITEM_LIMITS[$type])) {
+            return;
+        }
+        if (! array_key_exists('items', $this->sections[$sectionIndex])) {
+            $this->customizeSectionItems($sectionIndex);
+        }
+        $items = is_array($this->sections[$sectionIndex]['items'] ?? null) ? array_values($this->sections[$sectionIndex]['items']) : [];
+        if (count($items) >= ThemeConfig::SECTION_ITEM_LIMITS[$type]) {
+            $this->sections[$sectionIndex]['items'] = $items;
+
+            return;
+        }
+        $items[] = $type === 'faq'
+            ? ['question' => '', 'answer' => '']
+            : ['icon' => ThemeConfig::HIGHLIGHT_ICONS[0], 'title' => '', 'text' => ''];
+        $this->sections[$sectionIndex]['items'] = $items;
+    }
+
+    public function removeSectionItem(int $sectionIndex, int $itemIndex): void
+    {
+        $type = $this->sections[$sectionIndex]['type'] ?? null;
+        if (! isset(ThemeConfig::SECTION_ITEM_LIMITS[$type])
+            || ! is_array($this->sections[$sectionIndex]['items'] ?? null)
+            || ! isset($this->sections[$sectionIndex]['items'][$itemIndex])) {
+            return;
+        }
+
+        array_splice($this->sections[$sectionIndex]['items'], $itemIndex, 1);
+    }
+
+    /** @return list<array<string, string>> */
+    private function defaultSectionItems(string $type): array
+    {
+        $defaults = __($type === 'faq' ? 'storefront.faq.defaults' : 'storefront.highlights.defaults');
+
+        return is_array($defaults) ? array_values($defaults) : [];
+    }
+
     public function addSection(string $type): void
     {
         $this->sections[] = match ($type) {
@@ -142,6 +231,7 @@ final class Customize extends Component
                 'lede' => '',
                 'cta_label' => __('admin.appearance.defaults.hero_cta_label'),
                 'cta_href' => '#catalog',
+                'promises' => is_array(__('storefront.hero.default_promises')) ? array_values(__('storefront.hero.default_promises')) : [],
             ],
             'featured_products' => [
                 'type' => 'featured_products',
@@ -162,6 +252,17 @@ final class Customize extends Component
                         'text' => __('admin.appearance.defaults.trust_item_text'),
                     ],
                 ],
+            ],
+            'highlights' => [
+                'type' => 'highlights',
+                'title' => __('storefront.highlights.title'),
+                'lede' => '',
+                'items' => $this->defaultSectionItems('highlights'),
+            ],
+            'faq' => [
+                'type' => 'faq',
+                'title' => __('storefront.faq.title'),
+                'items' => $this->defaultSectionItems('faq'),
             ],
             'promo_split' => [
                 'type' => 'promo_split',

@@ -21,10 +21,15 @@
     </div>
 
     @if ($products->isEmpty())
-        <x-ag.empty class="c-inventory__empty" :title="__('inventory::admin.empty.title')">
-            <x-slot:icon><x-ag.icon name="warehouse" :size="24" /></x-slot:icon>
-            <x-slot:description>{{ __('inventory::admin.empty.text') }}</x-slot:description>
-        </x-ag.empty>
+        <div class="ag-empty" role="status">
+            @if ($search !== '')
+                <p class="ag-empty__title">{{ __('common.no_matching_results') }}</p>
+                <p class="ag-empty__actions"><button type="button" class="ag-btn ag-btn--secondary" wire:click="$set('search', '')">{{ __('common.clear_search') }}</button></p>
+            @else
+                <p class="ag-empty__title">{{ __('inventory::admin.empty.title') }}</p>
+                <p class="ag-empty__text">{{ __('inventory::admin.empty.text') }}</p>
+            @endif
+        </div>
     @else
         <div class="ag-table-wrap c-inventory__table-wrap" role="region" aria-label="{{ __('inventory::admin.title') }}" tabindex="0" wire:loading.class="is-loading" wire:target="search,gotoPage,previousPage,nextPage">
             <table class="ag-table c-inventory__table">

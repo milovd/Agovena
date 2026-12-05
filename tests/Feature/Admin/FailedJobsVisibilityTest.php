@@ -50,7 +50,11 @@ it('keeps failed job controls available for managers', function (): void {
     Livewire::actingAs($manager)
         ->test(FailedJobs::class)
         ->assertSee('wire:click="retry(', false)
-        ->assertSee('wire:click="forget(', false);
+        ->assertSee('wire:click="forget(', false)
+        ->assertSee('ag-table-wrap--mobile-cards', false)
+        ->assertSee('class="ag-icon-btn"', false)
+        ->assertSee('class="ag-icon-btn ag-icon-btn--danger"', false)
+        ->assertSee('wire:confirm="'.__('admin.failed_jobs.delete_confirm').'"', false);
 });
 
 it('shows only an exception type rather than its potentially sensitive message', function (): void {

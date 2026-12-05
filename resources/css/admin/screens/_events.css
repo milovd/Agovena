@@ -42,7 +42,7 @@
 }
 
 .c-events__fields :is(.ag-input, .ag-select),
-.c-events__scan .ag-input {
+.c-events__scan-input {
   width: 100%;
   max-width: none;
   min-width: 0;
@@ -104,12 +104,13 @@
 }
 
 .c-events__scan .ag-field {
-  max-width: 32rem;
   margin: 0;
 }
 
-.c-events__scan .c-events__actions {
-  max-width: 32rem;
+/* Check-in result facts use the full card width instead of the two-column form grid. */
+.c-events__result .c-events__facts {
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  max-width: none;
 }
 
 @media (max-width: 720px) {

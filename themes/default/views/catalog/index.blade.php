@@ -35,6 +35,7 @@
                     'section' => $section,
                     'siteName' => $siteName,
                     'spotlightProducts' => $products,
+                    'categories' => $categories,
                 ])
             @elseif ($type === 'featured_categories')
                 @include('theme::sections.featured-categories', ['section' => $section, 'categories' => $categories])
@@ -53,6 +54,10 @@
                     'section' => $section,
                     'fallbackImage' => $fallbackPromoImage,
                 ])
+            @elseif ($type === 'highlights')
+                @include('theme::sections.highlights', ['section' => $section])
+            @elseif ($type === 'faq')
+                @include('theme::sections.faq', ['section' => $section])
             @elseif ($type === 'trust_strip')
                 @include('theme::sections.trust-strip', ['section' => $section])
             @elseif ($type === 'rich_text')

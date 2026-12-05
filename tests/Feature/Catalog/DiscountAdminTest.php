@@ -24,7 +24,7 @@ test('discount code list uses icon actions', function (): void {
         ->assertSee('class="ag-table__actions"', false)
         ->assertSee('class="ag-row-actions"', false)
         ->assertSee(__('admin.discounts.actions.edit_aria', ['code' => $discount->code]), false)
-        ->assertSee(__('admin.discounts.actions.delete_aria', ['code' => $discount->code]), false)
+        ->assertSee('aria-label="'.__('admin.discounts.actions.delete_aria', ['code' => $discount->code]).'"', false)
         ->html();
 
     expect($html)

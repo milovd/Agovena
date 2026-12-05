@@ -117,14 +117,7 @@
                                         <x-ag.icon name="eye" :size="16" />
                                     </a>
                                     @can('orders.delete')
-                                        <div class="ag-menu" x-data="agDisclosure" @keydown.escape.window="close()" @click.outside="close()">
-                                            <button type="button" class="ag-icon-btn" @click="toggle()" :aria-expanded="open.toString()" aria-haspopup="menu" title="{{ __('common.actions') }}" aria-label="{{ __('common.actions') }}: {{ $order->number }}">
-                                                <x-ag.icon name="more-horizontal" :size="16" />
-                                            </button>
-                                            <div class="ag-menu__panel" x-show="open" x-cloak role="menu">
-                                                <button type="button" class="ag-menu__item ag-menu__item--danger" role="menuitem" wire:click="confirmDelete({{ $order->id }})">{{ __('admin.orders.actions.delete') }}</button>
-                                            </div>
-                                        </div>
+                                        <button type="button" class="ag-icon-btn ag-icon-btn--danger" wire:click="confirmDelete({{ $order->id }})" title="{{ __('admin.orders.actions.delete') }}" aria-label="{{ __('admin.orders.actions.delete_aria', ['number' => $order->number]) }}"><x-ag.icon name="trash" :size="16" /></button>
                                     @endcan
                                 </x-ag.row-actions>
                             </td>

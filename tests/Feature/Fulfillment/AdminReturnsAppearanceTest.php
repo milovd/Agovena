@@ -107,3 +107,19 @@ test('empty returns list keeps its filter and real empty guidance', function ():
         ->assertSee(__('shipping::returns.empty'))
         ->assertDontSee('c-returns__table', false);
 });
+
+test('a status filter with no matching returns says no matches and offers to clear the filter', function (string $locale): void {
+    app()->setLocale($locale);
+    $staff = $this->createStaff([], ['returns.view']);
+    appearanceReturn();
+    expect(__('shipping::returns.filtered_empty'))->not->toBe('shipping::returns.filtered_empty');
+
+    Livewire::actingAs($staff)->test(ReturnsIndex::class)
+        ->set('status', 'approved')
+        ->assertSee(__('shipping::returns.filtered_empty'))
+        ->assertDontSee(__('shipping::returns.empty'))
+        ->assertSee('wire:click="$set(\'status\', \'\')"', false)
+        ->call('$set', 'status', '')
+        ->assertSee('AGO-RETURNS-001')
+        ->assertDontSee(__('shipping::returns.filtered_empty'));
+})->with(['en', 'nl']);

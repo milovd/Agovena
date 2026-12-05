@@ -24,8 +24,9 @@ it('keeps the correct customer tab active after Livewire requests', function ():
         ->set('search', 'missing-customer');
     expect(customerNavigationLinks($list->html(), '//nav[@aria-label="'.__('admin.customers.tabs_label').'"]//a[@href="'.route('admin.customers.index').'" and @aria-current="page"]'))->toHaveCount(1);
 
+    // The property editor itself replaces the list tabs with a breadcrumb back to this list.
     $properties = Livewire::actingAs($staff)->test(Properties::class)
-        ->call('create');
+        ->set('search', 'missing-property');
     expect(customerNavigationLinks($properties->html(), '//nav[@aria-label="'.__('admin.customers.tabs_label').'"]//a[@href="'.route('admin.customers.properties').'" and @aria-current="page"]'))->toHaveCount(1);
 });
 

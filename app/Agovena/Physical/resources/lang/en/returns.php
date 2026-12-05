@@ -23,6 +23,8 @@ return [
     'all_statuses' => 'All statuses',
     'filter_status' => 'Filter by status',
     'empty' => 'No return requests yet.',
+    'filtered_empty' => 'No return requests match this status.',
+    'clear_filter' => 'Clear status filter',
     'approve' => 'Approve',
     'reject' => 'Reject',
     'reject_reason' => 'Rejection reason',

@@ -104,7 +104,7 @@ test('footer uses configured store name and logo', function () {
         ->assertSee('/storage/'.$path, false);
 });
 
-test('authenticated footer lists module account destinations when enabled', function () {
+test('authenticated footer keeps only the essential account links while module destinations stay in the account', function () {
     installAndEnableModule('downloads');
     app(SyncRegisteredPermissions::class)(force: true);
 
@@ -113,11 +113,14 @@ test('authenticated footer lists module account destinations when enabled', func
     expect(collect(app(CustomerAccountNav::class)->items())->pluck('id'))
         ->toContain('digital-downloads');
 
-    $this->actingAs($user)
-        ->get('/')
+    $home = $this->actingAs($user)->get('/')->assertOk()->getContent();
+    $footer = substr($home, strpos($home, '<footer class="store-footer"'));
+    expect($footer)->toContain(route('customer.account'))
+        ->toContain(route('customer.orders.index'))
+        ->not->toContain(route('customer.downloads'));
+
+    $this->actingAs($user)->get(route('customer.account'))
         ->assertOk()
-        ->assertSee(route('customer.account'), false)
-        ->assertSee(route('customer.orders.index'), false)
         ->assertSee(route('customer.downloads'), false)
         ->assertSee(__('digital::customer.nav'), false);
 });

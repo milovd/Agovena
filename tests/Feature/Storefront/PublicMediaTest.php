@@ -86,7 +86,7 @@ test('homepage hero uses origin-relative product media urls when files exist', f
 
     $this->get('/')
         ->assertOk()
-        ->assertSee('<img src="/storage/products/ghost.png" alt="" loading="eager">', false)
+        ->assertSee('src="/storage/products/ghost.png" alt="" loading="eager"', false)
         ->assertSee('/storage/products/ghost.png', false)
         ->assertDontSee('cdn.example.test/storage', false)
         ->assertDontSee(rtrim((string) config('app.url'), '/').'/storage/', false);

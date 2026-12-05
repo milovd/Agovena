@@ -135,3 +135,34 @@
 .store-footer__legal-inline a:focus-visible {
   color: var(--theme-color-accent);
 }
+
+.store-footer__contact {
+  display: grid;
+  gap: 0.2rem;
+  margin-top: var(--theme-space-5);
+  font-style: normal;
+  color: var(--theme-color-text-muted);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.store-footer__contact-name {
+  color: var(--theme-color-ink);
+  font-weight: 650;
+}
+
+.store-footer__contact a {
+  color: var(--theme-color-text);
+  text-decoration: none;
+  width: fit-content;
+}
+
+.store-footer__contact a:hover,
+.store-footer__contact a:focus-visible {
+  color: var(--theme-color-accent);
+}
+
+.store-footer__contact-meta {
+  margin-top: var(--theme-space-1);
+  font-size: 0.8125rem;
+}

@@ -67,16 +67,6 @@
     display: none;
   }
 
-  .store-hero__stage {
-    grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
-    gap: var(--theme-space-6);
-  }
-
-  .store-hero__orbit {
-    min-height: 22rem;
-    width: 100%;
-  }
-
   .store-product__layout {
     grid-template-columns: minmax(0, min(32rem, 46%)) minmax(0, 1fr);
     align-items: start;
@@ -103,11 +93,6 @@
   .store-product__info {
     grid-column: 2;
     grid-row: 1;
-  }
-
-  .store-promo__layout {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    padding: var(--theme-space-6);
   }
 
   .store-footer__inner {
@@ -219,29 +204,6 @@
 
   .store-header__cart {
     display: inline-flex;
-  }
-
-  .store-hero__orbit {
-    min-height: 18rem;
-    width: 100%;
-  }
-
-  .store-hero__plate--1 {
-    width: 70%;
-    left: 14%;
-    top: 5%;
-  }
-
-  .store-hero__plate--2 {
-    width: 38%;
-    left: 0;
-    bottom: 2%;
-  }
-
-  .store-hero__plate--3 {
-    width: 38%;
-    right: 0;
-    top: 0;
   }
 
   .store-header__account {

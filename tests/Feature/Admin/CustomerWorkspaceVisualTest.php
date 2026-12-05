@@ -4,23 +4,34 @@ declare(strict_types=1);
 
 use App\Livewire\Admin\Customers\Show as AdminCustomerShow;
 use App\Models\Customer;
+use App\Support\MoneyFormatter;
 use Livewire\Livewire;
 use Tests\Support\CreatesStaff;
 
 uses(CreatesStaff::class);
 
-test('customer workspace presents four compact summary metrics and identifiable sections', function (): void {
-    $customer = Customer::factory()->create();
+test('customer workspace uses the shared header, metric cards and card sections', function (): void {
+    $customer = Customer::factory()->create(['email' => 'workspace@example.test']);
 
     $component = Livewire::actingAs($this->createStaff())
         ->test(AdminCustomerShow::class, ['customer' => $customer]);
+    $html = $component->html();
 
-    expect(substr_count($component->html(), 'customer-workspace__metric-icon'))->toBe(4);
+    expect(substr_count($html, 'class="ag-metric"'))->toBe(4)
+        ->and(substr_count($html, 'class="ag-card customer-workspace__card'))->toBeGreaterThanOrEqual(8)
+        ->and($html)->toContain('workspace@example.test')
+        ->toContain(e(__('admin.customers.customer_since', ['date' => $customer->created_at?->format('d M Y')])))
+        ->toContain('class="ag-card__footer"')
+        ->toContain(e(__('admin.customers.amount_minor_hint', ['example' => MoneyFormatter::format(1000, 'EUR')])))
+        ->not->toContain('customer-workspace__hero')
+        ->not->toContain('customer-workspace__eyebrow')
+        ->not->toContain('customer-workspace__metric-icon');
 
     $component
-        ->assertSee('customer-workspace__section-icon', false)
         ->assertSee('customer-workspace__activity-grid', false)
         ->assertSee('id="profile-heading"', false)
+        ->assertSee('id="contact-details-heading"', false)
+        ->assertSee('id="addresses-heading"', false)
         ->assertSee('id="activity-heading"', false)
         ->assertSee('id="capabilities-heading"', false)
         ->assertSee('id="security-heading"', false)

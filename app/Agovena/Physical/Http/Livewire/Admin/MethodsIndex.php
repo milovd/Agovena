@@ -34,6 +34,10 @@ final class MethodsIndex extends Component
 
     public bool $is_active = true;
 
+    public string $search = '';
+
+    public bool $showForm = false;
+
     public function mount(): void
     {
         $this->authorize('shipping.view');
@@ -84,6 +88,7 @@ final class MethodsIndex extends Component
         $this->reset(['name', 'code', 'amount', 'min_subtotal', 'tiers_json']);
         $this->type = 'flat';
         $this->is_active = true;
+        $this->showForm = false;
         session()->flash('status', __('shipping::admin.saved'));
     }
 
@@ -99,7 +104,12 @@ final class MethodsIndex extends Component
         $this->authorize('shipping.view');
 
         return view('livewire.admin.shipping.methods-index', [
-            'methods' => ShippingMethod::query()->with('zone')->orderBy('sort')->orderBy('id')->get(),
+            'methods' => ShippingMethod::query()->with('zone')
+                ->when(trim($this->search) !== '', function ($query): void {
+                    $term = '%'.trim($this->search).'%';
+                    $query->where(static fn ($methods) => $methods->where('name', 'like', $term)->orWhere('code', 'like', $term));
+                })
+                ->orderBy('sort')->orderBy('id')->get(),
             'zones' => ShippingZone::query()->orderBy('sort')->orderBy('name')->get(),
             'types' => ShippingMethodType::cases(),
         ])->layout('layouts.admin', [

@@ -1,32 +1,100 @@
 @php
-    $heroCards = collect($spotlightProducts ?? [])
-        ->map(static fn ($product): array => [
-            'image' => \App\Agovena\Media\ProductMedia::primaryUrl($product),
-            'href' => route('storefront.product', $product->slug),
-        ])
-        ->filter(static fn (array $card): bool => is_string($card['image']) && $card['image'] !== '')
-        ->take(4)
-        ->values();
-    $imageUrl = $heroCards->first()['image'] ?? null;
-    $spotlight = $heroCards->slice(1)->values();
+    $products = collect($spotlightProducts ?? []);
 
-    $brand = $siteName ?? 'Store';
+    // Every active category (roots and their children) is a candidate; nothing is tied to one store setup.
+    $allCategories = collect($categories ?? [])
+        ->flatMap(static fn ($category) => collect([$category])->merge(
+            $category->relationLoaded('children') ? $category->children : []
+        ))
+        ->values();
+    $categoryImage = static fn ($category): ?string => \App\Agovena\Media\PublicMedia::url($category->image_path);
+    $productCount = static fn ($category): int => (int) ($category->products_count ?? 0)
+        + ($category->relationLoaded('children') ? (int) $category->children->sum('products_count') : 0);
+
+    // Spotlight tile: the category with an image and the most active products.
+    $spotlightCategory = $allCategories
+        ->filter(static fn ($category): bool => $categoryImage($category) !== null)
+        ->sort(static fn ($a, $b): int => [$productCount($b), (string) $a->name] <=> [$productCount($a), (string) $b->name])
+        ->first();
+
+    $withImage = $products
+        ->map(static fn ($product): array => [
+            'product' => $product,
+            'image' => \App\Agovena\Media\ProductMedia::primaryUrl($product),
+        ])
+        ->filter(static fn (array $item): bool => is_string($item['image']) && $item['image'] !== '')
+        ->values();
+
+    // Featured tile: the first product with an image, preferably outside the spotlight category.
+    $featured = $withImage->first(
+        static fn (array $item): bool => $spotlightCategory === null
+            || (int) $item['product']->category_id !== (int) $spotlightCategory->id
+    ) ?? $withImage->first();
+
+    $spotlight = null;
+    if ($spotlightCategory !== null) {
+        $spotlight = [
+            'title' => $spotlightCategory->name,
+            'image' => $categoryImage($spotlightCategory),
+            'href' => route('storefront.category', $spotlightCategory->slug),
+        ];
+    } else {
+        $fallbackItem = $withImage->first(static fn (array $item): bool => $item['image'] !== ($featured['image'] ?? null));
+        if ($fallbackItem !== null) {
+            $spotlight = [
+                'title' => __('storefront.hero.spotlight_fallback'),
+                'image' => $fallbackItem['image'],
+                'href' => ($section['cta_href'] ?? '') !== '' ? $section['cta_href'] : '#catalog',
+            ];
+        }
+    }
+
+    // Catalog tile thumbnails: other category images first, then product images.
+    $usedImages = array_values(array_filter([$spotlight['image'] ?? null, $featured['image'] ?? null]));
+    $thumbs = $allCategories
+        ->map($categoryImage)
+        ->merge($withImage->pluck('image'))
+        ->filter(static fn (?string $url): bool => is_string($url) && $url !== '' && ! in_array($url, $usedImages, true))
+        ->unique()
+        ->take(2)
+        ->values();
+
+    $categoryTotal = $allCategories->count();
+
+    $promises = array_key_exists('promises', $section ?? [])
+        ? $section['promises']
+        : app(\App\Agovena\Theme\ThemeManager::class)->config()->normalizeHeroPromises(__('storefront.hero.default_promises'));
+
+    $accountLinks = auth()->check() ? [
+        ['label' => __('storefront.hero.orders'), 'href' => route('customer.orders.index')],
+        ['label' => __('storefront.hero.support'), 'href' => route('customer.tickets.index')],
+        ['label' => __('storefront.hero.account_settings'), 'href' => route('customer.profile')],
+    ] : [
+        ['label' => __('storefront.nav.login'), 'href' => route('login')],
+        ['label' => __('storefront.nav.register'), 'href' => route('register')],
+    ];
+
+    $promiseIcons = [
+        'returns' => '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>',
+        'delivery' => '<path d="m12 3 8 4.5v9L12 21l-8-4.5v-9z"/><path d="m4 7.5 8 4.5 8-4.5"/><path d="M12 12v9"/>',
+        'support' => '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 21l1.9-5.4A8 8 0 1 1 21 12z"/>',
+        'secure' => '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+        'quality' => '<path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>',
+        'time' => '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+    ];
+    $tileArrow = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg>';
+    $rowArrow = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>';
+    $title = ($section['title'] ?? '') !== '' ? $section['title'] : ($siteName ?? '');
 @endphp
 
 <section
-    class="store-hero"
+    class="store-hero{{ $featured === null ? ' store-hero--no-product' : '' }}"
     aria-labelledby="hero-heading"
     x-data="storefrontHero"
 >
-    <div class="store-hero__stage">
-        <div class="store-hero__copy">
-            <p class="store-hero__brand">{{ $brand }}</p>
-
-            @if (! empty($section['eyebrow']))
-                <p class="store-hero__eyebrow">{{ $section['eyebrow'] }}</p>
-            @endif
-
-            <h1 id="hero-heading" class="store-hero__title">{{ $section['title'] ?? 'Shop the live catalog' }}</h1>
+    <div class="store-hero__copy">
+        <div class="store-hero__intro">
+            <h1 id="hero-heading" class="store-hero__title">{{ $title }}</h1>
 
             @if (! empty($section['lede']))
                 <p class="store-hero__lede">{{ $section['lede'] }}</p>
@@ -34,8 +102,9 @@
 
             <div class="store-hero__actions">
                 @if (! empty($section['cta_label']))
-                    <a class="store-btn store-btn--primary store-btn--hero" href="{{ $section['cta_href'] ?? '#catalog' }}">
+                    <a class="store-btn store-btn--primary store-btn--hero" href="{{ ($section['cta_href'] ?? '') !== '' ? $section['cta_href'] : '#catalog' }}">
                         {{ $section['cta_label'] }}
+                        {!! $rowArrow !!}
                     </a>
                 @endif
                 <a class="store-btn store-btn--outline store-btn--hero-secondary" href="{{ route('storefront.categories') }}">
@@ -44,30 +113,88 @@
             </div>
         </div>
 
-        <div class="store-hero__orbit" aria-hidden="true">
-            @if ($imageUrl)
-                <div class="store-hero__plate store-hero__plate--hero">
-                    <img src="{{ $imageUrl }}" alt="" loading="eager">
-                </div>
-            @endif
+        @if ($promises !== [])
+            <ul class="store-hero__promises" role="list">
+                @foreach ($promises as $promise)
+                    <li class="store-hero__promise">
+                        <span class="store-hero__promise-icon" aria-hidden="true">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">{!! $promiseIcons[$promise['icon']] ?? $promiseIcons['returns'] !!}</svg>
+                        </span>
+                        <span class="store-hero__promise-text">
+                            <strong>{{ $promise['title'] }}</strong>
+                            @if ($promise['text'] !== '')
+                                <span>{{ $promise['text'] }}</span>
+                            @endif
+                        </span>
+                    </li>
+                @endforeach
+            </ul>
+        @endif
+    </div>
 
-            @foreach ($spotlight as $i => $card)
-                <a
-                    class="store-hero__plate store-hero__plate--{{ $i + 1 }}"
-                    href="{{ $card['href'] }}"
-                    tabindex="-1"
-                >
-                    <img
-                        src="{{ $card['image'] }}"
-                        alt=""
-                        loading="eager"
-                    >
-                </a>
-            @endforeach
+    <div class="store-hero__bento">
+        @if ($spotlight !== null)
+            <a class="store-hero__tile store-hero__tile--spotlight" href="{{ $spotlight['href'] }}">
+                <img class="store-hero__cover" src="{{ $spotlight['image'] }}" alt="" loading="eager" decoding="async" fetchpriority="high">
+                <span class="store-hero__tile-foot">
+                    <span class="store-hero__tile-title">{{ $spotlight['title'] }}</span>
+                    <span class="store-hero__tile-link store-hero__tile-link--light">{!! $tileArrow !!}</span>
+                </span>
+            </a>
+        @else
+            <a class="store-hero__tile store-hero__tile--spotlight store-hero__tile--plain" href="{{ ($section['cta_href'] ?? '') !== '' ? $section['cta_href'] : '#catalog' }}">
+                <span class="store-hero__tile-foot">
+                    <span class="store-hero__tile-title">{{ __('storefront.hero.spotlight_fallback') }}</span>
+                    <span class="store-hero__tile-link store-hero__tile-link--light">{!! $tileArrow !!}</span>
+                </span>
+            </a>
+        @endif
 
-            @if (! $imageUrl && $spotlight->isEmpty())
-                <div class="store-hero__plate store-hero__plate--hero store-hero__plate--empty"></div>
+        @if ($featured !== null)
+            @php
+                $featuredProduct = $featured['product'];
+                $featuredPrice = \App\Support\MoneyFormatter::formatProduct($featuredProduct);
+            @endphp
+            <a class="store-hero__tile store-hero__tile--product" href="{{ route('storefront.product', $featuredProduct->slug) }}">
+                <span class="store-hero__product-media">
+                    <img src="{{ $featured['image'] }}" alt="" loading="eager" decoding="async">
+                </span>
+                <span class="store-hero__tile-foot store-hero__tile-foot--product">
+                    <span class="store-hero__product-meta">
+                        <span class="store-hero__product-name">{{ $featuredProduct->name }}</span>
+                        @if ($featuredPrice !== null)
+                            <span class="store-hero__product-price">{{ $featuredPrice }}</span>
+                        @endif
+                    </span>
+                    <span class="store-hero__tile-link store-hero__tile-link--contrast">{!! $tileArrow !!}</span>
+                </span>
+            </a>
+        @endif
+
+        <nav class="store-hero__tile store-hero__tile--account" aria-labelledby="hero-account-heading">
+            <h2 id="hero-account-heading" class="store-hero__account-title">{{ __('storefront.hero.account_heading') }}</h2>
+            <ul class="store-hero__account-list" role="list">
+                @foreach ($accountLinks as $link)
+                    <li><a href="{{ $link['href'] }}">{{ $link['label'] }}{!! $rowArrow !!}</a></li>
+                @endforeach
+            </ul>
+        </nav>
+
+        <a class="store-hero__tile store-hero__tile--catalog" href="{{ route('storefront.categories') }}">
+            @if ($categoryTotal > 0)
+                <span class="store-hero__catalog-count">{{ trans_choice('storefront.hero.categories_count', $categoryTotal, ['count' => $categoryTotal]) }}</span>
             @endif
-        </div>
+            @if ($thumbs->isNotEmpty())
+                <span class="store-hero__thumbs" aria-hidden="true">
+                    @foreach ($thumbs as $thumb)
+                        <img src="{{ $thumb }}" alt="" loading="lazy" decoding="async">
+                    @endforeach
+                </span>
+            @endif
+            <span class="store-hero__tile-foot">
+                <span class="store-hero__tile-title">{{ __('storefront.hero.browse_catalog') }}</span>
+                <span class="store-hero__tile-link store-hero__tile-link--invert">{!! $tileArrow !!}</span>
+            </span>
+        </a>
     </div>
 </section>

@@ -1,5 +1,11 @@
 <div class="admin-page ag-list-page c-subscriptions c-subscriptions--plans">
-    <x-ag.page-header :heading="__('admin.plan_changes.title')" :lede="__('admin.plan_changes.lede')" />
+    <x-ag.page-header :heading="__('admin.plan_changes.title')" :lede="__('admin.plan_changes.lede')">
+        <x-slot:actions>
+            @can('plan-changes.manage')
+                <a class="ag-btn ag-btn--primary" href="#plan-change-form">{{ __('common.create') }}</a>
+            @endcan
+        </x-slot:actions>
+    </x-ag.page-header>
     @include('livewire.admin.subscriptions.partials.tabs', ['activeTab' => 'plan-changes'])
 
     @if (session('status'))
@@ -7,7 +13,7 @@
     @endif
 
     @can('plan-changes.manage')
-        <form wire:submit="save" class="ag-section ag-form c-subscriptions__plan-form" novalidate>
+        <form id="plan-change-form" wire:submit="save" class="ag-section ag-form c-subscriptions__plan-form" novalidate>
             <header class="ag-section__header">
                 <div class="c-subscriptions__heading">
                     <x-ag.icon-tile name="repeat" tone="blue" :size="18" />
@@ -63,10 +69,22 @@
         </form>
     @endcan
 
+    <x-ag.table-toolbar filters>
+        <div class="ag-toolbar__filters">
+            <div class="ag-field ag-field--inline">
+                <label class="visually-hidden" for="plan-list-search">{{ __('common.search_list', ['list' => __('admin.plan_changes.title')]) }}</label>
+                <input id="plan-list-search" class="ag-input ag-input--search" type="search" wire:model.live.debounce.300ms="search" placeholder="{{ __('common.search_list', ['list' => __('admin.plan_changes.title')]) }}">
+            </div>
+        </div>
+    </x-ag.table-toolbar>
+
     @if ($changes->isEmpty())
-        <x-ag.empty :title="__('admin.plan_changes.empty')">
-            <x-slot:icon><x-ag.icon name="repeat" :size="24" /></x-slot:icon>
-        </x-ag.empty>
+        <div class="ag-empty" role="status">
+            <p class="ag-empty__title">{{ $search !== '' ? __('common.no_matching_results') : __('admin.plan_changes.empty') }}</p>
+            @if ($search !== '')
+                <p class="ag-empty__actions"><button type="button" class="ag-btn ag-btn--secondary" wire:click="$set('search', '')">{{ __('common.clear_search') }}</button></p>
+            @endif
+        </div>
     @else
         <div class="ag-table-wrap c-subscriptions__plan-table-wrap" role="region" aria-label="{{ __('admin.plan_changes.title') }}" tabindex="0">
             <table class="ag-table c-subscriptions__plan-table">

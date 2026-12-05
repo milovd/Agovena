@@ -11,6 +11,23 @@
 
     @error('delete') <p class="ag-field__error" role="alert">{{ $message }}</p> @enderror
 
+    <x-ag.table-toolbar filters>
+        <div class="ag-toolbar__filters">
+            <div class="ag-field ag-field--inline">
+                <label class="visually-hidden" for="discount-search">{{ __('admin.discounts.search_label') }}</label>
+                <input id="discount-search" class="ag-input ag-input--search" type="search" wire:model.live.debounce.300ms="search" placeholder="{{ __('admin.discounts.search_placeholder') }}">
+            </div>
+            <div class="ag-field ag-field--inline">
+                <label class="visually-hidden" for="discount-status">{{ __('common.status') }}</label>
+                <select id="discount-status" class="ag-select" wire:model.live="status">
+                    <option value="">{{ __('admin.discounts.status_all') }}</option>
+                    <option value="active">{{ __('common.active') }}</option>
+                    <option value="inactive">{{ __('common.inactive') }}</option>
+                </select>
+            </div>
+        </div>
+    </x-ag.table-toolbar>
+
     @if ($showForm)
         <form wire:submit="save" class="ag-section ag-form ag-form--constrained ag-catalog-form" novalidate>
             <header class="ag-section__header ag-catalog-form__header">
@@ -87,11 +104,14 @@
 
     @if ($discounts->isEmpty())
         <div class="ag-empty" role="status">
-            <p class="ag-empty__title">{{ __('admin.discounts.empty') }}</p>
-            <p class="ag-empty__text">{{ __('admin.discounts.empty_text') }}</p>
+            <p class="ag-empty__title">{{ $discounts->total() > 0 ? __('admin.discounts.empty_page') : ($hasDiscounts ? __('admin.discounts.empty_filtered') : __('admin.discounts.empty')) }}</p>
+            <p class="ag-empty__text">{{ $discounts->total() > 0 ? __('admin.discounts.empty_page_text') : ($hasDiscounts ? __('admin.discounts.empty_filtered_text') : __('admin.discounts.empty_text')) }}</p>
+            @if ($discounts->total() > 0)
+                <button type="button" class="ag-btn ag-btn--ghost" wire:click="resetPage">{{ __('admin.discounts.first_page') }}</button>
+            @endif
         </div>
     @else
-        <div class="ag-table-wrap ag-catalog-table-wrap" role="region" aria-label="{{ __('admin.discounts.title') }}" tabindex="0" wire:loading.class="is-loading" wire:target="gotoPage,previousPage,nextPage">
+        <div class="ag-table-wrap ag-catalog-table-wrap" role="region" aria-label="{{ __('admin.discounts.title') }}" tabindex="0" wire:loading.class="is-loading" wire:target="search,status,gotoPage,previousPage,nextPage">
             <table class="ag-table ag-table--discounts">
                 <thead><tr>
                     <th scope="col">{{ __('admin.discounts.code') }}</th>
@@ -110,7 +130,7 @@
                             <td class="ag-catalog-cell--detail" data-label="{{ __('admin.discounts.uses') }}">{{ $discount->redemptions_count }}{{ $discount->max_uses ? ' / '.$discount->max_uses : '' }}</td>
                             <td class="ag-catalog-cell--detail" data-label="{{ __('common.status') }}"><x-ag.badge :variant="$discount->is_active ? 'success' : 'muted'">{{ $discount->is_active ? __('common.active') : __('common.inactive') }}</x-ag.badge></td>
                             <td class="ag-table__actions">
-                                <div class="ag-row-actions">
+                                <x-ag.row-actions>
                                     @can('discounts.manage')
                                         <button
                                             type="button"
@@ -121,18 +141,9 @@
                                         >
                                             <x-ag.icon name="pencil" :size="16" />
                                         </button>
-                                        <button
-                                            type="button"
-                                            class="ag-icon-btn ag-icon-btn--danger"
-                                            wire:click="deleteDiscount({{ $discount->id }})"
-                                            wire:confirm="{{ __('admin.discounts.delete_confirm') }}"
-                                            title="{{ __('admin.discounts.actions.delete') }}"
-                                            aria-label="{{ __('admin.discounts.actions.delete_aria', ['code' => $discount->code]) }}"
-                                        >
-                                            <x-ag.icon name="trash" :size="16" />
-                                        </button>
+                                        <button type="button" class="ag-icon-btn ag-icon-btn--danger" wire:click="deleteDiscount({{ $discount->id }})" wire:confirm="{{ __('admin.discounts.delete_confirm') }}" title="{{ __('admin.discounts.actions.delete') }}" aria-label="{{ __('admin.discounts.actions.delete_aria', ['code' => $discount->code]) }}"><x-ag.icon name="trash" :size="16" /></button>
                                     @endcan
-                                </div>
+                                </x-ag.row-actions>
                             </td>
                         </tr>
                     @endforeach

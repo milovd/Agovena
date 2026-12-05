@@ -92,22 +92,6 @@
   white-space: nowrap;
 }
 
-.c-navigation__actions .ag-btn {
-  color: var(--ag-color-danger);
-}
-
-.c-navigation__actions .ag-btn:hover {
-  background: var(--ag-color-danger-soft);
-}
-
-.c-navigation__table .c-navigation__empty-row:hover {
-  background: transparent;
-}
-
-.c-navigation__empty-row .ag-empty {
-  border: 0;
-}
-
 @media (min-width: 960px) {
   .c-navigation__layout:has(.c-navigation__form-panel) {
     grid-template-columns: minmax(17rem, 22rem) minmax(0, 1fr);
@@ -190,17 +174,8 @@
     border-top: 1px solid var(--ag-color-border);
   }
 
-  .c-navigation__actions .ag-btn {
-    min-height: 2.5rem;
-  }
-
-  .c-navigation__actions::before,
-  .c-navigation__empty-row td::before {
+  .c-navigation__actions::before {
     display: none;
-  }
-
-  .c-navigation__empty-row .ag-empty {
-    padding: var(--ag-space-4);
   }
 }
 

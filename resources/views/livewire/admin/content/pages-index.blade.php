@@ -1,4 +1,4 @@
-<div class="admin-page admin-page--pages">
+<div class="admin-page admin-page--pages ag-list-page">
     <x-ag.page-header :heading="__('admin.content.pages.title')" :lede="__('admin.content.pages.lede')">
         <x-slot:actions>
             @can('pages.manage')
@@ -9,7 +9,7 @@
 
     <x-ag.flash />
 
-    <div class="ag-toolbar ag-toolbar--filters ag-page-list__filters">
+    <x-ag.table-toolbar filters class="ag-page-list__filters">
         <div class="ag-toolbar__filters">
             <div class="ag-field ag-field--inline ag-page-list__search">
                 <label class="visually-hidden" for="page-search">{{ __('admin.content.pages.search_label') }}</label>
@@ -24,7 +24,7 @@
                 </select>
             </div>
         </div>
-    </div>
+    </x-ag.table-toolbar>
 
     <div wire:loading.flex class="ag-loading" wire:target="search,publicationFilter,gotoPage,previousPage,nextPage">
         <span class="ag-loading__text">{{ __('admin.content.pages.loading') }}</span>
@@ -129,17 +129,19 @@
                                         <a class="ag-icon-btn" href="{{ route('admin.appearance.pages.edit', $page) }}" title="{{ __('common.edit') }}" aria-label="{{ __('admin.content.pages.edit_aria', ['title' => $page->title]) }}">
                                             <x-ag.icon name="pencil" :size="16" />
                                         </a>
-                                        <div class="ag-menu" x-data="agDisclosure" @keydown.escape.window="close(true)" @click.outside="close()">
-                                            <button type="button" class="ag-icon-btn" @click="toggle()" :aria-expanded="open.toString()" aria-controls="page-actions-{{ $page->id }}" title="{{ __('common.actions') }}" aria-label="{{ __('common.actions') }}: {{ $page->title }}">
-                                                <x-ag.icon name="more-horizontal" :size="16" />
-                                            </button>
-                                            <div id="page-actions-{{ $page->id }}" class="ag-menu__panel" x-show="open" x-cloak role="group" aria-label="{{ __('common.actions') }}">
-                                                @if ($page->status === 'published')
+                                        @if ($page->status === 'published')
+                                            <div class="ag-menu" x-data="agDisclosure" @keydown.escape.window="close(true)" @click.outside="close()">
+                                                <button type="button" class="ag-icon-btn" @click="toggle()" :aria-expanded="open.toString()" aria-controls="page-actions-{{ $page->id }}" title="{{ __('common.actions') }}" aria-label="{{ __('common.actions') }}: {{ $page->title }}">
+                                                    <x-ag.icon name="more-horizontal" :size="16" />
+                                                </button>
+                                                <div id="page-actions-{{ $page->id }}" class="ag-menu__panel" x-show="open" x-cloak role="group" aria-label="{{ __('common.actions') }}">
                                                     <a class="ag-menu__item" href="{{ route('storefront.page', ['slug' => $page->slug]) }}">{{ __('admin.content.pages.view') }}</a>
-                                                @endif
-                                                <button type="button" class="ag-menu__item ag-menu__item--danger" wire:click="deletePage({{ $page->id }})" wire:confirm="{{ __('admin.content.pages.delete_confirm') }}">{{ __('common.delete') }}</button>
+                                                    <button type="button" class="ag-menu__item ag-menu__item--danger" wire:click="deletePage({{ $page->id }})" wire:confirm="{{ __('admin.content.pages.delete_confirm') }}">{{ __('common.delete') }}</button>
+                                                </div>
                                             </div>
-                                        </div>
+                                        @else
+                                            <button type="button" class="ag-icon-btn ag-icon-btn--danger" wire:click="deletePage({{ $page->id }})" wire:confirm="{{ __('admin.content.pages.delete_confirm') }}" title="{{ __('common.delete') }}" aria-label="{{ __('admin.content.pages.delete_aria', ['title' => $page->title]) }}"><x-ag.icon name="trash" :size="16" /></button>
+                                        @endif
                                     @else
                                         @if ($page->status === 'published')
                                             <a class="ag-icon-btn" href="{{ route('storefront.page', ['slug' => $page->slug]) }}" title="{{ __('admin.content.pages.view') }}" aria-label="{{ __('admin.content.pages.view_aria', ['title' => $page->title]) }}">

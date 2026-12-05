@@ -19,7 +19,7 @@ it('keeps system table facts and actions labelled on narrow screens', function (
         ->toContain('data-label="{{ __(\'admin.webhooks.url\') }}"')
         ->toContain('data-label="{{ __(\'admin.webhooks.attempts\') }}"')
         ->toContain('data-label="{{ __(\'common.actions\') }}"')
-        ->and($jobs)->toContain('class="ag-table c-system-table"')
+        ->and($jobs)->toContain('class="ag-table ag-table--mobile-cards c-system-table"')
         ->toContain('data-label="{{ __(\'admin.failed_jobs.exception\') }}"')
         ->toContain('data-label="{{ __(\'common.actions\') }}"')
         ->and($entry)->toContain("@import './admin/screens/_system.css';");

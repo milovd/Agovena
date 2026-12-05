@@ -91,7 +91,7 @@ final class ThemeConfig
     /** @param list<mixed> $sections @return list<array<string, mixed>> */
     public function normalizeSections(array $sections): array
     {
-        $allowed = ['hero', 'featured_products', 'featured_categories', 'trust_strip', 'promo_split', 'rich_text'];
+        $allowed = ['hero', 'featured_products', 'featured_categories', 'trust_strip', 'promo_split', 'highlights', 'faq', 'rich_text'];
         $out = [];
 
         foreach ($sections as $section) {
@@ -105,13 +105,18 @@ final class ThemeConfig
 
             $base = ['type' => $type];
             if ($type === 'hero') {
-                $out[] = $base + [
+                $hero = $base + [
                     'eyebrow' => $this->cleanText($section['eyebrow'] ?? '', 160),
                     'title' => $this->cleanText($section['title'] ?? '', 240),
                     'lede' => $this->cleanText($section['lede'] ?? '', 500),
                     'cta_label' => $this->cleanText($section['cta_label'] ?? '', 120),
                     'cta_href' => $this->safeHref($section['cta_href'] ?? ''),
                 ];
+                // Absent promises fall back to the theme defaults; an explicit list (even empty) is kept.
+                if (array_key_exists('promises', $section)) {
+                    $hero['promises'] = $this->normalizeHeroPromises($section['promises']);
+                }
+                $out[] = $hero;
 
                 continue;
             }
@@ -148,6 +153,11 @@ final class ThemeConfig
 
                 continue;
             }
+            if ($type === 'highlights' || $type === 'faq') {
+                $out[] = $this->normalizeItemSection($type, $section);
+
+                continue;
+            }
             if ($type === 'promo_split') {
                 $out[] = $base + [
                     'title' => $this->cleanText($section['title'] ?? '', 240),
@@ -167,6 +177,85 @@ final class ThemeConfig
         }
 
         return $out;
+    }
+
+    /** Icons a homepage highlight may use. The active theme renders each key. */
+    public const HIGHLIGHT_ICONS = ['cart', 'download', 'service', 'account', 'delivery', 'support', 'secure', 'returns'];
+
+    /** Most items a section shows, per section type. */
+    public const SECTION_ITEM_LIMITS = ['highlights' => 4, 'faq' => 12];
+
+    /**
+     * Highlights and FAQ keep their items only when the merchant stored a list; without one the
+     * theme renders its localized defaults, so a fresh store reads well in every language.
+     *
+     * @param  array<string, mixed>  $section
+     * @return array<string, mixed>
+     */
+    private function normalizeItemSection(string $type, array $section): array
+    {
+        $out = ['type' => $type, 'title' => $this->cleanText($section['title'] ?? '', 240)];
+        if ($type === 'highlights') {
+            $out['lede'] = $this->cleanText($section['lede'] ?? '', 300);
+        }
+        if (! array_key_exists('items', $section)) {
+            return $out;
+        }
+
+        $items = [];
+        foreach (is_array($section['items']) ? $section['items'] : [] as $item) {
+            if (! is_array($item)) {
+                continue;
+            }
+            if ($type === 'faq') {
+                $question = $this->cleanText($item['question'] ?? '', 200);
+                if ($question !== '') {
+                    $items[] = ['question' => $question, 'answer' => $this->cleanText($item['answer'] ?? '', 1500)];
+                }
+
+                continue;
+            }
+            $title = $this->cleanText($item['title'] ?? '', 60);
+            if ($title === '') {
+                continue;
+            }
+            $icon = (string) ($item['icon'] ?? '');
+            $items[] = [
+                'icon' => in_array($icon, self::HIGHLIGHT_ICONS, true) ? $icon : self::HIGHLIGHT_ICONS[0],
+                'title' => $title,
+                'text' => $this->cleanText($item['text'] ?? '', 140),
+            ];
+        }
+        $out['items'] = array_slice($items, 0, self::SECTION_ITEM_LIMITS[$type]);
+
+        return $out;
+    }
+
+    /** Icons a hero promise may use. The active theme renders each key. */
+    public const HERO_PROMISE_ICONS = ['returns', 'delivery', 'support', 'secure', 'quality', 'time'];
+
+    /** @return list<array{icon: string, title: string, text: string}> */
+    public function normalizeHeroPromises(mixed $promises): array
+    {
+        $out = [];
+        foreach (is_array($promises) ? $promises : [] as $promise) {
+            if (! is_array($promise)) {
+                continue;
+            }
+            $title = $this->cleanText($promise['title'] ?? '', 60);
+            $text = $this->cleanText($promise['text'] ?? '', 80);
+            if ($title === '') {
+                continue;
+            }
+            $icon = (string) ($promise['icon'] ?? '');
+            $out[] = [
+                'icon' => in_array($icon, self::HERO_PROMISE_ICONS, true) ? $icon : self::HERO_PROMISE_ICONS[0],
+                'title' => $title,
+                'text' => $text,
+            ];
+        }
+
+        return array_slice($out, 0, 3);
     }
 
     /** @return list<array{text: string, short: string, emphasis: string, href: string, highlight: bool}> */

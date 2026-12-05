@@ -358,6 +358,10 @@ return [
         'explore' => 'Ontdekken',
         'legal' => 'Juridisch',
         'rights' => 'Alle rechten voorbehouden.',
+        'contact' => 'Contact',
+        'vat' => 'Btw :number',
+        'company_number' => 'Ondernemingsnr. :number',
+        'support' => 'Support',
     ],
 
     'flash' => [
@@ -396,5 +400,42 @@ return [
     'maintenance_notice' => [
         'text' => 'De onderhoudsmodus staat aan, klanten zien de onderhoudspagina.',
         'manage' => 'Onderhoudsmodus uitschakelen',
+    ],
+
+    'hero' => [
+        'spotlight_fallback' => 'Bekijk de catalogus',
+        'categories_count' => '{1} :count categorie|[2,*] :count categorieën',
+        'browse_catalog' => 'Bekijk de volledige catalogus',
+        'account_heading' => 'Mijn account',
+        'orders' => 'Je bestellingen',
+        'support' => 'Hulp en support',
+        'account_settings' => 'Accountinstellingen',
+        'view_named' => 'Bekijk :name',
+        'default_promises' => [
+            ['icon' => 'returns', 'title' => '30 dagen retour', 'text' => 'Zonder gedoe'],
+            ['icon' => 'delivery', 'title' => 'Snelle levering', 'text' => 'Snel onderweg'],
+            ['icon' => 'support', 'title' => 'Echte support', 'text' => 'Antwoord binnen een dag'],
+        ],
+    ],
+    'highlights' => [
+        'title' => 'Waarom bij ons',
+        'aria' => 'Sterke punten van de winkel',
+        'defaults' => [
+            ['icon' => 'cart', 'title' => 'Eén winkelwagen voor alles', 'text' => 'Bestel producten, downloads en diensten samen.'],
+            ['icon' => 'download', 'title' => 'Direct toegang', 'text' => 'Downloads en codes staan klaar zodra je betaald hebt.'],
+            ['icon' => 'service', 'title' => 'Diensten snel actief', 'text' => 'Hosting en diensten worden na betaling ingericht.'],
+            ['icon' => 'account', 'title' => 'Alles in je account', 'text' => 'Bestellingen, facturen en downloads op één plek.'],
+        ],
+    ],
+
+    'faq' => [
+        'title' => 'Vragen?',
+        'defaults' => [
+            ['question' => 'Hoe krijg ik mijn downloads?', 'answer' => 'Na betaling staan je bestanden en codes in je account en in de bevestigingsmail.'],
+            ['question' => 'Kan ik producten, downloads en diensten in één bestelling combineren?', 'answer' => 'Ja. Voeg alles toe aan je winkelwagen en reken in één keer af.'],
+            ['question' => 'Wanneer komt mijn bestelling aan?', 'answer' => 'Fysieke producten versturen we zo snel mogelijk. Je krijgt een e-mail met de details van je bestelling.'],
+            ['question' => 'Kan ik een product retourneren?', 'answer' => 'Fysieke producten retourneer je via je account. Downloads en geactiveerde diensten kunnen na levering niet retour.'],
+            ['question' => 'Waarom een account aanmaken?', 'answer' => 'In je account staan bestellingen, facturen, downloads en diensten samen op één plek.'],
+        ],
     ],
 ];

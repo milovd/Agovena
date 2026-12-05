@@ -31,12 +31,12 @@ test('homepage composition separates its existing add actions from the section e
     $rail = $xpath->query("./aside[contains(concat(' ', normalize-space(@class), ' '), ' theme-customizer__section-rail ')]", $layout->item(0));
     $editor = $xpath->query("./div[contains(concat(' ', normalize-space(@class), ' '), ' theme-customizer__section-editor ')]", $layout->item(0));
     expect($rail)->toHaveCount(1)->and($editor)->toHaveCount(1);
-    foreach (['hero', 'featured_products', 'featured_categories', 'promo_split', 'rich_text', 'trust_strip'] as $type) {
+    foreach (['hero', 'featured_products', 'featured_categories', 'promo_split', 'highlights', 'faq', 'rich_text', 'trust_strip'] as $type) {
         expect($xpath->query(".//button[@*[name()='wire:click']=\"addSection('{$type}')\"]", $rail->item(0)))->toHaveCount(1);
     }
-    expect($xpath->query('.//article[@*[name()="wire:key"]]', $editor->item(0)))->toHaveCount(5)
-        ->and($xpath->query(".//button[starts-with(@*[name()='wire:click'], 'moveSection(')]", $editor->item(0)))->toHaveCount(10)
-        ->and($xpath->query(".//button[starts-with(@*[name()='wire:click'], 'removeSection(')]", $editor->item(0)))->toHaveCount(5);
+    expect($xpath->query('.//article[@*[name()="wire:key"]]', $editor->item(0)))->toHaveCount(6)
+        ->and($xpath->query(".//button[starts-with(@*[name()='wire:click'], 'moveSection(')]", $editor->item(0)))->toHaveCount(12)
+        ->and($xpath->query(".//button[starts-with(@*[name()='wire:click'], 'removeSection(')]", $editor->item(0)))->toHaveCount(6);
 });
 
 test('all four tabs retain their schema controls and existing repeater actions in both locales', function () {
@@ -76,9 +76,8 @@ test('all four tabs retain their schema controls and existing repeater actions i
                 expect($xpath->query("//button[@*[name()='wire:click']='addUspItem']"))->toHaveCount(1);
             }
             if ($tab === 'homepage') {
-                expect($models)->toContain('sections.0.eyebrow', 'sections.0.title', 'sections.0.lede', 'sections.0.cta_label', 'sections.0.cta_href', 'sections.4.items.0.title', 'sections.4.items.0.text');
-                expect($xpath->query("//button[starts-with(@*[name()='wire:click'], 'addTrustItem(')]"))->toHaveCount(1);
-                expect($xpath->query("//button[starts-with(@*[name()='wire:click'], 'removeTrustItem(')]"))->toHaveCount(4);
+                expect($models)->toContain('sections.0.title', 'sections.0.lede', 'sections.0.cta_label', 'sections.0.cta_href', 'sections.4.title', 'sections.4.lede', 'sections.5.title');
+                expect($xpath->query("//button[starts-with(@*[name()='wire:click'], 'customizeSectionItems(')]"))->toHaveCount(2);
             }
         }
     }

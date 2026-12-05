@@ -28,7 +28,7 @@ test('pages list presents real rows with a responsive identity, publication stat
         ->assertSee(route('admin.appearance.pages.edit', $draft), false)
         ->assertSee(route('storefront.page', ['slug' => $published->slug]), false)
         ->assertSee('aria-controls="page-actions-'.$published->id.'"', false)
-        ->assertSee('aria-controls="page-actions-'.$draft->id.'"', false)
+        ->assertDontSee('aria-controls="page-actions-'.$draft->id.'"', false)
         ->assertSee('Private notes')
         ->assertSee('/private-notes');
 
@@ -40,8 +40,13 @@ test('pages list presents real rows with a responsive identity, publication stat
         $row = $xpath->query('//tr[@*[name()="wire:key"]="page-'.$page->id.'"]')->item(0);
         expect($row)->not->toBeNull();
         $actions = $xpath->query('.//td[contains(@class, "ag-page-list__actions")]', $row)->item(0);
-        expect($xpath->query('.//a[contains(@class, "ag-icon-btn")]', $actions))->toHaveCount(1)
-            ->and($xpath->query('.//div[@id="page-actions-'.$page->id.'"]//button[@*[name()="wire:confirm"]]', $actions))->toHaveCount(1);
+        expect($xpath->query('.//a[contains(@class, "ag-icon-btn")]', $actions))->toHaveCount(1);
+        if ($page->status === 'published') {
+            expect($xpath->query('.//div[@id="page-actions-'.$page->id.'"]//button[@*[name()="wire:confirm"]]', $actions))->toHaveCount(1);
+        } else {
+            expect($xpath->query('.//button[contains(@class, "ag-icon-btn--danger") and @*[name()="wire:confirm"]]', $actions))->toHaveCount(1)
+                ->and($xpath->query('.//div[@id="page-actions-'.$page->id.'"]', $actions))->toHaveCount(0);
+        }
     }
 });
 

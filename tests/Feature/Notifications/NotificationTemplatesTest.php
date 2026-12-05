@@ -49,14 +49,14 @@ test('notification templates use a list and separate form routes', function () {
         ->assertSee('tpl-body', false);
 });
 
-test('notification list keeps event details and actions inside a labelled shared card', function () {
+test('notification list keeps event details and actions in the shared list table', function () {
     $staff = $this->createStaff();
 
     $this->actingAs($staff)
         ->get('/admin/notifications')
         ->assertOk()
-        ->assertSee('class="ag-card ag-card--flush"', false)
-        ->assertSee('aria-labelledby="notification-templates-list-heading"', false)
+        ->assertSee('class="ag-table ag-table--mobile-cards notification-templates__table"', false)
+        ->assertSee('aria-label="'.__('admin.notifications.list_heading').'"', false)
         ->assertSee('data-label="'.__('admin.notifications.channels').'"', false)
         ->assertSee('data-label="'.__('common.actions').'"', false)
         ->assertSee('href="'.route('admin.notifications.edit', 'order_placed').'"', false);
@@ -75,7 +75,7 @@ test('view-only staff can inspect templates without editing or creating them', f
         ->assertSee(__('admin.notifications.view_aria', ['name' => __('admin.notifications.keys.order_placed')]))
         ->assertSee('ag-table--mobile-cards', false)
         ->assertSee('data-label="'.__('admin.notifications.source').'"', false)
-        ->assertSee('class="ag-table__action-label"', false)
+        ->assertDontSee('wire:click="confirmRemove(', false)
         ->assertDontSee(__('admin.notifications.edit_aria', ['name' => __('admin.notifications.keys.order_placed')]));
     $this->actingAs($viewer)
         ->get('/admin/notifications/create')

@@ -1,12 +1,22 @@
+@php
+    $groupIcon = [
+        'general' => 'settings',
+        'branding' => 'palette',
+        'mail' => 'mail',
+        'auth' => 'key',
+        'store' => 'store',
+    ][$groupDefinition->id] ?? 'settings';
+@endphp
 @if ($canUpdate)
-    <form wire:submit="save" class="ag-card ag-form ag-form--constrained ag-settings-form" aria-labelledby="settings-group-{{ $groupDefinition->id }}-heading" novalidate>
+    <form wire:submit="save" class="ag-card ag-form ag-settings-form" aria-labelledby="settings-group-{{ $groupDefinition->id }}-heading" novalidate>
 @else
-    <div class="ag-card ag-form ag-form--constrained ag-settings-form" aria-labelledby="settings-group-{{ $groupDefinition->id }}-heading">
+    <div class="ag-card ag-form ag-settings-form" aria-labelledby="settings-group-{{ $groupDefinition->id }}-heading">
 @endif
-    <header class="ag-settings-form__header">
-        <x-ag.icon-tile name="settings" tone="blue" />
-        <h2 id="settings-group-{{ $groupDefinition->id }}-heading" class="ag-card__title ag-settings-form__title">{{ __('admin.settings.group_title', ['group' => __($groupDefinition->label)]) }}</h2>
+    <header class="ag-card__header">
+        <x-ag.icon-tile :name="$groupIcon" tone="blue" />
+        <h2 id="settings-group-{{ $groupDefinition->id }}-heading" class="ag-card__title">{{ __('admin.settings.group_title', ['group' => __($groupDefinition->label)]) }}</h2>
     </header>
+    <div class="ag-card__content">
     <div class="ag-settings-form__fields">
     @foreach ($fields as $field)
         <div class="ag-field ag-field--{{ $field->type }}" wire:key="field-{{ $field->key }}">
@@ -18,7 +28,7 @@
                 <textarea
                     id="setting-{{ $field->key }}"
                     class="ag-input"
-                    rows="4"
+                    rows="3"
                     wire:model="values.{{ $field->key }}"
                     @readonly(! $canUpdate)
                 ></textarea>
@@ -63,8 +73,7 @@
                     @endforelse
                 </select>
                 <p class="ag-field__help">
-                    {{ __('admin.settings.currency_help') }}
-                    <a href="{{ route('admin.currencies.index') }}">{{ __('admin.nav.currencies') }}</a>.
+                    @if ($field->help){{ __($field->help) }} @endif<a class="ag-settings-form__link" href="{{ route('admin.currencies.index') }}" wire:navigate>{{ __('admin.settings.currency_help') }}</a>
                 </p>
             @elseif ($field->type === 'image')
                 <x-ag.file-upload
@@ -79,16 +88,17 @@
                 >
                     @error('uploads.'.$field->key) <p class="ag-field__error" role="alert">{{ $message }}</p> @enderror
                 </x-ag.file-upload>
+                @if ($field->help)
+                    <p class="ag-field__help">{{ __($field->help) }}</p>
+                @endif
 
                 @if ($groupDefinition->id === 'branding' && $field->key === 'logo_path' && $canUpdate)
-                    <div class="ag-u-mt-3 ag-u-stack-3">
+                    <div class="ag-settings-form__extras">
                         <x-ag.checkbox id="use-logo-as-favicon" wire:model="useLogoAsFavicon" :label="__('admin.settings.use_logo_as_favicon')" />
                         @if (! empty($values['logo_path']))
-                            <div>
-                                <button type="button" class="ag-btn ag-btn--secondary ag-btn--sm" wire:click="useCurrentLogoAsFavicon">
-                                    {{ __('admin.settings.use_current_logo_as_favicon') }}
-                                </button>
-                            </div>
+                            <button type="button" class="ag-btn ag-btn--secondary ag-btn--sm" wire:click="useCurrentLogoAsFavicon">
+                                {{ __('admin.settings.use_current_logo_as_favicon') }}
+                            </button>
                         @endif
                     </div>
                 @endif
@@ -104,7 +114,7 @@
                 >
             @endif
 
-            @if ($field->help)
+            @if ($field->help && ! in_array($field->type, ['currency', 'image'], true))
                 <p class="ag-field__help">{{ __($field->help) }}</p>
             @endif
             @if ($field->type === 'password' && ($configuredSecrets[$field->key] ?? false))
@@ -120,14 +130,15 @@
         </div>
     @endforeach
     </div>
+    </div>
 
-    @if ($canUpdate)
-        <div class="ag-form__actions">
-            <button type="submit" class="ag-btn ag-btn--primary" wire:loading.attr="disabled">{{ __('admin.settings.save') }}</button>
-        </div>
-    @else
-        <p class="ag-field__help" role="status">{{ __('admin.settings.read_only') }}</p>
-    @endif
+    <footer class="ag-card__footer">
+        @if ($canUpdate)
+            <button type="submit" class="ag-btn ag-btn--primary" wire:loading.attr="disabled" wire:target="save">{{ __('admin.settings.save') }}</button>
+        @else
+            <p class="ag-field__help" role="status">{{ __('admin.settings.read_only') }}</p>
+        @endif
+    </footer>
 @if ($canUpdate)
     </form>
 @else

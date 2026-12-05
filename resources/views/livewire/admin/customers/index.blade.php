@@ -79,24 +79,70 @@
         </div>
     </div>
 
+    @if ($bulkDeleteResult !== null)
+        <div class="ag-alert {{ $bulkDeleteResult['failed'] || $bulkDeleteResult['skipped'] ? 'ag-alert--danger' : 'ag-alert--success' }}" role="status" aria-live="polite" tabindex="-1">
+            {{ __('admin.customers.bulk_delete_result', $bulkDeleteResult) }}
+        </div>
+    @endif
+
     @if ($customers->isEmpty())
         <div class="ag-empty" role="status">
             <p class="ag-empty__title">{{ $search || $status ? __('admin.customers.empty_filtered_title') : __('admin.customers.empty_title') }}</p>
             <p class="ag-empty__text">{{ $search || $status ? __('admin.customers.empty_filtered_text') : __('admin.customers.empty_text') }}</p>
+            @if ($search || $status)
+                <div class="ag-empty__actions">
+                    <button type="button" class="ag-btn ag-btn--secondary" wire:click="clearFilters">{{ __('common.clear_filter') }}</button>
+                </div>
+            @endif
         </div>
     @else
+        @php
+            $canBulk = auth()->user()?->can('customers.manage') ?? false;
+            $visibleIds = $customers->getCollection()->pluck('id')->map(static fn ($id) => (string) $id)->all();
+            $selectedIds = array_map(static fn ($id) => is_int($id) || is_string($id) ? (string) $id : '', $selectedCustomerIds);
+            $allSelected = $visibleIds !== [] && array_diff($visibleIds, $selectedIds) === [];
+            $toggleLabel = __($allSelected ? 'admin.customers.bulk_deselect_page' : 'admin.customers.bulk_select_page');
+        @endphp
+        <div
+            class="ag-bulk-selection__scope"
+            @if ($canBulk)
+                x-data="agBulkSelection"
+                data-bulk-model="selectedCustomerIds"
+                data-bulk-visible="{{ json_encode($visibleIds) }}"
+                data-bulk-count-label="{{ __('admin.customers.bulk_selected', ['count' => '__COUNT__']) }}"
+                data-bulk-select-label="{{ __('admin.customers.bulk_select_page') }}"
+                data-bulk-deselect-label="{{ __('admin.customers.bulk_deselect_page') }}"
+            @endif
+        >
+        @if ($canBulk)
+            @error('selectedCustomerIds') <div class="ag-alert ag-alert--danger" role="alert">{{ $message }}</div> @enderror
+            <div class="ag-toolbar ag-catalog-bulk-mobile" role="region" aria-label="{{ __('admin.customers.bulk_selected', ['count' => count($selectedCustomerIds)]) }}">
+                <button type="button" class="ag-bulk-selection__select" role="checkbox" aria-checked="{{ $allSelected ? 'true' : 'false' }}" @click="toggleAll" :aria-checked="ariaChecked" title="{{ $toggleLabel }}" :title="toggleLabel" aria-label="{{ $toggleLabel }}" :aria-label="toggleLabel"><x-ag.icon name="check" :size="13" /></button>
+                <span aria-live="polite" x-text="countLabel">{{ __('admin.customers.bulk_selected', ['count' => count($selectedCustomerIds)]) }}</span>
+                @include('livewire.admin.customers.partials.bulk-menu', ['menuId' => 'customer-bulk-actions-mobile', 'selectedCount' => count($selectedCustomerIds)])
+            </div>
+        @endif
         <div class="ag-table-wrap ag-customer-table-wrap" role="region" aria-label="{{ __('admin.customers.title') }}" tabindex="0" wire:loading.class="is-loading" wire:target="search,status,gotoPage,previousPage,nextPage">
             <table class="ag-table ag-table--customers">
                 <thead>
                     <tr>
-                        <th scope="col">{{ __('admin.customers.customer_column') }}</th>
+                        @if ($canBulk)
+                            <th scope="col" class="ag-table__select-col"><button type="button" class="ag-bulk-selection__select" role="checkbox" aria-checked="{{ $allSelected ? 'true' : 'false' }}" @click="toggleAll" :aria-checked="ariaChecked" title="{{ $toggleLabel }}" :title="toggleLabel" aria-label="{{ $toggleLabel }}" :aria-label="toggleLabel"><x-ag.icon name="check" :size="13" /></button></th>
+                        @endif
+                        <th scope="col">{{ __('admin.customers.customer_column') }} @if ($canBulk)<span class="ag-bulk-selection__count" aria-live="polite" x-text="countLabel">{{ __('admin.customers.bulk_selected', ['count' => count($selectedCustomerIds)]) }}</span>@endif</th>
                         <th scope="col">{{ __('admin.orders.title') }}</th>
                         <th scope="col">{{ __('admin.customers.spent_column') }}</th>
                         <th scope="col">{{ __('admin.customers.credit_heading') }}</th>
                         <th scope="col">{{ __('admin.customers.roles') }}</th>
                         <th scope="col">{{ __('common.status') }}</th>
                         <th scope="col">{{ __('common.created') }}</th>
-                        <th scope="col"><span class="visually-hidden">{{ __('common.actions') }}</span></th>
+                        <th scope="col" class="ag-bulk-selection__header-actions">
+                            @if ($canBulk)
+                                @include('livewire.admin.customers.partials.bulk-menu', ['menuId' => 'customer-bulk-actions', 'selectedCount' => count($selectedCustomerIds)])
+                            @else
+                                <span class="visually-hidden">{{ __('common.actions') }}</span>
+                            @endif
+                        </th>
                     </tr>
                 </thead>
                 <tbody>
@@ -113,7 +159,10 @@
                             $creditCurrency = (string) ($customer->creditAccount?->currency ?? 'EUR');
                             $creditBalance = (int) ($customer->creditAccount?->balance_minor ?? 0);
                         @endphp
-                        <tr wire:key="customer-row-{{ $customer->id }}">
+                        <tr wire:key="customer-row-{{ $customer->id }}" @class(['ag-customer-row--selectable' => $canBulk])>
+                            @if ($canBulk)
+                                <td class="ag-table__select-col ag-customer-cell--select"><x-ag.checkbox id="customer-select-{{ $customer->id }}" wire:model="selectedCustomerIds" value="{{ $customer->id }}" aria-label="{{ __('admin.customers.bulk_select_row', ['name' => $customer->name]) }}" /></td>
+                            @endif
                             <td class="ag-customer-cell ag-customer-cell--identity">
                                 <div class="ag-identity">
                                     <span class="ag-identity__avatar" aria-hidden="true">{{ $initials }}</span>
@@ -150,33 +199,27 @@
                                 </span>
                             </td>
                             <td class="ag-table__actions">
-                                <div class="ag-row-actions">
+                                <x-ag.row-actions>
                                     @can('customers.view')
                                         <a
                                             class="ag-icon-btn"
                                             href="{{ route('admin.customers.show', ['customer' => $customer, 'panel' => 'profile']) }}"
-                                            title="{{ __('common.edit') }}"
-                                            aria-label="{{ __('admin.customers.edit_aria', ['name' => $customer->name]) }}"
-                                        ><x-ag.icon name="pencil" :size="16" /></a>
+                                            title="{{ auth()->user()->can('customers.manage') ? __('common.edit') : __('common.view') }}"
+                                            aria-label="{{ auth()->user()->can('customers.manage') ? __('admin.customers.edit_aria', ['name' => $customer->name]) : __('common.view').': '.$customer->name }}"
+                                        ><x-ag.icon :name="auth()->user()->can('customers.manage') ? 'pencil' : 'eye'" :size="16" /></a>
                                     @endcan
                                     @can('customers.manage')
                                         @if (! $customer->anonymized_at)
-                                            <button
-                                                type="button"
-                                                class="ag-icon-btn ag-icon-btn--danger"
-                                                wire:click="deleteCustomer({{ $customer->id }})"
-                                                wire:confirm="{{ __('admin.customers.delete_confirm') }}"
-                                                title="{{ __('common.delete') }}"
-                                                aria-label="{{ __('common.delete') }}: {{ $customer->name }}"
-                                            ><x-ag.icon name="trash" :size="16" /></button>
+                                            <button type="button" class="ag-icon-btn ag-icon-btn--danger" wire:click="deleteCustomer({{ $customer->id }})" wire:confirm="{{ __('admin.customers.delete_confirm') }}" title="{{ __('common.delete') }}" aria-label="{{ __('common.delete') }}: {{ $customer->name }}"><x-ag.icon name="trash" :size="16" /></button>
                                         @endif
                                     @endcan
-                                </div>
+                                </x-ag.row-actions>
                             </td>
                         </tr>
                     @endforeach
                 </tbody>
             </table>
+        </div>
         </div>
         {{ $customers->links() }}
     @endif

@@ -85,7 +85,7 @@
                                 </span>
                             </td>
                             <td class="ag-table__actions">
-                                <div class="ag-row-actions">
+                                <x-ag.row-actions>
                                     @can('invoices.update')
                                         <a
                                             class="ag-icon-btn"
@@ -105,17 +105,9 @@
                                         <x-ag.icon name="download" :size="16" />
                                     </a>
                                     @can('invoices.delete')
-                                        <button
-                                            type="button"
-                                            class="ag-icon-btn ag-icon-btn--danger"
-                                            wire:click="confirmDelete({{ $invoice->id }})"
-                                            title="{{ __('admin.invoices.delete_action') }}"
-                                            aria-label="{{ __('admin.invoices.delete_action') }} {{ $invoice->number }}"
-                                        >
-                                            <x-ag.icon name="trash" :size="16" />
-                                        </button>
+                                        <button type="button" class="ag-icon-btn ag-icon-btn--danger" wire:click="confirmDelete({{ $invoice->id }})" title="{{ __('admin.invoices.delete_action') }}" aria-label="{{ __('admin.invoices.delete_action') }} {{ $invoice->number }}"><x-ag.icon name="trash" :size="16" /></button>
                                     @endcan
-                                </div>
+                                </x-ag.row-actions>
                             </td>
                         </tr>
                     @endforeach

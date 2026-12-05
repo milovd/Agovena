@@ -7,10 +7,17 @@
     $showAccount = $cfg->bool('header.show_account', true);
     $footerNav = collect($themeFooterNav ?? [])->filter(fn ($item) => ! empty($item['url']))->values();
     $legalNav = collect($themeLegalNav ?? [])->filter(fn ($item) => ! empty($item['url']))->values();
-    $coreAccountRoutes = ['customer.account', 'customer.profile', 'customer.orders.index'];
-    $accountNavItems = collect($customerAccountNavItems ?? [])
-        ->filter(fn ($item) => filled($item->route ?? null) && ! in_array($item->route, $coreAccountRoutes, true))
-        ->values();
+
+    // Business details come from the store and invoice settings; only configured values are shown.
+    $storeSettings = app(\App\Agovena\Settings\SettingsRepository::class);
+    $sellerName = trim((string) $storeSettings->get('store', 'seller_name', ''));
+    $sellerAddress = array_values(array_filter(array_map('trim', preg_split('/\R/', (string) $storeSettings->get('store', 'seller_address', '')) ?: [])));
+    $sellerVat = trim((string) $storeSettings->get('store', 'seller_vat_number', ''));
+    $sellerCompany = trim((string) $storeSettings->get('store', 'seller_company_number', ''));
+    $contactDesign = app(\App\Agovena\Invoices\InvoiceDesignRepository::class)->current();
+    $contactEmail = $contactDesign->contactEmail;
+    $contactPhone = $contactDesign->contactPhone;
+    $hasContact = $sellerName !== '' || $sellerAddress !== [] || $sellerVat !== '' || $sellerCompany !== '' || $contactEmail || $contactPhone;
 @endphp
 
 <footer class="store-footer" role="contentinfo">
@@ -23,6 +30,29 @@
             @if ($tagline !== '')
                 <p class="store-footer__tagline">{{ $tagline }}</p>
             @endif
+            @if ($hasContact)
+                <address class="store-footer__contact" aria-label="{{ __('storefront.footer.contact') }}">
+                    @if ($sellerName !== '')
+                        <span class="store-footer__contact-name">{{ $sellerName }}</span>
+                    @endif
+                    @foreach ($sellerAddress as $line)
+                        <span>{{ $line }}</span>
+                    @endforeach
+                    @if ($contactEmail)
+                        <a href="mailto:{{ $contactEmail }}">{{ $contactEmail }}</a>
+                    @endif
+                    @if ($contactPhone)
+                        <a href="tel:{{ preg_replace('/[^0-9+]/', '', $contactPhone) }}">{{ $contactPhone }}</a>
+                    @endif
+                    @if ($sellerVat !== '' || $sellerCompany !== '')
+                        <span class="store-footer__contact-meta">
+                            @if ($sellerVat !== ''){{ __('storefront.footer.vat', ['number' => $sellerVat]) }}@endif
+                            @if ($sellerVat !== '' && $sellerCompany !== '') <span aria-hidden="true">·</span> @endif
+                            @if ($sellerCompany !== ''){{ __('storefront.footer.company_number', ['number' => $sellerCompany]) }}@endif
+                        </span>
+                    @endif
+                </address>
+            @endif
         </div>
 
         <nav class="store-footer__col" aria-labelledby="store-footer-shop-heading">
@@ -32,9 +62,8 @@
                 @if ($categoriesOn)
                     <li><a href="{{ route('storefront.categories') }}">{{ __('storefront.nav.categories') }}</a></li>
                 @endif
-                <li><a href="{{ route('storefront.cart') }}">{{ __('storefront.nav.cart') }}</a></li>
                 @foreach ($footerNav as $item)
-                    @continue(in_array(mb_strtolower((string) $item['label']), ['cart', 'winkelwagen', 'categories', 'categorieën', 'shop'], true))
+                    @continue(in_array(mb_strtolower((string) $item['label']), ['cart', 'winkelwagen', 'categories', 'categorieën', 'shop', 'products', 'producten'], true))
                     <li><a href="{{ $item['url'] }}">{{ $item['label'] }}</a></li>
                 @endforeach
             </ul>
@@ -47,12 +76,9 @@
                     @auth
                         <li><a href="{{ route('customer.account') }}">{{ __('storefront.nav.dashboard') }}</a></li>
                         <li><a href="{{ route('customer.orders.index') }}">{{ __('storefront.nav.orders') }}</a></li>
-                        <li><a href="{{ route('customer.profile') }}">{{ __('storefront.nav.account') }}</a></li>
-                        @foreach ($accountNavItems as $navItem)
-                            <li>
-                                <a href="{{ route($navItem->route) }}">{{ __($navItem->label) }}</a>
-                            </li>
-                        @endforeach
+                        @if (Route::has('customer.tickets.index'))
+                            <li><a href="{{ route('customer.tickets.index') }}">{{ __('storefront.footer.support') }}</a></li>
+                        @endif
                     @else
                         <li><a href="{{ route('login') }}">{{ __('storefront.nav.login') }}</a></li>
                         <li><a href="{{ route('register') }}">{{ __('storefront.nav.register') }}</a></li>
@@ -61,42 +87,22 @@
             </nav>
         @endif
 
-        @if ($legalNav->isNotEmpty())
-            <nav class="store-footer__col" aria-labelledby="store-footer-legal-heading">
-                <p id="store-footer-legal-heading" class="store-footer__heading">{{ __('storefront.footer.legal') }}</p>
-                <ul class="store-footer__list" role="list">
-                    @foreach ($legalNav as $item)
-                        <li><a href="{{ $item['url'] }}">{{ $item['label'] }}</a></li>
-                    @endforeach
-                    <li>
-                        <button type="button" class="store-footer__inline-btn" data-cookie-open>
-                            {{ __('storefront.cookie_consent.settings_link') }}
-                        </button>
-                    </li>
-                </ul>
-            </nav>
-        @else
-            <nav class="store-footer__col" aria-labelledby="store-footer-legal-heading">
-                <p id="store-footer-legal-heading" class="store-footer__heading">{{ __('storefront.footer.legal') }}</p>
-                <ul class="store-footer__list" role="list">
-                    <li>
-                        <button type="button" class="store-footer__inline-btn" data-cookie-open>
-                            {{ __('storefront.cookie_consent.settings_link') }}
-                        </button>
-                    </li>
-                </ul>
-            </nav>
-        @endif
-    </div>
-
-    <div class="store-footer__bottom">
-        <p class="store-footer__copy">&copy; {{ now()->year }} {{ $storeName }}. {{ __('storefront.footer.rights') }}</p>
-        @if ($legalNav->isNotEmpty())
-            <ul class="store-footer__legal-inline" role="list">
+        <nav class="store-footer__col" aria-labelledby="store-footer-legal-heading">
+            <p id="store-footer-legal-heading" class="store-footer__heading">{{ __('storefront.footer.legal') }}</p>
+            <ul class="store-footer__list" role="list">
                 @foreach ($legalNav as $item)
                     <li><a href="{{ $item['url'] }}">{{ $item['label'] }}</a></li>
                 @endforeach
+                <li>
+                    <button type="button" class="store-footer__inline-btn" data-cookie-open>
+                        {{ __('storefront.cookie_consent.settings_link') }}
+                    </button>
+                </li>
             </ul>
-        @endif
+        </nav>
+    </div>
+
+    <div class="store-footer__bottom">
+        <p class="store-footer__copy">&copy; {{ now()->year }} {{ $sellerName !== '' ? $sellerName : $storeName }}. {{ __('storefront.footer.rights') }}</p>
     </div>
 </footer>

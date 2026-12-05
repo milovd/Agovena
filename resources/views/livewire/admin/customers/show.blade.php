@@ -5,7 +5,12 @@
 @endphp
 
 <div class="admin-page customer-workspace">
-    <x-ag.page-header :heading="$customer->name" :lede="$customer->email">
+    <x-ag.page-header :heading="$customer->name">
+        <p class="customer-workspace__summary">
+            <span>{{ $customer->email }}</span>
+            <span aria-hidden="true">·</span>
+            <span>{{ __('admin.customers.customer_since', ['date' => $customer->created_at?->format('d M Y')]) }}</span>
+        </p>
         <x-slot:breadcrumbs>
             <x-ag.breadcrumbs :items="[
                 ['label' => __('admin.nav_groups.overview'), 'url' => route('admin.dashboard')],
@@ -34,49 +39,11 @@
         <p class="ag-alert ag-alert--success" role="status">{{ session('status') }}</p>
     @endif
 
-    <section class="customer-workspace__hero" aria-label="{{ __('admin.customers.workspace_eyebrow') }}">
-        <div class="customer-workspace__identity">
-            <span class="customer-workspace__avatar" aria-hidden="true">{{ $initials ?: '?' }}</span>
-            <div>
-                <p class="customer-workspace__eyebrow">{{ __('admin.customers.workspace_eyebrow') }}</p>
-                <p class="customer-workspace__meta">
-                    {{ __('admin.customers.customer_since', ['date' => $customer->created_at?->format('d M Y')]) }}
-                    <span aria-hidden="true">·</span>
-                    {{ __('admin.customers.user_id') }} #{{ $user?->id ?? '-' }}
-                </p>
-            </div>
-        </div>
-        <div class="customer-workspace__hero-status">
-            <span class="customer-workspace__hero-status-label">{{ __('admin.customers.account_status') }}</span>
-            <strong>{{ $customer->anonymized_at ? __('admin.customers.anonymized_badge') : __('admin.customers.status_active') }}</strong>
-        </div>
-    </section>
-
-    <div class="customer-workspace__metrics" aria-label="{{ __('admin.customers.summary_aria') }}">
-        <article class="customer-workspace__metric">
-            <x-ag.icon-tile name="shopping-bag" tone="blue" :size="18" class="customer-workspace__metric-icon" />
-            <span class="customer-workspace__metric-label">{{ __('admin.orders.title') }}</span>
-            <strong class="customer-workspace__metric-value">{{ $stats['orders'] }}</strong>
-            <span class="customer-workspace__metric-note">{{ __('admin.customers.summary_orders') }}</span>
-        </article>
-        <article class="customer-workspace__metric">
-            <x-ag.icon-tile name="file-text" tone="violet" :size="18" class="customer-workspace__metric-icon" />
-            <span class="customer-workspace__metric-label">{{ __('admin.invoices.title') }}</span>
-            <strong class="customer-workspace__metric-value">{{ $stats['invoices'] }}</strong>
-            <span class="customer-workspace__metric-note">{{ __('admin.customers.summary_invoices') }}</span>
-        </article>
-        <article class="customer-workspace__metric">
-            <x-ag.icon-tile name="ticket" tone="amber" :size="18" class="customer-workspace__metric-icon" />
-            <span class="customer-workspace__metric-label">{{ __('admin.tickets.title') }}</span>
-            <strong class="customer-workspace__metric-value">{{ $stats['tickets'] }}</strong>
-            <span class="customer-workspace__metric-note">{{ __('admin.customers.summary_tickets') }}</span>
-        </article>
-        <article class="customer-workspace__metric">
-            <x-ag.icon-tile name="wallet" tone="emerald" :size="18" class="customer-workspace__metric-icon" />
-            <span class="customer-workspace__metric-label">{{ __('admin.customers.credit_heading') }}</span>
-            <strong class="customer-workspace__metric-value">{{ $formatMoney($balanceAmount, $currency) }}</strong>
-            <span class="customer-workspace__metric-note">{{ __('admin.customers.summary_credit') }}</span>
-        </article>
+    <div class="ag-metrics customer-workspace__metrics" role="list" aria-label="{{ __('admin.customers.summary_aria') }}">
+        <x-ag.metric-card icon="shopping-bag" tone="blue" :label="__('admin.orders.title')" :value="$stats['orders']" :hint="__('admin.customers.summary_orders')" />
+        <x-ag.metric-card icon="file-text" tone="violet" :label="__('admin.invoices.title')" :value="$stats['invoices']" :hint="__('admin.customers.summary_invoices')" />
+        <x-ag.metric-card icon="ticket" tone="amber" :label="__('admin.tickets.title')" :value="$stats['tickets']" :hint="__('admin.customers.summary_tickets')" />
+        <x-ag.metric-card icon="wallet" tone="emerald" :label="__('admin.customers.credit_heading')" :value="$formatMoney($balanceAmount, $currency)" :hint="__('admin.customers.summary_credit')" />
     </div>
 
     <div class="customer-workspace__layout">
@@ -85,16 +52,13 @@
 
             @include('livewire.admin.customers.partials.show-activity')
 
-            <section class="customer-workspace__card" aria-labelledby="capabilities-heading">
-                <header class="customer-workspace__section-header">
-                    <x-ag.icon name="puzzle" :size="20" class="customer-workspace__section-icon" />
-                    <div>
-                        <p class="customer-workspace__eyebrow">{{ __('admin.customers.capabilities_eyebrow') }}</p>
-                        <h2 id="capabilities-heading" class="customer-workspace__section-title">{{ __('admin.customers.capabilities_heading') }}</h2>
-                        <p class="customer-workspace__section-lede">{{ __('admin.customers.capabilities_lede') }}</p>
-                    </div>
+            <section class="ag-card customer-workspace__card" aria-labelledby="capabilities-heading">
+                <header class="ag-card__header">
+                    <x-ag.icon-tile name="puzzle" tone="indigo" />
+                    <h2 id="capabilities-heading" class="ag-card__title">{{ __('admin.customers.capabilities_heading') }}</h2>
+                    <p class="ag-card__description">{{ __('admin.customers.capabilities_lede') }}</p>
                 </header>
-                <div class="customer-workspace__capabilities">
+                <div class="ag-card__content customer-workspace__capabilities">
                     @forelse ($customerDetailSections ?? [] as $section)
                         @if ($section->permission === null || auth()->user()?->can($section->permission))
                             @livewire($section->component, ['customer' => $customer], key($section->id.'-'.$customer->id))

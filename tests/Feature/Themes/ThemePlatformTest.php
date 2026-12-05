@@ -15,6 +15,21 @@ use Tests\Support\CreatesStaff;
 
 uses(CreatesStaff::class);
 
+/** Stores with an older homepage still keep a trust strip as the fifth section; the editor must keep supporting it. */
+function seedLegacyTrustStripHomepage(): void
+{
+    $config = app(ThemeManager::class)->config();
+    $sections = array_values(array_filter($config->sections(), fn (array $section): bool => ! in_array($section['type'], ['highlights', 'faq'], true)));
+    $sections = array_slice($sections, 0, 4);
+    $sections[] = ['type' => 'trust_strip', 'items' => [
+        ['title' => 'Secure checkout', 'text' => 'Protected order details.'],
+        ['title' => 'Clear pricing', 'text' => 'No surprise totals.'],
+        ['title' => 'Order confirmation', 'text' => 'Receipt by email.'],
+        ['title' => 'Helpful support', 'text' => 'Reach out anytime.'],
+    ]];
+    $config->set('homepage.sections', $sections);
+}
+
 test('theme manager discovers default theme and config defaults', function () {
     $themes = app(ThemeManager::class);
     $theme = $themes->active();
@@ -65,10 +80,6 @@ test('homepage keeps the storefront chrome compact and the hero deterministic', 
         ->and($publicDisk->exists($minecraft->image_path))->toBeTrue()
         ->and(ProductMedia::primaryUrl($minecraft))->toBe('/storage/'.$minecraft->image_path);
 
-    $teeImage = Product::query()->where('slug', 'agovena-essential-tee')->firstOrFail()->image_path;
-    $domainImage = Product::query()->where('slug', 'domain-registration-and-dns-management')->firstOrFail()->image_path;
-    $pythonImage = Product::query()->where('slug', 'python-automation-starter-kit')->firstOrFail()->image_path;
-
     $html = $this->get('/')->assertOk()->getContent();
 
     expect($html)
@@ -81,12 +92,11 @@ test('homepage keeps the storefront chrome compact and the hero deterministic', 
         ->toContain('Order physical goods, digital products and services together, with one checkout.');
 
     expect(app(ThemeManager::class)->config()->sections()[0])->not->toHaveKey('image');
-    expect(substr_count($html, 'class="store-hero__plate store-hero__plate--'))->toBe(4);
+    expect(substr_count($html, 'class="store-hero__tile store-hero__tile--'))->toBe(4)
+        ->and($html)->not->toContain('store-hero__plate');
     expect($html)
         ->toContain('/storage/'.$minecraft->image_path)
-        ->toContain('/storage/'.$domainImage)
-        ->toContain('/storage/'.$teeImage)
-        ->toContain('/storage/'.$pythonImage)
+        ->toContain('href="'.route('login').'"')
         ->toContain('Products')
         ->toContain('About Us')
         ->not->toContain('>Services</a>')
@@ -262,7 +272,7 @@ test('homepage editor exposes persisted section fields and reloads edited values
 
     $editor = Livewire\Livewire::actingAs($staff)->test(Customize::class)
         ->set('tab', 'homepage')
-        ->assertSee('wire:model="sections.0.eyebrow"', false)
+        ->assertSee('wire:click="customizeHeroPromises(0)"', false)
         ->assertSee('wire:model="sections.0.cta_href"', false)
         ->assertSee('wire:model="sections.1.lede"', false)
         ->assertSee('wire:model="sections.2.lede"', false)
@@ -296,6 +306,7 @@ test('homepage editor exposes persisted section fields and reloads edited values
 });
 
 test('trust strip edits stored items rather than an ignored section title', function () {
+    seedLegacyTrustStripHomepage();
     $staff = $this->createStaff();
     $config = app(ThemeManager::class)->config();
     $original = $config->sections()[4]['items'];
@@ -332,6 +343,7 @@ test('trust strip edits stored items rather than an ignored section title', func
 });
 
 test('header owns USP editing without duplicating its controls on homepage', function () {
+    seedLegacyTrustStripHomepage();
     $staff = $this->createStaff();
     $config = app(ThemeManager::class)->config();
     $before = $config->uspItems();
@@ -383,6 +395,7 @@ test('homepage retains every stored section field when saving from Header', func
 });
 
 test('trust strip add action respects the six item limit and section boundary', function () {
+    seedLegacyTrustStripHomepage();
     $staff = $this->createStaff();
     $editor = Livewire\Livewire::actingAs($staff)->test(Customize::class)
         ->call('addTrustItem', 0)
@@ -398,6 +411,7 @@ test('trust strip add action respects the six item limit and section boundary', 
 });
 
 test('trust strip actions ignore malformed client item payloads', function () {
+    seedLegacyTrustStripHomepage();
     $staff = $this->createStaff();
     Livewire\Livewire::actingAs($staff)->test(Customize::class)
         ->set('tab', 'homepage')
@@ -462,4 +476,94 @@ test('category sort by price works', function () {
 
     $html = $this->get('/categories/widgets?sort=price_asc')->assertOk()->getContent();
     expect(strpos($html, 'Cheap'))->toBeLessThan(strpos($html, 'Pricey'));
+});
+
+test('bento hero picks its spotlight category and featured product from any catalog', function () {
+    Storage::fake('public');
+    Storage::disk('public')->put('cats/tools.jpg', 'img');
+    Storage::disk('public')->put('cats/garden.jpg', 'img');
+    Storage::disk('public')->put('products/hammer.jpg', 'img');
+    Storage::disk('public')->put('products/rake.jpg', 'img');
+
+    $tools = Category::query()->create(['name' => 'Tools', 'slug' => 'tools', 'is_active' => true, 'image_path' => 'cats/tools.jpg']);
+    $garden = Category::query()->create(['name' => 'Garden', 'slug' => 'garden', 'is_active' => true, 'image_path' => 'cats/garden.jpg']);
+    Category::query()->create(['name' => 'No image', 'slug' => 'no-image', 'is_active' => true]);
+
+    foreach (['Hammer' => 'products/hammer.jpg', 'Saw' => null] as $name => $image) {
+        Product::factory()->active()->create(['name' => $name, 'slug' => strtolower($name), 'category_id' => $tools->id, 'image_path' => $image]);
+    }
+    Product::factory()->active()->create(['name' => 'Rake', 'slug' => 'rake', 'category_id' => $garden->id, 'image_path' => 'products/rake.jpg']);
+
+    $html = $this->get('/')->assertOk()->getContent();
+
+    // Tools has the most products, so it becomes the spotlight; the featured product comes from another category.
+    expect($html)
+        ->toContain('store-hero__tile--spotlight" href="'.route('storefront.category', 'tools').'"')
+        ->toContain('store-hero__tile--product" href="'.route('storefront.product', 'rake').'"')
+        ->toContain(trans_choice('storefront.hero.categories_count', 3, ['count' => 3]))
+        ->toContain(__('storefront.hero.default_promises.0.title'));
+});
+
+test('bento hero still renders without images, products or promises', function () {
+    app(ThemeManager::class)->config()->setMany([
+        'homepage.sections' => [[
+            'type' => 'hero',
+            'title' => 'Plain store',
+            'cta_label' => 'Shop',
+            'cta_href' => '#catalog',
+            'promises' => [],
+        ]],
+    ]);
+
+    $html = $this->get('/')->assertOk()->getContent();
+
+    expect($html)
+        ->toContain('Plain store')
+        ->toContain('store-hero--no-product')
+        ->toContain('store-hero__tile--plain')
+        ->not->toContain('store-hero__promises');
+});
+
+test('hero promises are normalized to three known icons', function () {
+    $promises = app(ThemeManager::class)->config()->normalizeHeroPromises([
+        ['icon' => 'support', 'title' => 'Help', 'text' => 'Fast'],
+        ['icon' => 'unknown', 'title' => 'Fallback icon'],
+        ['icon' => 'time', 'title' => ''],
+        ['title' => 'Third'],
+        ['title' => 'Fourth is dropped'],
+    ]);
+
+    expect($promises)->toHaveCount(3)
+        ->and($promises[0])->toBe(['icon' => 'support', 'title' => 'Help', 'text' => 'Fast'])
+        ->and($promises[1]['icon'])->toBe('returns')
+        ->and($promises[2]['title'])->toBe('Third');
+});
+
+test('hero promises can be customized, limited and saved from the homepage editor', function () {
+    $staff = $this->createStaff();
+    $config = app(ThemeManager::class)->config();
+
+    $editor = Livewire\Livewire::actingAs($staff)->test(Customize::class)
+        ->set('tab', 'homepage')
+        ->call('customizeHeroPromises', 0)
+        ->assertCount('sections.0.promises', 3)
+        ->assertSee('wire:model="sections.0.promises.0.title"', false)
+        ->assertDontSee('wire:click="addHeroPromise(0)"', false)
+        ->call('addHeroPromise', 0)
+        ->assertCount('sections.0.promises', 3)
+        ->call('removeHeroPromise', 0, 1)
+        ->call('addHeroPromise', 0)
+        ->assertSet('sections.0.promises.2', ['icon' => 'returns', 'title' => '', 'text' => ''])
+        ->call('removeHeroPromise', 0, 2)
+        ->set('sections.0.promises.0.title', 'Lifetime warranty')
+        ->set('sections.0.promises.0.icon', 'quality')
+        ->call('addHeroPromise', 1)
+        ->call('save')
+        ->assertHasNoErrors();
+
+    $hero = $config->sections()[0];
+    expect($hero['promises'])->toHaveCount(2)
+        ->and($hero['promises'][0])->toMatchArray(['icon' => 'quality', 'title' => 'Lifetime warranty']);
+
+    $this->get('/')->assertOk()->assertSeeText('Lifetime warranty');
 });

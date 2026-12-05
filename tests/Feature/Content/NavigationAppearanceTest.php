@@ -34,6 +34,8 @@ test('the navigation view groups existing form controls and presents menu rows a
         ->assertSee('class="ag-card ag-card--flush c-navigation__structure-panel" aria-labelledby="nav-structure-heading"', false)
         ->assertSee('class="ag-card__content"', false)
         ->assertSee('wire:submit="addItem"', false)
+        ->assertSee('href="#navigation-item-form"', false)
+        ->assertSee('id="navigation-item-form"', false)
         ->assertSee('wire:model.live="type"', false)
         ->assertSee('wire:model="url"', false)
         ->assertSee('value="page"', false)
@@ -43,6 +45,7 @@ test('the navigation view groups existing form controls and presents menu rows a
         ->assertSee('data-label="'.__('admin.content.navigation.target').'"', false)
         ->assertSee('wire:click="deleteItem('.$item->id.')"', false)
         ->assertSee('wire:confirm="'.__('admin.content.navigation.remove_confirm').'"', false)
+        ->assertSee('class="ag-icon-btn ag-icon-btn--danger"', false)
         ->assertDontSee('wire:click="editItem', false)
         ->assertDontSee('wire:sortable', false);
 });
@@ -73,11 +76,12 @@ test('tables inside flush Admin cards share the card frame instead of drawing a 
         ->toBeGreaterThan(strpos($entry, "@import './admin/components/_table.css';"));
 });
 
-test('read-only empty menus span exactly the three visible columns', function (): void {
+test('read-only empty menus show feedback in the content area without a blank table', function (): void {
     $viewer = $this->createStaff([], ['navigation.view']);
 
     Livewire::actingAs($viewer)->test(NavigationIndex::class)
-        ->assertSee('colspan="3"', false)
+        ->assertSee('class="ag-empty" role="status"', false)
+        ->assertDontSee('<table', false)
         ->assertSee(__('admin.content.navigation.empty_title'));
 });
 
@@ -90,5 +94,6 @@ test('view-only staff can read menu items but cannot see management controls', f
         ->assertSee('Catalog')
         ->assertSee('/catalog')
         ->assertDontSee('wire:submit="addItem"', false)
+        ->assertDontSee('href="#navigation-item-form"', false)
         ->assertDontSee('wire:click="deleteItem('.$item->id.')"', false);
 });

@@ -20,9 +20,12 @@
     </x-ag.table-toolbar>
 
     @if ($returns->isEmpty())
-        <x-ag.empty :title="__('shipping::returns.empty')">
-            <x-slot:icon><x-ag.icon name="rotate-ccw" :size="24" /></x-slot:icon>
-        </x-ag.empty>
+        <div class="ag-empty" role="status">
+            <p class="ag-empty__title">{{ $status !== '' ? __('shipping::returns.filtered_empty') : __('shipping::returns.empty') }}</p>
+            @if ($status !== '')
+                <p class="ag-empty__actions"><button type="button" class="ag-btn ag-btn--secondary" wire:click="$set('status', '')">{{ __('shipping::returns.clear_filter') }}</button></p>
+            @endif
+        </div>
     @else
         <div class="ag-table-wrap c-returns__table-wrap" role="region" aria-label="{{ __('shipping::returns.admin_title') }}" tabindex="0" wire:loading.class="is-loading" wire:target="status,gotoPage,previousPage,nextPage">
             <table class="ag-table c-returns__table">

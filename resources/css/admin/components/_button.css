@@ -165,7 +165,13 @@ a.ag-icon-btn--header {
   box-shadow: var(--ag-focus-ring);
 }
 
-.ag-icon-btn--danger:hover {
+.ag-icon-btn--danger,
+.ag-icon-btn.ag-icon-btn--header.ag-icon-btn--danger {
+  color: var(--ag-color-danger);
+}
+
+.ag-icon-btn--danger:hover,
+.ag-icon-btn.ag-icon-btn--header.ag-icon-btn--danger:hover {
   background: rgb(220 38 38 / 0.1);
   color: var(--ag-color-danger);
 }
@@ -207,4 +213,22 @@ a.ag-icon-btn--header {
   flex-wrap: wrap;
   gap: var(--ag-space-3);
   align-items: flex-start;
+}
+
+/* A row action that exists but is not allowed here (for example deleting a protected role):
+   shown muted like an empty bulk menu, with the reason in the tooltip. */
+.ag-icon-btn:disabled,
+.ag-icon-btn[aria-disabled="true"] {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.ag-icon-btn:disabled:hover,
+.ag-icon-btn[aria-disabled="true"]:hover {
+  background: transparent;
+}
+
+.ag-icon-btn-wrap {
+  display: inline-flex;
+  cursor: not-allowed;
 }

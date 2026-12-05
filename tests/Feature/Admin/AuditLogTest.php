@@ -86,7 +86,7 @@ test('audit UI uses simple filters and opens a dedicated detail page', function 
     Livewire::test(Index::class)
         ->set('category', 'payment')
         ->assertSee('payment.captured')
-        ->assertSee('audit-log__stack', false)
+        ->assertSee('audit-log__cell-stack', false)
         ->assertSee('ag-table--mobile-cards', false)
         ->assertSee('data-label="'.__('admin.audit.actor').'"', false)
         ->assertSee('data-label="'.__('admin.audit.subject').'"', false)

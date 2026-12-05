@@ -127,6 +127,15 @@
         </form>
     @endif
 
+    <x-ag.table-toolbar filters>
+        <div class="ag-toolbar__filters">
+            <div class="ag-field ag-field--inline">
+                <label class="visually-hidden" for="api-token-search">{{ __('admin.api_tokens.search_label') }}</label>
+                <input id="api-token-search" class="ag-input ag-input--search" type="search" wire:model.live.debounce.300ms="search" placeholder="{{ __('admin.api_tokens.search_placeholder') }}">
+            </div>
+        </div>
+    </x-ag.table-toolbar>
+
     <section class="ag-section ag-api-token-list" aria-labelledby="api-token-list-title">
         <header class="ag-section__header">
             <h2 id="api-token-list-title" class="ag-section__title">{{ __('admin.api_tokens.list_heading') }}</h2>
@@ -135,7 +144,7 @@
         <div class="ag-section__body">
             @if ($tokens->isEmpty())
                 <div class="ag-empty" role="status">
-                    <p class="ag-empty__title">{{ __('admin.api_tokens.empty') }}</p>
+                    <p class="ag-empty__title">{{ $hasTokens ? __('admin.api_tokens.empty_filtered') : __('admin.api_tokens.empty') }}</p>
                 </div>
             @else
             <div class="ag-table-wrap ag-table-wrap--mobile-cards" role="region" tabindex="0" aria-label="{{ __('admin.api_tokens.list_heading') }}">
@@ -178,7 +187,7 @@
                                 </td>
                                 <td data-label="{{ __('admin.api_tokens.last_used') }}">{{ $token->last_used_at?->timezone(config('app.timezone'))->format('Y-m-d H:i') ?? __('admin.api_tokens.never') }}</td>
                                 <td class="ag-table__actions" data-label="{{ __('common.actions') }}">
-                                    <div class="ag-row-actions">
+                                    <x-ag.row-actions>
                                         <button
                                             type="button"
                                             class="ag-icon-btn"
@@ -187,20 +196,14 @@
                                             aria-label="{{ __('common.edit') }} {{ $token->name }}"
                                         >
                                             <x-ag.icon name="pencil" :size="16" />
-                                            <span class="ag-table__action-label">{{ __('common.edit') }}</span>
                                         </button>
-                                        <button
-                                            type="button"
-                                            class="ag-icon-btn ag-icon-btn--danger"
-                                            wire:click="revokeToken({{ $token->id }})"
-                                            wire:confirm="{{ __('admin.api_tokens.revoke_confirm') }}"
-                                            title="{{ __('admin.api_tokens.revoke') }}"
-                                            aria-label="{{ __('admin.api_tokens.revoke') }}: {{ $token->name }}"
-                                        >
-                                            <x-ag.icon name="trash" :size="16" />
-                                            <span class="ag-table__action-label">{{ __('admin.api_tokens.revoke') }}</span>
-                                        </button>
-                                    </div>
+                                        <div class="ag-menu" x-data="agDisclosure" @keydown.escape.window="close(true)" @click.outside="close()">
+                                            <button type="button" class="ag-icon-btn" @click="toggle()" :aria-expanded="open.toString()" aria-haspopup="menu" title="{{ __('common.actions') }}" aria-label="{{ __('common.actions') }}: {{ $token->name }}"><x-ag.icon name="more-horizontal" :size="16" /></button>
+                                            <div class="ag-menu__panel" x-show="open" x-cloak role="menu">
+                                                <button type="button" class="ag-menu__item ag-menu__item--danger" role="menuitem" wire:click="revokeToken({{ $token->id }})" wire:confirm="{{ __('admin.api_tokens.revoke_confirm') }}" aria-label="{{ __('admin.api_tokens.revoke') }}: {{ $token->name }}">{{ __('admin.api_tokens.revoke') }}</button>
+                                            </div>
+                                        </div>
+                                    </x-ag.row-actions>
                                 </td>
                             </tr>
                         @endforeach

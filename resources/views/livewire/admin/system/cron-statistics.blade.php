@@ -52,21 +52,24 @@
         </div>
     </section>
 
-    <div class="ag-metrics ag-metrics--cron" role="list">
-        @foreach ($metricCards as $metric)
-            <article class="ag-metric" role="listitem" wire:key="cron-metric-{{ $metric['id'] }}">
-                <p class="ag-metric__label">{{ $metric['label'] }}</p>
-                <p class="ag-metric__value">{{ number_format($metric['value']) }}</p>
-                <p class="ag-metric__hint">{{ $metric['description'] }}</p>
-            </article>
-        @endforeach
-    </div>
+    <section class="ag-list-section c-cron__today" aria-labelledby="cron-today-heading">
+        <header class="ag-list-section__header">
+            <h2 id="cron-today-heading" class="ag-list-section__title">{{ __('admin.cron_statistics.today_heading') }}</h2>
+        </header>
+        <div class="ag-metrics" role="list">
+            @foreach ($metricCards as $metric)
+                <article class="ag-metric" role="listitem" wire:key="cron-metric-{{ $metric['id'] }}">
+                    <p class="ag-metric__label">{{ $metric['label'] }}</p>
+                    <p class="ag-metric__value">{{ number_format($metric['value']) }}</p>
+                </article>
+            @endforeach
+        </div>
+    </section>
 
     <section class="ag-card ag-card--flush" aria-labelledby="cron-tasks-heading">
         <header class="ag-card__header">
             <x-ag.icon-tile name="server" tone="blue" :size="16" />
             <h2 id="cron-tasks-heading" class="ag-card__title">{{ __('admin.cron_statistics.tasks_title') }}</h2>
-            <p class="ag-card__description">{{ __('admin.cron_statistics.tasks_lede') }}</p>
         </header>
         <div class="ag-card__content">
             <div class="ag-table-wrap ag-table-wrap--mobile-cards" role="region" tabindex="0" aria-labelledby="cron-tasks-heading">

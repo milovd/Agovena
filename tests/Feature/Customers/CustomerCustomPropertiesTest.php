@@ -98,7 +98,7 @@ test('staff can save description and validation constraints on edit', function (
         ->test(CustomerProperties::class)
         ->call('edit', $property->id)
         ->set('description', 'Used for EU B2B invoices.')
-        ->set('validation', 'string|max:64')
+        ->set('maximum', 64)
         ->call('save')
         ->assertHasNoErrors();
 

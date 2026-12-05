@@ -201,6 +201,27 @@ it('shows labelled domain status and provider facts on narrow screens without ma
         ->assertDontSee('wire:click="renew(', false);
 });
 
+it('uses the shared status toolbar while management actions stay labelled and permission scoped', function (): void {
+    installAndEnableModules(['domains']);
+    $registration = DomainRegistration::query()->create([
+        'number' => 'DOM-LIST-001', 'domain_name' => 'list.example.test',
+        'dns_provider_key' => 'fixture-dns', 'status' => 'pending',
+    ]);
+
+    $viewerHtml = Livewire::actingAs($this->createStaff(permissions: ['domains.view']))->test(RegistrationsIndex::class)->html();
+    expect($viewerHtml)->toContain('class="ag-toolbar ag-toolbar--filters"')
+        ->toContain('wire:model.live="status"')
+        ->not->toContain('wire:click="register('.$registration->id.')"')
+        ->not->toContain('wire:click="ensureDnsZone('.$registration->id.')"');
+
+    $managerHtml = Livewire::actingAs($this->createStaff())->test(RegistrationsIndex::class)->html();
+    expect($managerHtml)->toContain('class="ag-row-actions"')
+        ->toContain('aria-label="'.__('domains::admin.register').' list.example.test"')
+        ->toContain('aria-label="'.__('domains::admin.ensure_dns_zone').' list.example.test"')
+        ->toContain('wire:confirm=')
+        ->toContain('wire:target="register('.$registration->id.')"');
+});
+
 it('denies domain operations to staff without domains.manage', function (): void {
     installAndEnableModules(['domains']);
     $staff = $this->createStaff(permissions: ['domains.view']);

@@ -91,11 +91,13 @@ final class Index extends Component
     public function render(AdminRegistrar $admin, AuditLogQuery $auditQuery)
     {
         $this->authorize('audit.view');
-        $logs = $auditQuery->build($this->exportFilters())->paginate(25);
+        $filters = $this->exportFilters();
+        $logs = $auditQuery->build($filters)->paginate(25);
 
         return view('livewire.admin.audit.index', [
             'logs' => $logs,
-            'exportUrl' => route('admin.audit.export', $this->exportFilters()),
+            'filtered' => $filters !== [],
+            'exportUrl' => route('admin.audit.export', $filters),
             'categories' => AuditLog::CATEGORIES,
             'severities' => AuditLog::SEVERITIES,
             'outcomes' => AuditLog::OUTCOMES,

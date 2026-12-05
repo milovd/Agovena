@@ -13,6 +13,7 @@ use App\Livewire\Concerns\RequiresRecentPassword;
 use App\Models\User;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Str;
 use Livewire\Component;
 
 final class ApiTokens extends Component
@@ -22,6 +23,8 @@ final class ApiTokens extends Component
     use RequiresRecentPassword {
         confirmRecentPassword as protected confirmRecentPasswordAfterAuthorization;
     }
+
+    public string $search = '';
 
     public function create(): void
     {
@@ -91,8 +94,14 @@ final class ApiTokens extends Component
     {
         $this->authorize('api.tokens');
 
+        $allTokens = $this->tokens();
+        $tokens = trim($this->search) === ''
+            ? $allTokens
+            : $allTokens->filter(fn ($token): bool => Str::contains(mb_strtolower($token->name), mb_strtolower(trim($this->search))));
+
         return view('livewire.admin.system.api-tokens', [
-            'tokens' => $this->tokens(),
+            'tokens' => $tokens,
+            'hasTokens' => $allTokens->isNotEmpty(),
             'abilityGroups' => ApiTokenAbilities::groupedDefinitions(),
         ])->layout('layouts.admin', [
             'title' => __('admin.api_tokens.title'),

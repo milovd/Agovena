@@ -1,0 +1,40 @@
+@php
+    $items = array_key_exists('items', $section) && is_array($section['items'])
+        ? $section['items']
+        : (is_array(__('storefront.highlights.defaults')) ? __('storefront.highlights.defaults') : []);
+    $title = ($section['title'] ?? '') !== '' ? $section['title'] : __('storefront.highlights.title');
+    $lede = $section['lede'] ?? '';
+    $icons = [
+        'cart' => '<path d="M6 6h15l-1.5 9h-12z"/><path d="M6 6 5 3H2"/><circle cx="9" cy="20" r="1"/><circle cx="18" cy="20" r="1"/>',
+        'download' => '<path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/>',
+        'service' => '<rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h.01"/><path d="M7 16.5h.01"/>',
+        'account' => '<circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/>',
+        'delivery' => '<path d="m12 3 8 4.5v9L12 21l-8-4.5v-9z"/><path d="m4 7.5 8 4.5 8-4.5"/><path d="M12 12v9"/>',
+        'support' => '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 21l1.9-5.4A8 8 0 1 1 21 12z"/>',
+        'secure' => '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+        'returns' => '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>',
+    ];
+@endphp
+@if ($items !== [])
+<section class="store-section store-highlights" aria-labelledby="highlights-heading">
+    <div class="store-highlights__intro">
+        <h2 id="highlights-heading" class="store-highlights__title">{{ $title }}</h2>
+        @if ($lede !== '')
+            <p class="store-highlights__lede">{{ $lede }}</p>
+        @endif
+    </div>
+    <ul class="store-highlights__list" role="list">
+        @foreach ($items as $item)
+            <li class="store-highlights__item">
+                <span class="store-highlights__icon" aria-hidden="true">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">{!! $icons[$item['icon'] ?? ''] ?? $icons['cart'] !!}</svg>
+                </span>
+                <h3 class="store-highlights__item-title">{{ $item['title'] ?? '' }}</h3>
+                @if (($item['text'] ?? '') !== '')
+                    <p class="store-highlights__item-text">{{ $item['text'] }}</p>
+                @endif
+            </li>
+        @endforeach
+    </ul>
+</section>
+@endif

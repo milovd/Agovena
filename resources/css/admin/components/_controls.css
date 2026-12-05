@@ -295,6 +295,13 @@
   gap: var(--ag-space-3);
 }
 
+/* A required upload marks its label like every other required field. */
+.ag-file-upload:has(input[required]) > .ag-field__label::after {
+  content: ' *';
+  color: var(--ag-color-danger);
+  font-weight: 700;
+}
+
 .ag-file-upload__surface {
   display: flex;
   flex-wrap: wrap;

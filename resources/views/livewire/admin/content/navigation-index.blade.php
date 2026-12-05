@@ -8,13 +8,14 @@
     };
 @endphp
 
-<div class="admin-page c-navigation">
-    <header class="admin-page__header">
-        <div>
-            <h1 class="admin-page__heading">{{ __('admin.content.navigation.title') }}</h1>
-            <p class="admin-page__lede">{{ __('admin.content.navigation.lede') }}</p>
-        </div>
-    </header>
+<div class="admin-page ag-list-page c-navigation">
+    <x-ag.page-header :heading="__('admin.content.navigation.title')" :lede="__('admin.content.navigation.lede')">
+        <x-slot:actions>
+            @can('navigation.manage')
+                <a class="ag-btn ag-btn--primary" href="#navigation-item-form">{{ __('admin.content.navigation.add_item') }}</a>
+            @endcan
+        </x-slot:actions>
+    </x-ag.page-header>
 
     @if (session('status'))
         <p class="ag-alert ag-alert--success" role="status">{{ session('status') }}</p>
@@ -39,7 +40,7 @@
                 <h2 id="nav-form-heading" class="ag-card__title">{{ __('admin.content.navigation.add_item_to', ['menu' => $menuName($menu)]) }}</h2>
             </header>
             <div class="ag-card__content">
-                <form class="ag-form" wire:submit="addItem">
+                <form id="navigation-item-form" class="ag-form" wire:submit="addItem">
                     <div class="ag-field">
                         <label class="ag-field__label" for="nav-label">{{ __('admin.content.navigation.label') }}</label>
                         <input id="nav-label" class="ag-input" type="text" wire:model="label" required>
@@ -94,6 +95,12 @@
                 <h2 id="nav-structure-heading" class="ag-card__title">{{ __('admin.content.navigation.menus_aria') }}: {{ $menuName($menu) }}</h2>
             </header>
             <div class="ag-card__content">
+                @if ($menu->allItems->isEmpty())
+                    <div class="ag-empty" role="status">
+                        <p class="ag-empty__title">{{ __('admin.content.navigation.empty_title') }}</p>
+                        <p class="ag-empty__text">{{ __('admin.content.navigation.empty_text') }}</p>
+                    </div>
+                @else
                 <div class="ag-table-wrap c-navigation__table-wrap">
                     <table class="ag-table c-navigation__table">
                         <thead>
@@ -101,11 +108,11 @@
                                 <th scope="col">{{ __('admin.content.navigation.label') }}</th>
                                 <th scope="col">{{ __('admin.content.navigation.type') }}</th>
                                 <th scope="col">{{ __('admin.content.navigation.target') }}</th>
-                                @can('navigation.manage') <th scope="col"><span class="ag-visually-hidden">{{ __('common.remove') }}</span></th> @endcan
+                                @can('navigation.manage') <th scope="col"><span class="visually-hidden">{{ __('common.actions') }}</span></th> @endcan
                             </tr>
                         </thead>
                         <tbody>
-                            @forelse ($menu->allItems as $item)
+                            @foreach ($menu->allItems as $item)
                                 <tr wire:key="menu-item-{{ $item->id }}">
                                     <td class="c-navigation__label" data-label="{{ __('admin.content.navigation.label') }}">{{ $item->label }}</td>
                                     <td data-label="{{ __('admin.content.navigation.type') }}">{{ __('admin.content.navigation.types.'.$item->type) }}</td>
@@ -119,24 +126,16 @@
                                         @endif
                                     </td>
                                     @can('navigation.manage')
-                                        <td class="c-navigation__actions">
-                                            <button type="button" class="ag-btn ag-btn--ghost ag-btn--sm" wire:click="deleteItem({{ $item->id }})" wire:confirm="{{ __('admin.content.navigation.remove_confirm') }}"><x-ag.icon name="trash" :size="16" aria-hidden="true" />{{ __('common.remove') }}</button>
+                                        <td class="c-navigation__actions" data-label="{{ __('common.actions') }}">
+                                            <button type="button" class="ag-icon-btn ag-icon-btn--danger" wire:click="deleteItem({{ $item->id }})" wire:confirm="{{ __('admin.content.navigation.remove_confirm') }}" title="{{ __('common.remove') }}" aria-label="{{ __('common.remove') }}: {{ $item->label }}"><x-ag.icon name="trash" :size="16" /></button>
                                         </td>
                                     @endcan
                                 </tr>
-                            @empty
-                                <tr class="c-navigation__empty-row">
-                                    <td colspan="{{ auth()->user()->can('navigation.manage') ? 4 : 3 }}">
-                                        <div class="ag-empty" role="status">
-                                            <p class="ag-empty__title">{{ __('admin.content.navigation.empty_title') }}</p>
-                                            <p class="ag-empty__text">{{ __('admin.content.navigation.empty_text') }}</p>
-                                        </div>
-                                    </td>
-                                </tr>
-                            @endforelse
+                            @endforeach
                         </tbody>
                     </table>
                 </div>
+                @endif
             </div>
         </section>
     </div>

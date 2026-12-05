@@ -358,6 +358,10 @@ return [
         'explore' => 'Explore',
         'legal' => 'Legal',
         'rights' => 'All rights reserved.',
+        'contact' => 'Contact',
+        'vat' => 'VAT :number',
+        'company_number' => 'Company no. :number',
+        'support' => 'Support',
     ],
 
     'flash' => [
@@ -396,5 +400,42 @@ return [
     'maintenance_notice' => [
         'text' => 'Maintenance mode is on, customers see the maintenance page.',
         'manage' => 'Turn off maintenance mode',
+    ],
+
+    'hero' => [
+        'spotlight_fallback' => 'Shop the catalog',
+        'categories_count' => '{1} :count category|[2,*] :count categories',
+        'browse_catalog' => 'Browse the full catalog',
+        'account_heading' => 'My account',
+        'orders' => 'Your orders',
+        'support' => 'Help and support',
+        'account_settings' => 'Account settings',
+        'view_named' => 'View :name',
+        'default_promises' => [
+            ['icon' => 'returns', 'title' => '30-day returns', 'text' => 'Hassle-free'],
+            ['icon' => 'delivery', 'title' => 'Fast delivery', 'text' => 'Quickly on its way'],
+            ['icon' => 'support', 'title' => 'Real support', 'text' => 'Reply within a day'],
+        ],
+    ],
+    'highlights' => [
+        'title' => 'Why shop with us',
+        'aria' => 'Store highlights',
+        'defaults' => [
+            ['icon' => 'cart', 'title' => 'One cart for everything', 'text' => 'Order products, downloads and services together.'],
+            ['icon' => 'download', 'title' => 'Instant access', 'text' => 'Downloads and codes are ready right after payment.'],
+            ['icon' => 'service', 'title' => 'Services ready fast', 'text' => 'Hosting and services are set up after payment.'],
+            ['icon' => 'account', 'title' => 'Everything in your account', 'text' => 'Orders, invoices and downloads in one place.'],
+        ],
+    ],
+
+    'faq' => [
+        'title' => 'Questions?',
+        'defaults' => [
+            ['question' => 'How do I get my downloads?', 'answer' => 'After payment your files and codes appear in your account and in the confirmation email.'],
+            ['question' => 'Can I combine products, downloads and services in one order?', 'answer' => 'Yes. Add everything to your cart and pay once at checkout.'],
+            ['question' => 'When will my order arrive?', 'answer' => 'Physical products ship as soon as possible. You receive an email with the details of your order.'],
+            ['question' => 'Can I return a product?', 'answer' => 'Physical products can be returned from your account. Downloads and activated services cannot be returned once delivered.'],
+            ['question' => 'Why create an account?', 'answer' => 'Your account keeps orders, invoices, downloads and services together in one place.'],
+        ],
     ],
 ];

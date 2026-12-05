@@ -28,7 +28,8 @@ test('customer rows retain data and filters with named icon actions and compact 
         ->toContain('wire:confirm="'.__('admin.customers.delete_confirm').'"')
         ->toContain('wire:click="deleteCustomer('.$customer->id.')"')
         ->toContain('aria-label="'.__('admin.customers.edit_aria', ['name' => $customer->name]).'"')
-        ->toContain('ag-icon-btn--danger')
+        ->toContain('class="ag-icon-btn ag-icon-btn--danger"')
+        ->toContain('aria-label="'.__('common.delete').': '.$customer->name.'"')
         ->toContain('<svg');
 });
 
@@ -37,7 +38,8 @@ test('customer action icons honor management permission and anonymized state', f
     $customer = Customer::factory()->create(['name' => 'View Only Customer']);
 
     Livewire::actingAs($staff)->test(CustomersIndex::class)
-        ->assertSee('aria-label="'.__('admin.customers.edit_aria', ['name' => $customer->name]).'"', false)
+        ->assertSee('aria-label="'.__('common.view').': '.$customer->name.'"', false)
+        ->assertDontSee('aria-label="'.__('admin.customers.edit_aria', ['name' => $customer->name]).'"', false)
         ->assertDontSee('wire:click="deleteCustomer('.$customer->id.')"', false)
         ->assertDontSee('wire:click="createUser"', false);
 
@@ -87,18 +89,20 @@ test('property create and edit retain all fields and controls in the form system
     $staff = $this->createStaff();
     $page = Livewire::actingAs($staff)->test(CustomerProperties::class)->call('create');
 
-    $page->assertSee('ag-customer-form', false)
+    $page->assertSee('ag-property-form', false)
         ->assertSee('wire:submit="save"', false)
         ->assertSee('wire:model="label"', false)
         ->assertSee('wire:model="key"', false)
         ->assertSee('wire:model.live="type"', false)
-        ->assertSee('wire:model="validation"', false)
+        ->assertSee('wire:model="minimum"', false)
+        ->assertSee('wire:model="maximum"', false)
         ->assertSee('wire:model="description"', false)
         ->assertSee('wire:model="sort"', false);
 
-    foreach (['show_on_registration', 'show_on_checkout', 'show_on_account', 'show_on_invoice', 'is_required', 'customer_editable', 'staff_editable', 'internal_only', 'is_active'] as $field) {
+    foreach (['show_on_registration', 'show_on_checkout', 'show_on_account', 'show_on_invoice', 'is_required', 'customer_editable', 'staff_editable', 'is_active'] as $field) {
         $page->assertSee('wire:model="'.$field.'"', false);
     }
+    $page->assertSee('wire:model.live="internal_only"', false);
 
     $page->set('type', 'select')->assertSee('wire:click="addOption"', false);
 

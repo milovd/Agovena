@@ -100,6 +100,57 @@ test('managers can assign a pending delivery and must confirm revocation', funct
         ->assertSee('ag-table__form-row', false);
 })->with(['en', 'nl']);
 
+test('secret pools offer the existing add form from the manager header and icon actions retain assignment and revocation', function (): void {
+    installAndEnableModule('digital-delivery');
+    app(SyncRegisteredPermissions::class)(force: true);
+    $product = Product::factory()->active()->create();
+    $order = Order::factory()->create();
+    foreach ([DigitalSecretDelivery::STATUS_PENDING_MANUAL, DigitalSecretDelivery::STATUS_DELIVERED] as $status) {
+        DigitalSecretDelivery::query()->create([
+            'order_id' => $order->id, 'product_id' => $product->id,
+            'customer_email' => 'customer@example.test', 'source' => DigitalSecretDelivery::SOURCE_MANUAL,
+            'status' => $status,
+        ]);
+    }
+
+    $viewerHtml = Livewire::actingAs($this->createStaff(permissions: ['digital_delivery.view']))->test(SecretsIndex::class)->html();
+    expect($viewerHtml)->not->toContain('aria-controls="digital-secret-form"')
+        ->not->toContain('wire:click="startAssign(')
+        ->not->toContain('wire:click="revoke(');
+
+    $managerHtml = Livewire::actingAs($this->createStaff())->test(SecretsIndex::class)->html();
+    expect($managerHtml)->toContain('@click="toggle()" :aria-expanded="open.toString()" aria-expanded="false" aria-controls="digital-secret-form"')
+        ->toContain('class="ag-card ag-form" id="digital-secret-form" x-show="open" x-cloak aria-labelledby="digital-secret-add"')
+        ->toContain('<footer class="ag-card__footer">')
+        ->toContain('@click="close()"')
+        ->toContain('wire:submit="addCodes"')
+        ->toContain('class="ag-icon-btn"')
+        ->toContain('class="ag-icon-btn ag-icon-btn--danger"')
+        ->toContain('wire:click="startAssign(')
+        ->toContain('wire:click="revoke(')
+        ->toContain('wire:confirm=')
+        ->not->toContain('href="#digital-secret-add"');
+});
+
+test('keys and codes lists are page sections with a toolbar and centered empty boxes, never nested section cards', function (): void {
+    installAndEnableModule('digital-delivery');
+    app(SyncRegisteredPermissions::class)(force: true);
+
+    $page = Livewire::actingAs($this->createStaff(permissions: ['digital_delivery.view']))->test(SecretsIndex::class);
+    $html = $page->html();
+    expect($html)->not->toContain('ag-section')
+        ->not->toContain('ag-empty--soft')
+        ->and(substr_count($html, 'class="ag-list-section"'))->toBe(2)
+        ->and(substr_count($html, 'class="ag-toolbar ag-toolbar--filters"'))->toBe(1)
+        ->and(substr_count($html, 'class="ag-empty" role="status"'))->toBe(2)
+        ->and($html)->toContain('<p class="ag-empty__title">'.e(__('digital-delivery::admin.empty_products')).'</p>')
+        ->toContain('<p class="ag-empty__title">'.e(__('digital-delivery::admin.empty_deliveries')).'</p>');
+
+    $page->set('deliverySearch', 'unfindable')
+        ->assertSee(__('common.no_matching_results'))
+        ->assertSee('<p class="ag-empty__actions"><button type="button" class="ag-btn ag-btn--secondary" wire:click="$set(\'deliverySearch\', \'\')">', false);
+});
+
 test('a rejected key pool label shows its validation error beside the field', function (): void {
     installAndEnableModule('digital-delivery');
     app(SyncRegisteredPermissions::class)(force: true);

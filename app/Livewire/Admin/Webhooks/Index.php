@@ -34,6 +34,20 @@ final class Index extends Component
 
     public ?int $editingId = null;
 
+    public string $endpointSearch = '';
+
+    public string $deliverySearch = '';
+
+    public function updatedEndpointSearch(): void
+    {
+        $this->resetPage('endpointsPage');
+    }
+
+    public function updatedDeliverySearch(): void
+    {
+        $this->resetPage('deliveriesPage');
+    }
+
     public function mount(WebhookEventCatalog $catalog): void
     {
         $this->authorize('webhooks.view');
@@ -171,6 +185,9 @@ final class Index extends Component
         $this->authorize('webhooks.view');
 
         $endpointQuery = WebhookEndpoint::query()->withCount('deliveries')->latest('id');
+        if (($term = trim($this->endpointSearch)) !== '') {
+            $endpointQuery->where('name', 'like', '%'.$term.'%');
+        }
         $endpoints = $endpointQuery->paginate(20, ['*'], 'endpointsPage');
         if ($endpoints->isEmpty() && $endpoints->total() > 0) {
             $this->setPage($endpoints->lastPage(), 'endpointsPage');
@@ -178,6 +195,11 @@ final class Index extends Component
         }
 
         $deliveryQuery = WebhookDelivery::query()->with('endpoint')->latest('id');
+        if (($term = trim($this->deliverySearch)) !== '') {
+            $deliveryQuery->where(static fn ($query) => $query->where('delivery_id', 'like', '%'.$term.'%')
+                ->orWhere('event_type', 'like', '%'.$term.'%')
+                ->orWhereHas('endpoint', static fn ($endpoint) => $endpoint->where('name', 'like', '%'.$term.'%')));
+        }
         $deliveries = $deliveryQuery->paginate(20, ['*'], 'deliveriesPage');
         if ($deliveries->isEmpty() && $deliveries->total() > 0) {
             $this->setPage($deliveries->lastPage(), 'deliveriesPage');

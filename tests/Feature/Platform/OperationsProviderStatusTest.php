@@ -18,7 +18,8 @@ test('operations overview uses labelled shared cards without hiding status detai
         ->assertSee('class="ag-card"', false)
         ->assertSee('aria-labelledby="operations-status-heading"', false)
         ->assertSee('aria-labelledby="operations-providers-heading"', false)
-        ->assertSee('aria-labelledby="operations-packages-heading"', false)
+        ->assertDontSee('aria-labelledby="operations-packages-heading"', false)
+        ->assertSee(__('admin.updates.packages_heading'))
         ->assertSee(__('admin.updates.queue'))
         ->assertSee(__('admin.updates.mail'));
 });
@@ -48,7 +49,6 @@ test('operations health marks an unconfigured provider and skips its network pro
         ->test(Updates::class)
         ->assertSee(__('admin.provider_status.not_configured'))
         ->assertSee(__('admin.provider_status.missing', ['fields' => __('mollie::messages.settings.api_key')]))
-        ->assertSee(__('admin.provider_status.not_checked'))
         ->assertSee(route('admin.extensions.index'), false)
         ->assertDontSee('Probe reached the provider')
         ->assertDontSee(__('admin.updates.providers_fail'));
@@ -64,7 +64,6 @@ test('operations health probes a configured provider and shows its configured ba
 
     Livewire::actingAs($this->createStaff())
         ->test(Updates::class)
-        ->assertSee(__('admin.provider_status.configured'))
         ->assertDontSee(__('admin.provider_status.not_configured'))
         ->assertSee(__('admin.updates.providers_ok'))
         ->assertDontSee('Probe reached the provider')

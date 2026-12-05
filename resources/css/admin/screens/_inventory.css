@@ -67,10 +67,6 @@
   text-align: right;
 }
 
-.c-inventory__empty .ag-empty__icon {
-  color: var(--ag-color-primary);
-}
-
 @media (max-width: 720px) {
   .c-inventory__toolbar .ag-field {
     max-width: none;

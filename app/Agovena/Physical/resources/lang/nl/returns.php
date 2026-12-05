@@ -23,6 +23,8 @@ return [
     'all_statuses' => 'Alle statussen',
     'filter_status' => 'Filter op status',
     'empty' => 'Nog geen retouraanvragen.',
+    'filtered_empty' => 'Geen retouraanvragen met deze status.',
+    'clear_filter' => 'Statusfilter wissen',
     'approve' => 'Goedkeuren',
     'reject' => 'Afwijzen',
     'reject_reason' => 'Reden voor afwijzing',

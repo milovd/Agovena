@@ -48,8 +48,8 @@
             <h2 id="backup-schedule-heading" class="ag-card__title">{{ __('admin.backups.schedule_title') }}</h2>
             <p class="ag-card__description">{{ __('admin.backups.schedule_description') }}</p>
         </header>
-        <div class="ag-card__content">
-            <form class="ag-form ag-backup-schedule" wire:submit="saveSchedule">
+        <form class="ag-form ag-backup-schedule" wire:submit="saveSchedule">
+            <div class="ag-card__content">
                 <div class="ag-backup-schedule__grid">
                     <div class="ag-field ag-backup-schedule__interval">
                         <label class="ag-field__label" for="backup-interval">{{ __('admin.backups.interval_label') }}</label>
@@ -84,23 +84,19 @@
                     </div>
                 </div>
 
-                <div class="ag-backup-schedule__footer">
-                    @can('backups.manage')
-                        <button type="submit" class="ag-btn ag-btn--secondary" wire:loading.attr="disabled" wire:target="saveSchedule">
-                            {{ __('admin.backups.save_schedule') }}
-                        </button>
-                    @endcan
-                    <p class="ag-backup-schedule__hint">
-                        <x-ag.icon name="calendar" :size="15" />
-                        <span>{{ __('admin.backups.cron_hint') }}</span>
-                    </p>
-                </div>
-            </form>
-        </div>
+                <p class="ag-backup-schedule__hint">{{ __('admin.backups.cron_hint') }}</p>
+            </div>
+            @can('backups.manage')
+                <footer class="ag-card__footer">
+                    <button type="submit" class="ag-btn ag-btn--secondary" wire:loading.attr="disabled" wire:target="saveSchedule">{{ __('admin.backups.save_schedule') }}</button>
+                </footer>
+            @endcan
+        </form>
     </section>
 
     <section class="ag-card" aria-labelledby="backup-storage-heading">
         <header class="ag-card__header">
+            <x-ag.icon-tile name="shield" tone="emerald" :size="16" />
             <h2 id="backup-storage-heading" class="ag-card__title">{{ __('admin.backups.storage_title') }}</h2>
             <p class="ag-card__description">{{ __('admin.backups.storage_description') }}</p>
         </header>
@@ -159,7 +155,7 @@
                                 <td data-label="{{ __('admin.backups.status') }}"><span class="ag-badge ag-badge--success">{{ __('admin.backups.encrypted') }}</span></td>
                                 <td class="ag-table__actions" data-label="{{ __('admin.backups.actions') }}">
                                     @can('backups.manage')
-                                        <div class="ag-row-actions">
+                                        <x-ag.row-actions>
                                             <button
                                                 type="button"
                                                 class="ag-icon-btn"
@@ -169,20 +165,9 @@
                                                 aria-label="{{ __('admin.backups.restore_aria', ['name' => $file['name']]) }}"
                                             >
                                                 <x-ag.icon name="rotate-ccw" :size="16" />
-                                                <span class="ag-table__action-label">{{ __('admin.backups.restore') }}</span>
                                             </button>
-                                            <button
-                                                type="button"
-                                                class="ag-icon-btn ag-icon-btn--danger"
-                                                wire:click="deleteBackup('{{ $file['path'] }}')"
-                                                wire:confirm="{{ __('admin.backups.delete_confirm') }}"
-                                                title="{{ __('admin.backups.delete_aria', ['name' => $file['name']]) }}"
-                                                aria-label="{{ __('admin.backups.delete_aria', ['name' => $file['name']]) }}"
-                                            >
-                                                <x-ag.icon name="trash" :size="16" />
-                                                <span class="ag-table__action-label">{{ __('common.delete') }}</span>
-                                            </button>
-                                        </div>
+                                            <button type="button" class="ag-icon-btn ag-icon-btn--danger" wire:click="deleteBackup('{{ $file['path'] }}')" wire:confirm="{{ __('admin.backups.delete_confirm') }}" title="{{ __('common.delete') }}" aria-label="{{ __('admin.backups.delete_aria', ['name' => $file['name']]) }}"><x-ag.icon name="trash" :size="16" /></button>
+                                        </x-ag.row-actions>
                                     @endcan
                                 </td>
                             </tr>

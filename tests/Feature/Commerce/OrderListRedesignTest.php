@@ -28,7 +28,8 @@ it('uses the shared list structure while keeping filters, actions and mobile ord
         ->assertSee('role="region" aria-label="'.__('admin.orders.title').'" tabindex="0"', false)
         ->assertSee('ag-table__mobile-meta', false)
         ->assertSee('wire:model.live="status"', false)
-        ->assertSee('aria-haspopup="menu"', false)
+        ->assertSee('aria-label="'.__('admin.orders.actions.delete_aria', ['number' => $order->number]).'"', false)
+        ->assertSee('aria-controls="order-bulk-actions"', false)
         ->assertSee('wire:click="confirmDelete('.$order->id.')"', false);
 });
 

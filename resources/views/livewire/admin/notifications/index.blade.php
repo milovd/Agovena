@@ -1,4 +1,4 @@
-<div class="admin-page notification-templates">
+<div class="admin-page ag-list-page notification-templates">
     <x-ag.page-header :heading="__('admin.notifications.title')" :lede="__('admin.notifications.lede')">
         <x-slot:actions>
             @can('notifications.manage')
@@ -17,27 +17,86 @@
         <p class="ag-alert ag-alert--danger" role="alert">{{ session('error') }}</p>
     @endif
 
-    <section class="ag-card ag-card--flush" aria-labelledby="notification-templates-list-heading">
-        <header class="ag-card__header notification-templates__list-heading">
-            <x-ag.icon-tile name="bell" tone="blue" :size="16" />
-            <div>
-                <p class="notification-templates__eyebrow">{{ __('admin.notifications.events') }}</p>
-                <h2 id="notification-templates-list-heading" class="ag-card__title">{{ __('admin.notifications.list_heading') }}</h2>
+    <x-ag.table-toolbar filters>
+        <div class="ag-toolbar__filters">
+            <div class="ag-field ag-field--inline ag-field--search">
+                <label class="visually-hidden" for="notification-search">{{ __('admin.notifications.search_label') }}</label>
+                <input id="notification-search" class="ag-input ag-input--search" type="search" wire:model.live.debounce.300ms="search" placeholder="{{ __('admin.notifications.search_placeholder') }}">
             </div>
-            <span class="notification-templates__count">{{ count($definitions) }}</span>
-        </header>
+            <div class="ag-field ag-field--inline">
+                <label class="visually-hidden" for="notification-source">{{ __('admin.notifications.source') }}</label>
+                <select id="notification-source" class="ag-select" wire:model.live="source">
+                    <option value="">{{ __('admin.notifications.source_all') }}</option>
+                    <option value="customized">{{ __('admin.notifications.customized') }}</option>
+                    <option value="default">{{ __('admin.notifications.default') }}</option>
+                </select>
+            </div>
+        </div>
+    </x-ag.table-toolbar>
 
-        <div class="ag-card__content">
-            <div class="ag-table-wrap ag-table-wrap--mobile-cards" role="region" aria-labelledby="notification-templates-list-heading" tabindex="0">
+    @if ($bulkResult !== null)
+        <div class="ag-alert {{ $bulkResult['skipped'] ? 'ag-alert--danger' : 'ag-alert--success' }}" role="status" aria-live="polite" tabindex="-1">
+            {{ __('admin.notifications.bulk_result', $bulkResult) }}
+        </div>
+    @endif
+
+    @if ($definitions === [])
+        <div class="ag-empty" role="status">
+            @if ($hasDefinitions)
+                <p class="ag-empty__title">{{ __('common.no_matching_filter') }}</p>
+                <div class="ag-empty__actions">
+                    <button type="button" class="ag-btn ag-btn--secondary" wire:click="clearFilters">{{ __('common.clear_filter') }}</button>
+                </div>
+            @else
+                <p class="ag-empty__title">{{ __('admin.notifications.empty') }}</p>
+            @endif
+        </div>
+    @else
+        @php
+            $canBulk = auth()->user()?->can('notifications.manage') ?? false;
+            $visibleKeys = array_map(static fn ($definition): string => $definition->key, $definitions);
+            $selectedKeyStrings = array_map(static fn ($key) => is_string($key) ? $key : '', $selectedKeys);
+            $allSelected = $visibleKeys !== [] && array_diff($visibleKeys, $selectedKeyStrings) === [];
+            $toggleLabel = __($allSelected ? 'admin.notifications.bulk_deselect_page' : 'admin.notifications.bulk_select_page');
+        @endphp
+        <div
+            class="ag-bulk-selection__scope"
+            @if ($canBulk)
+                x-data="agBulkSelection"
+                data-bulk-model="selectedKeys"
+                data-bulk-visible="{{ json_encode($visibleKeys) }}"
+                data-bulk-count-label="{{ __('admin.notifications.bulk_selected', ['count' => '__COUNT__']) }}"
+                data-bulk-select-label="{{ __('admin.notifications.bulk_select_page') }}"
+                data-bulk-deselect-label="{{ __('admin.notifications.bulk_deselect_page') }}"
+            @endif
+        >
+            @if ($canBulk)
+                @error('selectedKeys') <div class="ag-alert ag-alert--danger" role="alert">{{ $message }}</div> @enderror
+                <div class="ag-toolbar ag-catalog-bulk-mobile" role="region" aria-label="{{ __('admin.notifications.bulk_selected', ['count' => count($selectedKeys)]) }}">
+                    <button type="button" class="ag-bulk-selection__select" role="checkbox" aria-checked="{{ $allSelected ? 'true' : 'false' }}" @click="toggleAll" :aria-checked="ariaChecked" title="{{ $toggleLabel }}" :title="toggleLabel" aria-label="{{ $toggleLabel }}" :aria-label="toggleLabel"><x-ag.icon name="check" :size="13" /></button>
+                    <span aria-live="polite" x-text="countLabel">{{ __('admin.notifications.bulk_selected', ['count' => count($selectedKeys)]) }}</span>
+                    @include('livewire.admin.notifications.partials.bulk-menu', ['menuId' => 'notification-bulk-actions-mobile', 'selectedCount' => count($selectedKeys)])
+                </div>
+            @endif
+            <div class="ag-table-wrap ag-table-wrap--mobile-cards" role="region" aria-label="{{ __('admin.notifications.list_heading') }}" tabindex="0" wire:loading.class="is-loading" wire:target="search,source">
                 <table class="ag-table ag-table--mobile-cards notification-templates__table">
                     <caption class="visually-hidden">{{ __('admin.notifications.list_heading') }}</caption>
                     <thead>
                         <tr>
-                            <th scope="col">{{ __('admin.notifications.event') }}</th>
+                            @if ($canBulk)
+                                <th scope="col" class="ag-table__select-col"><button type="button" class="ag-bulk-selection__select" role="checkbox" aria-checked="{{ $allSelected ? 'true' : 'false' }}" @click="toggleAll" :aria-checked="ariaChecked" title="{{ $toggleLabel }}" :title="toggleLabel" aria-label="{{ $toggleLabel }}" :aria-label="toggleLabel"><x-ag.icon name="check" :size="13" /></button></th>
+                            @endif
+                            <th scope="col">{{ __('admin.notifications.event') }} @if ($canBulk)<span class="ag-bulk-selection__count" aria-live="polite" x-text="countLabel">{{ __('admin.notifications.bulk_selected', ['count' => count($selectedKeys)]) }}</span>@endif</th>
                             <th scope="col">{{ __('admin.notifications.channels') }}</th>
                             <th scope="col">{{ __('admin.notifications.format') }}</th>
                             <th scope="col">{{ __('admin.notifications.source') }}</th>
-                            <th scope="col"><span class="visually-hidden">{{ __('common.actions') }}</span></th>
+                            <th scope="col" class="ag-bulk-selection__header-actions">
+                                @if ($canBulk)
+                                    @include('livewire.admin.notifications.partials.bulk-menu', ['menuId' => 'notification-bulk-actions', 'selectedCount' => count($selectedKeys)])
+                                @else
+                                    <span class="visually-hidden">{{ __('common.actions') }}</span>
+                                @endif
+                            </th>
                         </tr>
                     </thead>
                     <tbody>
@@ -48,7 +107,10 @@
                                 $inAppEnabled = $template?->in_app_enabled ?? true;
                                 $pushEnabled = $template?->push_enabled ?? true;
                             @endphp
-                            <tr wire:key="notification-template-{{ $definition->key }}">
+                            <tr wire:key="notification-template-{{ $definition->key }}" @class(['notification-templates__row--selectable' => $canBulk])>
+                                @if ($canBulk)
+                                    <td class="ag-table__select-col notification-templates__select"><x-ag.checkbox id="notification-select-{{ $definition->key }}" wire:model="selectedKeys" value="{{ $definition->key }}" aria-label="{{ __('admin.notifications.bulk_select_row', ['name' => __($definition->label)]) }}" /></td>
+                                @endif
                                 <td data-label="{{ __('admin.notifications.event') }}">
                                     <div class="ag-table__primary">
                                         <span class="ag-table__name">{{ __($definition->label) }}</span>
@@ -64,12 +126,12 @@
                                 </td>
                                 <td data-label="{{ __('admin.notifications.format') }}">{{ $template?->mail_format ? __('admin.notifications.formats.'.$template->mail_format) : __('admin.notifications.default_format') }}</td>
                                 <td data-label="{{ __('admin.notifications.source') }}">
-                                    <span @class(['ag-badge', 'ag-badge--success' => $template, 'ag-badge--muted' => ! $template])>
+                                    <span @class(['ag-badge', 'ag-badge--info' => $template, 'ag-badge--muted' => ! $template])>
                                         {{ $template ? __('admin.notifications.customized') : __('admin.notifications.default') }}
                                     </span>
                                 </td>
                                 <td class="ag-table__actions" data-label="{{ __('common.actions') }}">
-                                    <div class="ag-row-actions">
+                                    <x-ag.row-actions>
                                         @can('notifications.manage')
                                             <a
                                                 class="ag-icon-btn"
@@ -78,19 +140,9 @@
                                                 aria-label="{{ __('admin.notifications.edit_aria', ['name' => __($definition->label)]) }}"
                                             >
                                                 <x-ag.icon name="pencil" :size="16" />
-                                                <span class="ag-table__action-label">{{ __('common.edit') }}</span>
                                             </a>
                                             @if ($template)
-                                                <button
-                                                    type="button"
-                                                    class="ag-icon-btn ag-icon-btn--danger"
-                                                    wire:click="confirmRemove('{{ $definition->key }}')"
-                                                    title="{{ __('common.remove') }}"
-                                                    aria-label="{{ __('admin.notifications.remove_aria', ['name' => __($definition->label)]) }}"
-                                                >
-                                                    <x-ag.icon name="trash" :size="16" />
-                                                    <span class="ag-table__action-label">{{ __('common.remove') }}</span>
-                                                </button>
+                                                <button type="button" class="ag-icon-btn ag-icon-btn--danger" wire:click="confirmRemove('{{ $definition->key }}')" title="{{ __('common.remove') }}" aria-label="{{ __('admin.notifications.remove_aria', ['name' => __($definition->label)]) }}"><x-ag.icon name="trash" :size="16" /></button>
                                             @endif
                                         @else
                                             <a
@@ -100,10 +152,9 @@
                                                 aria-label="{{ __('admin.notifications.view_aria', ['name' => __($definition->label)]) }}"
                                             >
                                                 <x-ag.icon name="eye" :size="16" />
-                                                <span class="ag-table__action-label">{{ __('common.view') }}</span>
                                             </a>
                                         @endcan
-                                    </div>
+                                    </x-ag.row-actions>
                                 </td>
                             </tr>
                         @endforeach
@@ -111,7 +162,7 @@
                 </table>
             </div>
         </div>
-    </section>
+    @endif
 
     @if ($confirmingDefinition)
         <div class="ag-modal" role="dialog" aria-modal="true" aria-labelledby="remove-notification-template-title">

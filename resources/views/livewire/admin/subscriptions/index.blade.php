@@ -19,9 +19,12 @@
     </x-ag.table-toolbar>
 
     @if ($subscriptions->isEmpty())
-        <x-ag.empty :title="__('subscriptions::admin.empty')">
-            <x-slot:icon><x-ag.icon name="repeat" :size="24" /></x-slot:icon>
-        </x-ag.empty>
+        <div class="ag-empty" role="status">
+            <p class="ag-empty__title">{{ $status !== '' ? __('common.no_matching_filter') : __('subscriptions::admin.empty') }}</p>
+            @if ($status !== '')
+                <p class="ag-empty__actions"><button type="button" class="ag-btn ag-btn--secondary" wire:click="$set('status', '')">{{ __('common.clear_filter') }}</button></p>
+            @endif
+        </div>
     @else
         <div class="ag-table-wrap c-subscriptions__table-wrap" role="region" aria-label="{{ __('subscriptions::admin.title') }}" tabindex="0" wire:loading.class="is-loading" wire:target="status">
             <table class="ag-table c-subscriptions__table">

@@ -6,12 +6,16 @@ namespace App\Livewire\Admin\Categories;
 
 use App\Agovena\Admin\AdminRegistrar;
 use App\Agovena\Catalog\DeleteCategory;
+use App\Agovena\Catalog\DeleteSelectedCategories;
+use App\Agovena\Catalog\SetSelectedCategoryStatus;
 use App\Models\Category;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use Livewire\WithFileUploads;
@@ -48,6 +52,19 @@ final class Index extends Component
 
     public ?int $confirmingDeleteId = null;
 
+    /** @var array<int, mixed> */
+    public array $selectedCategoryIds = [];
+
+    /** @var array{updated: int, unchanged: int, skipped: int, failed: int}|null */
+    #[Locked]
+    public ?array $bulkResult = null;
+
+    /** @var array{deleted: int, in_use: int, skipped: int, failed: int}|null */
+    #[Locked]
+    public ?array $bulkDeleteResult = null;
+
+    private const MAX_BULK_SELECTION = 500;
+
     public function mount(): void
     {
         $this->authorize('categories.view');
@@ -56,6 +73,38 @@ final class Index extends Component
     public function updatingSearch(): void
     {
         $this->resetPage();
+    }
+
+    public function updatedSearch(): void
+    {
+        $this->selectedCategoryIds = [];
+    }
+
+    public function updatedPaginators(): void
+    {
+        $this->selectedCategoryIds = [];
+    }
+
+    public function bulkSetActive(bool $active, SetSelectedCategoryStatus $setStatus): void
+    {
+        $this->authorize('categories.update');
+        [$requested, $ids] = $this->selectionOnCurrentPage();
+        $result = $setStatus->handle($ids, $active);
+        $result['skipped'] += count($requested) - count($ids);
+        $this->selectedCategoryIds = [];
+        $this->bulkDeleteResult = null;
+        $this->bulkResult = $result;
+    }
+
+    public function bulkDeleteCategories(DeleteSelectedCategories $deleteSelected): void
+    {
+        $this->authorize('categories.delete');
+        [$requested, $ids] = $this->selectionOnCurrentPage();
+        $result = $deleteSelected->handle($ids);
+        $result['skipped'] += count($requested) - count($ids);
+        $this->selectedCategoryIds = [];
+        $this->bulkResult = null;
+        $this->bulkDeleteResult = $result;
     }
 
     public function create(): void
@@ -203,17 +252,9 @@ final class Index extends Component
     public function render(AdminRegistrar $admin)
     {
         $this->authorize('categories.view');
-        $query = Category::query()->with('parent')->withCount('products');
-
-        if ($this->search !== '') {
-            $term = '%'.$this->search.'%';
-            $query->where(function ($q) use ($term): void {
-                $q->where('name', 'like', $term)->orWhere('slug', 'like', $term);
-            });
-        }
 
         return view('livewire.admin.categories.index', [
-            'categories' => $query->orderBy('name')->paginate(20),
+            'categories' => $this->visibleCategories(),
             'parentOptions' => Category::query()
                 ->whereNull('parent_id')
                 ->when($this->editingId, fn ($q) => $q->whereKeyNot($this->editingId))
@@ -226,6 +267,46 @@ final class Index extends Component
             'title' => __('admin.categories.title'),
             'navigation' => $admin->navigationItems(),
         ]);
+    }
+
+    /**
+     * The requested ids (deduplicated strings) and the ones that are really on the current,
+     * filtered page; anything else in the browser state is ignored and counted as skipped.
+     *
+     * @return array{0: list<string>, 1: list<int>}
+     */
+    private function selectionOnCurrentPage(): array
+    {
+        // Check the raw count before deduplicating hostile Livewire state.
+        if (count($this->selectedCategoryIds) > self::MAX_BULK_SELECTION) {
+            throw ValidationException::withMessages(['selectedCategoryIds' => __('admin.categories.bulk_limit')]);
+        }
+        $requested = array_values(array_unique(array_map(
+            static fn (mixed $id): string => is_int($id) || is_string($id) ? (string) $id : '',
+            $this->selectedCategoryIds,
+        )));
+        if ($requested === [] || $requested === ['']) {
+            throw ValidationException::withMessages(['selectedCategoryIds' => __('admin.categories.bulk_empty')]);
+        }
+        $visibleIds = $this->visibleCategories()->getCollection()->pluck('id')->all();
+        $ids = array_values(array_filter($visibleIds, static fn (int $id): bool => in_array((string) $id, $requested, true)));
+
+        return [$requested, $ids];
+    }
+
+    /** @return LengthAwarePaginator<int, Category> */
+    private function visibleCategories(): LengthAwarePaginator
+    {
+        $query = Category::query()->with('parent')->withCount('products');
+
+        if ($this->search !== '') {
+            $term = '%'.$this->search.'%';
+            $query->where(function ($q) use ($term): void {
+                $q->where('name', 'like', $term)->orWhere('slug', 'like', $term);
+            });
+        }
+
+        return $query->orderBy('name')->paginate(20);
     }
 
     private function resetForm(): void

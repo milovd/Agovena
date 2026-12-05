@@ -173,12 +173,19 @@ test('tax controls and overrides share the Admin section and form hierarchy', fu
 
     Livewire::actingAs($manager)->test(Index::class)
         ->assertSee('admin-page--taxes ag-list-page', false)
-        ->assertSee('ag-tax-settings', false)
+        ->assertSee('class="ag-card ag-tax-settings"', false)
         ->assertSee('ag-tax-settings__field', false)
         ->assertSee(__('admin.taxes.settings_title'))
         ->assertDontSee(__('admin.taxes.workflow_help'))
+        ->assertSee('class="ag-list-section"', false)
+        ->assertSee('class="ag-list-section__title"', false)
+        ->assertDontSee('ag-tax-list__title', false)
+        ->assertSee('wire:click="create" aria-expanded="false" aria-controls="tax-rate-form"', false)
         ->call('create')
-        ->assertSee('ag-catalog-form__heading', false)
+        ->assertSee('id="tax-rate-form"', false)
+        ->assertSee('wire:click="cancel" aria-expanded="true" aria-controls="tax-rate-form"', false)
+        ->assertSee('class="ag-card__footer"', false)
+        ->assertDontSee('ag-form--constrained', false)
         ->assertSee('ag-grid ag-grid--2', false)
         ->assertSee('wire:model="name"', false)
         ->assertSee('wire:model.number="rate_bps"', false)
@@ -186,5 +193,38 @@ test('tax controls and overrides share the Admin section and form hierarchy', fu
         ->assertSee('wire:model="region"', false)
         ->assertSee('wire:model="applies_to_shipping"', false)
         ->assertSee('wire:model.live="is_disabled"', false)
-        ->assertSee('wire:model="is_active"', false);
+        ->assertSee('wire:model="is_active"', false)
+        ->call('cancel')
+        ->assertDontSee('id="tax-rate-form"', false);
 });
+
+test('a filtered tax list offers a working way back to all rates', function (string $locale): void {
+    app()->setLocale($locale);
+    $manager = $this->createStaff();
+    TaxRate::query()->create([
+        'name' => 'Sample override',
+        'rate_bps' => 2100,
+        'country' => 'BE',
+        'region' => null,
+        'is_active' => true,
+        'is_disabled' => false,
+        'applies_to_shipping' => false,
+    ]);
+
+    Livewire::actingAs($manager)
+        ->test(Index::class)
+        ->set('filter', 'no-such-country')
+        ->assertSee('class="ag-empty__actions"', false)
+        ->assertSee(__('common.clear_search'))
+        ->set('filter', '')
+        ->assertSee('Sample override');
+})->with(['en', 'nl']);
+
+test('tax help stays short enough to scan', function (string $locale): void {
+    app()->setLocale($locale);
+
+    foreach (['admin.taxes.lede', 'admin.settings.field_help.tax_enabled', 'admin.settings.field_help.automatic_tax_rates', 'admin.taxes.empty_text', 'admin.taxes.country_help', 'admin.taxes.list_help'] as $key) {
+        expect(__($key))->not->toBe($key)
+            ->and(mb_strlen(__($key)))->toBeLessThanOrEqual(120, $key);
+    }
+})->with(['en', 'nl']);

@@ -1,34 +1,6 @@
-.admin-page--settings {
-  --ag-settings-width: 60rem;
-}
-
-.admin-page--settings :is(.ag-section-tabs, .ag-settings-form) {
-  max-width: var(--ag-settings-width);
-}
-
+/* Settings hub: one full width card per group, Save in the card footer. */
 .ag-settings-links {
   margin-bottom: var(--ag-space-4);
-}
-
-.ag-settings-form {
-  padding: var(--ag-space-6);
-}
-
-.ag-settings-form__header {
-  display: flex;
-  align-items: center;
-  gap: var(--ag-space-3);
-  margin-bottom: var(--ag-space-6);
-  padding-bottom: var(--ag-space-4);
-  border-bottom: 1px solid var(--ag-color-border);
-}
-
-.ag-settings-form__title {
-  margin: 0;
-  color: var(--ag-color-text);
-  font-size: 1.0625rem;
-  font-weight: 700;
-  letter-spacing: -0.02em;
 }
 
 .ag-settings-form__fields {
@@ -41,11 +13,40 @@
   margin: 0;
 }
 
-.ag-settings-form .ag-form__actions {
+.ag-settings-form__fields .ag-field__help {
+  margin-bottom: 0;
+}
+
+.ag-settings-form__extras {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ag-space-3) var(--ag-space-4);
+  margin-top: var(--ag-space-3);
+}
+
+.ag-settings-form__extras > * {
+  margin: 0;
+}
+
+.ag-settings-form__link {
+  color: var(--ag-color-primary);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.ag-settings-form__link:hover,
+.ag-settings-form__link:focus-visible {
+  text-decoration: underline;
+}
+
+.ag-settings-form > .ag-card__footer {
   justify-content: flex-end;
-  margin-top: var(--ag-space-6);
-  padding-top: var(--ag-space-5);
-  border-top: 1px solid var(--ag-color-border);
+}
+
+.ag-settings-form > .ag-card__footer > .ag-field__help {
+  margin: 0;
+  margin-right: auto;
 }
 
 @media (min-width: 768px) {
@@ -53,39 +54,62 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .ag-settings-form__fields > :is(.ag-field--text, .ag-field--image, .ag-field--boolean) {
+  .ag-settings-form__fields > :is(.ag-field--text, .ag-field--image) {
     grid-column: 1 / -1;
   }
 }
 
 @media (max-width: 767px) {
-  .ag-settings-form {
-    padding: var(--ag-space-4);
-  }
-
-  .ag-settings-form .ag-form__actions .ag-btn {
+  .ag-settings-form > .ag-card__footer .ag-btn {
     width: 100%;
   }
 }
 
-.ag-tax-settings { max-width: 56rem; }
-.ag-tax-settings__field + .ag-tax-settings__field { margin-top: var(--ag-space-6); }
-.ag-tax-list__title {
-  margin: var(--ag-space-6) 0 var(--ag-space-2);
-  color: var(--ag-color-text);
-  font-size: 1.0625rem;
-  font-weight: 700;
+/* Taxes: settings card with the two switches side by side, then the rate list section. */
+.ag-tax-settings__grid {
+  display: grid;
+  gap: var(--ag-space-4) var(--ag-space-6);
 }
-.admin-page--taxes .ag-toolbar__filters,
-.admin-page--taxes .ag-toolbar__filters > .ag-field {
-  width: 100%;
+
+.ag-tax-settings__field {
+  display: grid;
+  align-content: start;
+  gap: var(--ag-space-1);
   min-width: 0;
 }
-.admin-page--taxes .ag-toolbar__filters > .ag-field { max-width: 24rem; }
+
+.ag-tax-settings__field .ag-field__help,
+.ag-tax-settings__source {
+  margin: 0;
+}
+
+.ag-tax-settings__source {
+  margin-top: var(--ag-space-4);
+  color: var(--ag-color-text-muted);
+  font-size: var(--ag-font-size-xs);
+}
+
+@media (min-width: 768px) {
+  .ag-tax-settings__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.admin-page--taxes > .ag-card,
+.admin-page--currencies > .ag-card {
+  margin-bottom: var(--ag-space-5);
+}
+
 .ag-table--currencies tbody td,
 .ag-table--taxes tbody td { vertical-align: middle; }
 .ag-currency-identity { display: inline-flex; align-items: center; flex-wrap: wrap; gap: var(--ag-space-2); }
-.ag-table--currencies .ag-row-actions { gap: var(--ag-space-2); }
+.ag-table--currencies .ag-row-actions { gap: var(--ag-space-1); }
+.ag-table--currencies .ag-table__rate { font-variant-numeric: tabular-nums; }
+/* Short lists: menus in the last rows open upwards so the table frame does not clip them. */
+.ag-table--currencies tbody tr:nth-last-child(-n + 2):not(:first-child) .ag-menu__panel {
+  top: auto;
+  bottom: calc(100% + var(--ag-space-1));
+}
 .ag-role-permissions {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
@@ -118,4 +142,40 @@
     justify-self: start;
   }
   .ag-table--currencies .ag-row-actions .ag-btn { flex-shrink: 0; white-space: nowrap; }
+  .ag-table--currencies .ag-menu__panel { right: auto; left: 0; }
 }
+
+/* Role form: full width card above the list; the name field keeps a readable width. */
+.ag-role-form { margin-bottom: var(--ag-space-5); }
+.ag-role-form__body { display: grid; gap: var(--ag-space-4); }
+.ag-role-form__body > .ag-field { margin-bottom: 0; }
+.ag-role-form__name { max-width: 28rem; }
+.ag-table--roles .ag-identity__name { font-weight: 650; }
+.ag-table--roles .ag-identity__text > .ag-badge { margin-left: var(--ag-space-1); vertical-align: middle; }
+.ag-table--roles .ag-identity__meta code { font-size: 0.75rem; color: var(--ag-color-text-muted); background: none; padding: 0; }
+.ag-table--roles .ag-identity__avatar { color: var(--ag-color-primary); background: var(--ag-color-primary-soft, var(--ag-color-surface-muted)); }
+
+/* Inline settings forms (currencies, tax rates): full width card, switches on one wrapping row. */
+.ag-settings-form { margin-bottom: var(--ag-space-5); }
+.ag-settings-form .ag-field { margin-bottom: 0; }
+.ag-settings-form .ag-grid { gap: var(--ag-space-4); }
+.ag-settings-form .ag-input, .ag-settings-form .ag-select { max-width: none; }
+.ag-settings-form__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ag-space-3) var(--ag-space-6);
+  margin-top: var(--ag-space-4);
+  padding-top: var(--ag-space-4);
+  border-top: 1px solid var(--ag-color-border);
+}
+.ag-settings-form__row .ag-muted { margin: 0 0 0 auto; }
+.ag-tax-settings { margin-bottom: var(--ag-space-6); }
+.ag-tax-settings__grid { display: grid; gap: var(--ag-space-4); grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); }
+.ag-tax-settings__field { display: grid; gap: var(--ag-space-1); align-content: start; }
+.ag-tax-settings__field .ag-field__help { margin: 0; }
+.ag-tax-settings__facts { display: grid; gap: var(--ag-space-2); margin: 0; }
+.ag-tax-settings__facts div { display: flex; justify-content: space-between; gap: var(--ag-space-3); }
+.ag-tax-settings__facts dt { color: var(--ag-color-text-muted); }
+.ag-tax-settings__facts dd { margin: 0; font-weight: 600; }
+.ag-table__numeric { font-variant-numeric: tabular-nums; }

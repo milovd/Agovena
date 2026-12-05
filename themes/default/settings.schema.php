@@ -289,20 +289,14 @@ return new ThemeSettingsSchema([
             [
                 'type' => 'promo_split',
                 'title' => 'Built for every kind of shop',
-                'body' => 'Physical goods, digital downloads, and services - presented with the same clear commerce experience.',
+                'body' => 'Physical goods, downloads and services, side by side in one checkout.',
                 'cta_label' => 'Browse catalog',
                 'cta_href' => '#catalog',
                 'image' => '',
             ],
-            [
-                'type' => 'trust_strip',
-                'items' => [
-                    ['title' => 'Secure checkout', 'text' => 'Protected order details.'],
-                    ['title' => 'Clear pricing', 'text' => 'No surprise totals.'],
-                    ['title' => 'Order confirmation', 'text' => 'Receipt by email.'],
-                    ['title' => 'Helpful support', 'text' => 'Reach out anytime.'],
-                ],
-            ],
+            // Without stored items these sections render the theme's localized defaults.
+            ['type' => 'highlights', 'title' => '', 'lede' => ''],
+            ['type' => 'faq', 'title' => ''],
         ],
         group: 'homepage',
         sort: 10,

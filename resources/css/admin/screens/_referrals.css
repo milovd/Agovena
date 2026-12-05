@@ -1,20 +1,40 @@
+/* Referrals: six overview metrics in two even rows, then the code and reward lists. */
+.ag-referrals__metrics {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--ag-space-3);
+}
+
+.ag-referrals__metrics .ag-metric {
+  min-height: 0;
+  gap: var(--ag-space-1);
+  padding: var(--ag-space-4) var(--ag-space-5);
+}
+
+.ag-referrals__metrics .ag-metric__heading {
+  gap: var(--ag-space-3);
+}
+
+.ag-referrals__metrics .ag-metric__value {
+  margin-top: var(--ag-space-1);
+}
+
 @media (max-width: 720px) {
-  .ag-table--referrals tbody td[colspan] {
-    grid-template-columns: minmax(0, 1fr);
+  .ag-referrals__metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--ag-space-2);
   }
 
-  .ag-table--referrals tbody td[colspan]::before {
-    content: none;
+  .ag-referrals__metrics .ag-metric {
+    padding: var(--ag-space-3);
   }
 
-  .ag-table--referrals tbody td.ag-table__actions .admin-page__actions {
-    min-width: 0;
-    justify-self: start;
+  .ag-referrals__metrics .ag-metric__heading {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: var(--ag-space-2);
   }
 
-  .ag-table--referrals tbody td.ag-table__actions .ag-btn {
-    min-height: 2.5rem;
-    max-width: 100%;
-    white-space: normal;
+  .ag-referrals__metrics .ag-metric__hint {
+    font-size: var(--ag-font-size-xs);
   }
 }

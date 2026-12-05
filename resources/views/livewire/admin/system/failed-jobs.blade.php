@@ -1,4 +1,4 @@
-<div class="admin-page">
+<div class="admin-page ag-list-page">
     <x-ag.page-header :heading="__('admin.failed_jobs.title')" :lede="auth()->user()?->can('jobs.manage') ? __('admin.failed_jobs.lede') : __('admin.failed_jobs.lede_viewer')" />
 
     @if (session('status'))
@@ -11,16 +11,16 @@
             <p class="ag-empty__text">{{ __('admin.failed_jobs.empty_text') }}</p>
         </div>
     @else
-        <div class="ag-table-wrap" role="region" tabindex="0" aria-label="{{ __('admin.failed_jobs.title') }}" wire:loading.class="is-loading" wire:target="gotoPage,previousPage,nextPage">
-            <table class="ag-table c-system-table">
+        <div class="ag-table-wrap ag-table-wrap--mobile-cards" role="region" tabindex="0" aria-label="{{ __('admin.failed_jobs.title') }}" wire:loading.class="is-loading" wire:target="gotoPage,previousPage,nextPage">
+            <table class="ag-table ag-table--mobile-cards c-system-table">
                 <caption class="visually-hidden">{{ __('admin.failed_jobs.title') }}</caption>
                 <thead>
                     <tr>
-                        <th>{{ __('admin.failed_jobs.time') }}</th>
-                        <th>{{ __('admin.failed_jobs.queue') }}</th>
-                        <th>{{ __('admin.failed_jobs.exception') }}</th>
+                        <th scope="col">{{ __('admin.failed_jobs.time') }}</th>
+                        <th scope="col">{{ __('admin.failed_jobs.queue') }}</th>
+                        <th scope="col">{{ __('admin.failed_jobs.exception') }}</th>
                         @can('jobs.manage')
-                            <th><span class="visually-hidden">{{ __('common.actions') }}</span></th>
+                            <th scope="col"><span class="visually-hidden">{{ __('common.actions') }}</span></th>
                         @endcan
                     </tr>
                 </thead>
@@ -33,8 +33,8 @@
                             @can('jobs.manage')
                                 <td class="ag-table__actions" data-label="{{ __('common.actions') }}">
                                     <div class="ag-row-actions">
-                                        <button class="ag-btn ag-btn--secondary ag-btn--sm" type="button" wire:click="retry('{{ $job->uuid }}')">{{ __('admin.failed_jobs.retry') }}</button>
-                                        <button class="ag-btn ag-btn--danger-outline ag-btn--sm" type="button" wire:click="forget({{ $job->id }})" wire:confirm="{{ __('admin.failed_jobs.delete_confirm') }}">{{ __('common.delete') }}</button>
+                                        <button class="ag-icon-btn" type="button" wire:click="retry('{{ $job->uuid }}')" title="{{ __('admin.failed_jobs.retry') }}" aria-label="{{ __('admin.failed_jobs.retry') }}: {{ $job->queue }}"><x-ag.icon name="rotate-ccw" :size="16" /></button>
+                                        <button class="ag-icon-btn ag-icon-btn--danger" type="button" wire:click="forget({{ $job->id }})" wire:confirm="{{ __('admin.failed_jobs.delete_confirm') }}" title="{{ __('common.delete') }}" aria-label="{{ __('common.delete') }}: {{ $job->queue }}"><x-ag.icon name="trash" :size="16" /></button>
                                     </div>
                                 </td>
                             @endcan
@@ -43,6 +43,6 @@
                 </tbody>
             </table>
         </div>
-        {{ $jobs->links() }}
+        <div class="ag-pagination">{{ $jobs->links() }}</div>
     @endif
 </div>

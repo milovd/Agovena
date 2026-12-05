@@ -44,8 +44,9 @@ it('renders accessible bulk selection and a confirmed delete action only for sta
     expect($xpath->query('//table[contains(@class, "ag-table--orders")]/thead/tr/th[1]//button[contains(@class, "ag-bulk-selection__select") and @role="checkbox" and @aria-label]'))->toHaveCount(1)
         ->and($xpath->query('//table[contains(@class, "ag-table--orders")]/thead/tr/th[2]//*[contains(@class, "ag-bulk-selection__count")][@aria-live="polite"]'))->toHaveCount(1)
         ->and($actions)->toHaveCount(1)
-        ->and($xpath->query('.//button[@aria-controls="order-bulk-actions" and @aria-label]', $actions->item(0)))->toHaveCount(1)
-        ->and($xpath->query('.//*[@id="order-bulk-actions"]//button[@*[name()="wire:confirm"]]', $actions->item(0)))->toHaveCount(1);
+        ->and($xpath->query('.//button[@aria-controls="order-bulk-actions" and @aria-label="'.__('common.actions').'"]', $actions->item(0)))->toHaveCount(1)
+        ->and($xpath->query('.//*[@id="order-bulk-actions"]//button[@*[name()="wire:confirm"]]', $actions->item(0)))->toHaveCount(1)
+        ->and($xpath->query('.//button[contains(@class, "ag-icon-btn--danger")]', $actions->item(0)))->toHaveCount(0);
 
     $viewer = $this->createStaff([], ['orders.view', 'orders.update']);
     Livewire::actingAs($viewer)->test(OrdersIndex::class)

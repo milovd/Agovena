@@ -21,16 +21,44 @@ test('currency list keeps every fact and action labelled for mobile managers', f
         ->assertSee('tabindex="0"', false)
         ->assertSee('data-label="'.__('admin.currencies.code').'"', false)
         ->assertSee('data-label="'.__('common.name').'"', false)
-        ->assertSee('data-label="'.__('admin.currencies.prefix_column').'"', false)
-        ->assertSee('data-label="'.__('admin.currencies.suffix').'"', false)
-        ->assertSee('data-label="'.__('admin.currencies.precision_column').'"', false)
+        ->assertDontSee('data-label="'.__('admin.currencies.prefix_column').'"', false)
+        ->assertDontSee('data-label="'.__('admin.currencies.suffix').'"', false)
+        ->assertDontSee('data-label="'.__('admin.currencies.precision_column').'"', false)
         ->assertSee('data-label="'.__('admin.currencies.exchange_rate_column').'"', false)
         ->assertSee('data-label="'.__('common.preview').'"', false)
         ->assertSee('data-label="'.__('common.status').'"', false)
         ->assertSee('data-label="'.__('common.actions').'"', false)
         ->assertSee('wire:click="edit('.$usd->id.')"', false)
-        ->assertSee('wire:click="setAsBase('.$usd->id.')"', false);
+        ->assertSee('wire:click="setAsBase('.$usd->id.')"', false)
+        ->assertSee('class="ag-pagination"', false)
+        // Set as base is the only extra row action, so it stays a direct, labelled icon (no single-item menu).
+        ->assertSee('class="ag-icon-btn" wire:click="setAsBase('.$usd->id.')"', false)
+        ->assertSee('aria-label="'.__('admin.currencies.set_base').': USD"', false)
+        ->assertDontSee('wire:click="delete', false);
 })->with(['en', 'nl']);
+
+test('the base currency row offers no menu and the lede stays short', function (string $locale): void {
+    app()->setLocale($locale);
+    $manager = $this->createStaff();
+
+    Livewire::actingAs($manager)
+        ->test(Index::class)
+        ->assertDontSee('aria-label="'.__('admin.currencies.set_base').': EUR"', false)
+        ->assertDontSee(__('admin.currencies.base_currency'))
+        ->assertSee(__('admin.currencies.base_badge'));
+
+    expect(mb_strlen(__('admin.currencies.lede')))->toBeLessThanOrEqual(120);
+})->with(['en', 'nl']);
+
+test('exchange rates are shown without padded trailing zeros', function (): void {
+    $manager = $this->createStaff();
+    Currency::query()->where('code', 'USD')->firstOrFail()->update(['exchange_rate' => '1.16400000']);
+
+    Livewire::actingAs($manager)
+        ->test(Index::class)
+        ->assertSee('1.164')
+        ->assertDontSee('1.16400000');
+});
 
 test('currency viewers retain facts but cannot expose management forms or actions', function (): void {
     $viewer = $this->createStaff(permissions: ['currencies.view']);
@@ -143,8 +171,12 @@ test('currency list and form use the shared Admin hierarchy without dropping edi
         ->assertSee('admin-page--currencies ag-list-page', false)
         ->assertSee('ag-table--currencies', false)
         ->assertSee('ag-currency-identity', false)
+        ->assertSee('wire:click="create" aria-expanded="false" aria-controls="currency-form"', false)
         ->call('create')
-        ->assertSee('ag-catalog-form__heading', false)
+        ->assertSee('id="currency-form"', false)
+        ->assertSee('class="ag-card__footer"', false)
+        ->assertSee('wire:click="cancel" aria-expanded="true" aria-controls="currency-form"', false)
+        ->assertDontSee('ag-form--constrained', false)
         ->assertSee('ag-grid ag-grid--2', false)
         ->assertSee('wire:model="code"', false)
         ->assertSee('wire:model="name"', false)

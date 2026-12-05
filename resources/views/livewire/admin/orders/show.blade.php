@@ -27,16 +27,7 @@
         </div>
         @if ($canDelete)
             <x-slot:actions>
-                <div class="ag-menu" x-data="agDisclosure" @keydown.escape.window="close()" @click.outside="close()">
-                    <button type="button" class="ag-icon-btn ag-icon-btn--header" @click="toggle()" :aria-expanded="open.toString()" aria-haspopup="menu" title="{{ __('admin.orders.actions.more') }}" aria-label="{{ __('admin.orders.actions.more_aria', ['number' => $order->number]) }}">
-                        <x-ag.icon name="more-horizontal" :size="18" />
-                    </button>
-                    <div class="ag-menu__panel" x-show="open" x-cloak role="menu">
-                        <button type="button" class="ag-menu__item ag-menu__item--danger" role="menuitem" wire:click="confirmDelete">
-                            <x-ag.icon name="trash" :size="15" /> {{ __('admin.orders.actions.delete') }}
-                        </button>
-                    </div>
-                </div>
+                <button type="button" class="ag-icon-btn ag-icon-btn--header ag-icon-btn--danger" wire:click="confirmDelete" title="{{ __('admin.orders.actions.delete') }}" aria-label="{{ __('admin.orders.actions.delete_aria', ['number' => $order->number]) }}"><x-ag.icon name="trash" :size="18" /></button>
             </x-slot:actions>
         @endif
     </x-ag.page-header>

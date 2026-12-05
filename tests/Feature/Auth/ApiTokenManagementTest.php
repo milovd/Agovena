@@ -86,7 +86,9 @@ test('admin token list keeps token facts and named actions in accessible mobile 
             __('admin.api_tokens.last_used'),
             __('common.actions'),
         ])
-        ->and($xpath->query('./td[last()]//button[@aria-label]', $row)->length)->toBe(2);
+        ->and($xpath->query('./td[last()]//button[@aria-label]', $row)->length)->toBe(3)
+        ->and($xpath->query('./td[last()]//button[@aria-haspopup="menu"]', $row)->length)->toBe(1)
+        ->and($xpath->query('./td[last()]//*[@role="menuitem" and contains(@class, "ag-menu__item--danger")]', $row)->length)->toBe(1);
 });
 
 test('admin token mobile labels and actions are localized in English and Dutch', function () {
@@ -114,7 +116,7 @@ test('admin token mobile labels and actions are localized in English and Dutch',
         $row = $xpath->query('//section[contains(@class, "ag-api-token-list")]//tbody/tr')->item(0);
         expect($row)->not->toBeNull()
             ->and($xpath->query('./td[@data-label="'.__('admin.api_tokens.last_used').'" and @data-label!=""]', $row)->length)->toBe(1)
-            ->and($xpath->query('./td[@data-label="'.__('common.actions').'" and @data-label!=""]//button[@aria-label]', $row)->length)->toBe(2);
+            ->and($xpath->query('./td[@data-label="'.__('common.actions').'" and @data-label!=""]//button[@aria-label]', $row)->length)->toBe(3);
     }
     expect($labelsByLocale['nl'][0])->not->toBe($labelsByLocale['en'][0])
         ->and($labelsByLocale['nl'][1])->not->toBe($labelsByLocale['en'][1]);

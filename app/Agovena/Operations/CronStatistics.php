@@ -121,38 +121,15 @@ final class CronStatistics
     }
 
     /**
-     * @return list<array{id: string, label: string, value: int, description: string}>
+     * @return list<array{id: string, label: string, value: int}>
      */
     private function metricCards(Carbon $today): array
     {
-        $dateLabel = $today->isoFormat('LL');
-
-        return [
-            [
-                'id' => 'subscription_renewals',
-                'label' => __('admin.cron_statistics.metrics.subscription_renewals'),
-                'value' => $this->recorder->dailyCount('subscription_renewals', $today),
-                'description' => __('admin.cron_statistics.metric_descriptions.subscription_renewals', ['date' => $dateLabel]),
-            ],
-            [
-                'id' => 'provisioning_synced',
-                'label' => __('admin.cron_statistics.metrics.provisioning_synced'),
-                'value' => $this->recorder->dailyCount('provisioning_synced', $today),
-                'description' => __('admin.cron_statistics.metric_descriptions.provisioning_synced', ['date' => $dateLabel]),
-            ],
-            [
-                'id' => 'unpaid_orders_cancelled',
-                'label' => __('admin.cron_statistics.metrics.unpaid_orders_cancelled'),
-                'value' => $this->recorder->dailyCount('unpaid_orders_cancelled', $today),
-                'description' => __('admin.cron_statistics.metric_descriptions.unpaid_orders_cancelled', ['date' => $dateLabel]),
-            ],
-            [
-                'id' => 'logs_pruned',
-                'label' => __('admin.cron_statistics.metrics.logs_pruned'),
-                'value' => $this->recorder->dailyCount('logs_pruned', $today),
-                'description' => __('admin.cron_statistics.metric_descriptions.logs_pruned', ['date' => $dateLabel]),
-            ],
-        ];
+        return array_map(fn (string $metric): array => [
+            'id' => $metric,
+            'label' => __("admin.cron_statistics.metrics.{$metric}"),
+            'value' => $this->recorder->dailyCount($metric, $today),
+        ], ['subscription_renewals', 'provisioning_synced', 'unpaid_orders_cancelled', 'logs_pruned']);
     }
 
     /**
@@ -279,17 +256,11 @@ final class CronStatistics
         return 'ok';
     }
 
-    private function schedulerHint(?Carbon $last): string
+    /**
+     * The value already says "Never" or how long ago; the hint only adds the exact time.
+     */
+    private function schedulerHint(?Carbon $last): ?string
     {
-        if ($this->scheduler->isStale()) {
-            return __('admin.updates.scheduler_stale', [
-                'time' => $last?->timezone(config('app.timezone'))->isoFormat('LLL') ?? __('admin.updates.scheduler_never'),
-            ]);
-        }
-        if ($last === null) {
-            return __('admin.updates.scheduler_idle');
-        }
-
-        return $last->timezone(config('app.timezone'))->isoFormat('LLL');
+        return $last?->timezone(config('app.timezone'))->isoFormat('LLL');
     }
 }

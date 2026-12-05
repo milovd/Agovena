@@ -140,3 +140,5 @@
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
+
+.ag-backup-schedule__hint { margin-top: var(--ag-space-3); }

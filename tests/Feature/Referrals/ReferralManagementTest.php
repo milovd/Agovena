@@ -68,15 +68,17 @@ it('presents referral management with the shared admin card and stats primitives
         ->get(route('admin.referrals.index'))
         ->assertOk()
         ->assertSee('referrals-overview', false)
-        ->assertSee('ag-stats', false)
-        ->assertSee('ag-card', false)
+        ->assertSee('ag-metric', false)
+        ->assertSee('class="ag-list-section"', false)
         ->assertSee('ag-table-wrap--mobile-cards', false)
         ->assertSee('ag-table--referrals', false)
         ->assertSee('data-label="'.__('admin.referrals.customer').'"', false)
         ->assertSee('aria-labelledby="referral-attributions-heading"', false)
         ->assertDontSee('admin.referrals.order', false)
         ->assertSee('ag-badge', false)
-        ->assertSee('ag-btn ag-btn--secondary ag-btn--sm', false);
+        ->assertSee('class="ag-icon-btn" wire:click="editCode(', false)
+        ->assertSee('wire:click="deactivateCode(', false)
+        ->assertSee('aria-label="'.__('admin.referrals.edit').': DESIGN-REF"', false);
 });
 
 it('lets referral managers disable and re-enable a referral code', function (): void {
@@ -105,7 +107,7 @@ it('lets referral managers create a referral code for a customer', function (): 
     Livewire::actingAs($staff)
         ->test(AdminReferrals::class)
         ->call('createCode')
-        ->assertSee('class="ag-card" aria-labelledby="new-referral-code-heading"', false)
+        ->assertSee('class="ag-card ag-form" id="referral-code-form" aria-labelledby="new-referral-code-heading"', false)
         ->set('customerSearch', 'Milo')
         ->call('selectCustomer', $customer->id)
         ->assertSet('customerId', $customer->id)
@@ -217,4 +219,48 @@ it('keeps customer search and selection inside one customer field', function ():
         ->assertSee('ag-combobox__control', false)
         ->assertSee('referral-customer-options', false)
         ->assertDontSee('referral-customer-search', false);
+});
+
+it('shows referral lists as page sections with a toolbar and centered empty boxes instead of nested cards', function (): void {
+    $html = Livewire::actingAs($this->createStaff([], ['referrals.view']))
+        ->test(AdminReferrals::class)
+        ->html();
+
+    expect($html)->not->toContain('admin-page__eyebrow')
+        ->not->toContain('>Sales<')
+        ->not->toContain('ag-card--flush')
+        ->not->toContain('ag-empty--soft')
+        ->not->toContain('admin-dashboard')
+        ->and(substr_count($html, 'class="ag-list-section"'))->toBe(2)
+        ->and(substr_count($html, 'class="ag-toolbar ag-toolbar--filters"'))->toBe(2)
+        ->and(substr_count($html, 'class="ag-empty" role="status"'))->toBe(2)
+        ->and($html)->toContain(__('admin.referrals.codes_empty'))
+        ->toContain(__('admin.referrals.codes_empty_text'))
+        ->toContain(__('admin.referrals.empty'))
+        ->toContain(__('admin.referrals.attributions_empty_text'))
+        ->toContain('class="ag-metrics ag-referrals__metrics" role="list"')
+        ->and(substr_count($html, 'class="ag-metric"'))->toBe(6);
+});
+
+it('offers a clear search action in the empty box when a referral search has no matches', function (string $property): void {
+    Livewire::actingAs($this->createStaff([], ['referrals.view']))
+        ->test(AdminReferrals::class)
+        ->set($property, 'unfindable')
+        ->assertSee(__('common.no_matching_results'))
+        ->assertSee('<p class="ag-empty__actions"><button type="button" class="ag-btn ag-btn--secondary" wire:click="$set(\''.$property.'\', \'\')">', false)
+        ->call('$set', $property, '')
+        ->assertDontSee(__('common.no_matching_results'));
+})->with(['codeSearch', 'attributionSearch']);
+
+it('lets the header add button open and close the new referral code form', function (): void {
+    Livewire::actingAs($this->createStaff([], ['referrals.view', 'referrals.manage']))
+        ->test(AdminReferrals::class)
+        ->assertSee('wire:click="createCode" aria-expanded="false" aria-controls="referral-code-form"', false)
+        ->assertDontSee('wire:submit="saveCode"', false)
+        ->call('createCode')
+        ->assertSee('wire:click="cancelCode" aria-expanded="true" aria-controls="referral-code-form"', false)
+        ->assertSee('id="referral-code-form"', false)
+        ->assertSee('class="ag-card__footer"', false)
+        ->call('cancelCode')
+        ->assertDontSee('wire:submit="saveCode"', false);
 });

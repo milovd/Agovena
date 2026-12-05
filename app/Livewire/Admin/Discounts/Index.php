@@ -16,6 +16,20 @@ final class Index extends Component
     use AuthorizesRequests;
     use WithPagination;
 
+    public string $search = '';
+
+    public string $status = '';
+
+    public function updatedSearch(): void
+    {
+        $this->resetPage();
+    }
+
+    public function updatedStatus(): void
+    {
+        $this->resetPage();
+    }
+
     public bool $showForm = false;
 
     public ?int $editingId = null;
@@ -119,8 +133,16 @@ final class Index extends Component
     {
         $this->authorize('discounts.view');
 
+        $discounts = DiscountCode::query()
+            ->withCount('redemptions')
+            ->when(trim($this->search) !== '', fn ($query) => $query->where('code', 'like', '%'.trim($this->search).'%'))
+            ->when(in_array($this->status, ['active', 'inactive'], true),
+                fn ($query) => $query->where('is_active', $this->status === 'active'))
+            ->orderBy('code')->paginate(20);
+
         return view('livewire.admin.discounts.index', [
-            'discounts' => DiscountCode::query()->withCount('redemptions')->orderBy('code')->paginate(20),
+            'discounts' => $discounts,
+            'hasDiscounts' => $discounts->total() > 0 || DiscountCode::query()->exists(),
         ])->layout('layouts.admin', [
             'title' => __('admin.discounts.title'),
             'navigation' => $admin->navigationItems(),

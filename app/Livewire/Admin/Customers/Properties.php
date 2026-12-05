@@ -12,6 +12,7 @@ use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Layout;
+use Livewire\Attributes\Url;
 use Livewire\Component;
 
 #[Layout('layouts.admin')]
@@ -19,9 +20,16 @@ class Properties extends Component
 {
     use AuthorizesRequests;
 
+    public string $search = '';
+
     public bool $showForm = false;
 
+    /** Keeps an open edit form addressable, so a refresh or shared link reopens it. */
+    #[Url(as: 'edit', history: true)]
     public ?int $editingId = null;
+
+    #[Url(as: 'new', history: true)]
+    public bool $creating = false;
 
     public string $key = '';
 
@@ -31,7 +39,11 @@ class Properties extends Component
 
     public string $type = 'text';
 
-    public string $validation = 'string|max:255';
+    /** Minimum length (text) or minimum value (number). Empty means no limit. */
+    public ?int $minimum = null;
+
+    /** Maximum length (text) or maximum value (number). Empty means the type default. */
+    public ?int $maximum = null;
 
     /** @var list<array{value: string, label: string}> */
     public array $options = [];
@@ -59,23 +71,38 @@ class Properties extends Component
     public function mount(): void
     {
         Gate::authorize('customers.manage');
+
+        if ($this->editingId !== null) {
+            $definition = CustomerPropertyDefinition::query()->find($this->editingId);
+            $definition !== null ? $this->fillFrom($definition) : $this->resetForm();
+        } elseif ($this->creating) {
+            $this->create();
+        }
     }
 
     public function create(): void
     {
         $this->resetForm();
         $this->showForm = true;
+        $this->creating = true;
     }
 
     public function edit(int $id): void
     {
-        $definition = CustomerPropertyDefinition::query()->findOrFail($id);
+        $this->fillFrom(CustomerPropertyDefinition::query()->findOrFail($id));
+    }
+
+    private function fillFrom(CustomerPropertyDefinition $definition): void
+    {
         $this->editingId = $definition->id;
         $this->key = $definition->key;
         $this->label = $definition->label;
         $this->description = (string) ($definition->description ?? '');
         $this->type = $definition->type->value;
-        $this->validation = $this->validationDisplay($definition);
+        $constraints = is_array($definition->constraints) ? $definition->constraints : [];
+        $isNumber = $definition->type === CustomerPropertyType::Number;
+        $this->minimum = isset($constraints[$isNumber ? 'min' : 'min_length']) ? (int) $constraints[$isNumber ? 'min' : 'min_length'] : null;
+        $this->maximum = isset($constraints[$isNumber ? 'max' : 'max_length']) ? (int) $constraints[$isNumber ? 'max' : 'max_length'] : null;
         $this->options = $definition->options ?? [];
         $this->is_required = $definition->is_required;
         $this->show_on_registration = $definition->show_on_registration;
@@ -87,6 +114,7 @@ class Properties extends Component
         $this->internal_only = $definition->internal_only;
         $this->is_active = $definition->is_active;
         $this->sort = $definition->sort;
+        $this->creating = false;
         $this->showForm = true;
     }
 
@@ -116,7 +144,8 @@ class Properties extends Component
             'label' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string', 'max:2000'],
             'type' => ['required', Rule::enum(CustomerPropertyType::class)],
-            'validation' => ['nullable', 'string', 'max:255'],
+            'minimum' => ['nullable', 'integer', 'min:0', 'max:1000000000'],
+            'maximum' => ['nullable', 'integer', 'min:1', 'max:1000000000'],
             'options' => ['array'],
             'options.*.value' => ['nullable', 'string', 'max:63'],
             'options.*.label' => ['nullable', 'string', 'max:255'],
@@ -125,8 +154,14 @@ class Properties extends Component
 
         $validator->assertKey($this->key);
 
+        if ($this->minimum !== null && $this->maximum !== null && $this->minimum > $this->maximum) {
+            $this->addError('maximum', __('admin.customer_properties.minimum_above_maximum'));
+
+            return;
+        }
+
         $type = CustomerPropertyType::from($this->type);
-        $constraints = $this->parseValidationRules($this->validation, $type);
+        $constraints = $this->constraintsFor($type);
         $options = $type === CustomerPropertyType::Select
             ? $validator->sanitizeOptions($this->options)
             : [];
@@ -207,10 +242,19 @@ class Properties extends Component
     {
         Gate::authorize('customers.manage');
 
+        $definitions = CustomerPropertyDefinition::query()
+            ->when(trim($this->search) !== '', fn ($query) => $query->where(function ($query): void {
+                $term = '%'.trim($this->search).'%';
+                $query->where('label', 'like', $term)->orWhere('key', 'like', $term);
+            }))
+            ->ordered()->get();
+
         return view('livewire.admin.customers.properties', [
-            'definitions' => CustomerPropertyDefinition::query()->ordered()->get(),
+            'definitions' => $definitions,
+            'hasDefinitions' => $definitions->isNotEmpty() || CustomerPropertyDefinition::query()->exists(),
             'types' => CustomerPropertyType::cases(),
-        ])->title(__('admin.customer_properties.title'));
+            'formHeading' => $title = $this->pageTitle(),
+        ])->title($title);
     }
 
     private function resetForm(): void
@@ -222,7 +266,9 @@ class Properties extends Component
             'label',
             'description',
             'type',
-            'validation',
+            'creating',
+            'minimum',
+            'maximum',
             'options',
             'is_required',
             'show_on_registration',
@@ -237,78 +283,42 @@ class Properties extends Component
         ]);
         $this->showForm = false;
         $this->type = 'text';
-        $this->validation = 'string|max:255';
         $this->show_on_account = true;
         $this->customer_editable = true;
         $this->staff_editable = true;
         $this->is_active = true;
     }
 
-    private function validationDisplay(CustomerPropertyDefinition $definition): string
+    private function pageTitle(): string
     {
-        $constraints = is_array($definition->constraints) ? $definition->constraints : [];
+        if (! $this->showForm) {
+            return __('admin.customer_properties.title');
+        }
 
-        return match ($definition->type) {
-            CustomerPropertyType::Text, CustomerPropertyType::Textarea => $this->stringValidationDisplay($constraints),
-            CustomerPropertyType::Number => $this->numberValidationDisplay($constraints),
-            CustomerPropertyType::Email => 'email|max:255',
-            CustomerPropertyType::Phone => 'string|max:32',
-            CustomerPropertyType::Date => 'date|date_format:Y-m-d',
-            CustomerPropertyType::Checkbox => 'boolean',
-            CustomerPropertyType::Select, CustomerPropertyType::Country => '',
-        };
+        if ($this->editingId === null) {
+            return __('admin.customer_properties.new');
+        }
+
+        $label = (string) CustomerPropertyDefinition::query()->whereKey($this->editingId)->value('label');
+
+        return __('admin.customer_properties.edit_named', ['name' => $label]);
     }
 
     /**
-     * @param  array<string, mixed>  $constraints
-     */
-    private function stringValidationDisplay(array $constraints): string
-    {
-        $parts = ['string'];
-        if (isset($constraints['min_length'])) {
-            $parts[] = 'min:'.(int) $constraints['min_length'];
-        }
-        $parts[] = 'max:'.(int) ($constraints['max_length'] ?? 255);
-
-        return implode('|', $parts);
-    }
-
-    /**
-     * @param  array<string, mixed>  $constraints
-     */
-    private function numberValidationDisplay(array $constraints): string
-    {
-        $parts = ['numeric'];
-        if (isset($constraints['min'])) {
-            $parts[] = 'min:'.(int) $constraints['min'];
-        }
-        if (isset($constraints['max'])) {
-            $parts[] = 'max:'.(int) $constraints['max'];
-        }
-
-        return implode('|', $parts);
-    }
-
-    /**
+     * Only free text and numbers carry limits; other types validate by their format.
+     *
      * @return array<string, int>
      */
-    private function parseValidationRules(string $validation, CustomerPropertyType $type): array
+    private function constraintsFor(CustomerPropertyType $type): array
     {
-        if (! in_array($type, [CustomerPropertyType::Text, CustomerPropertyType::Textarea, CustomerPropertyType::Number], true)) {
+        $isNumber = $type === CustomerPropertyType::Number;
+        if (! $isNumber && ! in_array($type, [CustomerPropertyType::Text, CustomerPropertyType::Textarea], true)) {
             return [];
         }
 
-        $constraints = [];
-        foreach (explode('|', $validation) as $rule) {
-            $rule = trim($rule);
-            if (preg_match('/^max:(\d+)$/', $rule, $matches)) {
-                $constraints[$type === CustomerPropertyType::Number ? 'max' : 'max_length'] = (int) $matches[1];
-            }
-            if (preg_match('/^min:(\d+)$/', $rule, $matches)) {
-                $constraints[$type === CustomerPropertyType::Number ? 'min' : 'min_length'] = (int) $matches[1];
-            }
-        }
-
-        return app(CustomerPropertyValidator::class)->sanitizeConstraints($constraints);
+        return app(CustomerPropertyValidator::class)->sanitizeConstraints([
+            ($isNumber ? 'min' : 'min_length') => $this->minimum,
+            ($isNumber ? 'max' : 'max_length') => $this->maximum,
+        ]);
     }
 }

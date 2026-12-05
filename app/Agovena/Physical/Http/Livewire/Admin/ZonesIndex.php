@@ -19,6 +19,8 @@ final class ZonesIndex extends Component
 
     public bool $is_active = true;
 
+    public bool $showForm = false;
+
     public function mount(): void
     {
         $this->authorize('shipping.view');
@@ -49,6 +51,7 @@ final class ZonesIndex extends Component
         $this->reset(['name']);
         $this->countries = 'NL';
         $this->is_active = true;
+        $this->showForm = false;
         session()->flash('status', __('shipping::admin.saved'));
     }
 

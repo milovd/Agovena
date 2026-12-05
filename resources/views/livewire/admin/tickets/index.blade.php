@@ -1,7 +1,7 @@
 <div class="admin-page ag-list-page c-ticket-list">
     <x-ag.page-header :heading="__('admin.tickets.title')" :lede="__('admin.tickets.lede')" />
 
-    <div class="ag-toolbar ag-toolbar--filters c-ticket-list__filters">
+    <x-ag.table-toolbar filters class="c-ticket-list__filters">
         <div class="ag-toolbar__filters">
             <div class="ag-field ag-field--inline">
                 <label class="ag-field__label" for="ticket-status">{{ __('common.status') }}</label>
@@ -13,10 +13,10 @@
                 </select>
             </div>
         </div>
-    </div>
+    </x-ag.table-toolbar>
 
     @if ($tickets->isEmpty())
-        <div class="ag-empty" role="status">{{ __('admin.tickets.empty') }}</div>
+        <div class="ag-empty" role="status"><p class="ag-empty__title">{{ __('admin.tickets.empty') }}</p></div>
     @else
         <div class="ag-table-wrap c-ticket-list__wrap" role="region" aria-label="{{ __('admin.tickets.title') }}" tabindex="0" wire:loading.class="is-loading" wire:target="status">
             <table class="ag-table c-ticket-list__table">
@@ -26,6 +26,7 @@
                         <th scope="col">{{ __('admin.tickets.customer') }}</th>
                         <th scope="col">{{ __('common.status') }}</th>
                         <th scope="col">{{ __('admin.tickets.assignee') }}</th>
+                        <th scope="col"><span class="visually-hidden">{{ __('common.actions') }}</span></th>
                     </tr>
                 </thead>
                 <tbody>
@@ -51,11 +52,16 @@
                                 ])>{{ __('admin.tickets.status.'.$ticket->status->value) }}</span>
                             </td>
                             <td data-label="{{ __('admin.tickets.assignee') }}">{{ $ticket->assignee?->name ?? __('admin.tickets.unassigned') }}</td>
+                            <td class="ag-table__actions" data-label="{{ __('common.actions') }}">
+                                <x-ag.row-actions>
+                                    <a class="ag-icon-btn" href="{{ route('admin.tickets.show', $ticket) }}" title="{{ __('common.view') }}" aria-label="{{ __('common.view') }}: {{ $ticket->subject }}"><x-ag.icon name="eye" :size="16" /></a>
+                                </x-ag.row-actions>
+                            </td>
                         </tr>
                     @endforeach
                 </tbody>
             </table>
         </div>
     @endif
-    {{ $tickets->links() }}
+    <div class="ag-pagination">{{ $tickets->links() }}</div>
 </div>

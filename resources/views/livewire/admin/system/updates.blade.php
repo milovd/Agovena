@@ -7,37 +7,64 @@
             <h2 id="operations-status-heading" class="ag-card__title">{{ __('admin.updates.operations_heading') }}</h2>
         </header>
         <div class="ag-card__content">
-            <dl class="ag-dl">
+            <dl class="c-updates__rows">
                 <div>
                     <dt>{{ __('admin.updates.platform_version') }}</dt>
                     <dd>{{ $platformVersion }}</dd>
                 </div>
                 <div>
+                    <dt>{{ __('admin.updates.database') }}</dt>
+                    <dd>
+                        @if ($pendingCount === 0)
+                            <span class="ag-badge ag-badge--success">{{ __('admin.updates.current_title') }}</span>
+                        @else
+                            <span class="ag-badge ag-badge--warning">{{ __('admin.updates.pending_title') }}</span>
+                        @endif
+                    </dd>
+                </div>
+                <div>
                     <dt>{{ __('admin.updates.scheduler') }}</dt>
                     <dd>
                         @if ($scheduler['stale'])
-                            {{ __('admin.updates.scheduler_stale', ['time' => $scheduler['last'] ?? __('admin.updates.scheduler_never')]) }}
+                            <span class="ag-badge ag-badge--warning">{{ __('admin.updates.scheduler_stale') }}</span>
+                            <span class="ag-muted">{{ __('admin.updates.scheduler_last', ['time' => $scheduler['last'] ?? __('admin.updates.scheduler_never')]) }}</span>
                         @elseif ($scheduler['last'])
-                            {{ __('admin.updates.scheduler_ok', ['time' => $scheduler['last']]) }}
+                            <span class="ag-badge ag-badge--success">{{ __('admin.updates.scheduler_ok') }}</span>
+                            <span class="ag-muted">{{ __('admin.updates.scheduler_last', ['time' => $scheduler['last']]) }}</span>
                         @else
-                            {{ __('admin.updates.scheduler_idle') }}
+                            <span class="ag-badge ag-badge--muted">{{ __('admin.updates.scheduler_idle') }}</span>
                         @endif
                     </dd>
                 </div>
                 <div>
                     <dt>{{ __('admin.updates.queue') }}</dt>
-                    <dd>{{ $queue }}</dd>
+                    <dd><code>{{ $queue }}</code></dd>
                 </div>
                 <div>
                     <dt>{{ __('admin.updates.mail') }}</dt>
-                    <dd>{{ $mail }}</dd>
+                    <dd><code>{{ $mail }}</code></dd>
                 </div>
                 <div>
                     <dt>{{ __('admin.failed_jobs.title') }}</dt>
-                    <dd>{{ __('admin.updates.failed_jobs_count', ['count' => $failedJobs]) }}</dd>
+                    <dd>
+                        @if ($failedJobs > 0)
+                            <a class="ag-badge ag-badge--danger" href="{{ route('admin.failed-jobs') }}">{{ $failedJobs }}</a>
+                        @else
+                            {{ $failedJobs }}
+                        @endif
+                    </dd>
+                </div>
+                <div>
+                    <dt>{{ __('admin.updates.packages_heading') }}</dt>
+                    <dd>
+                        @forelse ($packageUpdates as $package)
+                            <span class="ag-badge ag-badge--info">{{ $package['name'] }} {{ $package['version'] }}</span>
+                        @empty
+                            <span class="ag-muted">{{ __('admin.updates.packages_current') }}</span>
+                        @endforelse
+                    </dd>
                 </div>
             </dl>
-            <p class="ag-muted">{{ __('admin.updates.no_core_self_update') }}</p>
         </div>
     </section>
 
@@ -50,25 +77,23 @@
             @if ($providerHealth === [])
                 <p class="ag-muted">{{ __('admin.updates.providers_empty') }}</p>
             @else
-                <dl class="ag-dl">
+                <dl class="c-updates__rows">
                     @foreach ($providerHealth as $provider)
                         <div wire:key="provider-health-{{ $provider['id'] }}">
                             <dt>{{ $provider['name'] }}</dt>
                             <dd>
                                 @if ($provider['configured'])
-                                    <x-ag.badge variant="success">{{ __('admin.provider_status.configured') }}</x-ag.badge>
                                     @if ($provider['ok'])
-                                        {{ __('admin.updates.providers_ok') }}
+                                        <span class="ag-badge ag-badge--success">{{ __('admin.updates.providers_ok') }}</span>
                                     @else
-                                        {{ __('admin.updates.providers_fail') }}
+                                        <span class="ag-badge ag-badge--danger">{{ __('admin.updates.providers_fail') }}</span>
                                     @endif
                                 @else
-                                    <x-ag.badge variant="warning">{{ __('admin.provider_status.not_configured') }}</x-ag.badge>
+                                    <span class="ag-badge ag-badge--warning">{{ __('admin.provider_status.not_configured') }}</span>
                                     @if ($provider['missing'] !== [])
-                                        {{ __('admin.provider_status.missing', ['fields' => implode(', ', $provider['missing'])]) }}
+                                        <span class="ag-muted">{{ __('admin.provider_status.missing', ['fields' => implode(', ', $provider['missing'])]) }}</span>
                                     @endif
-                                    <span class="ag-muted">{{ __('admin.provider_status.not_checked') }}</span>
-                                    <a href="{{ route('admin.extensions.index') }}">{{ __('admin.provider_status.open_extension_settings') }}</a>
+                                    <a class="ag-btn ag-btn--ghost ag-btn--sm" href="{{ route('admin.extensions.index') }}">{{ __('admin.provider_status.open_extension_settings') }}</a>
                                 @endif
                             </dd>
                         </div>
@@ -78,30 +103,7 @@
         </div>
     </section>
 
-    <section class="ag-card" aria-labelledby="operations-packages-heading">
-        <header class="ag-card__header">
-            <x-ag.icon-tile name="package" tone="indigo" :size="16" />
-            <h2 id="operations-packages-heading" class="ag-card__title">{{ __('admin.updates.packages_heading') }}</h2>
-        </header>
-        <div class="ag-card__content">
-            @if ($packageUpdates === [])
-                <p class="ag-muted">{{ __('admin.updates.packages_current') }}</p>
-            @else
-                <ul>
-                    @foreach ($packageUpdates as $package)
-                        <li>{{ $package['name'] }} ({{ $package['version'] }})</li>
-                    @endforeach
-                </ul>
-            @endif
-        </div>
-    </section>
-
-    @if ($pendingCount === 0)
-        <div class="ag-empty" role="status">
-            <p class="ag-empty__title">{{ __('admin.updates.current_title') }}</p>
-            <p class="ag-empty__text">{{ __('admin.updates.current_text') }}</p>
-        </div>
-    @else
+    @if ($pendingCount > 0)
         <div class="ag-alert ag-alert--warning" role="status">
             <div class="ag-alert__body">
                 <p class="ag-alert__title">{{ __('admin.updates.pending_title') }}</p>

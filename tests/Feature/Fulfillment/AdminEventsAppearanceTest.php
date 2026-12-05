@@ -154,6 +154,19 @@ test('check-in keeps its idle form and validation feedback in both locales', fun
     expect($page->html())->toContain('ag-field__error');
 })->with(['en', 'nl']);
 
+test('check-in is one full-width scan card with the submit action in its footer', function (): void {
+    $html = Livewire::actingAs($this->createStaff(permissions: ['events.checkin']))->test(CheckIn::class)->html();
+
+    expect($html)->toContain('<form class="ag-card c-events__section c-events__scan" aria-labelledby="event-checkin-heading" wire:submit="submit">')
+        ->toContain('class="ag-card__content c-events__scan-body"')
+        ->toContain('class="ag-card__footer c-events__scan-footer"')
+        ->toContain('class="ag-input c-events__scan-input"')
+        ->not->toContain('c-events__actions');
+
+    $css = file_get_contents(resource_path('css/admin/screens/_events.css'));
+    expect($css)->not->toContain('max-width: 32rem');
+});
+
 test('check-in presents already-used ticket facts without running a scan', function (): void {
     $event = Event::query()->create(['name' => 'Admission event', 'slug' => 'admission-event', 'status' => EventStatus::Published]);
     $performance = EventPerformance::query()->create(['event_id' => $event->id, 'starts_at' => now()->addDay(), 'capacity' => 25]);
@@ -219,6 +232,20 @@ test('empty event list remains navigable without a management form', function ()
         ->toContain('ag-empty')
         ->not->toContain('c-events__table')
         ->not->toContain('wire:submit="create"');
+});
+
+test('event list gives managers a header create shortcut and every viewer an eye detail action', function (): void {
+    $event = Event::query()->create(['name' => 'Concert', 'slug' => 'concert', 'status' => EventStatus::Draft]);
+
+    $viewerHtml = Livewire::actingAs($this->createStaff(permissions: ['events.view']))->test(EventsIndex::class)->html();
+    expect($viewerHtml)->toContain('class="ag-icon-btn" href="'.route('admin.events.show', $event).'"')
+        ->toContain('aria-label="'.__('common.view').' Concert"')
+        ->not->toContain('href="#event-create-heading"');
+
+    $managerHtml = Livewire::actingAs($this->createStaff())->test(EventsIndex::class)->html();
+    expect($managerHtml)->toContain('href="#event-create-heading"')
+        ->toContain('wire:submit="create"')
+        ->toContain('wire:model="venue"');
 });
 
 test('event detail and create forms show every reachable validation error beside its field', function (): void {

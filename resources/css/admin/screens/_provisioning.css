@@ -1,0 +1,90 @@
+/* Provisioning services, service detail and server connections. */
+.c-provisioning__facts {
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  gap: var(--ag-space-4) var(--ag-space-5);
+}
+
+.c-provisioning__facts > div {
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--ag-space-1);
+  min-width: 0;
+}
+
+.c-provisioning__facts dd {
+  overflow-wrap: anywhere;
+}
+
+.c-provisioning__facts a {
+  color: var(--ag-color-primary);
+  font-weight: 600;
+  text-underline-offset: 0.2em;
+}
+
+.c-provisioning__facts .ag-badge {
+  justify-self: start;
+}
+
+.c-provisioning__fact--wide {
+  grid-column: 1 / -1;
+}
+
+:is(.c-provisioning__fields, .c-provisioning-servers__fields) .ag-field {
+  min-width: 0;
+  margin: 0;
+}
+
+:is(.c-provisioning__fields, .c-provisioning-servers__fields) :is(.ag-input, .ag-select) {
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+}
+
+.c-provisioning-servers__body {
+  display: grid;
+  gap: var(--ag-space-5);
+}
+
+.c-provisioning-servers__group {
+  display: grid;
+  gap: var(--ag-space-4);
+  padding-top: var(--ag-space-5);
+  border-top: 1px solid var(--ag-color-border);
+}
+
+.c-provisioning-servers__group-title {
+  margin: 0;
+  color: var(--ag-color-text);
+  font-size: var(--ag-font-size-sm);
+  font-weight: 650;
+}
+
+/* Switches line up with the inputs of the neighbouring column. */
+.c-provisioning-servers__switch {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-self: end;
+  min-height: 2.75rem;
+}
+
+.c-provisioning-servers__switch .ag-switch {
+  min-height: 2.75rem;
+}
+
+.c-provisioning-servers__identity-inner {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ag-space-3);
+  min-width: 0;
+}
+
+.c-provisioning-servers__table tbody td {
+  vertical-align: middle;
+}
+
+@media (max-width: 720px) {
+  .c-provisioning-servers__switch {
+    align-self: start;
+    min-height: 0;
+  }
+}
