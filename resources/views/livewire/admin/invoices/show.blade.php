@@ -126,6 +126,27 @@
                 </section>
             @endif
 
+            @if ($invoice->debitNotes->isNotEmpty())
+                <section class="ag-section" aria-labelledby="invoice-debits-heading">
+                    <header class="ag-section__header">
+                        <h2 id="invoice-debits-heading" class="ag-section__title">{{ __('admin.debit_notes.title') }}</h2>
+                    </header>
+                    <div class="ag-section__body">
+                        <ul class="ag-list">
+                            @foreach ($invoice->debitNotes as $note)
+                                <li class="ag-list__row">
+                                    <div>
+                                        <a href="{{ route('admin.debit-notes.show', $note) }}"><strong>{{ $note->number }}</strong></a>
+                                        <p class="ag-muted">{{ $note->issued_at->format('Y-m-d') }} · {{ $note->reason }}</p>
+                                    </div>
+                                    <strong>{{ \App\Support\MoneyFormatter::format($note->total_amount, $note->currency) }}</strong>
+                                </li>
+                            @endforeach
+                        </ul>
+                    </div>
+                </section>
+            @endif
+
             @if ($invoice->refunds->isNotEmpty())
                 <section class="ag-section" aria-labelledby="invoice-refunds-heading">
                     <header class="ag-section__header">
@@ -236,7 +257,7 @@
                 </div>
             </section>
 
-            @if ($canVoid || $canCredit || $canRefund || $canDelete)
+            @if ($canVoid || $canCredit || $canDebit || $canRefund || $canDelete)
                 <section class="ag-section admin-invoice__financial-actions" aria-labelledby="invoice-actions-heading">
                     <header class="ag-section__header">
                         <h2 id="invoice-actions-heading" class="ag-section__title">{{ __('admin.invoices.actions') }}</h2>
@@ -263,6 +284,12 @@
                             @if ($canCredit)
                                 <a class="ag-btn ag-btn--secondary" href="{{ route('admin.invoices.credit', $invoice) }}">
                                     {{ __('admin.credit_notes.issue') }}
+                                </a>
+                            @endif
+
+                            @if ($canDebit)
+                                <a class="ag-btn ag-btn--secondary" href="{{ route('admin.invoices.debit', $invoice) }}">
+                                    {{ __('admin.debit_notes.issue') }}
                                 </a>
                             @endif
 

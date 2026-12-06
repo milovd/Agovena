@@ -691,15 +691,6 @@ class AgovenaServiceProvider extends ServiceProvider
             permission: 'theme.manage',
         ));
         $admin->navigation(new NavigationItem(
-            id: 'navigation',
-            label: 'admin.nav.navigation',
-            group: 'admin.nav_groups.online_store',
-            href: '/admin/appearance/navigation',
-            icon: 'menu',
-            sort: 320,
-            permission: 'navigation.view',
-        ));
-        $admin->navigation(new NavigationItem(
             id: 'pages',
             label: 'admin.nav.pages',
             group: 'admin.nav_groups.online_store',
@@ -750,6 +741,7 @@ class AgovenaServiceProvider extends ServiceProvider
             'invoices.delete',
             'invoices.manage',
             'invoices.credit',
+            'invoices.debit',
             'invoices.void',
             'invoices.design',
             'discounts.view',

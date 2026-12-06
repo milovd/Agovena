@@ -9,6 +9,7 @@ return [
     'rate_limited' => 'Too many requests. Try again shortly.',
     'ip_not_allowed' => 'This IP address is not allowed to access the API.',
     'insufficient_scope' => 'This API token does not have the required access.',
+    'insufficient_permission' => 'Your staff account does not have the required permission.',
     'not_installed' => 'This store is not installed yet.',
     'payment_failed' => 'Payment could not be started.',
     'checkout_failed' => 'Checkout could not be completed.',
@@ -23,6 +24,9 @@ return [
     'auth' => [
         'invalid' => 'Those credentials do not match our records.',
         'unavailable' => 'This account cannot use the API.',
+    ],
+    'customers' => [
+        'anonymized' => 'This customer has been anonymized and can no longer be changed.',
     ],
     'maintenance' => 'The store is temporarily closed for maintenance. Try again later.',
 ];

@@ -111,6 +111,23 @@ final class Design extends Component
         return $names;
     }
 
+    /**
+     * Design values as strings, so a toggle sent back as `true` equals a stored `1` (for the unsaved-changes dot).
+     *
+     * @param  array<string, mixed>  $values
+     * @return array<string, string>
+     */
+    private function comparable(array $values): array
+    {
+        $comparable = [];
+        foreach (array_keys(InvoiceDesign::defaults()) as $key) {
+            $value = $values[$key] ?? null;
+            $comparable[$key] = is_bool($value) ? ($value ? '1' : '0') : (is_scalar($value) ? trim((string) $value) : '');
+        }
+
+        return $comparable;
+    }
+
     public function render(
         AdminRegistrar $admin,
         InvoiceDesignRepository $designs,
@@ -127,13 +144,14 @@ final class Design extends Component
 
         return view('livewire.admin.invoices.design', [
             'templates' => InvoiceDesign::TEMPLATES,
-            'colorPresets' => InvoiceDesign::COLOR_PRESETS,
+            'colorLooks' => InvoiceDesign::colorLooks(),
             'toggles' => array_keys(InvoiceDesign::TOGGLES),
             'previewHtml' => $previewHtml,
             'currentDesign' => $design,
             'hasLogo' => $design->logo !== null,
             'sellerName' => trim((string) $settings->get('store', 'seller_name', '')),
             'themeOverride' => $documentView->themeOverride(),
+            'dirty' => $this->comparable($this->design) !== $this->comparable($designs->values()),
         ])->layout('layouts.admin', [
             'title' => __('admin.invoice_design.title'),
             'navigation' => $admin->navigationItems(),

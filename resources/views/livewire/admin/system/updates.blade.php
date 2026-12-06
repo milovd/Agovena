@@ -58,10 +58,19 @@
                     <dt>{{ __('admin.updates.packages_heading') }}</dt>
                     <dd>
                         @forelse ($packageUpdates as $package)
-                            <span class="ag-badge ag-badge--info">{{ $package['name'] }} {{ $package['version'] }}</span>
+                            <a class="ag-badge ag-badge--info" href="{{ $package['kind'] === 'module' ? route('admin.modules.index') : route('admin.extensions.index') }}" wire:key="package-update-{{ $package['kind'] }}-{{ $package['id'] }}">
+                                {{ $package['available'] !== null
+                                    ? __('admin.updates.package_update', ['name' => $package['name'], 'from' => $package['version'], 'to' => $package['available']])
+                                    : $package['name'].' '.$package['version'] }}
+                            </a>
                         @empty
                             <span class="ag-muted">{{ __('admin.updates.packages_current') }}</span>
                         @endforelse
+                        <span class="ag-muted">
+                            {{ $packageUpdatesCheckedAt !== null
+                                ? __('admin.packages.updates.last_checked', ['time' => $packageUpdatesCheckedAt])
+                                : __('admin.packages.updates.never_checked') }}
+                        </span>
                     </dd>
                 </div>
             </dl>

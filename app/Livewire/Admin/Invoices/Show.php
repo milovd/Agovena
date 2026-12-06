@@ -156,6 +156,7 @@ final class Show extends Component
             'invoice' => $this->invoice,
             'canVoid' => $user?->can('invoices.void') === true && $this->invoice->canVoid(),
             'canCredit' => $user?->can('invoices.credit') === true && $this->invoice->canIssueCreditNote(),
+            'canDebit' => $user?->can('invoices.debit') === true && $this->invoice->canIssueDebitNote(),
             'canRefund' => $user?->can('payments.refund') === true
                 && $payment !== null
                 && $payment->remainingRefundable() > 0,
@@ -169,6 +170,6 @@ final class Show extends Component
 
     private function refreshInvoice(Invoice $invoice): void
     {
-        $this->invoice = $invoice->fresh(['items', 'order.payment', 'creditNotes', 'refunds']) ?? $invoice;
+        $this->invoice = $invoice->fresh(['items', 'order.payment', 'creditNotes', 'debitNotes', 'refunds']) ?? $invoice;
     }
 }

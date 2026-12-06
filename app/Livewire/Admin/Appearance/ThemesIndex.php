@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Livewire\Admin\Appearance;
 
 use App\Agovena\Theme\ThemeManager;
+use Illuminate\Support\Facades\Lang;
 use Livewire\Component;
 
 final class ThemesIndex extends Component
@@ -20,8 +21,21 @@ final class ThemesIndex extends Component
     {
         $this->authorize('theme.view');
 
+        $palettes = [];
+        foreach ($themes->all() as $theme) {
+            $schema = $themes->schemaFor($theme);
+            $values = $themes->config($theme)->all();
+            $look = $schema->activeLook($values);
+            $label = $look === null ? null : collect($schema->looks())->firstWhere('key', $look)['label'] ?? null;
+            $palettes[$theme->id] = [
+                'colors' => $schema->palette($values),
+                'look' => is_string($label) ? (Lang::has($label) ? __($label) : $label) : null,
+            ];
+        }
+
         return view('livewire.admin.appearance.themes-index', [
             'themes' => $themes->all(),
+            'palettes' => $palettes,
             'activeId' => $themes->active()->id,
         ])->layout('layouts.admin', [
             'title' => __('admin.appearance.themes.title'),

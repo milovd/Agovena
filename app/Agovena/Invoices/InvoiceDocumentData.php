@@ -7,12 +7,14 @@ namespace App\Agovena\Invoices;
 use App\Enums\InvoiceItemKind;
 use App\Models\CreditNote;
 use App\Models\CreditNoteItem;
+use App\Models\DebitNote;
+use App\Models\DebitNoteItem;
 use App\Models\Invoice;
 use App\Models\InvoiceItem;
 use App\Support\MoneyFormatter;
 
 /**
- * Display-ready snapshot of an invoice or credit note. Theme templates render
+ * Display-ready snapshot of an invoice, credit note or debit note. Theme templates render
  * only these values, so every layout shows the same legally relevant data.
  */
 final readonly class InvoiceDocumentData
@@ -55,6 +57,7 @@ final readonly class InvoiceDocumentData
         public string $tax,
         public string $total,
         public string $netTotal,
+        public bool $isDebitNote = false,
     ) {}
 
     public static function fromInvoice(Invoice $invoice): self
@@ -147,6 +150,67 @@ final readonly class InvoiceDocumentData
         );
     }
 
+    public static function fromDebitNote(DebitNote $debitNote): self
+    {
+        $currency = (string) $debitNote->currency;
+
+        return new self(
+            isCreditNote: false,
+            documentTitle: __('debit_notes.document_title'),
+            number: (string) $debitNote->number,
+            orderNumber: null,
+            statusLabel: __('debit_notes.document_title'),
+            issuedOn: $debitNote->issued_at->format('Y-m-d'),
+            dueOn: null,
+            paidOn: null,
+            relatedInvoiceNumber: $debitNote->invoice->number,
+            reason: (string) $debitNote->reason,
+            currency: $currency,
+            sellerName: (string) $debitNote->merchant_name,
+            sellerAddress: self::filled($debitNote->merchant_address),
+            sellerVatNumber: self::filled($debitNote->merchant_vat_number),
+            sellerCompanyNumber: self::filled($debitNote->merchant_company_number),
+            buyerName: (string) ($debitNote->billing_name ?: $debitNote->customer_name),
+            buyerCompany: self::filled($debitNote->billing_company),
+            buyerLine1: self::filled($debitNote->billing_line1),
+            buyerLine2: self::filled($debitNote->billing_line2),
+            buyerPostalCity: trim($debitNote->billing_postal_code.' '.$debitNote->billing_city),
+            buyerRegion: self::filled($debitNote->billing_region),
+            buyerCountry: self::filled($debitNote->billing_country),
+            buyerPhone: self::filled($debitNote->billing_phone),
+            buyerEmail: (string) $debitNote->customer_email,
+            buyerProperties: self::properties($debitNote->custom_properties_snapshot),
+            lines: $debitNote->items->map(fn (DebitNoteItem $item): array => self::line($item, null))->values()->all(),
+            subtotal: MoneyFormatter::format((int) $debitNote->subtotal_amount, $currency),
+            discount: null,
+            credit: null,
+            taxLabel: self::taxLabel(
+                $debitNote->tax_rate_name,
+                $debitNote->tax_rate_bps,
+                self::taxIncluded($debitNote->items, (int) $debitNote->tax_amount, (int) $debitNote->total_amount, 0, 0),
+            ),
+            tax: MoneyFormatter::format((int) $debitNote->tax_amount, $currency),
+            total: MoneyFormatter::format((int) $debitNote->total_amount, $currency),
+            netTotal: MoneyFormatter::format((int) $debitNote->total_amount - (int) $debitNote->tax_amount, $currency),
+            isDebitNote: true,
+        );
+    }
+
+    /** Credit and debit notes correct an earlier invoice and print its number and the reason. */
+    public function isCorrection(): bool
+    {
+        return $this->isCreditNote || $this->isDebitNote;
+    }
+
+    public function numberLabel(): string
+    {
+        return match (true) {
+            $this->isCreditNote => __('credit_notes.number'),
+            $this->isDebitNote => __('debit_notes.number'),
+            default => __('invoices.number'),
+        };
+    }
+
     /**
      * Dated references shown next to the number: issue date, then the payment date or the credited invoice.
      *
@@ -214,9 +278,9 @@ final readonly class InvoiceDocumentData
     }
 
     /** @return array{label: string, options: list<array{label: string, value: string}>, quantity: int, unitAmount: string, amount: string} */
-    private static function line(InvoiceItem|CreditNoteItem $item, mixed $options): array
+    private static function line(InvoiceItem|CreditNoteItem|DebitNoteItem $item, mixed $options): array
     {
-        $kind = $item->kind instanceof InvoiceItemKind ? $item->kind : InvoiceItemKind::Product;
+        $kind = self::kindOf($item);
         $sign = $kind->isAdjustment() ? '−' : '';
 
         return [
@@ -256,7 +320,7 @@ final readonly class InvoiceDocumentData
      * Whether the tax was already part of the line prices. Documents do not store the price mode, so it is
      * read from their own amounts: with tax added on top the total exceeds the lines by the tax amount.
      *
-     * @param  iterable<InvoiceItem|CreditNoteItem>  $items
+     * @param  iterable<InvoiceItem|CreditNoteItem|DebitNoteItem>  $items
      */
     private static function taxIncluded(iterable $items, int $tax, int $total, int $discount, int $credit): bool
     {
@@ -268,7 +332,7 @@ final readonly class InvoiceDocumentData
         $hasDiscountLine = false;
         $hasCreditLine = false;
         foreach ($items as $item) {
-            $kind = $item->kind instanceof InvoiceItemKind ? $item->kind : InvoiceItemKind::Product;
+            $kind = self::kindOf($item);
             if ($kind === InvoiceItemKind::Tax) {
                 continue;
             }
@@ -285,6 +349,16 @@ final readonly class InvoiceDocumentData
         }
 
         return $total === $lines;
+    }
+
+    /** Debit note lines are always plain charges. */
+    private static function kindOf(InvoiceItem|CreditNoteItem|DebitNoteItem $item): InvoiceItemKind
+    {
+        if ($item instanceof DebitNoteItem) {
+            return InvoiceItemKind::Product;
+        }
+
+        return $item->kind instanceof InvoiceItemKind ? $item->kind : InvoiceItemKind::Product;
     }
 
     /** @return list<array{label: string, value: string}> */

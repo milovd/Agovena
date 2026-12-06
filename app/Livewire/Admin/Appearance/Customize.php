@@ -12,10 +12,15 @@ use Illuminate\Support\Arr;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Locked;
+use Livewire\Attributes\Url;
 use Livewire\Component;
 
 final class Customize extends Component
 {
+    public const TABS = ['homepage', 'header', 'storefront', 'design', 'texts'];
+
+    /** Opened from the URL too (?tab=header), so other screens can link straight to a tab. */
+    #[Url(as: 'tab', except: 'homepage')]
     public string $tab = 'homepage';
 
     /** @var array<string, mixed> */
@@ -68,6 +73,7 @@ final class Customize extends Component
     public function mount(ThemeManager $themes): void
     {
         $this->authorize('theme.manage');
+        $this->updatedTab();
         $config = $themes->config();
         $flat = $config->all();
         $sections = $flat['homepage.sections'] ?? [];
@@ -114,6 +120,14 @@ final class Customize extends Component
         }
     }
 
+    /** Unknown tab names (typed in the URL or sent by the browser) fall back to the first tab. */
+    public function updatedTab(): void
+    {
+        if (! in_array($this->tab, self::TABS, true)) {
+            $this->tab = self::TABS[0];
+        }
+    }
+
     public function closeSection(): void
     {
         $this->selectedSection = null;
@@ -123,6 +137,8 @@ final class Customize extends Component
     {
         if (in_array($locale, ThemeConfig::locales(), true)) {
             $this->locale = $locale;
+            // The menu editors keep their own copy of the edited language.
+            $this->dispatch('customizer-locale-changed', locale: $locale);
         }
     }
 
@@ -266,6 +282,23 @@ final class Customize extends Component
         $this->savedHash = $this->savedFingerprint($themes);
 
         session()->flash('status', __('admin.appearance.customize.saved'));
+    }
+
+    /** Fills every color field with a look the theme ships; the preview follows and Save keeps it. */
+    public function applyLook(string $key, ThemeManager $themes): void
+    {
+        $this->authorize('theme.manage');
+        foreach ($themes->schemaFor($themes->active())->looks() as $look) {
+            if ($look['key'] !== $key) {
+                continue;
+            }
+            foreach ($look['colors'] as $field => $color) {
+                data_set($this->values, $field, $color);
+                $this->resetValidation('values.'.$field);
+            }
+
+            return;
+        }
     }
 
     public function addUspItem(): void
@@ -511,13 +544,9 @@ final class Customize extends Component
         return view('livewire.admin.appearance.customize', [
             'theme' => $theme,
             'groups' => $groups,
-            'tabs' => [
-                'homepage' => __('admin.appearance.customize.tabs.homepage'),
-                'header' => __('admin.appearance.customize.tabs.header'),
-                'storefront' => __('admin.appearance.customize.tabs.storefront'),
-                'design' => __('admin.appearance.customize.tabs.design'),
-                'texts' => __('admin.appearance.customize.tabs.texts'),
-            ],
+            'looks' => $this->tab === 'design' ? $schema->looks() : [],
+            'activeLook' => $this->tab === 'design' ? $schema->activeLook(Arr::dot($this->values)) : null,
+            'tabs' => array_combine(self::TABS, array_map(static fn (string $key): string => __('admin.appearance.customize.tabs.'.$key), self::TABS)),
             'textPanel' => $this->tab === 'texts' ? $this->textPanel() : null,
             'previewUrl' => route('storefront.home', [ThemePreview::QUERY_KEY => $this->previewToken]),
             'dirty' => $this->savedFingerprint($themes) !== $this->savedHash,

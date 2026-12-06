@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Agovena\Invoices\ImmutableDocumentException;
 use App\Enums\InvoiceItemKind;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
@@ -21,6 +22,17 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 ])]
 class CreditNoteItem extends Model
 {
+    protected static function booted(): void
+    {
+        static::updating(static function (): never {
+            throw ImmutableDocumentException::lines('credit note');
+        });
+
+        static::deleting(static function (): never {
+            throw ImmutableDocumentException::lines('credit note');
+        });
+    }
+
     protected function casts(): array
     {
         return [

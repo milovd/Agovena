@@ -6,12 +6,14 @@ namespace App\Livewire\Admin\Concerns;
 
 use App\Agovena\Packages\PackageInstaller;
 use App\Agovena\Packages\PackageSource;
+use App\Agovena\Packages\PackageUpdateChecker;
 use App\Enums\PackageKind;
 use App\Enums\PackageSourceType;
 use App\Livewire\Concerns\RequiresRecentPassword;
 use Illuminate\Validation\ValidationException;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use Livewire\WithFileUploads;
+use Throwable;
 
 trait InstallsRemotePackages
 {
@@ -139,15 +141,77 @@ trait InstallsRemotePackages
         }
     }
 
-    public function updatePackage(string $id, PackageInstaller $installer): void
+    public function checkForUpdates(PackageUpdateChecker $checker): void
     {
         $this->authorize($this->packageManagePermission());
 
         try {
-            $installer->update($this->packageKind(), $id);
-            session()->flash('status', __('admin.packages.flash.updated', ['package' => $id]));
-        } catch (ValidationException $e) {
-            session()->flash('error', $e->errors()['package'][0] ?? $e->getMessage());
+            $result = $checker->check($this->packageKind());
+        } catch (Throwable $exception) {
+            report($exception);
+            session()->flash('error', __('admin.packages.updates.check_failed'));
+
+            return;
         }
+
+        if ($result->unreachable()) {
+            session()->flash('error', __('admin.packages.updates.check_unreachable'));
+
+            return;
+        }
+
+        $found = trans_choice('admin.packages.updates.check_found', count($result->updates), ['count' => count($result->updates)]);
+        if ($result->partiallyFailed()) {
+            session()->flash('error', __('admin.packages.updates.check_partial', [
+                'found' => $found,
+                'packages' => implode(', ', $result->failed),
+            ]));
+
+            return;
+        }
+
+        session()->flash('status', $result->updates === [] ? __('admin.packages.updates.check_current') : $found);
+    }
+
+    public function updatePackage(string $id, PackageInstaller $installer): void
+    {
+        $this->authorize($this->packageManagePermission());
+
+        if (! $this->requireRecentPassword('updatePackage', ['id' => $id])) {
+            return;
+        }
+
+        try {
+            $package = $installer->update($this->packageKind(), $id);
+            session()->flash('status', __('admin.packages.flash.updated_to', [
+                'package' => $id,
+                'version' => (string) $package->installed_version,
+            ]));
+        } catch (ValidationException $e) {
+            session()->flash('error', $e->errors()['package'][0] ?? collect($e->errors())->flatten()->first() ?? $e->getMessage());
+        } catch (Throwable $exception) {
+            // The installer restores the previous copy before rethrowing; surface a safe message.
+            report($exception);
+            session()->flash('error', __('admin.packages.flash.update_failed', ['package' => $id]));
+        }
+    }
+
+    /**
+     * Known updates for the installed packages on this screen, plus when sources were last checked.
+     *
+     * @param  list<string>  $installedIds
+     * @return array{updateVersions: array<string, string>, updateCount: int, lastUpdateCheck: string|null, lastUpdateCheckFailed: int}
+     */
+    protected function packageUpdateViewData(PackageUpdateChecker $checker, array $installedIds): array
+    {
+        $updates = array_intersect_key($checker->pendingUpdates($this->packageKind()), array_flip($installedIds));
+        $last = $checker->lastCheck($this->packageKind());
+
+        return [
+            'updateVersions' => $updates,
+            'updateCount' => count($updates),
+            'lastUpdateCheck' => $last !== null ? $last['checked_at']->diffForHumans() : null,
+            'lastUpdateCheckFailed' => $last['failed'] ?? 0,
+        ];
     }
 }

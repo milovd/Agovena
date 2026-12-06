@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use App\Agovena\Admin\AdminRegistrar;
+use App\Agovena\Api\ApiPermissionMatrix;
 use App\Agovena\Api\ApiTokenAbilities;
 use App\Livewire\Admin\System\ApiTokens;
 use App\Models\Customer;
@@ -77,13 +79,14 @@ test('admin token list keeps token facts and named actions in accessible mobile 
     $row = $xpath->query('//tr[@*[name()="wire:key"]="pat-'.$token->id.'"]')->item(0);
     expect($table)->not->toBeNull()
         ->and($row)->not->toBeNull()
-        ->and($xpath->query('./td', $row)->length)->toBe(5)
+        ->and($xpath->query('./td', $row)->length)->toBe(6)
         ->and(array_map(static fn (DOMNode $cell): string => $cell->attributes->getNamedItem('data-label')?->nodeValue ?? '', iterator_to_array($xpath->query('./td', $row))))
         ->toBe([
             __('admin.api_tokens.name'),
             __('admin.api_tokens.access'),
             __('admin.api_tokens.ip_label'),
             __('admin.api_tokens.last_used'),
+            __('admin.api_tokens.expires_at'),
             __('common.actions'),
         ])
         ->and($xpath->query('./td[last()]//button[@aria-label]', $row)->length)->toBe(3)
@@ -176,8 +179,23 @@ test('every authenticated api route has token ability middleware', function () {
     expect($routes)->not->toBeEmpty();
     foreach ($routes as $route) {
         expect(collect($route->gatherMiddleware())
-            ->contains(fn (string $name): bool => str_starts_with($name, 'api.ability')))
-            ->toBeTrue();
+            ->contains(fn (string $name): bool => str_starts_with($name, 'api.ability') || str_starts_with($name, 'api.permission:')))
+            ->toBeTrue('Route '.$route->uri().' lacks api.ability or api.permission middleware');
+    }
+});
+
+test('every management api route is guarded by api.permission with a registered staff permission', function () {
+    $permissions = array_keys(app(AdminRegistrar::class)->permissions());
+    $routes = collect(app('router')->getRoutes())
+        ->filter(static fn ($route): bool => str_starts_with($route->uri(), 'api/v1/admin'));
+
+    expect($routes)->not->toBeEmpty();
+    foreach ($routes as $route) {
+        $guard = collect($route->gatherMiddleware())->first(fn (string $name): bool => str_starts_with($name, 'api.permission:'));
+        expect($guard)->toBeString('Route '.$route->uri().' lacks api.permission middleware');
+        foreach (explode(',', substr((string) $guard, strlen('api.permission:'))) as $permission) {
+            expect($permissions)->toContain($permission);
+        }
     }
 });
 
@@ -305,4 +323,212 @@ test('api token ip policy is isolated per token and an empty policy allows every
         ->withServerVariables(['REMOTE_ADDR' => '198.51.100.50'])
         ->getJson('/api/v1/me')
         ->assertOk();
+});
+
+test('admin token editor only offers management abilities the staff user holds and refuses others', function () {
+    $staff = $this->createStaff([], ['api.tokens', 'products.view', 'products.update']);
+
+    $component = Livewire::actingAs($staff)
+        ->test(ApiTokens::class)
+        ->call('create')
+        ->set('selectedAbilities', [])
+        ->assertSee('value="products.view"', false)
+        ->assertSee('value="products.update"', false);
+
+    // The full API surface is shown, but permissions the user lacks are locked.
+    $xpath = apiTokenXPath($component->html());
+    expect($xpath->query('//input[@value="products.view" and @*[name()="wire:model.live"]]')->length)->toBe(1)
+        ->and($xpath->query('//input[@value="orders.view" and @disabled and @aria-disabled="true"]')->length)->toBe(1)
+        ->and($xpath->query('//input[@value="orders.view" and @*[name()="wire:model.live"]]')->length)->toBe(0)
+        ->and($xpath->query('//input[@value="users.update" and @disabled]')->length)->toBe(1)
+        ->and($xpath->query('//input[@value="orders.view"]/@title')->item(0)?->nodeValue)->toBe(__('admin.api_tokens.not_grantable_title'));
+
+    // Posting an ability the user does not hold is rejected server side.
+    $component
+        ->set('tokenName', 'Overreach')
+        ->set('selectedAbilities', ['products.view', 'orders.view'])
+        ->call('saveToken')
+        ->set('recentPassword', 'password')
+        ->call('confirmRecentPassword')
+        ->assertHasErrors(['selectedAbilities']);
+    expect($staff->fresh()->tokens()->where('name', 'Overreach')->exists())->toBeFalse();
+
+    Livewire::actingAs($staff)
+        ->test(ApiTokens::class)
+        ->call('create')
+        ->set('tokenName', 'Catalog sync')
+        ->set('selectedAbilities', ['products.view', 'products.update'])
+        ->set('tokenExpiresAt', now()->addDays(30)->format('Y-m-d'))
+        ->call('saveToken')
+        ->set('recentPassword', 'password')
+        ->call('confirmRecentPassword')
+        ->assertHasNoErrors();
+
+    $token = $staff->fresh()->tokens()->where('name', 'Catalog sync')->firstOrFail();
+    expect($token->abilities)->toBe(['products.view', 'products.update'])
+        ->and($token->expires_at)->not->toBeNull()
+        ->and($token->expires_at->isFuture())->toBeTrue();
+});
+
+test('expired admin tokens are rejected by the api and shown as expired in the list', function () {
+    $staff = $this->createStaff([], ['api.tokens', 'products.view']);
+    $expired = $staff->createToken('Old', ['products.view'], now()->subDay());
+
+    $this->withToken($expired->plainTextToken)
+        ->getJson('/api/v1/admin/products')
+        ->assertUnauthorized();
+
+    Livewire::actingAs($staff)
+        ->test(ApiTokens::class)
+        ->assertSee(__('admin.api_tokens.expired'));
+});
+
+test('owner tokens with full access are bounded by the owner permissions at request time', function () {
+    $owner = $this->createStaff();
+    $token = $owner->createToken('Owner automation', ['*'])->plainTextToken;
+
+    $this->withToken($token)->getJson('/api/v1/admin/products')->assertOk();
+    $this->withToken($token)->getJson('/api/v1/admin/orders')->assertOk();
+    $this->withToken($token)->getJson('/api/v1/admin/settings/store')->assertOk();
+});
+
+function apiTokenXPath(string $html): DOMXPath
+{
+    $document = new DOMDocument;
+    $previous = libxml_use_internal_errors(true);
+    try {
+        $document->loadHTML($html, LIBXML_NONET);
+    } finally {
+        libxml_clear_errors();
+        libxml_use_internal_errors($previous);
+    }
+
+    return new DOMXPath($document);
+}
+
+test('permission matrix groups resources by sidebar category with view create update delete and other columns', function () {
+    $staff = $this->createStaff();
+
+    $xpath = apiTokenXPath(Livewire::actingAs($staff)->test(ApiTokens::class)->call('create')->html());
+    $categories = array_map(
+        static fn (DOMNode $node): string => trim($node->textContent),
+        iterator_to_array($xpath->query('//table[contains(@class, "ag-table--permission-matrix")]//tr[contains(@class, "ag-permission-matrix__category")]/th/span[contains(@class, "ag-permission-matrix__category-name")]')),
+    );
+
+    expect($xpath->query('//section[contains(@class, "ag-permission-matrix")]')->length)->toBe(1)
+        ->and($xpath->query('//table[contains(@class, "ag-table--permission-matrix")]')->length)->toBe(1)
+        ->and($categories)->toContain(__('admin.nav_groups.commerce'), __('admin.nav_groups.catalog'), __('admin.api_tokens.categories.customer_account'))
+        ->and(end($categories))->toBe(__('admin.api_tokens.categories.customer_account'))
+        ->and($xpath->query('//thead//th[contains(@class, "ag-permission-matrix__col")]')->length)->toBe(5)
+        // Products: four CRUD cells, nothing in Other.
+        ->and($xpath->query('//tr[@*[name()="wire:key"]="matrix-row-products"]/td[contains(@class, "ag-permission-matrix__cell")]//input')->length)->toBe(4)
+        ->and($xpath->query('//tr[@*[name()="wire:key"]="matrix-row-products"]/td[contains(@class, "ag-permission-matrix__cell--other") and contains(@class, "ag-permission-matrix__cell--empty")]')->length)->toBe(1)
+        // Orders: cancel does not fit a CRUD column and lands in Other as a labelled chip; create is an empty cell.
+        ->and($xpath->query('//tr[@*[name()="wire:key"]="matrix-row-orders"]/td[contains(@class, "ag-permission-matrix__cell--other")]//label[contains(@class, "ag-permission-matrix__chip")]//input[@value="orders.cancel"]')->length)->toBe(1)
+        ->and($xpath->query('//tr[@*[name()="wire:key"]="matrix-row-orders"]/td[@data-label="'.__('admin.api_tokens.columns.create').'" and contains(@class, "ag-permission-matrix__cell--empty")]')->length)->toBe(1)
+        // Customer scopes use the same shape: orders.read sits in the View column, orders.pay in Other.
+        ->and($xpath->query('//tr[@*[name()="wire:key"]="matrix-row-customer:orders"]/td[@data-label="'.__('admin.api_tokens.columns.view').'"]//input[@value="orders.read"]')->length)->toBe(1)
+        ->and($xpath->query('//tr[@*[name()="wire:key"]="matrix-row-customer:orders"]/td[contains(@class, "ag-permission-matrix__cell--other")]//input[@value="orders.pay"]')->length)->toBe(1);
+});
+
+test('full access locks the matrix and shows every cell as checked', function () {
+    $staff = $this->createStaff([], ['api.tokens', 'products.view']);
+
+    $xpath = apiTokenXPath(Livewire::actingAs($staff)->test(ApiTokens::class)->call('create')->assertSet('selectedAbilities', ['*'])->html());
+    $cells = $xpath->query('//table[contains(@class, "ag-table--permission-matrix")]//td//input[@type="checkbox"]');
+
+    expect($cells->length)->toBeGreaterThan(20)
+        ->and($xpath->query('//table[contains(@class, "ag-table--permission-matrix")]//td//input[@type="checkbox" and not(@disabled)]')->length)->toBe(0)
+        ->and($xpath->query('//table[contains(@class, "ag-table--permission-matrix")]//td//input[@type="checkbox" and not(@checked)]')->length)->toBe(0)
+        ->and($xpath->query('//input[@value="*" and @*[name()="wire:model.live"]]')->length)->toBe(1)
+        ->and($xpath->query('//button[@*[name()="wire:click"]="selectAllGrantable" and @disabled]')->length)->toBe(1);
+});
+
+test('column and row helpers only select grantable abilities', function () {
+    $staff = $this->createStaff([], ['api.tokens', 'products.view', 'products.update', 'orders.view', 'orders.cancel']);
+
+    $component = Livewire::actingAs($staff)
+        ->test(ApiTokens::class)
+        ->call('create')
+        ->set('selectedAbilities', [])
+        ->call('toggleColumn', 'view');
+
+    $afterColumn = $component->get('selectedAbilities');
+    $customerReads = array_values(array_filter(ApiTokenAbilities::customerKeys(), static fn (string $key): bool => str_ends_with($key, '.read')));
+    expect($afterColumn)->toContain('products.view', 'orders.view', ...$customerReads)
+        ->and($afterColumn)->not->toContain('categories.view', 'customers.view', 'products.update', '*');
+
+    // Toggling the column again clears it.
+    $component->call('toggleColumn', 'view');
+    expect($component->get('selectedAbilities'))->toBe([]);
+
+    $component->call('toggleRow', 'products');
+    expect($component->get('selectedAbilities'))->toBe(['products.view', 'products.update']);
+
+    $component->call('toggleColumn', 'other');
+    expect($component->get('selectedAbilities'))->toContain('orders.cancel', 'orders.pay', 'tickets.reply', 'tokens.revoke')
+        ->and($component->get('selectedAbilities'))->not->toContain('payments.refund', 'invoices.void');
+
+    $component->call('selectAllGrantable');
+    $all = $component->get('selectedAbilities');
+    sort($all);
+    $expected = array_merge(['products.view', 'products.update', 'orders.view', 'orders.cancel'], ApiTokenAbilities::customerKeys());
+    sort($expected);
+    expect($all)->toBe($expected);
+
+    $component->call('clearAbilities');
+    expect($component->get('selectedAbilities'))->toBe([]);
+
+    // A row the user cannot grant anything in is a no-op.
+    $component->call('toggleRow', 'users');
+    expect($component->get('selectedAbilities'))->toBe([]);
+});
+
+test('saving the matrix stores exactly the selected keys', function () {
+    $staff = $this->createStaff([], ['api.tokens', 'products.view', 'products.update', 'orders.view', 'orders.cancel']);
+
+    Livewire::actingAs($staff)
+        ->test(ApiTokens::class)
+        ->call('create')
+        ->set('tokenName', 'Matrix token')
+        ->set('selectedAbilities', [])
+        ->call('toggleRow', 'products')
+        ->call('toggleRow', 'customer:tickets')
+        ->call('saveToken')
+        ->set('recentPassword', 'password')
+        ->call('confirmRecentPassword')
+        ->assertHasNoErrors();
+
+    $token = $staff->fresh()->tokens()->where('name', 'Matrix token')->firstOrFail();
+    expect($token->abilities)->toBe(['tickets.read', 'tickets.create', 'tickets.reply', 'products.view', 'products.update']);
+
+    $html = Livewire::actingAs($staff)->test(ApiTokens::class)->html();
+    expect($html)->toContain(trans_choice('admin.api_tokens.management_count', 2, ['count' => 2]))
+        ->and($html)->toContain(trans_choice('admin.api_tokens.customer_count', 3, ['count' => 3]));
+});
+
+test('editing a token prefills the matrix with its stored abilities', function () {
+    $staff = $this->createStaff([], ['api.tokens', 'products.view']);
+    $token = $staff->createToken('Prefilled', ['products.view', 'account.read'])->accessToken;
+
+    $xpath = apiTokenXPath(Livewire::actingAs($staff)->test(ApiTokens::class)->call('edit', $token->id)->assertSet('selectedAbilities', ['account.read', 'products.view'])->html());
+    expect($xpath->query('//thead//input[@*[name()="wire:click"]="toggleColumn(\'view\')" and not(@checked)]')->length)->toBe(1)
+        ->and($xpath->query('//tr[@*[name()="wire:key"]="matrix-row-products"]/th//input[@checked]')->length)->toBe(1)
+        ->and($xpath->query('//tr[@*[name()="wire:key"]="matrix-row-customer:account"]/th//input[@checked]')->length)->toBe(0);
+});
+
+test('every matrix label is translated in English and Dutch', function () {
+    $staff = $this->createStaff();
+    foreach (['en', 'nl'] as $locale) {
+        app()->setLocale($locale);
+        foreach (ApiPermissionMatrix::build($staff) as $category) {
+            expect($category['label'])->not->toStartWith('admin.');
+            foreach ($category['rows'] as $row) {
+                expect($row['label'])->not->toStartWith('admin.');
+            }
+        }
+        foreach (['permissions_heading', 'select_grantable', 'clear', 'resource', 'not_grantable_title', 'customer_hint', 'no_permissions', 'columns.view', 'columns.other', 'categories.customer_account', 'categories.other', 'resources.shipping', 'resources.provisioning'] as $key) {
+            expect(__('admin.api_tokens.'.$key))->not->toBe('admin.api_tokens.'.$key);
+        }
+    }
 });

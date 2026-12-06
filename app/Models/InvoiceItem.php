@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Agovena\Invoices\ImmutableDocumentException;
 use App\Enums\InvoiceItemKind;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
@@ -31,6 +32,21 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 ])]
 class InvoiceItem extends Model
 {
+    /**
+     * Lines are written once when the invoice is issued. Removing a whole unpaid invoice goes
+     * through DeleteInvoice, which deletes lines with a query and keeps its own checks.
+     */
+    protected static function booted(): void
+    {
+        static::updating(static function (): never {
+            throw ImmutableDocumentException::lines('invoice');
+        });
+
+        static::deleting(static function (): never {
+            throw ImmutableDocumentException::lines('invoice');
+        });
+    }
+
     protected function casts(): array
     {
         return [

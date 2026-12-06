@@ -30,7 +30,8 @@ function adminLocalizedRoutes(): array
         '/admin/appearance/themes',
         '/admin/appearance/customize',
         '/admin/appearance/pages',
-        '/admin/appearance/navigation',
+        '/admin/appearance/customize?tab=header',
+        '/admin/appearance/customize?tab=storefront',
     ];
 }
 
@@ -161,8 +162,8 @@ test('content admin follows the site locale', function () {
         ->assertSee(__('admin.content.pages.new', [], 'nl'), false);
 
     $this->actingAs($staff)
-        ->get('/admin/appearance/navigation')
+        ->get('/admin/appearance/customize?tab=storefront')
         ->assertOk()
-        ->assertSee(__('admin.content.navigation.title', [], 'nl'), false)
-        ->assertSee(__('admin.content.navigation.menu_names.footer_legal', [], 'nl'), false);
+        ->assertSee(__('admin.content.navigation.group_names.footer_legal', [], 'nl'), false)
+        ->assertSee(__('admin.content.navigation.menu_help.footer_legal', [], 'nl'), false);
 });

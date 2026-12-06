@@ -1,6 +1,7 @@
 @php
     /** @var \App\Agovena\Extensions\ExtensionManifest $manifest */
     $manifest = $row['manifest'];
+    $updateVersion = ($updateVersions ?? [])[$manifest->id] ?? null;
 @endphp
 <x-ag.package-card wire:key="extension-{{ $manifest->id }}">
     <div class="ag-package-card__media">
@@ -14,10 +15,11 @@
             </div>
             <span @class([
                 'ag-badge',
-                'ag-badge--success' => $row['enabled'],
-                'ag-badge--warning' => $row['installed'] && ! $row['enabled'],
+                'ag-badge--info' => $updateVersion !== null,
+                'ag-badge--success' => $updateVersion === null && $row['enabled'],
+                'ag-badge--warning' => $updateVersion === null && $row['installed'] && ! $row['enabled'],
                 'ag-badge--muted' => ! $row['installed'],
-            ])>{{ __($row['lifecycle']->labelKey()) }}</span>
+            ])>{{ $updateVersion !== null ? __('admin.packages.updates.badge', ['version' => $updateVersion]) : __($row['lifecycle']->labelKey()) }}</span>
         </div>
         <p class="ag-package-card__text">{{ $manifest->description }}</p>
         <div class="ag-package-card__tags">
@@ -85,8 +87,17 @@
                 </button>
             @endif
             @if ($row['lifecycle']->value === 'update_available')
-                <button type="button" class="ag-package-card__icon-action" wire:click="updatePackage('{{ $manifest->id }}')" wire:key="ext-update-{{ $manifest->id }}" aria-label="{{ __('admin.packages.actions.update') }}" title="{{ __('admin.packages.actions.update') }}">
-                    <x-ag.icon name="download" :size="17" />
+                <button
+                    type="button"
+                    class="ag-btn ag-btn--primary ag-btn--sm"
+                    wire:click="updatePackage('{{ $manifest->id }}')"
+                    wire:confirm="{{ __('admin.packages.updates.confirm', ['package' => $manifest->name, 'version' => $updateVersion ?? $manifest->version]) }}"
+                    wire:loading.attr="disabled"
+                    wire:target="updatePackage('{{ $manifest->id }}')"
+                    wire:key="ext-update-{{ $manifest->id }}"
+                >
+                    <x-ag.icon name="download" :size="16" />
+                    {{ $updateVersion !== null ? __('admin.packages.updates.update_to', ['version' => $updateVersion]) : __('admin.packages.actions.update') }}
                 </button>
             @endif
             @if ($row['can_purge'])

@@ -156,22 +156,32 @@
   flex-wrap: wrap;
 }
 
+/* Label above a control; every control box is the same height so labels and boxes line up across controls. */
 .ag-chart-control {
+  --chart-control-height: 2.5rem;
   display: grid;
+  grid-template-rows: auto var(--chart-control-height);
+  align-items: stretch;
   gap: var(--ag-space-1);
 }
 
 .ag-chart-control .ag-tabs {
+  box-sizing: border-box;
+  align-items: stretch;
+  height: var(--chart-control-height);
   gap: 0.125rem;
 }
 
+/* Tabs fill the track between its 3px padding, keeping the square active block of every other tab bar. */
 .ag-chart-control .ag-tabs__tab {
-  min-height: 2.5rem;
-  padding: 0.4rem 0.65rem;
+  min-height: calc(var(--chart-control-height) - 6px);
+  padding: 0.25rem 0.65rem;
   font-size: var(--ag-font-size-xs);
 }
 
 .ag-chart-control .ag-select {
+  box-sizing: border-box;
+  height: var(--chart-control-height);
   min-width: 8.5rem;
   max-width: 12rem;
 }

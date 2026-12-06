@@ -234,14 +234,15 @@ test('every invoice template shows the tax rate and whether prices already inclu
     saveInvoiceDesign(['template' => $template]);
 
     $invoice = invoiceTemplateInvoice();
-    $invoice->forceFill(['tax_rate_name' => 'VAT'])->save();
+    // Fixture tweaks bypass the issued-invoice guard; real code never rewrites these fields.
+    $invoice->forceFill(['tax_rate_name' => 'VAT'])->saveQuietly();
     $exclusiveText = textOf(app(RenderInvoiceDocument::class)->html($invoice->fresh()));
 
     expect($exclusiveText)->toContain('VAT 21%')
         ->and($exclusiveText)->not->toContain(__('invoices.tax_included', ['label' => 'VAT 21%']));
 
     // Same lines, but the total no longer adds the tax on top: the prices already contained it.
-    $invoice->forceFill(['total_amount' => 10300])->save();
+    $invoice->forceFill(['total_amount' => 10300])->saveQuietly();
     $inclusiveText = textOf(app(RenderInvoiceDocument::class)->html($invoice->fresh()));
 
     expect($inclusiveText)->toContain(__('invoices.tax_included', ['label' => 'VAT 21%']))
@@ -277,7 +278,7 @@ test('switched off details are left out of every template', function (string $te
 test('details that were never recorded are not printed', function (string $template) {
     saveInvoiceDesign(['template' => $template]);
     $invoice = invoiceTemplateInvoice();
-    $invoice->forceFill(['merchant_vat_number' => null, 'merchant_company_number' => null, 'due_at' => null])->save();
+    $invoice->forceFill(['merchant_vat_number' => null, 'merchant_company_number' => null, 'due_at' => null])->saveQuietly();
 
     $text = textOf(app(RenderInvoiceDocument::class)->html($invoice->fresh()));
 

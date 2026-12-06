@@ -9,6 +9,7 @@ use App\Http\Controllers\Auth\OAuthController;
 use App\Http\Controllers\CreditNoteDocumentController;
 use App\Http\Controllers\Customer\EmailVerificationController;
 use App\Http\Controllers\Customer\PushSubscriptionController;
+use App\Http\Controllers\DebitNoteDocumentController;
 use App\Http\Controllers\InvoiceDocumentController;
 use App\Http\Controllers\Privacy\CookieConsentController;
 use App\Http\Controllers\SeoController;
@@ -24,7 +25,6 @@ use App\Livewire\Admin\Appearance\ThemesIndex as AppearanceThemes;
 use App\Livewire\Admin\Audit\Index as AuditIndex;
 use App\Livewire\Admin\Audit\Show as AuditShow;
 use App\Livewire\Admin\Categories\Index as CategoriesIndex;
-use App\Livewire\Admin\Content\NavigationIndex as ContentNavigation;
 use App\Livewire\Admin\Content\PageForm as ContentPageForm;
 use App\Livewire\Admin\Content\PagesIndex as ContentPages;
 use App\Livewire\Admin\CreditNotes\Create as CreditNotesCreate;
@@ -34,6 +34,8 @@ use App\Livewire\Admin\Customers\Index as CustomersIndex;
 use App\Livewire\Admin\Customers\Properties as CustomerProperties;
 use App\Livewire\Admin\Customers\Show as CustomersShow;
 use App\Livewire\Admin\Dashboard;
+use App\Livewire\Admin\DebitNotes\Create as DebitNotesCreate;
+use App\Livewire\Admin\DebitNotes\Show as DebitNotesShow;
 use App\Livewire\Admin\Discounts\Index as DiscountsIndex;
 use App\Livewire\Admin\Exports\Index as ExportsIndex;
 use App\Livewire\Admin\Extensions\Index as ExtensionsIndex;
@@ -227,6 +229,10 @@ Route::middleware(['auth', 'abuse', SyncStaffPermissions::class, 'admin.access',
     Route::get('/credit-notes/{creditNote}', CreditNotesShow::class)->name('credit-notes.show');
     Route::get('/credit-notes/{creditNote}/print', [CreditNoteDocumentController::class, 'print'])->name('credit-notes.print');
     Route::get('/credit-notes/{creditNote}/pdf', [CreditNoteDocumentController::class, 'pdf'])->name('credit-notes.pdf');
+    Route::get('/invoices/{invoice}/debit', DebitNotesCreate::class)->name('invoices.debit');
+    Route::get('/debit-notes/{debitNote}', DebitNotesShow::class)->name('debit-notes.show');
+    Route::get('/debit-notes/{debitNote}/print', [DebitNoteDocumentController::class, 'print'])->name('debit-notes.print');
+    Route::get('/debit-notes/{debitNote}/pdf', [DebitNoteDocumentController::class, 'pdf'])->name('debit-notes.pdf');
     Route::get('/discounts', DiscountsIndex::class)->name('discounts.index');
     Route::get('/taxes', TaxesIndex::class)->name('taxes.index');
     Route::get('/plan-changes', PlanChangesIndex::class)->name('plan-changes.index');
@@ -269,7 +275,8 @@ Route::middleware(['auth', 'abuse', SyncStaffPermissions::class, 'admin.access',
     Route::get('/appearance/pages', ContentPages::class)->name('appearance.pages');
     Route::get('/appearance/pages/create', ContentPageForm::class)->name('appearance.pages.create');
     Route::get('/appearance/pages/{page}/edit', ContentPageForm::class)->name('appearance.pages.edit');
-    Route::get('/appearance/navigation', ContentNavigation::class)->name('appearance.navigation');
+    // Menus are edited inside the customizer's Header and Footer tabs; old links still arrive there.
+    Route::permanentRedirect('/appearance/navigation', '/admin/appearance/customize?tab=header')->name('appearance.navigation');
 });
 
 Route::get('/{slug}', ContentPage::class)

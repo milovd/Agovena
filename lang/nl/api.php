@@ -9,6 +9,7 @@ return [
     'rate_limited' => 'Te veel verzoeken. Probeer het zo opnieuw.',
     'ip_not_allowed' => 'Dit IP-adres heeft geen toegang tot de API.',
     'insufficient_scope' => 'Dit API-token heeft niet de vereiste toegang.',
+    'insufficient_permission' => 'Je medewerkersaccount heeft niet de vereiste rechten.',
     'not_installed' => 'Deze winkel is nog niet geïnstalleerd.',
     'payment_failed' => 'Betaling kon niet worden gestart.',
     'checkout_failed' => 'Afrekenen kon niet worden afgerond.',
@@ -23,6 +24,9 @@ return [
         '409' => 'Die actie is in de huidige status niet geldig.',
         '422' => 'Het verzoek kon niet worden verwerkt.',
         '429' => 'Te veel verzoeken. Probeer het zo opnieuw.',
+    ],
+    'customers' => [
+        'anonymized' => 'Deze klant is geanonimiseerd en kan niet meer worden gewijzigd.',
     ],
     'maintenance' => 'De winkel is tijdelijk gesloten voor onderhoud. Probeer het later opnieuw.',
 ];

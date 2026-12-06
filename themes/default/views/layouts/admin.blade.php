@@ -38,6 +38,21 @@
         ]));
     @endphp
     @vite($adminAssets)
+    @php
+        // Colours changed in the customizer carry into the Admin; the theme tokens keep their shipped values otherwise.
+        $adminColors = app(\App\Agovena\Theme\ThemeManager::class)->config()->customizedColors();
+    @endphp
+    @if ($adminColors['light'] !== [] || $adminColors['dark'] !== [])
+        <style id="ag-admin-theme-colors">
+            :root {
+                @foreach ($adminColors as $mode => $colors)
+                    @foreach ($colors as $name => $color)
+                        --theme-custom-{{ $mode }}-{{ str_replace('_', '-', $name) }}: {{ $color }};
+                    @endforeach
+                @endforeach
+            }
+        </style>
+    @endif
     @livewireStyles
 </head>
 <body class="admin-app" x-data="agAdminShell" @keydown.escape.window="closeNav()" @keydown.window="onShortcut($event)" @agovena-sidebar-expand.window="expandSidebar()">

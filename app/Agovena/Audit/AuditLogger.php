@@ -190,7 +190,7 @@ final class AuditLogger
         return match ($prefix) {
             'admin', 'appearance', 'settings', 'module', 'extension', 'role', 'user', 'page' => 'admin',
             'auth', 'login', 'password', 'two_factor', 'api_token' => 'auth',
-            'order', 'cart', 'checkout', 'invoice', 'credit_note', 'product', 'inventory' => 'commerce',
+            'order', 'cart', 'checkout', 'invoice', 'credit_note', 'debit_note', 'product', 'inventory' => 'commerce',
             'payment' => 'payment',
             'refund' => 'refund',
             'customer', 'privacy' => 'privacy',

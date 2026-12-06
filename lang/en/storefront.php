@@ -113,7 +113,7 @@ return [
     'checkout' => [
         'title' => 'Checkout',
         'kicker' => 'Complete your order',
-        'lede' => 'Guest checkout - no customer account required.',
+        'lede' => 'Guest checkout, no customer account required.',
         'lede_account' => 'You are signed in. This order will appear in your account.',
         'progress_aria' => 'Checkout progress',
         'step_of' => 'Step :current of :total · :label',
@@ -421,8 +421,9 @@ return [
         'footer_tagline' => 'Quality products, clear pricing, and a simple shopping experience.',
         'hero' => [
             'eyebrow' => 'Self-hosted commerce',
+            // The hero title defaults to the store name.
             'title' => 'Products, downloads and services in one store',
-            'lede' => 'Order physical goods, digital products and services together, with one checkout.',
+            'lede' => 'Open source commerce for everyone.',
             'cta_label' => 'Shop the catalog',
         ],
         'featured_categories' => [

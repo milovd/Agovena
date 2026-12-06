@@ -682,3 +682,94 @@ a.store-hero__tile--spotlight:hover .store-hero__cover {
   color: var(--theme-color-text-muted);
   font-size: 0.8125rem;
 }
+
+/* Hero actions: one strong button, the second action a text link beside it. */
+.store-hero__actions {
+  align-items: center;
+  column-gap: var(--theme-space-6);
+}
+
+.store-hero__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding-block: 0.4rem;
+  color: var(--theme-color-text, currentColor);
+  font-weight: 600;
+  text-decoration: none;
+  background: linear-gradient(currentColor, currentColor) left bottom / 0 1.5px no-repeat;
+  transition: background-size 220ms ease, color 160ms ease;
+}
+
+.store-hero__link svg {
+  transition: transform 220ms ease;
+}
+
+.store-hero__link:hover,
+.store-hero__link:focus-visible {
+  background-size: 100% 1.5px;
+}
+
+.store-hero__link:hover svg,
+.store-hero__link:focus-visible svg {
+  transform: translateX(3px);
+}
+
+.store-hero__link:focus-visible {
+  outline: 2px solid var(--theme-color-primary, currentColor);
+  outline-offset: 4px;
+  border-radius: 2px;
+}
+
+@media (max-width: 639px) {
+  .store-hero__actions {
+    flex-wrap: wrap;
+    row-gap: var(--theme-space-3);
+  }
+
+  .store-hero__actions .store-btn {
+    flex: 0 1 auto;
+    padding-inline: 1.25rem;
+  }
+
+  .store-hero__actions .store-hero__link svg {
+    display: inline;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .store-hero__link,
+  .store-hero__link svg {
+    transition: none;
+  }
+}
+
+/* Wordmark hero title: the store name large, in the accent colour, so it stands out. */
+.store-hero__title--wordmark {
+  max-width: none;
+  font-size: clamp(3rem, min(7vw, 11vh), 5.75rem);
+  font-weight: 800;
+  line-height: 0.95;
+  letter-spacing: -0.05em;
+  color: var(--theme-color-accent);
+  background: linear-gradient(120deg, var(--theme-color-accent) 0%, color-mix(in srgb, var(--theme-color-accent) 55%, var(--theme-color-ink)) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  caret-color: var(--theme-color-accent);
+  padding-bottom: 0.06em;
+}
+
+.store-hero__title--wordmark + .store-hero__lede {
+  margin-top: var(--theme-space-3);
+  font-size: clamp(1.05rem, 1.4vw, 1.25rem);
+  font-weight: 500;
+  color: var(--theme-color-ink);
+}
+
+@media (forced-colors: active) {
+  .store-hero__title--wordmark {
+    -webkit-text-fill-color: currentColor;
+    background: none;
+  }
+}

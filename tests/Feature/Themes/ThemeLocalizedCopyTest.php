@@ -26,7 +26,6 @@ test('a fresh store shows the hero, benefits bar and footer text in the visitor 
     $html = visitStorefrontIn($locale);
 
     foreach ([
-        'storefront.theme_defaults.hero.title',
         'storefront.theme_defaults.hero.lede',
         'storefront.theme_defaults.promo_split.title',
         'storefront.theme_defaults.footer_tagline',
@@ -57,7 +56,7 @@ test('text saved for one language only changes that language', function (): void
 
     $en = visitStorefrontIn('en');
     expect($en)->not->toContain('Alles voor je winkel')
-        ->toContain(e(trans('storefront.theme_defaults.hero.title', [], 'en')))
+        ->toContain(e(trans('storefront.theme_defaults.hero.lede', [], 'en')))
         ->toContain(e(trans('storefront.theme_defaults.footer_tagline', [], 'en')));
 });
 
@@ -69,7 +68,7 @@ test('older stores with built-in English defaults follow the visitor language ag
 
     $nl = visitStorefrontIn('nl');
 
-    expect($nl)->toContain(e(trans('storefront.theme_defaults.hero.title', [], 'nl')))
+    expect($nl)->toContain(e(trans('storefront.theme_defaults.hero.lede', [], 'nl')))
         ->not->toContain('Products, downloads and services in one store')
         ->toContain('My own promo');
 });
@@ -80,7 +79,7 @@ test('the preview renders the language being edited', function (): void {
 
     $this->actingAs($staff)->get('/?theme_preview='.$editor->get('previewToken'))
         ->assertOk()
-        ->assertSee(trans('storefront.theme_defaults.hero.title', [], 'nl'))
+        ->assertSee(trans('storefront.theme_defaults.hero.lede', [], 'nl'))
         ->assertSee('data-ag-edit="sections.0.title.nl"', false);
 });
 
@@ -117,4 +116,10 @@ test('the store language menu inside the preview switches the language being edi
     expect($preview)->toContain("send({ type: 'locale', locale })")
         ->and($editor)->toContain("data.type === 'locale'")
         ->and($editor)->toContain("this.\$wire.call('switchLocale', data.locale)");
+});
+
+test('the hero leads with the store name until the merchant writes a title', function (): void {
+    app(SettingsRepository::class)->set('general', 'site_name', 'Corner Shop');
+
+    expect(visitStorefrontIn('en'))->toContain('>Corner Shop</h1>');
 });

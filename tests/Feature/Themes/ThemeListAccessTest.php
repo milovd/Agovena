@@ -42,7 +42,8 @@ it('shows management actions only to managers and confirms activation of another
 
     $this->actingAs($this->createStaff([], ['theme.view', 'theme.manage']));
     $editable = $view();
-    expect($editable)->toContain(route('admin.appearance.customize'))
+    // The customizer link lives on the active theme card only; alternate themes get Activate.
+    expect($editable)->not->toContain(route('admin.appearance.customize'))
         ->toContain('wire:click="activate(')
         ->toContain('wire:confirm=');
 });

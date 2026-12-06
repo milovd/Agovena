@@ -81,11 +81,20 @@ final class MonorepoRemoteCatalog
         return $this->manifests->read($this->packageDirectory($packageKey, $kind, $ref, refresh: true))['version'];
     }
 
-    public function syncAvailableVersions(?string $ref = null): void
+    /**
+     * Refresh the available version of every installed monorepo package.
+     *
+     * @return array{checked: list<string>, failed: list<string>} Agovena ids per outcome
+     */
+    public function syncAvailableVersions(?string $ref = null, ?PackageKind $kind = null): array
     {
+        $checked = [];
+        $failed = [];
+
         AgovenaPackage::query()
             ->where('source_type', PackageSourceType::Monorepo)
-            ->each(function (AgovenaPackage $package) use ($ref): void {
+            ->when($kind !== null, fn ($query) => $query->where('kind', $kind))
+            ->each(function (AgovenaPackage $package) use ($ref, &$checked, &$failed): void {
                 $key = (string) $package->composer_name;
                 if ($key === '') {
                     return;
@@ -98,10 +107,15 @@ final class MonorepoRemoteCatalog
                         $ref ?? $this->resolvedRef($package),
                     );
                     $package->save();
-                } catch (\Throwable) {
+                    $checked[] = $package->agovena_id;
+                } catch (\Throwable $exception) {
                     // Keep the last known available version when the remote cannot be resolved.
+                    report($exception);
+                    $failed[] = $package->agovena_id;
                 }
             });
+
+        return ['checked' => $checked, 'failed' => $failed];
     }
 
     private function readManifest(string $packageKey, PackageKind $expectedKind, ?string $ref): ModuleManifest|ExtensionManifest

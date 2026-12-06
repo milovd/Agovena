@@ -1502,6 +1502,7 @@ test('http adapter calculates deployable capacity from real node resources', fun
         'application_api_key' => '[REDACTED]',
         'verify_tls' => true,
         'timeout' => 5,
+        'panel_version' => 'v1',
     ])->getDeployableNodes(3, 512, 1024);
 
     expect($nodes)->toHaveCount(1)
@@ -1532,6 +1533,7 @@ test('http adapter loads live locations nests and eggs from the selected panel',
     $api = new HttpPterodactylApi(app(ExtensionSettingsRepository::class), [
         'panel_url' => 'https://panel.example.test',
         'application_api_key' => 'test-application-key-not-real',
+        'panel_version' => 'v1',
     ]);
     Http::fake(function ($request) {
         $path = parse_url($request->url(), PHP_URL_PATH);
@@ -1598,11 +1600,27 @@ test('core and modules do not import pterodactyl or mollie extension types', fun
  * PterodactylSerializer, ServerTransformer, NodeTransformer, EggTransformer,
  * StoreServerRequest, UpdateServerBuildConfigurationRequest,
  * UpdateServerStartupRequest, NodeController allowed filters, StatsTransformer).
+ *
+ * With version "v2" it follows the documented Pterodactyl 2.0 contract
+ * (docs.pterodactyl.io/v2 API reference and "Changes From 1.x"): nest routes
+ * 404, eggs are grouped by tags, servers carry no nest attribute or include.
+ * Rejecting an unknown "nest" include with 400 is an emulator assumption.
  */
-function officialPterodactylPanel(): object
+function officialPterodactylPanel(string $version = 'v1'): object
 {
-    $panel = new class
+    $panel = new class($version)
     {
+        public function __construct(public string $version) {}
+
+        /** @var list<array<string, mixed>> */
+        public array $tags = [
+            ['id' => 4, 'name' => 'Minecraft', 'slug' => 'minecraft', 'color' => null, 'is_predefined' => false, 'legacy_nest_id' => 1],
+            ['id' => 5, 'name' => 'Rust', 'slug' => 'rust', 'color' => null, 'is_predefined' => false, 'legacy_nest_id' => null],
+        ];
+
+        /** @var array<int, list<int>> */
+        public array $eggTags = [15 => [4]];
+
         /** @var array<int, array<string, mixed>> */
         public array $nodes = [
             1 => ['id' => 1, 'uuid' => 'node-uuid-1', 'public' => true, 'name' => 'ams-1', 'location_id' => 1, 'maintenance_mode' => false, 'memory' => 8192, 'memory_overallocate' => 0, 'disk' => 32768, 'disk_overallocate' => 0],
@@ -1629,7 +1647,24 @@ function officialPterodactylPanel(): object
         /** @return array<string, mixed> */
         public function egg(): array
         {
-            return ['id' => 15, 'uuid' => 'egg-uuid-15', 'name' => 'Vanilla', 'nest' => 1, 'docker_image' => 'ghcr.io/pterodactyl/games:java', 'docker_images' => ['Java' => 'ghcr.io/pterodactyl/games:java'], 'startup' => 'java -jar {{SERVER_JARFILE}}'];
+            $egg = ['id' => 15, 'uuid' => 'egg-uuid-15', 'name' => 'Vanilla', 'nest' => 1, 'docker_image' => 'ghcr.io/pterodactyl/games:java', 'docker_images' => ['Java' => 'ghcr.io/pterodactyl/games:java'], 'startup' => 'java -jar {{SERVER_JARFILE}}'];
+            if ($this->version === 'v2') {
+                unset($egg['nest']);
+            }
+
+            return $egg;
+        }
+
+        /** @return array<string, mixed>|null */
+        public function tag(int $id): ?array
+        {
+            return collect($this->tags)->first(static fn (array $tag): bool => $tag['id'] === $id);
+        }
+
+        /** @param list<mixed> $data */
+        public function listResponse(array $data): mixed
+        {
+            return Http::response(['object' => 'list', 'data' => $data, 'meta' => ['pagination' => ['total' => count($data), 'count' => count($data), 'per_page' => 100, 'current_page' => 1, 'total_pages' => 1]]]);
         }
 
         /** @return array<string, mixed> */
@@ -1669,7 +1704,7 @@ function officialPterodactylPanel(): object
                 'user' => $server['owner_id'],
                 'node' => $server['node_id'],
                 'allocation' => $server['allocation_id'],
-                'nest' => $server['nest_id'],
+                ...($this->version === 'v2' ? [] : ['nest' => $server['nest_id']]),
                 'egg' => $server['egg_id'],
                 'container' => [
                     'startup_command' => $server['startup'],
@@ -1727,10 +1762,60 @@ function officialPterodactylPanel(): object
             parse_str((string) parse_url($request->url(), PHP_URL_QUERY), $query);
             $method = strtoupper($request->method());
             $body = $method === 'GET' ? [] : (json_decode($request->body() ?: '[]', true) ?: []);
-            $this->requests[] = ['method' => $method, 'path' => $path, 'query' => $query, 'body' => $body];
+            $this->requests[] = ['method' => $method, 'path' => $path, 'query' => $query, 'body' => $body, 'accept' => $request->header('Accept')[0] ?? null];
             $includes = array_filter(explode(',', (string) ($query['include'] ?? '')));
             $notFound = Http::response(['errors' => [['code' => 'NotFoundHttpException', 'status' => '404', 'detail' => 'The requested resource could not be found on the server.']]], 404);
             $invalid = static fn (string $detail) => Http::response(['errors' => [['code' => 'ValidationException', 'status' => '422', 'detail' => $detail]]], 422);
+
+            if ($this->version === 'v2' && str_starts_with($path, '/api/application/nests')) {
+                return $notFound;
+            }
+            if ($this->version === 'v1' && (str_starts_with($path, '/api/application/tags') || str_starts_with($path, '/api/application/eggs'))) {
+                return $notFound;
+            }
+            if ($this->version === 'v2' && in_array('nest', $includes, true)) {
+                return Http::response(['errors' => [['code' => 'InvalidIncludeQuery', 'status' => '400', 'detail' => 'Requested include(s) `nest` are not allowed.']]], 400);
+            }
+            if ($method === 'GET' && $path === '/api/application/nests') {
+                return $this->listResponse([['object' => 'nest', 'attributes' => ['id' => 1, 'name' => 'Minecraft']]]);
+            }
+            if ($method === 'GET' && $path === '/api/application/tags') {
+                return $this->listResponse(array_map(static fn (array $tag): array => ['object' => 'tag', 'attributes' => $tag], $this->tags));
+            }
+            if ($method === 'GET' && preg_match('#^/api/application/tags/(\d+)$#', $path, $match) === 1) {
+                $tag = $this->tag((int) $match[1]);
+
+                return $tag === null ? $notFound : Http::response(['object' => 'tag', 'attributes' => $tag]);
+            }
+            if ($method === 'GET' && $path === '/api/application/eggs') {
+                $slugs = array_filter(explode(',', (string) ($query['filter']['tag'] ?? '')));
+                $eggs = [];
+                foreach ($this->eggTags as $eggId => $tagIds) {
+                    $eggSlugs = array_map(fn (int $tagId): ?string => $this->tag($tagId)['slug'] ?? null, $tagIds);
+                    if ($slugs === [] || array_intersect($slugs, $eggSlugs) !== []) {
+                        $eggs[] = ['object' => 'egg', 'attributes' => ['id' => $eggId] + $this->egg()];
+                    }
+                }
+
+                return $this->listResponse($eggs);
+            }
+            if ($method === 'GET' && $path === '/api/application/eggs/15') {
+                $attributes = $this->egg();
+                if (in_array('variables', $includes, true)) {
+                    $attributes['relationships']['variables'] = ['object' => 'list', 'data' => array_map(
+                        static fn (array $variable): array => ['object' => 'egg_variable', 'attributes' => $variable],
+                        $this->eggVariables,
+                    )];
+                }
+                if (in_array('tags', $includes, true)) {
+                    $attributes['relationships']['tags'] = ['object' => 'list', 'data' => array_map(
+                        fn (int $tagId): array => ['object' => 'tag', 'attributes' => $this->tag($tagId)],
+                        $this->eggTags[15] ?? [],
+                    )];
+                }
+
+                return Http::response(['object' => 'egg', 'attributes' => $attributes]);
+            }
 
             if ($method === 'GET' && $path === '/api/application/servers') {
                 return Http::response(['object' => 'list', 'data' => [], 'meta' => ['pagination' => ['total' => 0, 'count' => 0, 'per_page' => 1, 'current_page' => 1, 'total_pages' => 1]]]);
@@ -1814,7 +1899,7 @@ function officialPterodactylPanel(): object
                     'owner_id' => $body['user'],
                     'node_id' => $node['id'],
                     'allocation_id' => 100 + $id,
-                    'nest_id' => 1,
+                    'nest_id' => $this->version === 'v2' ? null : 1,
                     'egg_id' => $body['egg'],
                     'startup' => $body['startup'],
                     'image' => $body['docker_image'],
@@ -1835,7 +1920,8 @@ function officialPterodactylPanel(): object
             if ($method === 'GET' && preg_match('#^/api/application/servers/external/(.+)$#', $path, $match) === 1) {
                 foreach ($this->servers as $server) {
                     if ($server['external_id'] === rawurldecode($match[1])) {
-                        return Http::response($this->serverResource($server, $includes));
+                        // 2.0 documents no include parameter on this route.
+                        return Http::response($this->serverResource($server, $this->version === 'v2' ? [] : $includes));
                     }
                 }
 
@@ -2061,3 +2147,293 @@ test('an installed panel server with a null status is active', function () {
         ->and(PterodactylStatusMapper::lifecycleStatus(['status' => 'reinstall_failed', 'suspended' => false]))->toBe('manual_review')
         ->and(PterodactylStatusMapper::lifecycleStatus(['suspended' => false]))->toBe('manual_review');
 });
+
+/** @param array<string, mixed> $overrides */
+function pterodactylVersionedApi(array $overrides = []): HttpPterodactylApi
+{
+    return new HttpPterodactylApi(app(ExtensionSettingsRepository::class), array_merge(officialPterodactylConnection(), $overrides));
+}
+
+/** @return list<array<string, mixed>> */
+function pterodactylApplicationRequests(object $panel): array
+{
+    return array_values(array_filter($panel->requests, static fn (array $request): bool => str_starts_with($request['path'], '/api/application/')));
+}
+
+test('http adapter auto-detects a 1.x panel and keeps the 1.x routes and accept header', function () {
+    enablePterodactyl();
+    $panel = officialPterodactylPanel('v1');
+    $panel->servers[10] = officialPterodactylServerRow();
+    $api = pterodactylVersionedApi();
+
+    $nests = $api->getNests();
+    $egg = $api->getEgg(1, 15);
+    $server = $api->getServer(10);
+    $external = $api->findServerByExternalId('agovena-501');
+
+    $requests = pterodactylApplicationRequests($panel);
+    expect($nests[0]['name'] ?? null)->toBe('Minecraft')
+        ->and($egg['id'] ?? null)->toBe(15)
+        ->and($server['nest_id'] ?? null)->toBe(1)
+        ->and($external['id'] ?? null)->toBe(10)
+        ->and($requests[0]['path'])->toBe('/api/application/nests')
+        ->and($requests[0]['query'])->toBe(['per_page' => '1'])
+        ->and(array_column($requests, 'path'))->toContain('/api/application/nests/1/eggs/15')
+        ->and(array_column($requests, 'path'))->not->toContain('/api/application/tags')
+        ->and($requests[3]['query']['include'] ?? null)->toBe('node,user,nest,egg,allocations')
+        ->and(array_unique(array_column($requests, 'accept')))->toBe(['application/vnd.pterodactyl.v1+json']);
+    // Detection runs once per adapter instance.
+    expect(count(array_filter($requests, static fn (array $request): bool => $request['path'] === '/api/application/nests')))->toBe(2);
+});
+
+test('http adapter auto-detects a 2.0 panel and maps nests to egg tags', function () {
+    enablePterodactyl();
+    $panel = officialPterodactylPanel('v2');
+    $panel->servers[10] = officialPterodactylServerRow(['nest_id' => null]);
+    $api = pterodactylVersionedApi();
+
+    $groups = $api->getNests();
+    $eggs = $api->getEggs(4);
+    $legacyEggs = $api->getEggs(1);
+    $egg = $api->getEgg(4, 15);
+    $legacyEgg = $api->getEgg(1, 15);
+    $server = $api->getServer(10);
+    $external = $api->findServerByExternalId('agovena-501');
+
+    $requests = pterodactylApplicationRequests($panel);
+    $paths = array_column($requests, 'path');
+    expect(array_column($groups, 'slug'))->toBe(['minecraft', 'rust'])
+        ->and(array_column($eggs, 'id'))->toBe([15])
+        ->and(array_column($legacyEggs, 'id'))->toBe([15])
+        ->and(array_column(array_column($egg['relationships']['variables']['data'] ?? [], 'attributes'), 'env_variable'))
+        ->toBe(['SERVER_JARFILE', 'MC_VERSION', 'FOO', 'LOCKED_SETTING'])
+        ->and($legacyEgg['id'] ?? null)->toBe(15)
+        ->and($server)->not->toHaveKey('nest_id')
+        ->and($server['egg_id'] ?? null)->toBe(15)
+        ->and($server['node']['location_id'] ?? null)->toBe(1)
+        ->and($external['id'] ?? null)->toBe(10)
+        ->and($requests[0]['path'])->toBe('/api/application/nests')
+        ->and($requests[1]['path'])->toBe('/api/application/tags')
+        ->and($paths)->not->toContain('/api/application/nests/1/eggs/15')
+        ->and($paths)->toContain('/api/application/eggs/15');
+    $eggListQueries = array_column(array_filter($requests, static fn (array $request): bool => $request['path'] === '/api/application/eggs'), 'query');
+    expect(array_unique(array_map(static fn (array $query): ?string => $query['filter']['tag'] ?? null, $eggListQueries)))->toBe(['minecraft']);
+    foreach ($requests as $request) {
+        expect($request['query']['include'] ?? '')->not->toContain('nest');
+        if (str_starts_with($request['path'], '/api/application/servers/external/')) {
+            expect($request['query'])->not->toHaveKey('include');
+        }
+        if ($request['path'] !== '/api/application/nests') {
+            expect($request['accept'])->toBe('application/json');
+        }
+    }
+});
+
+test('http adapter rejects a 2.0 egg outside the configured tag', function () {
+    enablePterodactyl();
+    officialPterodactylPanel('v2');
+    $api = pterodactylVersionedApi(['panel_version' => 'v2']);
+
+    expect(fn () => $api->getEgg(5, 15))->toThrow(PterodactylProviderException::class, 'pterodactyl::messages.errors.invalid_egg')
+        ->and(fn () => $api->getEgg(99, 15))->toThrow(PterodactylProviderException::class, 'pterodactyl::messages.errors.invalid_egg')
+        ->and(fn () => $api->getEggs(99))->toThrow(PterodactylProviderException::class, 'pterodactyl::messages.errors.invalid_egg');
+});
+
+test('http adapter runs the server lifecycle against a 2.0 panel without nest fields', function () {
+    enablePterodactyl();
+    $panel = officialPterodactylPanel('v2');
+    $api = pterodactylVersionedApi(['panel_version' => 'v2']);
+    $egg = $api->getEgg(4, 15);
+
+    $created = $api->createServer([
+        'external_id' => 'agovena-777',
+        'name' => 'V2 server',
+        'user' => 1,
+        'nest' => 4,
+        'egg' => 15,
+        'docker_image' => $egg['docker_image'],
+        'startup' => $egg['startup'],
+        'environment' => ['SERVER_JARFILE' => 'server.jar', 'MC_VERSION' => '1.20', 'FOO' => '', 'LOCKED_SETTING' => 'locked'],
+        'limits' => ['memory' => 1024, 'swap' => 0, 'disk' => 2048, 'io' => 500, 'cpu' => 100],
+        'feature_limits' => ['databases' => 0, 'allocations' => 1, 'backups' => 0],
+        'deploy' => ['locations' => [1], 'dedicated_ip' => false, 'port_range' => []],
+        'start_on_completion' => true,
+    ]);
+    $id = $created['id'];
+    $api->suspend($id);
+    $suspended = $api->getServer($id);
+    $api->unsuspend($id);
+    $unsuspended = $api->getServer($id);
+    $api->updateStartup($id, ['egg' => 15, 'image' => $egg['docker_image'], 'startup' => $egg['startup'], 'environment' => [], 'skip_scripts' => false]);
+    $api->delete($id);
+
+    $createRequest = collect($panel->requests)->first(static fn (array $request): bool => $request['method'] === 'POST' && $request['path'] === '/api/application/servers');
+    expect($created)->not->toHaveKey('nest_id')
+        ->and($createRequest['body'])->not->toHaveKey('nest')
+        ->and($createRequest['body']['egg'] ?? null)->toBe(15)
+        ->and($suspended['suspended'])->toBeTrue()
+        ->and($unsuspended['suspended'])->toBeFalse()
+        ->and($api->findServerByExternalId('agovena-777'))->toBeNull()
+        ->and(collect($panel->requests)->pluck('path')->all())->not->toContain('/api/application/nests');
+});
+
+test('explicit panel versions skip detection', function (string $version, string $acceptHeader) {
+    enablePterodactyl();
+    $panel = officialPterodactylPanel($version);
+    pterodactylVersionedApi(['panel_version' => strtoupper($version)])->connectionTest();
+
+    expect($panel->requests)->toHaveCount(1)
+        ->and($panel->requests[0]['path'])->toBe('/api/application/servers')
+        ->and($panel->requests[0]['accept'])->toBe($acceptHeader);
+})->with([
+    '1.x' => ['v1', 'application/vnd.pterodactyl.v1+json'],
+    '2.0' => ['v2', 'application/json'],
+]);
+
+test('detected panel versions are cached per panel url', function () {
+    enablePterodactyl();
+    $panel = officialPterodactylPanel('v2');
+
+    pterodactylVersionedApi()->connectionTest();
+    pterodactylVersionedApi()->connectionTest();
+
+    expect(array_column($panel->requests, 'path'))->toBe([
+        '/api/application/nests',
+        '/api/application/tags',
+        '/api/application/servers',
+        '/api/application/servers',
+    ]);
+});
+
+test('invalid and unsupported panel versions fail closed', function () {
+    enablePterodactyl();
+    Http::fake(['*' => Http::response(['errors' => [['code' => 'NotFoundHttpException', 'status' => '404', 'detail' => 'Not found.']]], 404)]);
+
+    expect(fn () => pterodactylVersionedApi(['panel_version' => 'v3'])->connectionTest())
+        ->toThrow(PterodactylProviderException::class, 'pterodactyl::messages.errors.invalid_panel_version');
+    Http::assertSentCount(0);
+
+    expect(fn () => pterodactylVersionedApi()->connectionTest())
+        ->toThrow(PterodactylProviderException::class, 'pterodactyl::messages.errors.unsupported_version');
+    Http::assertSentCount(2);
+
+    $health = app(PterodactylProvisioner::class)->testServer(array_merge(officialPterodactylConnection(), ['panel_version' => 'latest']));
+    expect($health->ok)->toBeFalse()
+        ->and($health->message)->toBe('pterodactyl::messages.errors.invalid_panel_version')
+        ->and(__('pterodactyl::messages.errors.unsupported_version'))->not->toBe('pterodactyl::messages.errors.unsupported_version');
+    app()->setLocale('nl');
+    expect(__('pterodactyl::messages.errors.unsupported_version'))->toContain('panelversie');
+});
+
+test('panel version detection surfaces credential and panel failures', function (int $status, string $errorKey) {
+    enablePterodactyl();
+    Http::fake(['*' => Http::response(['errors' => [['code' => 'Error', 'status' => (string) $status, 'detail' => 'Failure.']]], $status)]);
+
+    expect(fn () => pterodactylVersionedApi()->connectionTest())
+        ->toThrow(PterodactylProviderException::class, $errorKey);
+    Http::assertSentCount(1);
+})->with([
+    'unauthorized' => [401, 'pterodactyl::messages.errors.unauthorized'],
+    'server error' => [500, 'pterodactyl::messages.errors.provider_failed'],
+]);
+
+test('a 1.x key without nest permission is still detected as 1.x', function () {
+    enablePterodactyl();
+    Http::fake(function (Request $request) {
+        $path = (string) parse_url($request->url(), PHP_URL_PATH);
+
+        return $path === '/api/application/nests'
+            ? Http::response(['errors' => [['code' => 'AccessDeniedHttpException', 'status' => '403', 'detail' => 'Forbidden.']]], 403)
+            : Http::response(['object' => 'list', 'data' => [], 'meta' => ['pagination' => ['total_pages' => 1]]]);
+    });
+
+    pterodactylVersionedApi()->connectionTest();
+
+    Http::assertSentCount(2);
+    Http::assertSent(static fn (Request $request): bool => str_contains($request->url(), '/api/application/servers')
+        && $request->header('Accept') === ['application/vnd.pterodactyl.v1+json']);
+});
+
+test('pterodactyl lifecycle accepts panel 2.0 servers without a nest', function () {
+    $api = enablePterodactyl();
+    $api->panelV2 = true;
+    $instance = payForPterodactylProduct(makePterodactylProduct());
+    $orchestrator = app(ProvisioningOrchestrator::class);
+    expect($api->serversById[10])->not->toHaveKey('nest');
+
+    $instance = $orchestrator->suspend($instance);
+    expect($instance->status)->toBe(ServiceInstanceStatus::Suspended);
+    $instance = $orchestrator->unsuspend($instance);
+    expect($instance->status)->toBe(ServiceInstanceStatus::Active);
+
+    $meta = $instance->meta;
+    $instance = $orchestrator->changePlan($instance, [
+        'id' => '2048',
+        'provider_key' => 'pterodactyl',
+        'provider_settings' => array_merge($meta['provider_settings'], [
+            'memory' => '2048',
+            'disk' => '4096',
+            'docker_image' => 'ghcr.io/pterodactyl/games:java',
+            'startup' => 'java -jar server.jar',
+            'environment' => 'FOO=changed',
+        ]),
+        'capacity_key' => 'pterodactyl:location-1',
+        'requirements' => ['memory' => 2048, 'disk' => 4096],
+    ]);
+    expect($instance->status)->toBe(ServiceInstanceStatus::Active)
+        ->and($api->lastStartupPayload['egg'] ?? null)->toBe(15)
+        ->and($api->lastStartupPayload['skip_scripts'] ?? null)->toBeFalse();
+
+    $instance = $orchestrator->terminate($instance);
+    expect($instance->status)->toBe(ServiceInstanceStatus::Terminated)
+        ->and(isset($api->serversById[10]))->toBeFalse();
+});
+
+test('pterodactyl refuses a panel 2.0 server whose egg left the configured tag', function () {
+    $api = enablePterodactyl();
+    $api->panelV2 = true;
+    $api->eggsByNest[1] = [['id' => 16, 'name' => 'Alternate egg']];
+    $instance = ServiceInstance::query()->create([
+        'number' => 'SVC-ADOPT-V2-TAG',
+        'status' => ServiceInstanceStatus::Provisioning,
+        'provider_key' => 'pterodactyl',
+        'customer_email' => 'adopt-v2@example.test',
+        'meta' => ['provider_settings' => [
+            'location_id' => '1',
+            'nest_id' => '1',
+            'egg_id' => '15',
+            'memory' => '1024',
+            'disk' => '2048',
+        ]],
+    ]);
+    $server = [
+        'id' => 79,
+        'external_id' => 'agovena-'.$instance->id,
+        'identifier' => 'adopt-v2',
+        'uuid' => 'adopt-v2-uuid',
+        'user' => 1,
+        'node_id' => 1,
+        'location_id' => 1,
+        'egg' => 15,
+        'limits' => ['memory' => 1024, 'swap' => 0, 'disk' => 2048, 'io' => 500, 'cpu' => 100],
+        'feature_limits' => ['databases' => 0, 'allocations' => 1, 'backups' => 0],
+    ];
+    $api->serversByExternalId[$server['external_id']] = $server;
+    $api->serversById[79] = $server;
+
+    expect(fn () => app(PterodactylProvisioner::class)->provision(EloquentProvisionedServiceResolver::info($instance)))
+        ->toThrow(ValidationException::class);
+    expect(PterodactylServer::query()->where('service_instance_id', $instance->id)->exists())->toBeFalse();
+});
+
+/** @param array<string, mixed> $overrides @return array<string, mixed> */
+function officialPterodactylServerRow(array $overrides = []): array
+{
+    return array_merge([
+        'id' => 10, 'external_id' => 'agovena-501', 'uuid' => '00000010-0000-4000-8000-000000000000', 'uuidShort' => '00000010',
+        'name' => 'Survival server', 'status' => null, 'owner_id' => 1, 'node_id' => 1, 'allocation_id' => 110, 'nest_id' => 1, 'egg_id' => 15,
+        'startup' => 'java -jar {{SERVER_JARFILE}}', 'image' => 'ghcr.io/pterodactyl/games:java', 'skip_scripts' => false,
+        'memory' => 1024, 'swap' => 0, 'disk' => 2048, 'io' => 500, 'cpu' => 200, 'database_limit' => 0, 'allocation_limit' => 1, 'backup_limit' => 0,
+        'variables' => [],
+    ], $overrides);
+}

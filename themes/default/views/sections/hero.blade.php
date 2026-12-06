@@ -94,7 +94,8 @@
 >
     <div class="store-hero__copy">
         <div class="store-hero__intro">
-            <h1 id="hero-heading" class="store-hero__title" @previewEdit($sectionIndex ?? null, 'title')>{{ $title }}</h1>
+            {{-- A short title (the store name by default) is shown as a wordmark. --}}
+            <h1 id="hero-heading" @class(['store-hero__title', 'store-hero__title--wordmark' => mb_strlen($title) <= 18]) @previewEdit($sectionIndex ?? null, 'title')>{{ $title }}</h1>
 
             @if (! empty($section['lede']))
                 <p class="store-hero__lede" @previewEdit($sectionIndex ?? null, 'lede')>{{ $section['lede'] }}</p>
@@ -107,8 +108,10 @@
                         {!! $rowArrow !!}
                     </a>
                 @endif
-                <a class="store-btn store-btn--outline store-btn--hero-secondary" href="{{ route('storefront.categories') }}">
-                    {{ __('storefront.nav.browse_categories') }}
+                {{-- Secondary action as a quiet text link, so the primary button leads. --}}
+                <a class="store-hero__link" href="{{ route('storefront.categories') }}">
+                    <span>{{ __('storefront.nav.browse_categories') }}</span>
+                    {!! $rowArrow !!}
                 </a>
             </div>
         </div>

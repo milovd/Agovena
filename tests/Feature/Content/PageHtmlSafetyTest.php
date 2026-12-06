@@ -69,3 +69,86 @@ it('sanitizes explicitly rich content at the domain write boundary, including up
     ]);
     expect($page->fresh()->body)->not->toContain('javascript:', 'attack()');
 });
+
+it('keeps left, center and right alignment classes on text blocks and drops every other class or style', function (): void {
+    $safe = app(PageBodySanitizer::class)->sanitize(
+        '<h2 class="ag-align-center">Centered</h2>'
+        .'<p class="ag-align-right evil-banner">Right</p>'
+        .'<h3 class="ag-align-left">Left is the default</h3>'
+        .'<p class="hidden">No alignment</p>'
+        .'<p style="text-align: center; background: url(javascript:alert(1))">Styled</p>'
+        .'<p><u>Underlined</u> and <code>inline code</code></p>'
+        .'<ul><li class="ag-align-center">List item</li></ul>'
+    );
+
+    expect($safe)->toContain(
+        '<h2 class="ag-align-center">Centered</h2>',
+        '<p class="ag-align-right">Right</p>',
+        '<h3>Left is the default</h3>',
+        '<p>No alignment</p>',
+        '<p>Styled</p>',
+        '<u>Underlined</u>',
+        '<code>inline code</code>',
+        '<li>List item</li>',
+    )->not->toContain('evil-banner', 'hidden', 'style=', 'javascript:');
+});
+
+it('never lets alignment markup smuggle scripts or event handlers', function (): void {
+    $safe = app(PageBodySanitizer::class)->sanitize(
+        '<p class="ag-align-center" onclick="alert(1)" onmouseover="alert(2)">Click</p>'
+        .'<h2 class="ag-align-right" style="color:red"><script>alert(3)</script>Title</h2>'
+        .'<p class="ag-align-center&quot; onfocus=&quot;alert(4)">Quoted</p>'
+        .'<code onclick="alert(5)">x</code><u onmouseover="alert(6)">y</u>'
+    );
+
+    expect($safe)->toContain('<p class="ag-align-center">Click</p>', '<h2 class="ag-align-right">Title</h2>', '<code>x</code>', '<u>y</u>')
+        ->not->toContain('onclick', 'onmouseover', 'onfocus', '<script', 'alert(', 'style=');
+});
+
+it('renders aligned page content on the storefront page view', function (): void {
+    app(SavePage::class)->create([
+        'title' => 'Aligned', 'slug' => 'aligned', 'status' => 'published', 'body_format' => 'html',
+        'body' => '<h2 class="ag-align-center" onclick="attack()">Welcome</h2><p class="ag-align-right">Signed</p><script>attack()</script>',
+    ]);
+
+    $this->get('/aligned')->assertOk()
+        ->assertSee('<h2 class="ag-align-center">Welcome</h2>', false)
+        ->assertSee('<p class="ag-align-right">Signed</p>', false)
+        ->assertDontSee('attack()', false);
+
+    expect(file_get_contents(base_path('themes/default/resources/css/components/store/_home-blocks.css')))
+        ->toContain('.store-page__body .ag-align-center', '.store-page__body .ag-align-right');
+});
+
+it('keeps pretty-printed editor HTML intact through the sanitizer and the storefront render', function (): void {
+    $image = '/storage/pages/'.str_repeat('b', 40).'.png';
+    $formatted = implode("\n", [
+        '<h2>Title</h2>',
+        '<p>Hello <strong>world</strong>, <a href="https://example.com" target="_blank">link</a><br>next</p>',
+        '<ul>',
+        '  <li>',
+        '    <p>One</p>',
+        '  </li>',
+        '</ul>',
+        '<blockquote>',
+        '  <p>Quote</p>',
+        '</blockquote>',
+        '<img src="'.$image.'" alt="Diagram">',
+        '<!-- note -->',
+        '<p class="ag-align-center">Centered</p>',
+    ]);
+
+    $safe = app(PageBodySanitizer::class)->sanitize($formatted);
+
+    expect($safe)->toContain('<h2>Title</h2>', '<strong>world</strong>', 'href="https://example.com"', '<br', '<ul>', '<li>', '<p>One</p>', '</ul>', '<blockquote>', '<p>Quote</p>', 'src="'.$image.'"', 'alt="Diagram"', '<p class="ag-align-center">Centered</p>')
+        ->not->toContain('<!--', 'note');
+    expect(preg_match_all('/<p\b/', $safe))->toBe(4);
+
+    Page::query()->create(['title' => 'Formatted', 'slug' => 'formatted', 'status' => 'published', 'body_format' => 'html', 'body' => $formatted]);
+
+    $this->get('/formatted')->assertOk()
+        ->assertSee('<h2>Title</h2>', false)
+        ->assertSee('<p>Hello <strong>world</strong>', false)
+        ->assertSee('<p class="ag-align-center">Centered</p>', false)
+        ->assertDontSee('<!-- note -->', false);
+});

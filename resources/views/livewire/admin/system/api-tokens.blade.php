@@ -53,40 +53,117 @@
                         <p id="token-name-help" class="ag-field__hint">{{ __('admin.api_tokens.name_help') }}</p>
                         @error('tokenName') <p class="ag-field__error" role="alert">{{ $message }}</p> @enderror
                     </div>
+                    <div class="ag-field">
+                        <label class="ag-field__label" for="token-expires-at">{{ __('admin.api_tokens.expires_at') }}</label>
+                        <x-ag.date-input
+                            id="token-expires-at"
+                            class="ag-input"
+                            type="date"
+                            wire:model="tokenExpiresAt"
+                            min="{{ now()->addDay()->format('Y-m-d') }}"
+                            autocomplete="off"
+                            aria-describedby="token-expires-help"
+                        />
+                        <p id="token-expires-help" class="ag-field__hint">{{ __('admin.api_tokens.expires_help') }}</p>
+                        @error('tokenExpiresAt') <p class="ag-field__error" role="alert">{{ $message }}</p> @enderror
+                    </div>
                 </div>
             </section>
 
-            <section class="ag-section" aria-labelledby="api-token-access-title">
+            <section class="ag-section ag-permission-matrix" aria-labelledby="api-token-permissions-title">
                 <header class="ag-section__header">
-                    <h2 id="api-token-access-title" class="ag-section__title">{{ __('admin.api_tokens.access_heading') }}</h2>
-                    <p class="ag-section__lede">{{ __('admin.api_tokens.access_lede') }}</p>
+                    <h2 id="api-token-permissions-title" class="ag-section__title">{{ __('admin.api_tokens.permissions_heading') }}</h2>
+                    <p class="ag-section__lede">{{ __('admin.api_tokens.permissions_lede') }}</p>
                 </header>
                 <div class="ag-section__body">
-                    <label class="ag-api-token-permission ag-api-token-permission--all">
-                        <input type="checkbox" value="*" wire:model="selectedAbilities">
-                        <span class="ag-api-token-permission__copy">
-                            <strong>{{ __('admin.api_tokens.full_access') }}</strong>
-                            <small>{{ __('admin.api_tokens.full_access_help') }}</small>
-                        </span>
-                    </label>
+                    <div class="ag-permission-matrix__top">
+                        <label class="ag-permission-matrix__full">
+                            <input type="checkbox" value="*" wire:model.live="selectedAbilities">
+                            <span class="ag-permission-matrix__full-copy">
+                                <strong>{{ __('admin.api_tokens.full_access') }}</strong>
+                                <small>{{ __('admin.api_tokens.full_access_help') }}</small>
+                            </span>
+                        </label>
+                        <div class="ag-permission-matrix__tools">
+                            <button type="button" class="ag-btn ag-btn--secondary ag-btn--sm" wire:click="selectAllGrantable" @disabled($fullAccess)>
+                                {{ __('admin.api_tokens.select_grantable') }}
+                            </button>
+                            <button type="button" class="ag-btn ag-btn--ghost ag-btn--sm" wire:click="clearAbilities" @disabled($fullAccess)>
+                                {{ __('admin.api_tokens.clear') }}
+                            </button>
+                        </div>
+                    </div>
 
-                    <div class="ag-api-token-permission-groups">
-                        @foreach ($abilityGroups as $group => $abilities)
-                            <fieldset class="ag-api-token-permission-group">
-                                <legend class="ag-api-token-permission-group__title">{{ __('admin.api_tokens.ability_groups.'.$group) }}</legend>
-                                <div class="ag-api-token-permission-group__items">
-                                    @foreach ($abilities as $ability)
-                                        <label class="ag-api-token-permission">
-                                            <input type="checkbox" value="{{ $ability['key'] }}" wire:model="selectedAbilities">
-                                            <span class="ag-api-token-permission__copy">
-                                                <strong>{{ __($ability['label']) }}</strong>
-                                                <small>{{ __($ability['description']) }}</small>
-                                            </span>
-                                        </label>
+                    <div class="ag-table-wrap ag-permission-matrix__wrap" role="region" tabindex="0" aria-label="{{ __('admin.api_tokens.permissions_heading') }}">
+                        <table class="ag-table ag-table--permission-matrix" @if ($fullAccess) data-full-access="true" @endif>
+                            <thead>
+                                <tr>
+                                    <th scope="col" class="ag-permission-matrix__resource-head">{{ __('admin.api_tokens.resource') }}</th>
+                                    @foreach ([...\App\Agovena\Api\ApiPermissionMatrix::COLUMNS, \App\Agovena\Api\ApiPermissionMatrix::OTHER] as $column)
+                                        <th scope="col" class="ag-permission-matrix__col ag-permission-matrix__col--{{ $column }}">
+                                            <label class="ag-permission-matrix__col-toggle">
+                                                <input
+                                                    type="checkbox"
+                                                    wire:click="toggleColumn('{{ $column }}')"
+                                                    @checked($columnState[$column] ?? false)
+                                                    @disabled($fullAccess)
+                                                    aria-label="{{ __('admin.api_tokens.toggle_column', ['column' => __('admin.api_tokens.columns.'.$column)]) }}"
+                                                    title="{{ __('admin.api_tokens.toggle_column', ['column' => __('admin.api_tokens.columns.'.$column)]) }}"
+                                                >
+                                                <span>{{ __('admin.api_tokens.columns.'.$column) }}</span>
+                                            </label>
+                                        </th>
                                     @endforeach
-                                </div>
-                            </fieldset>
-                        @endforeach
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach ($matrix as $category)
+                                    <tr class="ag-permission-matrix__category" wire:key="matrix-category-{{ $category['key'] }}">
+                                        <th scope="rowgroup" colspan="6">
+                                            <span class="ag-permission-matrix__category-name">{{ $category['label'] }}</span>
+                                            @if ($category['customer'])
+                                                <span class="ag-permission-matrix__category-hint">{{ __('admin.api_tokens.customer_hint') }}</span>
+                                            @endif
+                                        </th>
+                                    </tr>
+                                    @foreach ($category['rows'] as $row)
+                                        <tr class="ag-permission-matrix__row" wire:key="matrix-row-{{ $row['key'] }}">
+                                            <th scope="row" class="ag-permission-matrix__resource">
+                                                <label class="ag-permission-matrix__row-toggle">
+                                                    <input
+                                                        type="checkbox"
+                                                        wire:click="toggleRow('{{ $row['key'] }}')"
+                                                        @checked($columnState['row:'.$row['key']] ?? false)
+                                                        @disabled($fullAccess || $row['grantable'] === [])
+                                                        aria-label="{{ __('admin.api_tokens.toggle_row', ['resource' => $row['label']]) }}"
+                                                        title="{{ __('admin.api_tokens.toggle_row', ['resource' => $row['label']]) }}"
+                                                    >
+                                                    <span>{{ $row['label'] }}</span>
+                                                </label>
+                                            </th>
+                                            @foreach (\App\Agovena\Api\ApiPermissionMatrix::COLUMNS as $column)
+                                                @php
+                                                    $cell = $row['cells'][$column];
+                                                @endphp
+                                                <td class="ag-permission-matrix__cell{{ $cell === null ? ' ag-permission-matrix__cell--empty' : '' }}" data-label="{{ __('admin.api_tokens.columns.'.$column) }}">
+                                                    @if ($cell !== null)
+                                                        @include('livewire.admin.system.partials.permission-checkbox', ['cell' => $cell, 'fullAccess' => $fullAccess, 'selectedLookup' => $selectedLookup])
+                                                    @endif
+                                                </td>
+                                            @endforeach
+                                            <td class="ag-permission-matrix__cell ag-permission-matrix__cell--other{{ $row['other'] === [] ? ' ag-permission-matrix__cell--empty' : '' }}" data-label="{{ __('admin.api_tokens.columns.other') }}">
+                                                @foreach ($row['other'] as $cell)
+                                                    <label class="ag-permission-matrix__chip{{ $cell['grantable'] ? '' : ' is-disabled' }}">
+                                                        @include('livewire.admin.system.partials.permission-checkbox', ['cell' => $cell, 'fullAccess' => $fullAccess, 'selectedLookup' => $selectedLookup, 'labelled' => true])
+                                                        <span>{{ $cell['label'] }}</span>
+                                                    </label>
+                                                @endforeach
+                                            </td>
+                                        </tr>
+                                    @endforeach
+                                @endforeach
+                            </tbody>
+                        </table>
                     </div>
                     @error('selectedAbilities') <p class="ag-field__error" role="alert">{{ $message }}</p> @enderror
                     @error('selectedAbilities.*') <p class="ag-field__error" role="alert">{{ $message }}</p> @enderror
@@ -155,15 +232,15 @@
                             <th scope="col">{{ __('admin.api_tokens.access') }}</th>
                             <th scope="col">{{ __('admin.api_tokens.ip_label') }}</th>
                             <th scope="col">{{ __('admin.api_tokens.last_used') }}</th>
+                            <th scope="col">{{ __('admin.api_tokens.expires_at') }}</th>
                             <th scope="col"><span class="visually-hidden">{{ __('common.actions') }}</span></th>
                         </tr>
                     </thead>
                     <tbody>
                         @foreach ($tokens as $token)
                             @php
-                                $tokenAbilities = is_array($token->abilities) ? $token->abilities : [];
                                 $tokenIpAllowlist = is_array($token->ip_allowlist) ? $token->ip_allowlist : [];
-                                $hasFullAccess = in_array('*', $tokenAbilities, true);
+                                $summary = \App\Agovena\Api\ApiTokenAbilities::summarize(is_array($token->abilities) ? $token->abilities : []);
                             @endphp
                             <tr wire:key="pat-{{ $token->id }}">
                                 <td data-label="{{ __('admin.api_tokens.name') }}">
@@ -172,10 +249,20 @@
                                     </div>
                                 </td>
                                 <td data-label="{{ __('admin.api_tokens.access') }}">
-                                    @if ($hasFullAccess)
+                                    @if ($summary['full'])
                                         <span class="ag-badge ag-badge--success">{{ __('admin.api_tokens.full_access') }}</span>
                                     @else
-                                        <span class="ag-muted">{{ trans_choice('admin.api_tokens.access_count', count($tokenAbilities), ['count' => count($tokenAbilities)]) }}</span>
+                                        <span class="ag-muted ag-api-token-summary">
+                                            @if ($summary['management'] > 0)
+                                                <span>{{ trans_choice('admin.api_tokens.management_count', $summary['management'], ['count' => $summary['management']]) }}</span>
+                                            @endif
+                                            @if ($summary['customer'] > 0)
+                                                <span>{{ trans_choice('admin.api_tokens.customer_count', $summary['customer'], ['count' => $summary['customer']]) }}</span>
+                                            @endif
+                                            @if ($summary['management'] === 0 && $summary['customer'] === 0)
+                                                <span>{{ __('admin.api_tokens.no_permissions') }}</span>
+                                            @endif
+                                        </span>
                                     @endif
                                 </td>
                                 <td data-label="{{ __('admin.api_tokens.ip_label') }}">
@@ -186,6 +273,15 @@
                                     @endif
                                 </td>
                                 <td data-label="{{ __('admin.api_tokens.last_used') }}">{{ $token->last_used_at?->timezone(config('app.timezone'))->format('Y-m-d H:i') ?? __('admin.api_tokens.never') }}</td>
+                                <td data-label="{{ __('admin.api_tokens.expires_at') }}">
+                                    @if ($token->expires_at === null)
+                                        <span class="ag-muted">{{ __('admin.api_tokens.expires_never') }}</span>
+                                    @elseif ($token->expires_at->isPast())
+                                        <span class="ag-badge ag-badge--danger">{{ __('admin.api_tokens.expired') }}</span>
+                                    @else
+                                        {{ $token->expires_at->timezone(config('app.timezone'))->format('Y-m-d') }}
+                                    @endif
+                                </td>
                                 <td class="ag-table__actions" data-label="{{ __('common.actions') }}">
                                     <x-ag.row-actions>
                                         <button

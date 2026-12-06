@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 use App\Agovena\Content\MenuResolver;
-use App\Livewire\Admin\Content\NavigationIndex;
+use App\Livewire\Admin\Content\MenuEditor;
 use App\Models\Menu;
 use App\Models\MenuItem;
 use Livewire\Livewire;
@@ -15,11 +15,11 @@ test('navigation rejects menu links with an unsafe scheme', function (string $ur
     $staff = $this->createStaff();
 
     Livewire::actingAs($staff)
-        ->test(NavigationIndex::class)
+        ->test(MenuEditor::class, ['handle' => 'header'])
         ->set('label', 'Unsafe')
         ->set('type', 'url')
         ->set('url', $url)
-        ->call('addItem')
+        ->call('saveItem')
         ->assertHasErrors(['url'])
         ->assertSee(__('admin.content.navigation.url_unsafe'));
 
@@ -38,11 +38,11 @@ test('navigation accepts internal, anchor, web, mail and phone links', function 
     $staff = $this->createStaff();
 
     Livewire::actingAs($staff)
-        ->test(NavigationIndex::class)
+        ->test(MenuEditor::class, ['handle' => 'header'])
         ->set('label', 'Safe')
         ->set('type', 'url')
         ->set('url', $url)
-        ->call('addItem')
+        ->call('saveItem')
         ->assertHasNoErrors();
 
     expect(MenuItem::query()->where('label', 'Safe')->value('url'))->toBe($url);

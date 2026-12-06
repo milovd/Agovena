@@ -32,6 +32,10 @@ final class ApiTokenAbilities
 
     public const TICKETS_READ = 'tickets.read';
 
+    public const TICKETS_CREATE = 'tickets.create';
+
+    public const TICKETS_REPLY = 'tickets.reply';
+
     public const SUBSCRIPTIONS_READ = 'subscriptions.read';
 
     public const SERVICES_READ = 'services.read';
@@ -62,6 +66,8 @@ final class ApiTokenAbilities
             ['key' => self::INVOICES_READ, 'group' => 'invoices', 'action' => 'read', 'label' => 'admin.api_tokens.ability_labels.invoices_read', 'description' => 'admin.api_tokens.ability_descriptions.invoices_read'],
             ['key' => self::CREDIT_NOTES_READ, 'group' => 'credit_notes', 'action' => 'read', 'label' => 'admin.api_tokens.ability_labels.credit_notes_read', 'description' => 'admin.api_tokens.ability_descriptions.credit_notes_read'],
             ['key' => self::TICKETS_READ, 'group' => 'tickets', 'action' => 'read', 'label' => 'admin.api_tokens.ability_labels.tickets_read', 'description' => 'admin.api_tokens.ability_descriptions.tickets_read'],
+            ['key' => self::TICKETS_CREATE, 'group' => 'tickets', 'action' => 'create', 'label' => 'admin.api_tokens.ability_labels.tickets_create', 'description' => 'admin.api_tokens.ability_descriptions.tickets_create'],
+            ['key' => self::TICKETS_REPLY, 'group' => 'tickets', 'action' => 'reply', 'label' => 'admin.api_tokens.ability_labels.tickets_reply', 'description' => 'admin.api_tokens.ability_descriptions.tickets_reply'],
             ['key' => self::SUBSCRIPTIONS_READ, 'group' => 'subscriptions', 'action' => 'read', 'label' => 'admin.api_tokens.ability_labels.subscriptions_read', 'description' => 'admin.api_tokens.ability_descriptions.subscriptions_read'],
             ['key' => self::SERVICES_READ, 'group' => 'services', 'action' => 'read', 'label' => 'admin.api_tokens.ability_labels.services_read', 'description' => 'admin.api_tokens.ability_descriptions.services_read'],
             ['key' => self::DOWNLOADS_READ, 'group' => 'downloads', 'action' => 'read', 'label' => 'admin.api_tokens.ability_labels.downloads_read', 'description' => 'admin.api_tokens.ability_descriptions.downloads_read'],
@@ -71,13 +77,25 @@ final class ApiTokenAbilities
         ];
     }
 
-    /** @return list<string> */
+    /**
+     * Every grantable ability key: "*", the customer abilities and the management
+     * abilities (one per registered staff permission).
+     *
+     * @return list<string>
+     */
     public static function keys(): array
     {
-        return array_merge(
+        return array_values(array_unique(array_merge(
             [self::ALL],
-            array_column(self::definitions(), 'key'),
-        );
+            self::customerKeys(),
+            AdminApiAbilities::keys(),
+        )));
+    }
+
+    /** @return list<string> */
+    public static function customerKeys(): array
+    {
+        return array_column(self::definitions(), 'key');
     }
 
     /** @return list<string> */
@@ -88,18 +106,27 @@ final class ApiTokenAbilities
             return [self::ALL];
         }
 
-        return array_values(array_intersect(array_column(self::definitions(), 'key'), array_unique($abilities)));
+        $known = array_merge(self::customerKeys(), AdminApiAbilities::keys());
+
+        return array_values(array_intersect($known, array_unique($abilities)));
     }
 
-    /** @return array<string, list<array{key: string, group: string, action: string, label: string, description: string}>> */
-    public static function groupedDefinitions(): array
+    /**
+     * Readable access summary for a stored ability list.
+     *
+     * @param  array<int, mixed>  $abilities
+     * @return array{full: bool, customer: int, management: int}
+     */
+    public static function summarize(array $abilities): array
     {
-        $groups = [];
-        foreach (self::definitions() as $definition) {
-            $groups[$definition['group']][] = $definition;
+        $abilities = self::normalize($abilities);
+        if ($abilities === [self::ALL]) {
+            return ['full' => true, 'customer' => 0, 'management' => 0];
         }
 
-        return $groups;
+        $customer = count(array_intersect($abilities, self::customerKeys()));
+
+        return ['full' => false, 'customer' => $customer, 'management' => count($abilities) - $customer];
     }
 
     public static function forRoute(string $routeName): ?string

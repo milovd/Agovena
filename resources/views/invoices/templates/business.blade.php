@@ -73,7 +73,7 @@
                 </td>
                 <td class="inv-panel__status">
                     <p class="inv-panel__status-label">{{ __('invoices.payment_info') }}</p>
-                    @if ($document->isCreditNote)
+                    @if ($document->isCorrection())
                         <p>{{ __('credit_notes.related_invoice') }}: {{ $document->relatedInvoiceNumber }}</p>
                     @elseif ($document->isPaid())
                         <p>{{ __('invoices.paid_message', ['date' => $document->paidOn]) }}</p>

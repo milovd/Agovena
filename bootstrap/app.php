@@ -10,6 +10,7 @@ use App\Http\Middleware\EnforceApiIpAllowlist;
 use App\Http\Middleware\EnforceStorefrontMaintenance;
 use App\Http\Middleware\EnsureAgovenaInstalled;
 use App\Http\Middleware\EnsureApiTokenAbility;
+use App\Http\Middleware\EnsureApiTokenPermission;
 use App\Http\Middleware\EnsureCanAccessAdmin;
 use App\Http\Middleware\EnsureCustomerEmailIsVerified;
 use App\Http\Middleware\EnsurePrivilegedTwoFactor;
@@ -61,6 +62,9 @@ return Application::configure(basePath: dirname(__DIR__))
         $schedule->command('agovena:prune-logs')
             ->daily()
             ->withoutOverlapping(120);
+        $schedule->command('agovena:check-package-updates')
+            ->daily()
+            ->withoutOverlapping(60);
         app(BackupSchedule::class)->register($schedule);
     })
     ->withMiddleware(function (Middleware $middleware): void {
@@ -93,6 +97,7 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
         $middleware->alias([
             'api.ability' => EnsureApiTokenAbility::class,
+            'api.permission' => EnsureApiTokenPermission::class,
             'customer.verified' => EnsureCustomerEmailIsVerified::class,
             'admin.access' => EnsureCanAccessAdmin::class,
             'admin.2fa' => EnsurePrivilegedTwoFactor::class,

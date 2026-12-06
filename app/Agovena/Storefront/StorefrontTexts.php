@@ -34,6 +34,11 @@ final class StorefrontTexts
     /** @var array<string, mixed>|null */
     private ?array $overrides = null;
 
+    /** @var array<string, string>|null Overrides flattened to "key.locale" => text for O(1) lookups. */
+    private ?array $flat = null;
+
+    private ?bool $preview = null;
+
     private bool $loading = false;
 
     /** @var array<string, string> Texts rendered in this request (preview only), key => text. */
@@ -64,15 +69,27 @@ final class StorefrontTexts
         return true;
     }
 
+    /** Whether the merchant overrides any text at all; when not, translation takes the fast path. */
+    public function hasOverrides(): bool
+    {
+        return $this->flat() !== [];
+    }
+
     /** The merchant's text for a key in one language, or null to use the lang file. */
     public function lookup(string $key, string $locale): ?string
     {
-        if (! $this->isEditable($key)) {
+        $flat = $this->flat();
+        if ($flat === []) {
             return null;
         }
-        $text = Arr::get($this->overrides(), $key.'.'.$locale);
 
-        return is_string($text) && trim($text) !== '' ? $text : null;
+        return $flat[$key.'.'.$locale] ?? null;
+    }
+
+    /** Whether the customizer preview is active for this request (resolved once per request). */
+    public function previewActive(): bool
+    {
+        return $this->preview ??= app(ThemePreview::class)->isActive();
     }
 
     /** The lang file text for a key in one language, without the merchant's override. */
@@ -152,6 +169,32 @@ final class StorefrontTexts
     public function forget(): void
     {
         $this->overrides = null;
+        $this->flat = null;
+        $this->preview = null;
+    }
+
+    /**
+     * Non-empty overrides for editable keys as "key.locale" => text.
+     *
+     * @return array<string, string>
+     */
+    private function flat(): array
+    {
+        if ($this->flat !== null) {
+            return $this->flat;
+        }
+        $flat = [];
+        foreach (Arr::dot($this->overrides()) as $path => $text) {
+            if (! is_string($path) || ! is_string($text) || trim($text) === '') {
+                continue;
+            }
+            $cut = strrpos($path, '.');
+            if ($cut !== false && $this->isEditable(substr($path, 0, $cut))) {
+                $flat[$path] = $text;
+            }
+        }
+
+        return $this->flat = $flat;
     }
 
     /** @return array<string, mixed> */
@@ -176,10 +219,5 @@ final class StorefrontTexts
         }
 
         return $this->overrides;
-    }
-
-    public static function previewActive(): bool
-    {
-        return app(ThemePreview::class)->isActive();
     }
 }

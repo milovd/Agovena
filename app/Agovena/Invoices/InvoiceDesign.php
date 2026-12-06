@@ -18,6 +18,29 @@ final readonly class InvoiceDesign
 
     public const COLOR_PRESETS = ['#1F3A5F', '#155EEF', '#0F766E', '#4D7C0F', '#B45309', '#B91C1C', '#6D28D9', '#111827'];
 
+    /** Name of each preset (lang key under admin.invoice_design.presets), in COLOR_PRESETS order. */
+    public const COLOR_PRESET_NAMES = ['navy', 'blue', 'teal', 'olive', 'amber', 'red', 'violet', 'ink'];
+
+    /**
+     * The colour presets as look cards: key, name key and four swatches (brand, tint, ink, paper).
+     *
+     * @return list<array{key: string, color: string, swatches: list<string>}>
+     */
+    public static function colorLooks(): array
+    {
+        $looks = [];
+        foreach (self::COLOR_PRESETS as $index => $color) {
+            $design = self::fromValues(['accent_color' => $color], null);
+            $looks[] = [
+                'key' => self::COLOR_PRESET_NAMES[$index],
+                'color' => $color,
+                'swatches' => [$color, $design->tint(0.55), $design->tint(0.16), $design->ink() === '#FFFFFF' ? '#111827' : '#FFFFFF'],
+            ];
+        }
+
+        return $looks;
+    }
+
     /** Setting keys that toggle optional details, with their defaults. */
     public const TOGGLES = [
         'show_logo' => true,

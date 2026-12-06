@@ -303,16 +303,7 @@ final class IssueCreditNote
 
     private function hasExclusiveTax(Invoice $invoice): bool
     {
-        if ($invoice->items->contains(fn (InvoiceItem $item): bool => $item->kind === InvoiceItemKind::Tax)) {
-            return true;
-        }
-
-        $shipping = (int) $invoice->items
-            ->filter(fn (InvoiceItem $item): bool => $item->kind === InvoiceItemKind::Shipping)
-            ->sum(fn (InvoiceItem $item): int => (int) $item->line_total_amount);
-
-        return (int) $invoice->total_amount
-            > ((int) $invoice->subtotal_amount - (int) $invoice->discount_amount - (int) $invoice->credit_amount + $shipping);
+        return $invoice->taxIsAddedOnTop();
     }
 
     private function isCreditableKind(InvoiceItemKind $kind): bool

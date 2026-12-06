@@ -120,7 +120,8 @@ test('core storefront account and admin surfaces render without server errors', 
         route('admin.appearance.themes'),
         route('admin.appearance.customize'),
         route('admin.appearance.pages'),
-        route('admin.appearance.navigation'),
+        route('admin.appearance.customize', ['tab' => 'header']),
+        route('admin.appearance.customize', ['tab' => 'storefront']),
     ];
     foreach ($admin as $uri) {
         $this->actingAs($staff)

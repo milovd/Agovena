@@ -32,7 +32,7 @@ uses(CreatesStaff::class);
 test('Admin pages have one content H1 and the topbar acts as a breadcrumb', function () {
     $staff = $this->createStaff();
 
-    foreach (['admin.dashboard', 'admin.appearance.pages', 'admin.appearance.navigation', 'admin.currencies.index', 'admin.roles.index', 'admin.referrals.index'] as $name) {
+    foreach (['admin.dashboard', 'admin.appearance.pages', 'admin.appearance.customize', 'admin.currencies.index', 'admin.roles.index', 'admin.referrals.index'] as $name) {
         $html = $this->actingAs($staff)->get(route($name))->assertOk()->getContent();
 
         expect($html)->toMatch('/<nav\s+class="admin-topbar__breadcrumb"[^>]*>/s')

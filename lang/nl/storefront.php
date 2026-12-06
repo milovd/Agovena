@@ -113,7 +113,7 @@ return [
     'checkout' => [
         'title' => 'Afrekenen',
         'kicker' => 'Rond je bestelling af',
-        'lede' => 'Gastafrekening - geen klantaccount nodig.',
+        'lede' => 'Gastafrekening, geen klantaccount nodig.',
         'lede_account' => 'Je bent ingelogd. Deze bestelling verschijnt in je account.',
         'progress_aria' => 'Voortgang van het afrekenen',
         'step_of' => 'Stap :current van :total · :label',
@@ -422,7 +422,7 @@ return [
         'hero' => [
             'eyebrow' => 'Self-hosted commerce',
             'title' => 'Producten, downloads en diensten in één winkel',
-            'lede' => 'Bestel fysieke producten, digitale producten en diensten samen, met één checkout.',
+            'lede' => 'Open source commerce voor iedereen.',
             'cta_label' => 'Bekijk de catalogus',
         ],
         'featured_categories' => [

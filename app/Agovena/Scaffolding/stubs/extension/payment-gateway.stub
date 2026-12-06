@@ -1,0 +1,121 @@
+<?php
+
+declare(strict_types=1);
+
+namespace {{ namespace }};
+
+use App\Agovena\Extensions\ExtensionSettingsRepository;
+use App\Agovena\Payments\Contracts\PaymentGateway;
+use App\Agovena\Payments\HealthResult;
+use App\Agovena\Payments\PaymentGatewayCapabilities;
+use App\Agovena\Payments\PaymentInitiation;
+use App\Agovena\Payments\PaymentInitiationResult;
+use App\Agovena\Payments\RefundRequest;
+use App\Agovena\Payments\RefundResult;
+use App\Agovena\Payments\WebhookPayload;
+use App\Enums\PaymentStatus;
+use Illuminate\Http\Request;
+
+/**
+ * Payment adapter for {{ name }}.
+ *
+ * Core calls these methods from checkout, the webhook endpoint
+ * POST /webhooks/payments/{{ id }}, refunds, and the Admin health check.
+ * Keep the provider SDK and HTTP calls inside this Extension.
+ *
+ * Optional capability interfaces you can add to the implements list:
+ * {{ optionalContracts }}
+ */
+final class {{ adapterClass }} implements PaymentGateway
+{
+    public const ID = '{{ id }}';
+
+    public function __construct(
+        private readonly ExtensionSettingsRepository $settings,
+    ) {}
+
+    public function id(): string
+    {
+        return self::ID;
+    }
+
+    /**
+     * Translation key or plain label shown at checkout and in Admin.
+     */
+    public function label(): string
+    {
+        return '{{ id }}::messages.gateway.label';
+    }
+
+    /**
+     * Advertise only what the methods below really support.
+     */
+    public function capabilities(): PaymentGatewayCapabilities
+    {
+        return new PaymentGatewayCapabilities(
+            refunds: false,
+            partialRefunds: false,
+            recurring: false,
+            webhooks: true,
+            redirect: true,
+            statusSync: false,
+            cancelPending: false,
+        );
+    }
+
+    /**
+     * Start a payment at the provider and tell Core how to continue:
+     * PaymentInitiationResult::redirect(), ::pending(), ::completed(), or ::failed().
+     */
+    public function initiate(PaymentInitiation $request): PaymentInitiationResult
+    {
+        // TODO: create the provider payment and return a PaymentInitiationResult.
+    }
+
+    /**
+     * Map a raw provider status string to the Core PaymentStatus enum.
+     */
+    public function mapStatus(string $providerStatus): PaymentStatus
+    {
+        // TODO: translate provider statuses (paid, open, failed, ...) to PaymentStatus cases.
+    }
+
+    /**
+     * Authenticate the incoming webhook (signature, IP allowlist, or a verification fetch).
+     * Return false to reject the request before it is parsed.
+     */
+    public function verifyWebhook(Request $request): bool
+    {
+        // TODO: verify the webhook request.
+    }
+
+    /**
+     * Normalize the verified webhook into a WebhookPayload for Core.
+     */
+    public function parseWebhook(Request $request): WebhookPayload
+    {
+        // TODO: read the provider event and return new WebhookPayload(externalEventId, externalPaymentId, status, raw).
+    }
+
+    /**
+     * Refund (part of) a payment. Return RefundResult::ok(), ::fail(), or ::unknown().
+     */
+    public function refund(RefundRequest $request): RefundResult
+    {
+        // TODO: create the refund at the provider.
+    }
+
+    /**
+     * Used by the Admin "Test connection" action and the Extensions overview.
+     */
+    public function health(): HealthResult
+    {
+        // TODO: call a cheap provider endpoint with the stored credentials.
+        return HealthResult::fail('{{ name }} is not configured yet.');
+    }
+
+    private function apiKey(): string
+    {
+        return (string) $this->settings->get(self::ID, 'api_key', '');
+    }
+}

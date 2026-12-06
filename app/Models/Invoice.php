@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Agovena\Invoices\InvoiceImmutability;
 use App\Enums\InvoiceItemKind;
 use App\Enums\InvoiceStatus;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -31,6 +32,7 @@ use RuntimeException;
  * @property Carbon|null $issued_at
  * @property-read Collection<int, InvoiceItem> $items
  * @property-read Order|null $order
+ * @property-read Collection<int, DebitNote> $debitNotes
  */
 #[Fillable([
     'number',
@@ -73,6 +75,10 @@ class Invoice extends Model
     {
         static::deleting(function (): never {
             throw new RuntimeException('Numbered invoices cannot be deleted.');
+        });
+
+        static::updating(static function (Invoice $invoice): void {
+            InvoiceImmutability::assertUpdatable($invoice);
         });
     }
 
@@ -119,6 +125,12 @@ class Invoice extends Model
         return $this->hasMany(CreditNote::class);
     }
 
+    /** @return HasMany<DebitNote, $this> */
+    public function debitNotes(): HasMany
+    {
+        return $this->hasMany(DebitNote::class);
+    }
+
     /** @return HasMany<Refund, $this> */
     public function refunds(): HasMany
     {
@@ -163,6 +175,33 @@ class Invoice extends Model
     public function canIssueCreditNote(): bool
     {
         return $this->status === InvoiceStatus::Paid && $this->remainingCreditable() > 0;
+    }
+
+    /**
+     * Debit notes add a charge to a settled invoice. Unpaid invoices are corrected by voiding and
+     * reissuing them instead, so they never carry a debit note.
+     */
+    public function canIssueDebitNote(): bool
+    {
+        return $this->status === InvoiceStatus::Paid;
+    }
+
+    /**
+     * Whether the invoice lines were priced without tax and tax was added on top. Documents do not
+     * store the price mode, so it is read from the stored amounts. Expects the items to be loaded.
+     */
+    public function taxIsAddedOnTop(): bool
+    {
+        if ($this->items->contains(fn (InvoiceItem $item): bool => $item->kind === InvoiceItemKind::Tax)) {
+            return true;
+        }
+
+        $shipping = (int) $this->items
+            ->filter(fn (InvoiceItem $item): bool => $item->kind === InvoiceItemKind::Shipping)
+            ->sum(fn (InvoiceItem $item): int => (int) $item->line_total_amount);
+
+        return (int) $this->total_amount
+            > ((int) $this->subtotal_amount - (int) $this->discount_amount - (int) $this->credit_amount + $shipping);
     }
 
     /** @return Collection<int, InvoiceItem> */

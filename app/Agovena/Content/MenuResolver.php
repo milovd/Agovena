@@ -32,12 +32,12 @@ final class MenuResolver
     private function mapItem(MenuItem $item): array
     {
         $children = $item->children->map(fn (MenuItem $child): array => [
-            'label' => $child->label,
+            'label' => $child->translatedLabel(),
             'url' => $child->resolvedUrl(),
         ])->all();
 
         return [
-            'label' => $item->label,
+            'label' => $item->translatedLabel(),
             'url' => $item->resolvedUrl(),
             'children' => $children,
         ];

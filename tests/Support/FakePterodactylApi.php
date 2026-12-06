@@ -80,6 +80,9 @@ final class FakePterodactylApi implements PterodactylApi
 
     public bool $malformed = false;
 
+    /** Emulates Pterodactyl 2.0: servers carry no nest and getEgg() enforces tag membership. */
+    public bool $panelV2 = false;
+
     public int $deployableNodeCount = 100;
 
     /** @var list<array<string, mixed>>|null */
@@ -213,6 +216,9 @@ final class FakePterodactylApi implements PterodactylApi
         if ($this->failEgg) {
             throw PterodactylProviderException::failed('pterodactyl::messages.errors.invalid_egg', 422);
         }
+        if ($this->panelV2 && ! in_array($eggId, array_column($this->eggsByNest[$nestId] ?? [], 'id'), true)) {
+            throw PterodactylProviderException::failed('pterodactyl::messages.errors.invalid_egg');
+        }
 
         return [
             'id' => $eggId,
@@ -260,6 +266,9 @@ final class FakePterodactylApi implements PterodactylApi
             'startup' => $payload['startup'] ?? '',
             'docker_image' => $payload['docker_image'] ?? '',
         ];
+        if ($this->panelV2) {
+            unset($server['nest']);
+        }
         $this->serversById[$id] = $server;
         if ($server['external_id'] !== '') {
             $this->serversByExternalId[$server['external_id']] = $server;

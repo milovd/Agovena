@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace App\Livewire\Concerns;
 
+use App\Agovena\Api\AdminApiAbilities;
 use App\Agovena\Api\ApiIpAllowlist;
 use App\Agovena\Api\ApiTokenAbilities;
 use App\Agovena\Audit\AuditLogger;
 use App\Models\User;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Validation\Rule;
 use Laravel\Sanctum\PersonalAccessToken;
@@ -20,6 +22,8 @@ trait ManagesPersonalApiTokens
     public array $selectedAbilities = [ApiTokenAbilities::ALL];
 
     public string $tokenIpAllowlist = '';
+
+    public string $tokenExpiresAt = '';
 
     public ?int $editingTokenId = null;
 
@@ -56,7 +60,11 @@ trait ManagesPersonalApiTokens
             'selectedAbilities' => ['required', 'array', 'min:1'],
             'selectedAbilities.*' => ['string', Rule::in(ApiTokenAbilities::keys())],
             'tokenIpAllowlist' => ['nullable', 'string', 'max:5000'],
+            'tokenExpiresAt' => ['nullable', 'date', 'after:now'],
         ]);
+        $expiresAt = filled($data['tokenExpiresAt'] ?? null)
+            ? Carbon::parse((string) $data['tokenExpiresAt'], config('app.timezone'))->endOfDay()
+            : null;
 
         try {
             $ipAllowlist = $allowlist->parse($data['tokenIpAllowlist']);
@@ -73,15 +81,28 @@ trait ManagesPersonalApiTokens
             return;
         }
 
+        // Management abilities can only be granted by staff who hold the permission themselves.
+        $grantable = AdminApiAbilities::grantableBy($this->tokenOwner());
+        $notGrantable = array_values(array_filter(
+            $abilities,
+            static fn (string $ability): bool => AdminApiAbilities::isAdminAbility($ability) && ! in_array($ability, $grantable, true),
+        ));
+        if ($notGrantable !== []) {
+            $this->addError('selectedAbilities', __('admin.api_tokens.ability_not_grantable', ['abilities' => implode(', ', $notGrantable)]));
+
+            return;
+        }
+
         if ($this->editingTokenId === null) {
             $user = $this->tokenOwner();
-            $new = $user->createToken($data['tokenName'], $abilities);
-            $new->accessToken->forceFill(['ip_allowlist' => $ipAllowlist])->save();
+            $new = $user->createToken($data['tokenName'], $abilities, $expiresAt);
+            $new->accessToken->forceFill(['ip_allowlist' => $ipAllowlist, 'expires_at' => $expiresAt])->save();
             $this->plainTextToken = $new->plainTextToken;
             $audit->log('api_token.created', $user, [
                 'token_name' => $data['tokenName'],
                 'token_id' => $new->accessToken->id,
                 'abilities' => $abilities,
+                'expires_at' => $expiresAt?->toIso8601String(),
                 'ip_count' => count($ipAllowlist),
                 'ip_mode' => $ipAllowlist === [] ? 'allow_all' : 'allow_list',
             ]);
@@ -96,11 +117,13 @@ trait ManagesPersonalApiTokens
                 'token_name' => $token->name,
                 'abilities' => $token->abilities,
                 'ip_allowlist' => $token->ip_allowlist,
+                'expires_at' => $token->expires_at?->toIso8601String(),
             ];
             $token->forceFill([
                 'name' => $data['tokenName'],
                 'abilities' => $abilities,
                 'ip_allowlist' => $ipAllowlist,
+                'expires_at' => $expiresAt,
             ])->save();
             $audit->log('api_token.updated', $token, [
                 'token_id' => $token->id,
@@ -111,6 +134,7 @@ trait ManagesPersonalApiTokens
                 'token_name' => $token->name,
                 'abilities' => $token->abilities,
                 'ip_allowlist' => $token->ip_allowlist,
+                'expires_at' => $token->expires_at?->toIso8601String(),
             ]);
             session()->flash('status', __('admin.api_tokens.updated'));
         }
@@ -179,6 +203,7 @@ trait ManagesPersonalApiTokens
         $this->token_name = '';
         $this->selectedAbilities = [ApiTokenAbilities::ALL];
         $this->tokenIpAllowlist = '';
+        $this->tokenExpiresAt = '';
         $this->showTokenForm = false;
         $this->resetValidation();
     }

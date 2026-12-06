@@ -13,9 +13,10 @@ function previewStyles() {
     const style = document.createElement('style');
     style.textContent = `
         [data-ag-preview] .store-cookie-consent { display: none !important; }
-        [data-ag-edit] { border-radius: 4px; cursor: text; transition: outline-color 120ms ease, background-color 120ms ease; outline: 1.5px dashed transparent; outline-offset: 3px; }
+        [data-ag-edit] { border-radius: 4px; cursor: text; transition: outline-color 120ms ease; outline: 1.5px dashed transparent; outline-offset: 3px; }
         [data-ag-edit]:hover { outline-color: rgb(21 94 239 / 0.55); }
-        [data-ag-edit]:focus { outline: 2px solid #155eef; background: rgb(21 94 239 / 0.06); }
+        /* Outline only: a background or inset shadow would cover gradient text (background-clip: text). */
+        [data-ag-edit]:focus { outline: 2px solid #155eef; }
         [data-ag-edit]:empty::before { content: attr(data-ag-placeholder); opacity: 0.45; }
         .ag-preview-target { outline: 2px solid transparent; outline-offset: 4px; border-radius: 12px; transition: outline-color 140ms ease; }
         .ag-preview-target.is-hovered { outline-color: rgb(21 94 239 / 0.35); }

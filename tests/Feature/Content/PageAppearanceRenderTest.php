@@ -88,14 +88,87 @@ test('the page editor shows a document sheet with title, URL, editor and visibil
             ->assertDontSee('admin-panel ag-page-form', false)
             ->assertSee('ag-page-editor__toolbar', false)
             ->assertSee('id="page-editor"', false)
-            ->assertSee('ag-page-editor__source', false)
+            ->assertSee('ag-code-editor__input', false)
             ->assertSee('x-data="agPageEditor"', false)
-            ->assertSee('x-on:click="toggleSource()"', false)
+            ->assertSee('x-on:click="setMode(\'visual\')"', false)
+            ->assertSee('x-on:click="setMode(\'html\')"', false)
+            ->assertSee('id="page-image" class="visually-hidden" type="file"', false)
             ->assertSee('wire:model="image"', false)
-            ->assertSee('wire:model="imageAlt"', false)
-            ->assertSee('wire:click="uploadImage"', false)
+            ->assertSee('x-on:livewire-upload-finish="imageUploaded()"', false)
+            ->assertSee('data-image-alt-prompt="'.e(__('admin.content.pages.editor.image_alt_prompt')).'"', false)
+            ->assertDontSee('wire:model="imageAlt"', false)
+            ->assertDontSee('wire:click="uploadImage"', false)
             ->assertSee('wire:model.live="status"', false)
             ->assertSee('form="page-form"', false)
             ->assertSee('wire:submit="save"', false);
+    }
+});
+
+test('the page editor offers one Save action, a segmented status control and a full formatting toolbar', function (): void {
+    $manager = $this->createStaff([], ['pages.view', 'pages.manage']);
+    $page = Page::query()->create(['title' => 'Toolbar page', 'slug' => 'toolbar-page', 'body' => 'Copy', 'status' => 'draft']);
+
+    $html = $this->actingAs($manager)->get(route('admin.appearance.pages.edit', $page))->assertOk()->getContent();
+
+    expect(substr_count($html, 'ag-btn--primary'))->toBe(1)
+        ->and(substr_count($html, '<label class="page-doc__segment'))->toBe(2)
+        ->and(substr_count($html, '<header class="ag-card__header">'))->toBe(1)
+        ->and($html)->toContain(e(__('admin.content.pages.publish')))
+        ->and($html)->not->toContain('page-image-heading')
+        ->and($html)->toContain('class="page-doc__segmented" role="radiogroup"')
+        ->and($html)->toContain('id="page-block-format"')
+        ->and($html)->toContain('role="group" aria-label="'.e(__('admin.content.pages.editor.mode')).'"')
+        ->and($html)->not->toContain('toggleHeading(')
+        ->and($html)->not->toContain('page-doc__status-option');
+
+    foreach (['bold', 'italic', 'underline', 'link', 'bullets', 'numbers', 'quote', 'code', 'insert_image', 'align_left', 'align_center', 'align_right'] as $tool) {
+        expect($html)->toContain('aria-label="'.e(__('admin.content.pages.editor.'.$tool)).'"');
+    }
+});
+
+test('the pages list shows plain row icons without tinted tiles', function (): void {
+    $manager = $this->createStaff([], ['pages.view', 'pages.manage']);
+    Page::query()->create(['title' => 'Plain icon', 'slug' => 'plain-icon', 'status' => 'published']);
+
+    $this->actingAs($manager)->get(route('admin.appearance.pages'))
+        ->assertOk()
+        ->assertSee('class="ag-page-list__icon"', false)
+        ->assertDontSee('<span class="ag-icon-tile" data-tone="blue" aria-hidden="true"><svg', false);
+
+    expect(file_get_contents(resource_path('css/admin/screens/_pages.css')))->not->toContain('.ag-page-list__table .ag-icon-btn');
+});
+
+test('the HTML mode renders a code editor with numbered lines and an escaped highlight layer', function (): void {
+    $manager = $this->createStaff([], ['pages.view', 'pages.manage']);
+    $page = Page::query()->create(['title' => 'Source page', 'slug' => 'source-page', 'body' => 'Copy', 'status' => 'draft']);
+
+    $html = $this->actingAs($manager)->get(route('admin.appearance.pages.edit', $page))->assertOk()->getContent();
+
+    expect($html)->toContain('class="ag-code-editor" x-show="mode === \'html\'"')
+        ->toContain('<code x-ref="highlight"></code>')
+        ->not->toContain('x-html=')
+        ->toContain('x-ref="source" class="ag-code-editor__input"')
+        ->toContain('x-on:keydown.tab="insertTab($event)"')
+        ->toContain('x-on:scroll="syncScroll()"');
+
+    $css = (string) file_get_contents(resource_path('css/admin/screens/_page-editor.css'));
+    expect($css)->toContain('[data-theme="dark"] .ag-code-editor {')
+        ->toContain('.ag-code-editor__line::before {')
+        ->toContain('content: attr(data-line);')
+        ->toContain('.ag-code__tag {')
+        ->toContain('.ag-code__attr {')
+        ->toContain('.ag-code__value {')
+        ->toContain('.ag-code__comment {');
+});
+
+test('new page editor translation keys exist in English and Dutch', function (): void {
+    $keys = ['mode', 'block_format', 'paragraph', 'heading_2', 'heading_3', 'underline', 'quote', 'code', 'align_left', 'align_center', 'align_right', 'image_alt_prompt'];
+
+    foreach (['en', 'nl'] as $locale) {
+        foreach ($keys as $key) {
+            $full = 'admin.content.pages.editor.'.$key;
+            expect(__($full, [], $locale))->not->toBe($full);
+        }
+        expect(__('admin.content.pages.publish', [], $locale))->not->toBe('admin.content.pages.publish');
     }
 });

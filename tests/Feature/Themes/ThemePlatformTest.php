@@ -89,7 +89,7 @@ test('homepage keeps the storefront chrome compact and the hero deterministic', 
         ->toContain('decoding="sync"')
         ->toContain('fetchpriority="high"')
         ->toContain('store-brand__fallback')
-        ->toContain('Order physical goods, digital products and services together, with one checkout.');
+        ->toContain('Open source commerce for everyone.');
 
     expect(app(ThemeManager::class)->config()->sections()[0])->not->toHaveKey('image');
     expect(substr_count($html, 'class="store-hero__tile store-hero__tile--'))->toBe(4)
@@ -461,10 +461,15 @@ test('pages and navigation admin are reachable', function () {
         ->get('/admin/appearance/pages')
         ->assertOk();
 
+    // Menus moved into the customizer; the old address keeps working through a redirect.
     $this->actingAs($staff)
         ->get('/admin/appearance/navigation')
+        ->assertRedirect('/admin/appearance/customize?tab=header');
+
+    $this->actingAs($staff)
+        ->get('/admin/appearance/customize?tab=header')
         ->assertOk()
-        ->assertSee('Header', false);
+        ->assertSee('data-menu="header"', false);
 });
 
 test('category sort by price works', function () {

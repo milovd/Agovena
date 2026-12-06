@@ -11,9 +11,9 @@ test('themes index renders real theme details in cards with an icon when the pre
     $staff = $this->createStaff([], ['theme.view', 'theme.manage']);
     $html = $this->actingAs($staff)->get(route('admin.appearance.themes'))->assertOk()->getContent();
 
-    expect($html)->toContain('class="c-theme-card"')
+    expect($html)->toContain('class="c-theme-card c-theme-card--active"')
         ->toContain('class="c-theme-grid"')
-        ->toContain('Official Agovena Theme - storefront and Admin presentation.')
+        ->toContain('Official Agovena Theme for the storefront and Admin.')
         ->toContain('1.3.0')
         ->toContain(__('admin.appearance.themes.active'))
         ->toContain('class="c-theme-card__preview"')
@@ -42,7 +42,8 @@ test('theme cards use the manifest id for preview and activation and keep manage
     $manager = $render();
     expect($manager)->toContain('wire:click="activate(\'manifest-theme\')"')
         ->toContain('wire:confirm=')
-        ->toContain(route('admin.appearance.customize'));
+        // Only the active theme links to the customizer; the page header has no separate button.
+        ->not->toContain(route('admin.appearance.customize'));
 });
 
 test('active theme has no activation button and empty themes keep the existing guidance', function (): void {
@@ -52,6 +53,9 @@ test('active theme has no activation button and empty themes keep the existing g
         'themes' => [$theme], 'activeId' => 'active-theme',
     ])->render();
     expect($activeHtml)->toContain(__('admin.appearance.themes.active'))
+        ->toContain('class="c-theme-card c-theme-card--active"')
+        ->toContain('href="'.route('admin.appearance.customize').'"')
+        ->toContain(__('admin.appearance.themes.customize_named', ['name' => 'Active Theme']))
         ->not->toContain('wire:click="activate(');
 
     $emptyHtml = view('livewire.admin.appearance.themes-index', [

@@ -61,7 +61,7 @@
                         <p class="inv-label">{{ __('invoices.bill_to') }}:</p>
                         @include('invoices.partials.buyer')
                     </div>
-                    <p><span class="inv-label">{{ $document->isCreditNote ? __('credit_notes.number') : __('invoices.number') }}:</span> {{ $document->number }}</p>
+                    <p><span class="inv-label">{{ $document->numberLabel() }}:</span> {{ $document->number }}</p>
                     @if ($document->orderNumber)
                         <p><span class="inv-label">{{ __('invoices.order_number') }}:</span> {{ $document->orderNumber }}</p>
                     @endif

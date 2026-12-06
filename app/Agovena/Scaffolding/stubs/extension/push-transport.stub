@@ -1,0 +1,51 @@
+<?php
+
+declare(strict_types=1);
+
+namespace {{ namespace }};
+
+use App\Agovena\Extensions\ExtensionSettingsRepository;
+use App\Agovena\Notifications\PushTransport;
+use App\Agovena\Payments\HealthResult;
+use App\Models\PushSubscription;
+
+/**
+ * Push delivery transport for {{ name }}.
+ *
+ * Core's SendPushNotification job resolves PushTransport from the container.
+ * {{ class }}ServiceProvider binds this class to that interface, replacing the
+ * built-in Web Push transport while the Extension is enabled.
+ */
+final class {{ adapterClass }} implements PushTransport
+{
+    public const ID = '{{ id }}';
+
+    public function __construct(
+        private readonly ExtensionSettingsRepository $settings,
+    ) {}
+
+    /**
+     * Deliver one payload to one subscription. Throw on a permanent failure so
+     * the job can report it; swallow nothing silently.
+     *
+     * @param  array<string, mixed>  $payload
+     */
+    public function send(PushSubscription $subscription, array $payload): void
+    {
+        // TODO: send $payload to $subscription->endpoint through the provider.
+    }
+
+    /**
+     * Used by the Extensions overview health check.
+     */
+    public function health(): HealthResult
+    {
+        // TODO: verify the provider credentials.
+        return HealthResult::fail('{{ name }} is not configured yet.');
+    }
+
+    private function apiKey(): string
+    {
+        return (string) $this->settings->get(self::ID, 'api_key', '');
+    }
+}

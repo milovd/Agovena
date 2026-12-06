@@ -10,6 +10,8 @@
         <p class="ag-alert ag-alert--danger" role="alert">{{ session('error') }}</p>
     @endif
 
+    @include('livewire.admin.packages.partials.update-status', ['kind' => 'extension'])
+
     @include('livewire.admin.partials.tabs', ['active' => $tab, 'tabs' => $tabs, 'ariaLabel' => __('admin.packages.tabs_aria')])
 
     @if (in_array($tab, ['installed', 'available'], true))

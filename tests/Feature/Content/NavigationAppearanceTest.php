@@ -2,7 +2,8 @@
 
 declare(strict_types=1);
 
-use App\Livewire\Admin\Content\NavigationIndex;
+use App\Livewire\Admin\Appearance\Customize;
+use App\Livewire\Admin\Content\MenuEditor;
 use App\Models\Menu;
 use App\Models\MenuItem;
 use Livewire\Livewire;
@@ -10,78 +11,154 @@ use Tests\Support\CreatesStaff;
 
 uses(CreatesStaff::class);
 
-test('known menu tabs lead in header order without dropping third-party handles', function (): void {
-    $manager = $this->createStaff([], ['navigation.view', 'navigation.manage']);
-    Menu::query()->create(['handle' => 'extra_links', 'name' => 'A Custom Menu']);
+test('the old navigation page redirects permanently to the customizer header tab', function (): void {
+    $staff = $this->createStaff();
 
-    $html = Livewire::actingAs($manager)->test(NavigationIndex::class)->html();
-    preg_match_all('/wire:click="selectMenu\(\'([^\']+)\'\)"/', $html, $matches);
-    $handles = $matches[1];
+    $this->actingAs($staff)
+        ->get('/admin/appearance/navigation')
+        ->assertRedirect('/admin/appearance/customize?tab=header')
+        ->assertStatus(301);
 
-    expect($handles)->toBe(['header', 'footer', 'footer_legal', 'extra_links']);
+    $this->actingAs($staff)
+        ->get('/admin/appearance/customize?tab=header')
+        ->assertOk()
+        ->assertSee(__('admin.content.navigation.group_names.header'), false);
 });
 
-test('the navigation editor lists menu items beside a live store preview', function (): void {
+test('the customizer opens the tab from the URL and falls back for unknown tabs', function (): void {
+    $staff = $this->createStaff();
+
+    Livewire::actingAs($staff)->withQueryParams(['tab' => 'storefront'])->test(Customize::class)
+        ->assertSet('tab', 'storefront');
+
+    Livewire::actingAs($staff)->withQueryParams(['tab' => 'nope'])->test(Customize::class)
+        ->assertSet('tab', 'homepage')
+        ->set('tab', 'also-not-a-tab')
+        ->assertSet('tab', 'homepage');
+});
+
+test('the header tab edits the header menu and the footer tab edits both footer menus', function (): void {
+    $staff = $this->createStaff();
+    $menu = Menu::query()->create(['handle' => 'header', 'name' => 'Header']);
+    MenuItem::query()->create(['menu_id' => $menu->id, 'label' => 'Catalog', 'type' => 'url', 'url' => '/catalog', 'sort' => 1]);
+
+    $header = Livewire::actingAs($staff)->test(Customize::class)->set('tab', 'header')->html();
+    $footer = Livewire::actingAs($staff)->test(Customize::class)->set('tab', 'storefront')->html();
+    $design = Livewire::actingAs($staff)->test(Customize::class)->set('tab', 'design')->html();
+
+    expect($header)->toContain('data-menu="header"', 'Catalog', '/catalog', __('admin.content.navigation.menu_help.header'))
+        ->not->toContain('data-menu="footer"')
+        ->and($footer)->toContain('data-menu="footer"', 'data-menu="footer_legal"', __('admin.content.navigation.group_names.footer_legal'))
+        ->not->toContain('data-menu="header"')
+        ->and($design)->not->toContain('data-menu="')
+        // Menu editing never submits the customizer form or adds a second save button.
+        ->and(substr_count($header, 'type="submit"'))->toBe(1)
+        ->and(substr_count($footer, 'type="submit"'))->toBe(1);
+});
+
+test('the customizer hides the menu editors from staff without navigation access', function (): void {
+    $staff = $this->createStaff([], ['theme.view', 'theme.manage']);
+
+    $html = Livewire::actingAs($staff)->test(Customize::class)->set('tab', 'header')->html();
+
+    expect($html)->not->toContain('data-menu="header"')
+        ->and(Menu::query()->count())->toBe(0);
+});
+
+test('the menu editor lists items with compact customizer tools', function (): void {
     $manager = $this->createStaff([], ['navigation.view', 'navigation.manage']);
     $menu = Menu::query()->create(['handle' => 'header', 'name' => 'Header']);
     $item = MenuItem::query()->create(['menu_id' => $menu->id, 'label' => 'Catalog', 'type' => 'url', 'url' => '/catalog', 'sort' => 1]);
 
-    $component = Livewire::actingAs($manager)->test(NavigationIndex::class)
-        ->assertSee('c-navigation__tabs', false)
-        ->assertSee('aria-current="true"', false)
-        ->assertSee('theme-editor__stage', false)
+    Livewire::actingAs($manager)->test(MenuEditor::class, ['handle' => 'header'])
+        ->assertSee('class="theme-editor__group c-menu-editor"', false)
         ->assertSee('Catalog')
         ->assertSee('/catalog')
         ->assertSee('wire:click="editItem('.$item->id.')"', false)
         ->assertSee('wire:click="deleteItem('.$item->id.')"', false)
         ->assertSee('wire:confirm="'.__('admin.content.navigation.remove_confirm').'"', false)
         ->assertSee('class="ag-icon-btn ag-icon-btn--danger"', false)
-        ->assertDontSee('wire:submit="addItem"', false)
+        ->assertDontSee('data-menu-form', false)
+        ->assertDontSee('<form', false)
+        ->assertDontSee('type="submit"', false)
         ->call('openForm')
-        ->assertSee('wire:submit="addItem"', false)
+        ->assertDispatched('navigation-preview-focus', target: 'header')
+        ->assertSee('data-menu-form', false)
+        ->assertSee(__('admin.content.navigation.saves_immediately'))
         ->assertSee('wire:model.live="type"', false)
         ->assertSee('value="page"', false)
-        ->assertSee('value="category"', false);
-
-    $this->actingAs($manager)->get('/?theme_preview='.$component->get('previewToken'))
-        ->assertOk()
-        ->assertHeader('X-Frame-Options', 'SAMEORIGIN');
+        ->assertSee('value="category"', false)
+        ->assertDontSee('<form', false)
+        ->assertDontSee('type="submit"', false);
 });
 
-test('menu items can be edited in place and reordered', function (): void {
+test('menu items can be added, edited in place and reordered', function (): void {
     $manager = $this->createStaff([], ['navigation.view', 'navigation.manage']);
     $menu = Menu::query()->create(['handle' => 'header', 'name' => 'Header']);
     $first = MenuItem::query()->create(['menu_id' => $menu->id, 'label' => 'First', 'type' => 'url', 'url' => '/first', 'sort' => 1]);
     $second = MenuItem::query()->create(['menu_id' => $menu->id, 'label' => 'Second', 'type' => 'url', 'url' => '/second', 'sort' => 2]);
 
-    Livewire::actingAs($manager)->test(NavigationIndex::class)
+    Livewire::actingAs($manager)->test(MenuEditor::class, ['handle' => 'header'])
         ->call('editItem', $first->id)
         ->assertSet('label', 'First')
+        ->assertDispatched('navigation-preview-focus', target: 'header')
         ->set('label', 'Renamed')
         ->set('url', '/renamed')
-        ->call('addItem')
+        ->call('saveItem')
         ->assertHasNoErrors()
+        ->assertSet('showForm', false)
+        ->assertSee(__('admin.content.navigation.item_updated'))
         ->assertDispatched('customizer-preview-refresh')
         ->call('moveItem', $second->id, 'up')
-        ->assertDispatched('customizer-preview-refresh');
+        ->assertDispatched('customizer-preview-refresh')
+        ->call('openForm')
+        ->set('label', 'Third')
+        ->set('url', '/third')
+        ->call('saveItem')
+        ->assertHasNoErrors()
+        ->assertSee(__('admin.content.navigation.item_added'));
 
     expect($first->refresh()->only(['label', 'url']))->toBe(['label' => 'Renamed', 'url' => '/renamed'])
-        ->and($menu->allItems()->pluck('label')->all())->toBe(['Second', 'Renamed'])
-        ->and(MenuItem::query()->count())->toBe(2);
+        ->and($menu->allItems()->pluck('label')->all())->toBe(['Second', 'Renamed', 'Third'])
+        ->and(MenuItem::query()->count())->toBe(3);
 });
 
-test('items of another menu cannot be edited, moved or removed from the open menu', function (): void {
+test('deleting a menu item refreshes the preview', function (): void {
+    $manager = $this->createStaff([], ['navigation.view', 'navigation.manage']);
+    $menu = Menu::query()->create(['handle' => 'footer', 'name' => 'Footer']);
+    $item = MenuItem::query()->create(['menu_id' => $menu->id, 'label' => 'Terms', 'type' => 'url', 'url' => '/terms', 'sort' => 1]);
+
+    Livewire::actingAs($manager)->test(MenuEditor::class, ['handle' => 'footer'])
+        ->call('deleteItem', $item->id)
+        ->assertDispatched('customizer-preview-refresh')
+        ->assertSee(__('admin.content.navigation.item_removed'))
+        ->call('focusPreview')
+        ->assertDispatched('navigation-preview-focus', target: 'footer');
+
+    expect($item->fresh())->toBeNull();
+});
+
+test('items of another menu cannot be edited, moved or removed from an editor', function (): void {
     $manager = $this->createStaff([], ['navigation.view', 'navigation.manage']);
     Menu::query()->create(['handle' => 'header', 'name' => 'Header']);
     $footer = Menu::query()->create(['handle' => 'footer', 'name' => 'Footer']);
     $foreign = MenuItem::query()->create(['menu_id' => $footer->id, 'label' => 'Terms', 'type' => 'url', 'url' => '/terms', 'sort' => 1]);
 
-    Livewire::actingAs($manager)->test(NavigationIndex::class)
+    Livewire::actingAs($manager)->test(MenuEditor::class, ['handle' => 'header'])
         ->call('editItem', $foreign->id)
         ->assertSet('editingId', null)
+        ->call('moveItem', $foreign->id, 'down')
         ->call('deleteItem', $foreign->id);
 
-    expect($foreign->fresh())->not->toBeNull();
+    expect($foreign->fresh())->not->toBeNull()
+        ->and($foreign->fresh()->sort)->toBe(1);
+});
+
+test('an unknown handle falls back to the header menu', function (): void {
+    $manager = $this->createStaff([], ['navigation.view']);
+
+    Livewire::actingAs($manager)->test(MenuEditor::class, ['handle' => 'sidebar'])
+        ->assertSet('handle', 'header');
 });
 
 test('view-only staff cannot reorder or edit menu items', function (): void {
@@ -89,11 +166,28 @@ test('view-only staff cannot reorder or edit menu items', function (): void {
     $menu = Menu::query()->create(['handle' => 'header', 'name' => 'Header']);
     $item = MenuItem::query()->create(['menu_id' => $menu->id, 'label' => 'Catalog', 'type' => 'url', 'url' => '/catalog', 'sort' => 1]);
 
-    Livewire::actingAs($viewer)->test(NavigationIndex::class)
+    Livewire::actingAs($viewer)->test(MenuEditor::class, ['handle' => 'header'])
+        ->assertSee('Catalog')
+        ->assertSee('/catalog')
         ->assertDontSee('wire:click="moveItem('.$item->id, false)
         ->assertDontSee('wire:click="editItem('.$item->id.')"', false)
+        ->assertDontSee('wire:click="deleteItem('.$item->id.')"', false)
+        ->assertDontSee('wire:click="openForm"', false)
         ->call('moveItem', $item->id, 'down')
         ->assertForbidden();
+
+    Livewire::actingAs($viewer)->test(MenuEditor::class, ['handle' => 'header'])
+        ->call('openForm')
+        ->assertForbidden();
+});
+
+test('read-only empty menus show feedback instead of a blank list', function (): void {
+    $viewer = $this->createStaff([], ['navigation.view']);
+
+    Livewire::actingAs($viewer)->test(MenuEditor::class, ['handle' => 'footer_legal'])
+        ->assertSee('class="theme-customizer__empty" role="status"', false)
+        ->assertDontSee('<table', false)
+        ->assertSee(__('admin.content.navigation.empty_text'));
 });
 
 test('tables inside flush Admin cards share the card frame instead of drawing a nested border', function (): void {
@@ -105,26 +199,4 @@ test('tables inside flush Admin cards share the card frame instead of drawing a 
         ->toContain('border-radius: 0;')
         ->and(strpos($entry, "@import './admin/components/_card.css';"))
         ->toBeGreaterThan(strpos($entry, "@import './admin/components/_table.css';"));
-});
-
-test('read-only empty menus show feedback in the content area without a blank table', function (): void {
-    $viewer = $this->createStaff([], ['navigation.view']);
-
-    Livewire::actingAs($viewer)->test(NavigationIndex::class)
-        ->assertSee('class="ag-empty ag-empty--soft" role="status"', false)
-        ->assertDontSee('<table', false)
-        ->assertSee(__('admin.content.navigation.empty_title'));
-});
-
-test('view-only staff can read menu items but cannot see management controls', function (): void {
-    $viewer = $this->createStaff([], ['navigation.view']);
-    $menu = Menu::query()->create(['handle' => 'header', 'name' => 'Header']);
-    $item = MenuItem::query()->create(['menu_id' => $menu->id, 'label' => 'Catalog', 'type' => 'url', 'url' => '/catalog', 'sort' => 1]);
-
-    Livewire::actingAs($viewer)->test(NavigationIndex::class)
-        ->assertSee('Catalog')
-        ->assertSee('/catalog')
-        ->assertDontSee('wire:submit="addItem"', false)
-        ->assertDontSee('href="#navigation-item-form"', false)
-        ->assertDontSee('wire:click="deleteItem('.$item->id.')"', false);
 });

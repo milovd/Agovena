@@ -1,0 +1,83 @@
+/* Menu editor: store menus inside the theme customizer panel (header and footer tabs). */
+
+.c-menu-editor__items {
+  display: grid;
+  gap: var(--ag-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.c-menu-editor__item {
+  padding: var(--ag-space-2) var(--ag-space-2) var(--ag-space-2) var(--ag-space-3);
+  transition: border-color 120ms ease, background 120ms ease;
+}
+
+.c-menu-editor__item.is-editing {
+  border-color: var(--ag-color-primary);
+  background: var(--ag-color-primary-soft);
+}
+
+.c-menu-editor__summary {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--ag-space-2);
+  min-width: 0;
+}
+
+.c-menu-editor__summary .theme-editor__row-icon {
+  width: 1.75rem;
+  height: 1.75rem;
+}
+
+.c-menu-editor__item .theme-editor__row-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ag-space-1) var(--ag-space-2);
+}
+
+.c-menu-editor__untranslated {
+  font-size: var(--ag-font-size-xs);
+  font-weight: 500;
+}
+
+.c-menu-editor__item .theme-editor__item-tools {
+  flex: 0 0 auto;
+}
+
+.c-menu-editor__item .ag-icon-btn {
+  width: 1.75rem;
+  height: 1.75rem;
+}
+
+.c-menu-editor__item .ag-icon-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.c-menu-editor__notice {
+  margin: 0;
+  padding: var(--ag-space-2) var(--ag-space-3);
+  font-size: var(--ag-font-size-sm);
+}
+
+.c-menu-editor__form .ag-field {
+  margin: 0;
+}
+
+.c-menu-editor__form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--ag-space-2);
+}
+
+.c-menu-editor__form-note {
+  flex: 1 1 100%;
+  color: var(--ag-color-text-muted);
+  font-size: var(--ag-font-size-xs);
+}
+

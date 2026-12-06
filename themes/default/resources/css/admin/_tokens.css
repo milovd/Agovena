@@ -1,21 +1,23 @@
+/* Admin tokens. Colours a merchant changed in the customizer arrive as --theme-custom-* from the
+   Admin layout; the shipped values below stay in place for everything that was not changed. */
 :root,
 [data-theme="light"] {
   color-scheme: light;
-  --ag-color-primary: #155eef;
-  --ag-color-primary-hover: #1249c7;
-  --ag-color-primary-soft: rgb(21 94 239 / 0.12);
+  --ag-color-primary: var(--theme-custom-light-accent, #155eef);
+  --ag-color-primary-hover: var(--theme-custom-light-accent-hover, #1249c7);
+  --ag-color-primary-soft: color-mix(in srgb, var(--ag-color-primary) 12%, transparent);
   --ag-package-hero-background: #edf4ff;
-  --ag-color-bg: #d8dee7;
-  --ag-color-surface: #ffffff;
+  --ag-color-bg: var(--theme-custom-light-background, #d8dee7);
+  --ag-color-surface: var(--theme-custom-light-surface, #ffffff);
   --ag-color-surface-muted: #eef2f7;
-  --ag-color-border: #e2e8f0;
-  --ag-color-border-strong: #cbd5e1;
+  --ag-color-border: var(--theme-custom-light-border, #e2e8f0);
+  --ag-color-border-strong: var(--theme-custom-light-border-strong, #cbd5e1);
   /* Outline of containers on the page: white cards need a darker edge than the page to read as cards. */
   --ag-color-border-container: #b8c2d0;
   /* Form controls (shadcn input, checkbox, radio and switch). */
   --ag-color-input: #d5dce6;
   --ag-color-control-bg: var(--ag-color-surface);
-  --ag-color-primary-foreground: #ffffff;
+  --ag-color-primary-foreground: var(--theme-custom-light-accent-foreground, #ffffff);
   --ag-color-switch-thumb: #ffffff;
   --ag-color-switch-thumb-checked: #ffffff;
   /* Tabs track: in cards it is the muted surface; on the page it sits one step below the page. */
@@ -26,8 +28,8 @@
   --ag-shadow-xs: 0 1px 2px rgb(15 23 42 / 0.05);
   --ag-table-head-height: 2.75rem;
   --ag-icon-check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E");
-  --ag-color-text: #0f172a;
-  --ag-color-text-muted: #64748b;
+  --ag-color-text: var(--theme-custom-light-text, #0f172a);
+  --ag-color-text-muted: var(--theme-custom-light-text-muted, #64748b);
   --ag-color-danger: #dc2626;
   --ag-color-danger-foreground: #ffffff;
   --ag-color-danger-soft: rgb(220 38 38 / 0.1);
@@ -41,7 +43,7 @@
   --ag-color-sidebar: var(--ag-color-surface);
   --ag-color-sidebar-muted: #64748b;
   --ag-color-sidebar-hover: rgb(15 23 42 / 0.05);
-  --ag-color-sidebar-active: rgb(21 94 239 / 0.1);
+  --ag-color-sidebar-active: color-mix(in srgb, var(--ag-color-primary) 10%, transparent);
   --ag-color-chart-1: #155eef;
   --ag-color-chart-2: #0ea5e9;
   --ag-color-chart-3: #059669;
@@ -62,24 +64,24 @@
   --ag-sidebar-width-icon: 3rem;
   --ag-shadow-sm: 0 1px 2px rgb(15 23 42 / 0.04);
   --ag-shadow-md: 0 6px 20px rgb(15 23 42 / 0.06);
-  --ag-focus-ring: 0 0 0 3px rgb(21 94 239 / 0.35);
+  --ag-focus-ring: 0 0 0 3px color-mix(in srgb, var(--ag-color-primary) 35%, transparent);
 }
 
 [data-theme="dark"] {
   color-scheme: dark;
-  --ag-color-primary: #60a5fa;
-  --ag-color-primary-hover: #93c5fd;
-  --ag-color-primary-soft: rgb(96 165 250 / 0.16);
+  --ag-color-primary: var(--theme-custom-dark-accent, #60a5fa);
+  --ag-color-primary-hover: var(--theme-custom-dark-accent-hover, #93c5fd);
+  --ag-color-primary-soft: color-mix(in srgb, var(--ag-color-primary) 16%, transparent);
   --ag-package-hero-background: #112341;
-  --ag-color-bg: #0b1220;
-  --ag-color-surface: #111827;
+  --ag-color-bg: var(--theme-custom-dark-background, #0b1220);
+  --ag-color-surface: var(--theme-custom-dark-surface, #111827);
   --ag-color-surface-muted: #1f2937;
-  --ag-color-border: #1f2a3d;
-  --ag-color-border-strong: #334155;
+  --ag-color-border: var(--theme-custom-dark-border, #1f2a3d);
+  --ag-color-border-strong: var(--theme-custom-dark-border-strong, #334155);
   --ag-color-border-container: var(--ag-color-border);
   --ag-color-input: #334155;
   --ag-color-control-bg: rgb(51 65 85 / 0.3);
-  --ag-color-primary-foreground: #0b1220;
+  --ag-color-primary-foreground: var(--theme-custom-dark-accent-foreground, #0b1220);
   --ag-color-switch-thumb: #f8fafc;
   --ag-color-switch-thumb-checked: #0b1220;
   --ag-color-tabs-track: var(--ag-color-surface-muted);
@@ -87,8 +89,8 @@
   --ag-color-tabs-active: rgb(51 65 85 / 0.45);
   --ag-color-tabs-active-border: var(--ag-color-input);
   --ag-shadow-xs: 0 1px 2px rgb(0 0 0 / 0.2);
-  --ag-color-text: #f8fafc;
-  --ag-color-text-muted: #94a3b8;
+  --ag-color-text: var(--theme-custom-dark-text, #f8fafc);
+  --ag-color-text-muted: var(--theme-custom-dark-text-muted, #94a3b8);
   --ag-color-danger: #f87171;
   --ag-color-danger-foreground: #0b1220;
   --ag-color-danger-soft: rgb(248 113 113 / 0.14);
@@ -102,7 +104,7 @@
   --ag-color-sidebar: var(--ag-color-surface);
   --ag-color-sidebar-muted: #94a3b8;
   --ag-color-sidebar-hover: rgb(148 163 184 / 0.1);
-  --ag-color-sidebar-active: rgb(96 165 250 / 0.16);
+  --ag-color-sidebar-active: color-mix(in srgb, var(--ag-color-primary) 16%, transparent);
   --ag-color-chart-1: #60a5fa;
   --ag-color-chart-2: #38bdf8;
   --ag-color-chart-3: #34d399;
@@ -123,5 +125,5 @@
   --ag-sidebar-width-icon: 3rem;
   --ag-shadow-sm: 0 1px 2px rgb(0 0 0 / 0.35);
   --ag-shadow-md: 0 10px 28px rgb(0 0 0 / 0.4);
-  --ag-focus-ring: 0 0 0 3px rgb(96 165 250 / 0.4);
+  --ag-focus-ring: 0 0 0 3px color-mix(in srgb, var(--ag-color-primary) 40%, transparent);
 }

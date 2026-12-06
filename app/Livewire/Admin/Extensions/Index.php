@@ -9,6 +9,7 @@ use App\Agovena\Extensions\ExtensionCategory;
 use App\Agovena\Extensions\ExtensionManager;
 use App\Agovena\Extensions\ExtensionSettingsRepository;
 use App\Agovena\Packages\PackageCatalog;
+use App\Agovena\Packages\PackageUpdateChecker;
 use App\Agovena\Payments\Contracts\ConfiguresCheckoutMethods;
 use App\Agovena\Payments\Contracts\RefreshesCheckoutMethods;
 use App\Agovena\Payments\HealthResult;
@@ -546,14 +547,19 @@ final class Index extends Component
         }
     }
 
-    public function render(AdminRegistrar $admin, PackageCatalog $catalog)
+    public function render(AdminRegistrar $admin, PackageCatalog $catalog, PackageUpdateChecker $updates)
     {
         $this->authorize('extensions.view');
         $rows = $catalog->extensions();
         $categoriesOnDisk = array_unique(array_map(fn (array $row): string => $row['manifest']->category->value, $rows));
         $groups = $this->orderGroups($this->groupExtensions($rows));
+        $installedIds = array_values(array_map(
+            fn (array $row): string => $row['id'],
+            array_filter($rows, fn (array $row): bool => $row['installed']),
+        ));
 
         return view('livewire.admin.extensions.index', [
+            ...$this->packageUpdateViewData($updates, $installedIds),
             'groups' => $groups,
             'installedGroups' => $this->filterGroups($groups, fn (array $row): bool => $row['installed']),
             'availableGroups' => $this->filterGroups($groups, fn (array $row): bool => ! $row['installed']),

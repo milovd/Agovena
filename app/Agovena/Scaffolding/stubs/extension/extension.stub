@@ -1,0 +1,27 @@
+<?php
+
+declare(strict_types=1);
+
+namespace {{ namespace }};
+
+{{ uses }}
+
+/**
+ * {{ name }} Extension entrypoint ({{ category }}).
+ *
+ * Core calls register() once per boot while the Extension is enabled. Declare
+ * the Admin settings fields here (keep them in sync with extension.json) and
+ * plug the adapter into the matching Core seam.
+{{ classNote }} */
+final class {{ class }}Extension implements Extension
+{
+    public function id(): string
+    {
+        return '{{ id }}';
+    }
+
+    public function register(ExtensionContext $context): void
+    {
+{{ body }}
+    }
+}

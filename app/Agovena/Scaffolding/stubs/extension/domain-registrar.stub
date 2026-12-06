@@ -1,0 +1,82 @@
+<?php
+
+declare(strict_types=1);
+
+namespace {{ namespace }};
+
+use Agovena\Modules\Domains\Contracts\DomainRegistrar;
+use Agovena\Modules\Domains\Models\DomainRegistration;
+use App\Agovena\Extensions\ExtensionSettingsRepository;
+use App\Agovena\Payments\HealthResult;
+
+/**
+ * Domain registrar adapter for {{ name }}.
+ *
+ * The contracts ship with the Domains Module (module_dependencies: ["domains"]).
+ * The Module calls checkAvailability() from domain search and register()/renew()
+ * from orders and renewals. Never let a lookup submit a billable request.
+ *
+ * Optional capability interfaces you can add to the implements list:
+ * {{ optionalContracts }}
+ */
+final class {{ adapterClass }} implements DomainRegistrar
+{
+    public const KEY = '{{ id }}';
+
+    public function __construct(
+        private readonly ExtensionSettingsRepository $settings,
+    ) {}
+
+    public function key(): string
+    {
+        return self::KEY;
+    }
+
+    /**
+     * Supported operations, for example 'availability_check' and 'registration'.
+     *
+     * @return list<string>
+     */
+    public function capabilities(): array
+    {
+        return ['availability_check', 'registration'];
+    }
+
+    /**
+     * @return array{available: bool, domain: string, price_minor: int|null, currency: string|null, reason: string|null}
+     */
+    public function checkAvailability(string $domain): array
+    {
+        // TODO: query the registrar and return the availability array.
+    }
+
+    /**
+     * @return array{provider_reference: string|null, expires_at: string|null, status: string|null, meta: array<string, mixed>}
+     */
+    public function register(DomainRegistration $registration): array
+    {
+        // TODO: submit the registration and return the provider reference, expiry, and status.
+    }
+
+    /**
+     * @return array{provider_reference: string|null, expires_at: string|null, status: string|null, meta: array<string, mixed>}
+     */
+    public function renew(DomainRegistration $registration, int $years = 1): array
+    {
+        // TODO: renew the registration for $years and return the new expiry.
+    }
+
+    /**
+     * Used by the Extensions overview health check.
+     */
+    public function health(): HealthResult
+    {
+        // TODO: call a cheap registrar endpoint with the stored credentials.
+        return HealthResult::fail('{{ name }} is not configured yet.');
+    }
+
+    private function apiKey(): string
+    {
+        return (string) $this->settings->get(self::KEY, 'api_key', '');
+    }
+}

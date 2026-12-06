@@ -16,6 +16,7 @@ function knownCoreToPackageCouplings(): array
         // By design.
         'Console/Commands/AgovenaSeedDemoCommand.php' => 'Seeds sample data for every first-party package (local demo only).',
         'Agovena/Scaffolding/ScaffoldingGenerator.php' => 'Writes the package namespaces into newly scaffolded packages.',
+        'Agovena/Scaffolding/ExtensionBlueprint.php' => 'Names the Domains Module registrar contracts the domain extension scaffold implements.',
         // Follow-ups.
         'Agovena/Admin/DashboardMetrics.php' => 'Active services tile counts provisioning service_instances.',
         'Agovena/Admin/GettingStartedChecklist.php' => 'Provisioning, downloads and digital-delivery steps; Mollie/Stripe payment step.',

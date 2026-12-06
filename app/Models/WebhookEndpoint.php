@@ -6,9 +6,12 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
 
 /**
  * @property list<string> $events
+ * @property Carbon|null $last_failure_at
+ * @property Carbon|null $last_delivered_at
  */
 class WebhookEndpoint extends Model
 {

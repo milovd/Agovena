@@ -19,7 +19,7 @@ final class SupportTicketResource extends JsonResource
         /** @var Ticket $ticket */
         $ticket = $this->resource;
 
-        return [
+        $payload = [
             'id' => $ticket->id,
             'number' => $ticket->number,
             'subject' => $ticket->subject,
@@ -28,5 +28,19 @@ final class SupportTicketResource extends JsonResource
             'last_reply_at' => $ticket->last_reply_at?->toIso8601String(),
             'created_at' => $ticket->created_at?->toIso8601String(),
         ];
+
+        if ($ticket->relationLoaded('messages')) {
+            $payload['messages'] = $ticket->messages
+                ->where('is_internal', false)
+                ->values()
+                ->map(static fn ($message): array => [
+                    'id' => $message->id,
+                    'author_type' => $message->author_type,
+                    'body' => $message->body,
+                    'created_at' => $message->created_at?->toIso8601String(),
+                ])->all();
+        }
+
+        return $payload;
     }
 }

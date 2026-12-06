@@ -1,8 +1,8 @@
-{{-- Payment details, notes and the credit note reason, each only when there is something to print. --}}
+{{-- Payment details, notes and the credit or debit note reason, each only when there is something to print. --}}
 @php
     $headingClass = $headingClass ?? 'inv-closing__heading';
 @endphp
-@if ($document->isCreditNote && $document->reason)
+@if ($document->isCorrection() && $document->reason)
     <div class="inv-closing__block">
         <p class="{{ $headingClass }}">{{ __('credit_notes.reason') }}</p>
         <p class="inv-pre">{{ $document->reason }}</p>

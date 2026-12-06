@@ -1,0 +1,27 @@
+# {{ name }} Extension
+
+Agovena {{ categoryLabel }} Extension scaffold. Generated with:
+
+```bash
+php artisan agovena:make-extension {{ id }} --category={{ category }}
+```
+
+{{ contractsSection }}
+
+## Files
+
+- `extension.json`: manifest (id, provider, category, settings). The `id` is the package identity.
+- `src/{{ class }}Extension.php`: registers settings and the adapter through `ExtensionContext`.
+- `src/{{ class }}ServiceProvider.php`: container bindings and translations.
+{{ adapterFileLine }}- `lang/en/messages.php`: labels referenced as `{{ id }}::messages.*`.
+
+## Next steps
+
+1. Fill in the `TODO` methods{{ adapterHint }}. Keep provider SDK calls inside this Extension.
+2. Keep the settings in `extension.json` and `{{ class }}Extension::register()` in sync.
+3. Set `production_ready` to `true` in `extension.json` once the adapter is verified; only `local` and `testing` boot it otherwise.
+4. Install and enable it in Admin > Extensions, then run **Test connection**.
+{{ nextSteps }}
+## Tests
+
+Add Feature tests next to the Core package suites. Fake the provider transport, assert normalized Core results, and cover malformed callbacks, duplicate delivery, missing configuration, and timeouts. Never call a live API from tests.

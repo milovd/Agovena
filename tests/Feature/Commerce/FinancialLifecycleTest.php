@@ -126,7 +126,8 @@ test('partial credit note and partial refund leave the issued invoice unchanged'
 
 test('full credit and full refund mark the payment refunded', function () {
     [$order, $invoice, $customer, $staff] = placePaidCustomerOrder();
-    $invoice->forceFill(['merchant_vat_number' => 'BE0123456789', 'merchant_company_number' => '0123.456.789'])->save();
+    // Fixture: seller identifiers are snapshotted at issue; the issued-invoice guard is bypassed on purpose.
+    $invoice->forceFill(['merchant_vat_number' => 'BE0123456789', 'merchant_company_number' => '0123.456.789'])->saveQuietly();
 
     $creditNote = app(IssueCreditNote::class)->handle($invoice, $staff, 'Full cancellation');
     $refund = app(RecordRefund::class)->handle(

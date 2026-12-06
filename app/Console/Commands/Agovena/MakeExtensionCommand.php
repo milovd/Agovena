@@ -10,17 +10,23 @@ use Throwable;
 
 final class MakeExtensionCommand extends Command
 {
-    protected $signature = 'agovena:make-extension {id} {--category=other : payment_gateway, provisioning, shipping, authentication, storage, notifications, analytics, tax, or other} {--force}';
+    protected $signature = 'agovena:make-extension {id}
+        {--category=other : payment_gateway, provisioning, shipping, domain, tax, notifications, authentication, storage, analytics, or other}
+        {--path= : Extensions root to write into instead of the optional-packages checkout}
+        {--force : Overwrite an existing scaffold}';
 
-    protected $description = 'Create an Agovena extension scaffold';
+    protected $description = 'Create an Agovena extension scaffold with the contract methods for its category';
 
     public function handle(ScaffoldingGenerator $generator): int
     {
+        $path = $this->option('path');
+
         try {
-            $path = $generator->extension(
+            $root = $generator->extension(
                 (string) $this->argument('id'),
                 (bool) $this->option('force'),
                 (string) $this->option('category'),
+                is_string($path) && $path !== '' ? $path : null,
             );
         } catch (Throwable $exception) {
             $this->error($exception->getMessage());
@@ -28,7 +34,8 @@ final class MakeExtensionCommand extends Command
             return self::FAILURE;
         }
 
-        $this->info("Extension scaffold created at {$path}");
+        $this->info("Extension scaffold created at {$root}");
+        $this->line('Fill in the TODO methods in src/, then install and enable it in Admin > Extensions.');
 
         return self::SUCCESS;
     }

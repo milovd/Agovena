@@ -57,6 +57,7 @@ class Ticket extends Model
         return $this->morphTo();
     }
 
+    /** @return HasMany<TicketMessage, $this> */
     public function messages(): HasMany
     {
         return $this->hasMany(TicketMessage::class);

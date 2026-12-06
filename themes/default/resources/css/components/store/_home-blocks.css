@@ -507,3 +507,16 @@
   color: var(--theme-color-text-muted);
   line-height: 1.6;
 }
+
+/* Alignment classes are the only classes the page body sanitizer keeps. */
+.store-page__body .ag-align-left { text-align: left; }
+.store-page__body .ag-align-center { text-align: center; }
+.store-page__body .ag-align-right { text-align: right; }
+
+.store-page__body code {
+  padding: 0.1em 0.35em;
+  border-radius: 0.3rem;
+  background: color-mix(in srgb, currentColor 10%, transparent);
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 0.9em;
+}

@@ -24,15 +24,20 @@ final class StorefrontTranslator extends Translator
             return parent::get($key, $replace, $locale, $fallback);
         }
 
-        // Scoped per request, so resolve it every time.
+        // Scoped per request, so resolve it every time; the fast path costs one container hit.
         $texts = app(StorefrontTexts::class);
+        $preview = $texts->previewActive();
+        if (! $preview && ! $texts->hasOverrides()) {
+            return parent::get($key, $replace, $locale, $fallback);
+        }
+
         $override = $texts->lookup($key, (string) ($locale ?: $this->locale));
         $line = $override !== null ? $override : parent::get($key, [], $locale, $fallback);
 
         if (! is_string($line)) {
             return $line;
         }
-        if ($replace === [] && StorefrontTexts::previewActive()) {
+        if ($replace === [] && $preview) {
             $texts->record($key, $line);
         }
 

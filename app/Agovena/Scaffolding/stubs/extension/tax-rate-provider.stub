@@ -1,0 +1,71 @@
+<?php
+
+declare(strict_types=1);
+
+namespace {{ namespace }};
+
+use App\Agovena\Extensions\ExtensionSettingsRepository;
+use App\Agovena\Payments\HealthResult;
+use App\Agovena\Tax\AutomaticTaxRateProvider;
+
+/**
+ * Automatic tax rate source for {{ name }}.
+ *
+ * Core resolves AutomaticTaxRateProvider from the container when no merchant
+ * override exists for a country. {{ class }}ServiceProvider binds this class to
+ * that interface, replacing the built-in source while the Extension is enabled.
+ */
+final class {{ adapterClass }} implements AutomaticTaxRateProvider
+{
+    public const ID = '{{ id }}';
+
+    public function __construct(
+        private readonly ExtensionSettingsRepository $settings,
+    ) {}
+
+    /**
+     * Standard rate in basis points (2100 = 21.00%), or null when unknown.
+     */
+    public function standardRateBps(string $country): ?int
+    {
+        // TODO: look up the standard rate for the ISO 3166-1 alpha-2 country code.
+    }
+
+    /**
+     * Rate name shown on invoices and in Admin, for example "VAT" or "BTW".
+     */
+    public function rateName(string $country): string
+    {
+        // TODO: return the local name of the standard rate.
+    }
+
+    /**
+     * Version or date of the rate table in use, shown in Admin help copy.
+     */
+    public function version(): string
+    {
+        // TODO: return the data version (for example a release date).
+    }
+
+    /**
+     * Short human label for Admin help copy, for example "{{ name }} / official source".
+     */
+    public function sourceLabel(): string
+    {
+        return '{{ name }}';
+    }
+
+    /**
+     * Used by the Extensions overview health check.
+     */
+    public function health(): HealthResult
+    {
+        // TODO: verify the rate source is reachable.
+        return HealthResult::fail('{{ name }} is not configured yet.');
+    }
+
+    private function apiKey(): string
+    {
+        return (string) $this->settings->get(self::ID, 'api_key', '');
+    }
+}

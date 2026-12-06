@@ -47,7 +47,7 @@ test('the sidebar shows the dashboard and commerce-style dropdown sections', fun
         'admin.nav_groups.customers' => ['customers', 'tickets'],
         'admin.nav_groups.marketing' => ['discounts', 'referrals'],
         'admin.nav_groups.fulfillment' => ['shipping-methods'],
-        'admin.nav_groups.online_store' => ['themes', 'theme-customize', 'navigation', 'pages'],
+        'admin.nav_groups.online_store' => ['themes', 'theme-customize', 'pages'],
         'admin.nav_groups.integrations' => ['modules', 'extensions', 'webhooks', 'api-tokens'],
         'admin.nav_groups.settings' => ['settings', 'currencies', 'taxes', 'notification-templates', 'roles'],
         'admin.nav_groups.system' => ['updates', 'backups', 'exports', 'maintenance', 'audit', 'email-log', 'cron-statistics', 'failed-jobs'],
@@ -174,7 +174,8 @@ test('dark mode card borders are as quiet as light mode card borders', function 
     $css = (string) file_get_contents(base_path('themes/default/resources/css/admin/_tokens.css'));
     $split = (int) strpos($css, '[data-theme="dark"]');
     $token = static function (string $block, string $name): string {
-        preg_match('/'.preg_quote($name, '/').':\s*(#[0-9a-fA-F]{6});/', $block, $match);
+        // The shipped value, also when it is the fallback of a customizer override: var(--theme-custom-x, #hex).
+        preg_match('/'.preg_quote($name, '/').':\s*(?:var\(--theme-custom-[a-z-]+,\s*)?(#[0-9a-fA-F]{6})\)?;/', $block, $match);
 
         return $match[1] ?? '';
     };
@@ -197,8 +198,8 @@ function adminTokenLightness(string $hex): float
 test('light mode cards stand clearly apart from the page background', function (): void {
     $css = (string) file_get_contents(base_path('themes/default/resources/css/admin/_tokens.css'));
     $light = substr($css, 0, (int) strpos($css, '[data-theme="dark"]'));
-    preg_match('/--ag-color-bg:\s*(#[0-9a-fA-F]{6});/', $light, $bg);
-    preg_match('/--ag-color-surface:\s*(#[0-9a-fA-F]{6});/', $light, $surface);
+    preg_match('/--ag-color-bg:\s*(?:var\(--theme-custom-[a-z-]+,\s*)?(#[0-9a-fA-F]{6})\)?;/', $light, $bg);
+    preg_match('/--ag-color-surface:\s*(?:var\(--theme-custom-[a-z-]+,\s*)?(#[0-9a-fA-F]{6})\)?;/', $light, $surface);
     preg_match('/--ag-color-bg:\s*(#[0-9a-fA-F]{6});/', (string) file_get_contents(resource_path('css/admin/settings/_tokens.css')), $coreBg);
 
     // A bright screen flattens small lightness steps: white cards need roughly double the dark-mode step.
@@ -225,7 +226,10 @@ function adminThemeTokens(): array
     $parse = static function (string $block): array {
         preg_match_all('/(--ag-color-[a-z-]+):\s*([^;]+);/', $block, $matches, PREG_SET_ORDER);
 
-        return collect($matches)->mapWithKeys(fn (array $match): array => [$match[1] => trim($match[2])])->all();
+        // A customizer override var(--theme-custom-x, #hex) counts as its shipped fallback.
+        return collect($matches)->mapWithKeys(fn (array $match): array => [
+            $match[1] => (string) preg_replace('/^var\(--theme-custom-[a-z-]+,\s*(#[0-9a-fA-F]{6})\)$/', '$1', trim($match[2])),
+        ])->all();
     };
 
     return ['light' => $parse(substr($css, 0, $split)), 'dark' => $parse(substr($css, $split))];

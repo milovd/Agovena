@@ -19,7 +19,7 @@ test('default theme provides storefront and admin surfaces', function () {
         ->and($theme->provides(ThemeSurface::Admin))->toBeTrue()
         ->and($theme->adminCssEntry)->toBe('themes/default/resources/css/admin.css')
         ->and($adminCss)->toContain('[data-theme="dark"]')
-        ->and($adminCss)->toContain('--ag-color-bg: #0b1220')
+        ->and($adminCss)->toContain('--ag-color-bg: var(--theme-custom-dark-background, #0b1220)')
         ->and(app(ThemeManager::class)->themeFor(ThemeSurface::Admin)->id)->toBe('default');
 });
 

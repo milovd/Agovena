@@ -1,0 +1,93 @@
+<?php
+
+declare(strict_types=1);
+
+namespace {{ namespace }};
+
+use App\Agovena\Cart\PricedCartLine;
+use App\Agovena\Checkout\ShippingDestination;
+use App\Agovena\Extensions\ExtensionSettingsRepository;
+use App\Agovena\Payments\HealthResult;
+use App\Agovena\Shipping\CarrierShipmentResult;
+use App\Agovena\Shipping\Contracts\CreatesCarrierShipments;
+use App\Agovena\Shipping\Contracts\QuotesCartRates;
+use App\Agovena\Shipping\Contracts\ShippingCarrier;
+use App\Agovena\Shipping\Contracts\TracksShipments;
+use App\Agovena\Shipping\ShippingRateQuote;
+use App\Models\Order;
+
+/**
+ * Shipping carrier adapter for {{ name }}.
+ *
+ * Checkout asks for live rates through quoteCart(); fulfillment creates and
+ * cancels shipments and syncs tracking. Keep the carrier API client in this Extension.
+ *
+ * Optional capability interfaces you can add to the implements list:
+ * {{ optionalContracts }}
+ */
+final class {{ adapterClass }} implements CreatesCarrierShipments, QuotesCartRates, ShippingCarrier, TracksShipments
+{
+    public const ID = '{{ id }}';
+
+    public function __construct(
+        private readonly ExtensionSettingsRepository $settings,
+    ) {}
+
+    public function id(): string
+    {
+        return self::ID;
+    }
+
+    public function label(): string
+    {
+        return __('{{ id }}::messages.name');
+    }
+
+    /**
+     * Checkout-time rates. Return an empty list on any failure so the merchant's
+     * configured shipping methods stay available.
+     *
+     * @param  list<PricedCartLine>  $lines
+     * @return list<ShippingRateQuote>
+     */
+    public function quoteCart(array $lines, ShippingDestination $destination, string $currency): array
+    {
+        // TODO: ask the carrier for rates and return ShippingRateQuote objects (amounts in minor units).
+        return [];
+    }
+
+    /**
+     * Create the shipment (barcode, label) for an order and return label and tracking data.
+     */
+    public function createShipment(Order $order, string $serviceCode): CarrierShipmentResult
+    {
+        // TODO: create the shipment at the carrier and return new CarrierShipmentResult(externalId, ...).
+    }
+
+    public function cancelShipment(string $externalId): void
+    {
+        // TODO: cancel the shipment at the carrier when it supports that.
+    }
+
+    /**
+     * @return array{status: string, tracking_number: string|null, tracking_url: string|null}
+     */
+    public function tracking(string $externalId): array
+    {
+        // TODO: fetch the latest tracking status for the shipment.
+    }
+
+    /**
+     * Used by the Admin "Test connection" action and the Extensions overview.
+     */
+    public function health(): HealthResult
+    {
+        // TODO: call a cheap carrier endpoint with the stored credentials.
+        return HealthResult::fail('{{ name }} is not configured yet.');
+    }
+
+    private function apiKey(): string
+    {
+        return (string) $this->settings->get(self::ID, 'api_key', '');
+    }
+}

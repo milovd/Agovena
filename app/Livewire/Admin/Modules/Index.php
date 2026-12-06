@@ -7,6 +7,7 @@ namespace App\Livewire\Admin\Modules;
 use App\Agovena\Admin\AdminRegistrar;
 use App\Agovena\Modules\ModuleManager;
 use App\Agovena\Packages\PackageCatalog;
+use App\Agovena\Packages\PackageUpdateChecker;
 use App\Agovena\Permissions\SyncRegisteredPermissions;
 use App\Agovena\Store\ApplyStorePresets;
 use App\Agovena\Store\StorePreset;
@@ -221,7 +222,7 @@ final class Index extends Component
         }
     }
 
-    public function render(AdminRegistrar $admin, PackageCatalog $catalog, StorePresetCatalog $presets, ModuleManager $modules)
+    public function render(AdminRegistrar $admin, PackageCatalog $catalog, StorePresetCatalog $presets, ModuleManager $modules, PackageUpdateChecker $updates)
     {
         $this->authorize('modules.view');
         $groups = $this->orderGroups($this->groupModules($catalog->modules()));
@@ -290,7 +291,13 @@ final class Index extends Component
             }
         }
 
+        $installedIds = array_values(array_map(
+            fn (array $row): string => $row['id'],
+            array_filter($catalog->modules(), fn (array $row): bool => $row['installed']),
+        ));
+
         return view('livewire.admin.modules.index', [
+            ...$this->packageUpdateViewData($updates, $installedIds),
             'groups' => $groups,
             'availablePresets' => $availablePresets,
             'availableCustomPresetRow' => $availableCustomPresetRow,

@@ -5,6 +5,28 @@ declare(strict_types=1);
 use App\Agovena\Theme\ThemeSettingField;
 use App\Agovena\Theme\ThemeSettingsSchema;
 
+// Named color looks, in the order of the color fields below. The first one matches the field defaults;
+// applying a look in the Customizer fills every color field.
+$lookFields = ['accent', 'accent_hover', 'surface', 'background', 'text', 'text_muted', 'border', 'border_strong', 'dark_accent', 'dark_accent_hover', 'dark_surface', 'dark_background', 'dark_text', 'dark_text_muted', 'dark_border', 'dark_border_strong'];
+$looks = [
+    'agovena' => ['#155EEF', '#1249C7', '#ffffff', '#f4f6fa', '#0f172a', '#64748B', '#E2E8F0', '#CBD5E1', '#60A5FA', '#93C5FD', '#111827', '#0b1220', '#f8fafc', '#94a3b8', '#243044', '#334155'],
+    'meadow' => ['#15803D', '#166534', '#ffffff', '#f3f7f4', '#0f1f17', '#566a5e', '#dfe7e1', '#c5d2c9', '#16A34A', '#15803D', '#111a15', '#0a120d', '#f3faf5', '#9db3a5', '#22332a', '#2f4539'],
+    'ember' => ['#C2410C', '#9A3412', '#ffffff', '#faf6f2', '#1c1410', '#6f625a', '#ece3db', '#dacdc2', '#EA580C', '#F97316', '#1a1411', '#110c0a', '#faf5f1', '#b3a69c', '#33281f', '#46382d'],
+    'plum' => ['#7E22CE', '#6B21A8', '#ffffff', '#f7f5fb', '#1a1325', '#6b6478', '#e6e1ef', '#d2cbe0', '#A855F7', '#9333EA', '#17121f', '#0e0a15', '#f8f5fc', '#a99fb8', '#2c2340', '#3c3154'],
+    'lagoon' => ['#0F766E', '#115E59', '#ffffff', '#f2f7f7', '#0d1f1e', '#566867', '#dce8e7', '#c2d4d3', '#0D9488', '#0F766E', '#0f1a1a', '#091212', '#f1fafa', '#98b3b1', '#1f3433', '#2b4746'],
+    'graphite' => ['#18181B', '#3F3F46', '#ffffff', '#f5f5f4', '#18181b', '#6b6b70', '#e4e4e7', '#d4d4d8', '#71717A', '#52525B', '#18181b', '#0c0c0d', '#fafafa', '#a1a1aa', '#2e2e33', '#3f3f46'],
+];
+
+$colorPresets = [];
+foreach ($looks as $key => $colors) {
+    $colorPresets[] = [
+        'key' => $key,
+        'label' => 'admin.appearance.theme_looks.'.$key,
+        'swatches' => ['colors.accent', 'colors.background', 'colors.dark_accent', 'colors.dark_background'],
+        'colors' => array_combine(array_map(static fn (string $field): string => 'colors.'.$field, $lookFields), $colors),
+    ];
+}
+
 return new ThemeSettingsSchema([
     new ThemeSettingField(
         key: 'appearance.default_color_mode',
@@ -262,4 +284,4 @@ return new ThemeSettingsSchema([
         group: 'homepage',
         sort: 10,
     ),
-]);
+], colorPresets: $colorPresets);

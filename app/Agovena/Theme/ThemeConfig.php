@@ -64,6 +64,9 @@ final class ThemeConfig
         'Shop by category', 'Pick a category to start browsing.', 'Featured products', 'Popular picks from the catalog.',
         'Built for every kind of shop', 'Physical goods, downloads and services, side by side in one checkout.', 'Browse catalog',
         'Quality products, clear pricing, and a simple shopping experience.',
+        'Products, downloads and services. All in one store.', 'Producten, downloads en diensten. Alles in één winkel.',
+        'The open store for everything you sell.', 'De open winkel voor alles wat je verkoopt.',
+        'Open source commerce for everything you sell.', 'Open source commerce voor alles wat je verkoopt.',
     ];
 
     /** Benefits bar items older versions stored as text (text, short, emphasis), by default item. */
@@ -224,6 +227,13 @@ final class ThemeConfig
     /** Theme default copy for a section field in one language; empty when the field has none. */
     public function defaultText(string $type, string $field, ?string $locale = null): string
     {
+        // The hero leads with the store name until the merchant writes their own title.
+        if ($type === 'hero' && $field === 'title') {
+            $name = trim(app(StorefrontBrand::class)->siteName());
+            if ($name !== '') {
+                return $name;
+            }
+        }
         $key = self::DEFAULT_KEYS[$type][$field] ?? null;
         if ($key === null) {
             return '';
@@ -575,6 +585,55 @@ final class ThemeConfig
         }
 
         return $item;
+    }
+
+    // ---------------------------------------------------------------- admin colours
+
+    /**
+     * Colour fields the merchant changed from the theme default, for the Admin chrome.
+     *
+     * Keys are "colors.<name>" and "colors.dark_<name>" in the schema; the result is grouped per mode
+     * with the mode prefix stripped, so "colors.dark_accent" becomes dark => accent. When the accent
+     * changed, "accent_foreground" is added as the readable text colour on it.
+     *
+     * @return array{light: array<string, string>, dark: array<string, string>}
+     */
+    public function customizedColors(): array
+    {
+        $out = ['light' => [], 'dark' => []];
+        foreach ($this->schema->fields as $field) {
+            if ($field->type !== 'color' || ! str_starts_with($field->key, 'colors.')) {
+                continue;
+            }
+            $value = $this->get($field->key);
+            if (! ThemeSettingsSchema::isHexColor($value) || ! is_string($field->default)
+                || strtolower($value) === strtolower($field->default)) {
+                continue;
+            }
+            $name = substr($field->key, strlen('colors.'));
+            $mode = str_starts_with($name, 'dark_') ? 'dark' : 'light';
+            $out[$mode][$mode === 'dark' ? substr($name, 5) : $name] = strtolower($value);
+        }
+        foreach ($out as $mode => $colors) {
+            if (isset($colors['accent'])) {
+                $out[$mode]['accent_foreground'] = self::readableOn($colors['accent']);
+            }
+        }
+
+        return $out;
+    }
+
+    /** White or near-black text, whichever reads on the given colour (WCAG relative luminance). */
+    public static function readableOn(string $hex): string
+    {
+        $channel = static function (string $pair): float {
+            $value = hexdec($pair) / 255;
+
+            return $value <= 0.03928 ? $value / 12.92 : (($value + 0.055) / 1.055) ** 2.4;
+        };
+        $luminance = 0.2126 * $channel(substr($hex, 1, 2)) + 0.7152 * $channel(substr($hex, 3, 2)) + 0.0722 * $channel(substr($hex, 5, 2));
+
+        return $luminance > 0.42 ? '#0b1220' : '#ffffff';
     }
 
     // ---------------------------------------------------------------- helpers

@@ -111,7 +111,7 @@
                             @endcan
                             <td class="ag-page-list__identity">
                                 <div class="ag-page-list__identity-inner">
-                                    <span class="ag-icon-tile" data-tone="blue" aria-hidden="true"><x-ag.icon name="file-text" :size="17" /></span>
+                                    <span class="ag-page-list__icon" aria-hidden="true"><x-ag.icon name="file-text" :size="18" /></span>
                                     <div class="ag-table__primary">
                                         @if ($page->status === 'published')
                                             <a class="ag-table__name" href="{{ route('storefront.page', ['slug' => $page->slug]) }}">{{ $page->title }}</a>

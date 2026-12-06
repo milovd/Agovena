@@ -1,33 +1,42 @@
-/* Admin > Invoices > Design: settings column and a sticky A4 preview. */
+/*
+ * Admin > Invoices > Design. The shell (bar, panel, tabs, stage, Edit/Preview switch) comes from the
+ * theme editor (_theme-editor.css); this file adds the panel sections, the template and color pickers
+ * and the A4 sheet on the stage.
+ */
 
-.invoice-design__layout {
-  display: grid;
-  gap: var(--ag-space-5);
-  align-items: start;
+/* Bar: the Invoices / Design tabs sit in the middle, compact like the customizer's device switch. */
+.invoice-design__nav .ag-tabs {
+  margin: 0;
 }
 
-@media (min-width: 1180px) {
-  .invoice-design__layout {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
-  }
-
-  .invoice-design__preview {
-    position: sticky;
-    top: calc(var(--ag-space-6) + 3.5rem);
-  }
+/* Panel tabs: one section at a time; without Alpine the first section shows. */
+.invoice-design .invoice-design__section {
+  display: none;
 }
 
-.invoice-design__settings {
-  display: grid;
-  gap: var(--ag-space-5);
-  min-width: 0;
+.invoice-design:not([data-tab]) [data-section="template"],
+.invoice-design[data-tab="template"] [data-section="template"],
+.invoice-design[data-tab="color"] [data-section="color"],
+.invoice-design[data-tab="details"] [data-section="details"],
+.invoice-design[data-tab="content"] [data-section="content"] {
+  display: block;
+}
+
+.invoice-design .theme-editor__tab[aria-selected="true"] {
+  color: var(--ag-color-primary);
+  border-bottom-color: var(--ag-color-primary);
+}
+
+.invoice-design:not([data-tab]) .theme-editor__tab[data-tab="template"] {
+  color: var(--ag-color-primary);
+  border-bottom-color: var(--ag-color-primary);
 }
 
 /* Template cards */
 
 .invoice-design__templates {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
   gap: var(--ag-space-3);
 }
 
@@ -50,7 +59,8 @@
   border-color: var(--ag-color-border-strong);
 }
 
-.invoice-design__template:focus-visible {
+.invoice-design__template:focus-visible,
+.invoice-design .theme-editor__pane-btn:focus-visible {
   outline: 2px solid var(--ag-color-primary);
   outline-offset: 2px;
 }
@@ -208,30 +218,11 @@
 /* Brand color */
 
 .invoice-design__swatches {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--ag-space-2);
   margin-bottom: var(--ag-space-4);
 }
 
-.invoice-design__swatch {
-  width: 2rem;
-  height: 2rem;
-  padding: 0;
-  border: 2px solid var(--ag-color-surface);
-  border-radius: 999px;
-  background: var(--swatch);
-  box-shadow: 0 0 0 1px var(--ag-color-border);
-  cursor: pointer;
-}
-
-.invoice-design__swatch:focus-visible {
-  outline: 2px solid var(--ag-color-primary);
-  outline-offset: 2px;
-}
-
-.invoice-design__swatch.is-selected {
-  box-shadow: 0 0 0 2px var(--ag-color-text);
+.invoice-design__custom-color .ag-field {
+  margin: 0;
 }
 
 .invoice-design__color-input {
@@ -273,63 +264,67 @@
 }
 
 .invoice-design__seller-note {
-  margin-top: var(--ag-space-4);
+  margin: var(--ag-space-4) 0 0;
   padding-top: var(--ag-space-4);
   border-top: 1px solid var(--ag-color-border);
 }
 
-.invoice-design__field-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
-  gap: var(--ag-space-4);
-}
+/* Stage: document switch and download above an A4 sheet that fits the stage. */
 
-.invoice-design__footer {
-  display: flex;
-  justify-content: flex-end;
-  gap: var(--ag-space-3);
-}
-
-/* Preview */
-
-.invoice-design__preview {
-  min-width: 0;
-  padding: var(--ag-space-4);
-  border: 1px solid var(--ag-color-border);
-  border-radius: var(--ag-radius-lg);
-  background: var(--ag-color-surface-muted);
-}
-
-.invoice-design__preview-bar {
+.invoice-design__stage-bar {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--ag-space-3);
   align-items: center;
   justify-content: space-between;
-  margin-bottom: var(--ag-space-4);
+  gap: var(--ag-space-2);
+  width: 100%;
 }
 
-.invoice-design__preview-title {
-  margin: 0;
-  color: var(--ag-color-text);
-  font-size: var(--ag-font-size-md);
+.invoice-design__document-btn {
+  width: auto;
+  padding-inline: 0.8rem;
+  font: inherit;
+  font-size: var(--ag-font-size-sm);
+  font-weight: 600;
+}
+
+.invoice-design__document-btn:focus-visible {
+  outline: 2px solid var(--ag-color-primary);
+  outline-offset: 2px;
+}
+
+.invoice-design__canvas {
+  display: flex;
+  flex: 1;
+  align-items: flex-start;
+  justify-content: center;
+  width: 100%;
+  min-height: 0;
+  padding: var(--ag-space-2);
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
 }
 
 .invoice-design__paper {
   position: relative;
+  flex: none;
+  width: 794px;
+  height: 1123px;
   overflow: hidden;
-  border-radius: var(--ag-radius-sm);
+  border-radius: 3px;
   background: #ffffff;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08), 0 10px 30px rgba(15, 23, 42, 0.12);
+  box-shadow: 0 1px 2px rgb(15 23 42 / 0.08), 0 24px 48px -28px rgb(15 23 42 / 0.45);
 }
 
 .invoice-design__frame {
   display: block;
   width: 794px;
-  min-height: 1123px;
+  height: var(--sheet-height, 1123px);
   border: 0;
   background: #ffffff;
-  transform-origin: top left;
+  transform: scale(var(--sheet-scale, 1));
+  transform-origin: 0 0;
 }
 
 .invoice-design__updating {
@@ -344,6 +339,99 @@
   font-size: var(--ag-font-size-xs);
 }
 
-.invoice-design__preview-note {
-  margin: var(--ag-space-3) 0 0;
+.invoice-design__hint {
+  max-width: 46rem;
+  text-align: center;
+  line-height: 1.4;
+}
+
+.invoice-design__hint .ag-icon {
+  flex: 0 0 auto;
+}
+
+/* Laptop widths: Discard keeps its icon (with a tooltip), like the customizer's short save label. */
+@media (max-width: 1480px) {
+  .invoice-design__discard-label {
+    display: none;
+  }
+
+  .invoice-design__discard {
+    padding-inline: 0.65rem;
+  }
+}
+
+@media (max-width: 1100px) {
+  .invoice-design__stage-bar {
+    justify-content: center;
+  }
+
+  .invoice-design__canvas {
+    padding: var(--ag-space-1);
+  }
+}
+
+@media (max-width: 640px) {
+  .invoice-design .theme-editor__center.invoice-design__nav {
+    display: flex;
+  }
+
+  .invoice-design__download span {
+    display: none;
+  }
+}
+
+
+/* Stage tools: PDF and enlarge beside the document switch. */
+.invoice-design__stage-tools {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ag-space-2);
+}
+
+.invoice-design__enlarge {
+  padding-inline: 0.55rem;
+}
+
+.invoice-design__shrink {
+  display: none;
+}
+
+/* Enlarged: the canvas covers the window with a backdrop and the sheet sits in the middle. */
+.invoice-design__canvas.is-enlarged {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  align-items: center;
+  padding: var(--ag-space-6);
+  background: rgb(15 23 42 / 0.72);
+  backdrop-filter: blur(2px);
+  cursor: zoom-out;
+}
+
+.invoice-design__canvas.is-enlarged .invoice-design__paper {
+  cursor: default;
+  box-shadow: 0 32px 80px -24px rgb(0 0 0 / 0.7);
+}
+
+.invoice-design__canvas.is-enlarged .invoice-design__shrink {
+  position: fixed;
+  top: var(--ag-space-4);
+  right: var(--ag-space-4);
+  display: inline-grid;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 999px;
+  background: var(--ag-color-surface);
+  color: var(--ag-color-text);
+  box-shadow: var(--ag-shadow-md);
+}
+
+/* Stage keeps its height while the canvas floats, so the page below does not jump. */
+.invoice-design__stage:has(.invoice-design__canvas.is-enlarged)::after {
+  content: "";
+  flex: 1;
+}
+
+html.is-invoice-enlarged {
+  overflow: hidden;
 }

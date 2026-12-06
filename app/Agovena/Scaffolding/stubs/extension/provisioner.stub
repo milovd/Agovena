@@ -1,0 +1,128 @@
+<?php
+
+declare(strict_types=1);
+
+namespace {{ namespace }};
+
+use App\Agovena\Extensions\ExtensionSettingDefinition;
+use App\Agovena\Extensions\ExtensionSettingsRepository;
+use App\Agovena\Payments\HealthResult;
+use App\Agovena\Provisioning\Contracts\ConfiguresProvisioningServers;
+use App\Agovena\Provisioning\Contracts\Provisioner;
+use App\Agovena\Provisioning\Contracts\ProvisionerLifecycle;
+use App\Agovena\Provisioning\ServiceInstanceInfo;
+
+/**
+ * Provisioning adapter for {{ name }}.
+ *
+ * Core and the Provisioning Module call these methods with a provider-neutral
+ * ServiceInstanceInfo. Server credentials come from Admin > Provisioning > Servers
+ * (serverSettings) and are available on $instance->serverSettings.
+ *
+ * Optional capability interfaces you can add to the implements list:
+ * {{ optionalContracts }}
+ */
+final class {{ adapterClass }} implements ConfiguresProvisioningServers, Provisioner, ProvisionerLifecycle
+{
+    public const ID = '{{ id }}';
+
+    public function __construct(
+        private readonly ExtensionSettingsRepository $settings,
+    ) {}
+
+    public function id(): string
+    {
+        return self::ID;
+    }
+
+    public function label(): string
+    {
+        return __('{{ id }}::messages.name');
+    }
+
+    /**
+     * Fields an Admin fills in per server. Values are stored encrypted when secret is true.
+     *
+     * @return list<ExtensionSettingDefinition>
+     */
+    public function serverSettings(): array
+    {
+        return [
+            new ExtensionSettingDefinition('panel_url', '{{ id }}::messages.settings.panel_url', required: true),
+            new ExtensionSettingDefinition('api_key', '{{ id }}::messages.settings.api_key', secret: true, required: true),
+        ];
+    }
+
+    /**
+     * Admin "Test connection" for one server configuration.
+     *
+     * @param  array<string, mixed>  $settings
+     */
+    public function testServer(array $settings): HealthResult
+    {
+        // TODO: call the panel API with $settings and return HealthResult::ok() or ::fail().
+    }
+
+    /**
+     * Create the resource at the provider. Store the provider reference through
+     * Core by returning it from poll()/syncStatus(); never persist provider models in Core tables.
+     */
+    public function provision(ServiceInstanceInfo $instance): void
+    {
+        // TODO: create the server, account, or resource at the provider.
+    }
+
+    /**
+     * Called while an instance is pending. Return an updated ServiceInstanceInfo
+     * (status, externalRef, meta) once the provider finished.
+     */
+    public function poll(ServiceInstanceInfo $instance): ServiceInstanceInfo
+    {
+        // TODO: fetch the provider state and return $instance with the new status.
+    }
+
+    public function activate(ServiceInstanceInfo $instance): void
+    {
+        // TODO: unlock or start the resource after payment.
+    }
+
+    public function suspend(ServiceInstanceInfo $instance): void
+    {
+        // TODO: suspend the resource (overdue invoice, abuse).
+    }
+
+    public function unsuspend(ServiceInstanceInfo $instance): void
+    {
+        // TODO: lift the suspension.
+    }
+
+    public function terminate(ServiceInstanceInfo $instance): void
+    {
+        // TODO: delete the resource at the provider. Must be safe to call twice.
+    }
+
+    /**
+     * @param  string|array<string, mixed>  $plan
+     */
+    public function changePlan(ServiceInstanceInfo $instance, string|array $plan): void
+    {
+        // TODO: resize or re-plan the resource.
+    }
+
+    /**
+     * Reconcile the Core status with the provider without changing anything remotely.
+     */
+    public function syncStatus(ServiceInstanceInfo $instance): ServiceInstanceInfo
+    {
+        // TODO: read the provider state and return $instance with the matching status.
+    }
+
+    /**
+     * Used by the Extensions overview health check.
+     */
+    public function health(): HealthResult
+    {
+        // TODO: test the first active server or the Extension settings.
+        return HealthResult::fail('{{ name }} is not configured yet.');
+    }
+}

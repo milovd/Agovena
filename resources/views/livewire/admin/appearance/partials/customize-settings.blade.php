@@ -12,6 +12,39 @@
         <p class="theme-editor__panel-help">{{ __('admin.appearance.customize.tab_help_'.$tab) }}</p>
     </div>
 
+    @if ($tab === 'design' && ($looks ?? []) !== [])
+        <fieldset class="theme-editor__group theme-editor__looks" wire:key="group-looks">
+            <legend class="theme-editor__group-legend">
+                <x-ag.icon name="swatch-book" :size="15" />
+                <span>{{ __('admin.appearance.customize.looks.heading') }}</span>
+            </legend>
+            <p class="ag-field__hint">{{ __('admin.appearance.customize.looks.help') }}</p>
+            <div class="theme-editor__look-grid">
+                @foreach ($looks as $look)
+                    @php $lookName = $translate($look['label']); @endphp
+                    <button
+                        type="button"
+                        @class(['theme-editor__look', 'is-active' => $activeLook === $look['key']])
+                        wire:key="look-{{ $look['key'] }}"
+                        wire:click="applyLook('{{ $look['key'] }}')"
+                        aria-pressed="{{ $activeLook === $look['key'] ? 'true' : 'false' }}"
+                        title="{{ __('admin.appearance.customize.looks.apply', ['name' => $lookName]) }}"
+                        data-look="{{ $look['key'] }}"
+                    >
+                        <span class="theme-editor__look-bar" aria-hidden="true">
+                            @foreach ($look['swatches'] as $swatch)
+                                @if (\App\Agovena\Theme\ThemeSettingsSchema::isHexColor($swatch))
+                                    <span class="theme-editor__look-swatch" style="--look-swatch: {{ $swatch }}"></span>
+                                @endif
+                            @endforeach
+                        </span>
+                        <span class="theme-editor__look-name">{{ $lookName }}</span>
+                    </button>
+                @endforeach
+            </div>
+        </fieldset>
+    @endif
+
     @foreach ($groupKeys as $groupKey)
         @if (isset($groups[$groupKey]))
             @php
@@ -87,6 +120,13 @@
             </fieldset>
         @endif
     @endforeach
+
+    {{-- Menus live in the database and save at once, unlike the draft settings around them. --}}
+    @can('navigation.view')
+        @foreach ($tab === 'header' ? ['header'] : ($tab === 'storefront' ? ['footer', 'footer_legal'] : []) as $menuHandle)
+            <livewire:admin.content.menu-editor :handle="$menuHandle" :locale="$locale" :key="'menu-editor-'.$menuHandle" />
+        @endforeach
+    @endcan
 
     @if ($tab === 'header')
         <div class="theme-editor__group">

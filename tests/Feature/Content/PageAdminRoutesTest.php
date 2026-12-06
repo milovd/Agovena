@@ -27,7 +27,7 @@ test('page managers can open a dedicated creation form from the page list', func
         ->assertSee('data-initial-body=', false)
         ->assertSee('wire:ignore', false)
         ->assertSee('wire:model="image"', false)
-        ->assertSee('wire:click="uploadImage"', false);
+        ->assertSee('x-on:livewire-upload-finish="imageUploaded()"', false);
 });
 
 test('the dedicated page form creates audited HTML content', function (): void {

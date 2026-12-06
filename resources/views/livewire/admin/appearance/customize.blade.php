@@ -31,22 +31,29 @@
 >
     <header class="theme-editor__bar">
         <div class="theme-editor__identity">
-            <a class="ag-icon-btn" href="{{ route('admin.appearance.themes') }}" title="{{ __('admin.appearance.themes.title') }}" aria-label="{{ __('admin.appearance.themes.title') }}">
-                <x-ag.icon name="arrow-left" :size="18" />
-            </a>
             <div class="theme-editor__titles">
-                <h1 class="admin-page__heading">{{ __('admin.appearance.customize.title') }}</h1>
-                <p class="theme-editor__theme">{{ $theme->name }}</p>
+                {{-- Same breadcrumb as other sub pages: Overview, parent, current. --}}
+                <x-ag.breadcrumbs :items="[
+                    ['label' => __('admin.nav_groups.overview'), 'url' => route('admin.dashboard')],
+                    ['label' => __('admin.appearance.themes.title'), 'url' => route('admin.appearance.themes')],
+                    ['label' => $theme->name],
+                ]" />
+                <div class="admin-page__back">
+                    <x-ag.back :href="route('admin.appearance.themes')" :label="__('admin.appearance.themes.title')" />
+                </div>
+                <div class="theme-editor__title-row">
+                    <h1 class="admin-page__heading">{{ __('admin.appearance.customize.title') }}</h1>
+                    <span class="theme-editor__status" role="status" title="{{ $dirty ? __('admin.appearance.customize.unsaved') : __('admin.appearance.customize.all_saved') }}">
+                        @if ($dirty)
+                            <span class="theme-editor__status-dot theme-editor__status-dot--dirty" aria-hidden="true"></span>
+                            {{ __('admin.appearance.customize.unsaved') }}
+                        @else
+                            <span class="theme-editor__status-dot" aria-hidden="true"></span>
+                            {{ __('admin.appearance.customize.all_saved') }}
+                        @endif
+                    </span>
+                </div>
             </div>
-            <span class="theme-editor__status" role="status" title="{{ $dirty ? __('admin.appearance.customize.unsaved') : __('admin.appearance.customize.all_saved') }}">
-                @if ($dirty)
-                    <span class="theme-editor__status-dot theme-editor__status-dot--dirty" aria-hidden="true"></span>
-                    {{ __('admin.appearance.customize.unsaved') }}
-                @else
-                    <span class="theme-editor__status-dot" aria-hidden="true"></span>
-                    {{ __('admin.appearance.customize.all_saved') }}
-                @endif
-            </span>
         </div>
 
         <div class="theme-editor__center">

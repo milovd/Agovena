@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Agovena\Auth\ConfirmsRecentPassword;
 use App\Agovena\Catalog\Capabilities\ProductCapabilityRegistry;
 use App\Agovena\Modules\ModuleManager;
 use App\Agovena\Packages\OptionalPackagesPath;
@@ -280,7 +281,13 @@ test('the Modules screen offers and runs an update for an installed Module', fun
     setLifecycleSampleVersion($source, '1.0.1');
     AgovenaPackage::query()->where('agovena_id', 'sample')->update(['available_version' => '1.0.1']);
 
-    $screen = Livewire::actingAs($this->createStaff())
+    $staff = $this->createStaff();
+    session([
+        ConfirmsRecentPassword::SESSION_KEY => time(),
+        ConfirmsRecentPassword::SESSION_USER_KEY => $staff->getAuthIdentifier(),
+    ]);
+
+    $screen = Livewire::actingAs($staff)
         ->test(ModulesIndex::class)
         ->set('customModuleIds', ['sample'])
         ->assertSeeHtml("wire:click=\"updatePackage('sample')\"");

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Agovena\Invoices\ImmutableDocumentException;
 use App\Enums\CreditNoteStatus;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Collection;
@@ -68,6 +69,14 @@ class CreditNote extends Model
     {
         static::deleting(function (): never {
             throw new RuntimeException('Numbered credit notes cannot be deleted.');
+        });
+
+        static::updating(static function (CreditNote $creditNote): never {
+            throw ImmutableDocumentException::attributes(
+                'Credit note',
+                (string) $creditNote->getOriginal('number'),
+                array_keys($creditNote->getDirty()),
+            );
         });
     }
 

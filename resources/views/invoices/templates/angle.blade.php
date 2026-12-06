@@ -96,7 +96,7 @@
             <tr>
                 <td>
                     <table class="inv-leaders">
-                        <tr><td class="inv-fact__label">{{ $document->isCreditNote ? __('credit_notes.number') : __('invoices.number') }}:</td><td class="inv-dots"></td><td class="inv-fact__value">{{ $document->number }}</td></tr>
+                        <tr><td class="inv-fact__label">{{ $document->numberLabel() }}:</td><td class="inv-dots"></td><td class="inv-fact__value">{{ $document->number }}</td></tr>
                         <tr><td class="inv-fact__label">{{ __('invoices.customer') }}:</td><td class="inv-dots"></td><td class="inv-fact__value">{{ $document->buyerCompany ?? $document->buyerName }}</td></tr>
                         @if ($document->orderNumber)
                             <tr><td class="inv-fact__label">{{ __('invoices.order_number') }}:</td><td class="inv-dots"></td><td class="inv-fact__value">{{ $document->orderNumber }}</td></tr>
@@ -145,7 +145,7 @@
         <table class="inv-bar">
             <tr>
                 <td>
-                    @if ($document->isCreditNote)
+                    @if ($document->isCorrection())
                         {{ __('credit_notes.related_invoice') }}: {{ $document->relatedInvoiceNumber }}
                     @elseif ($document->isPaid())
                         {{ __('invoices.paid_message', ['date' => $document->paidOn]) }}
