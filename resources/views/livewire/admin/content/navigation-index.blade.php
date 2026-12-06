@@ -175,7 +175,9 @@
         </div>
 
         <section class="theme-editor__stage" aria-label="{{ __('admin.appearance.customize.preview_aria') }}">
-            <div class="theme-editor__device theme-editor__device--{{ $device }}">
+            <div class="theme-editor__device" data-mode="{{ $device }}" x-ref="device" wire:ignore>
+                <span class="theme-editor__camera" aria-hidden="true"></span>
+                <span class="theme-editor__statusbar" aria-hidden="true"></span>
                 <div class="theme-editor__chrome" aria-hidden="true">
                     <span class="theme-editor__dots"><i></i><i></i><i></i></span>
                     <span class="theme-editor__url">
@@ -184,7 +186,7 @@
                     </span>
                     <span class="theme-editor__spinner" x-show="loading"></span>
                 </div>
-                <div class="theme-editor__frame" wire:ignore>
+                <div class="theme-editor__frame">
                     <iframe x-ref="frame" src="{{ $previewUrl }}" title="{{ __('admin.appearance.customize.preview_title') }}"></iframe>
                 </div>
             </div>

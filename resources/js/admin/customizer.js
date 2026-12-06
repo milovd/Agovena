@@ -8,6 +8,11 @@ const PREVIEW_SOURCE = 'agovena-preview';
 // The store is laid out at these widths and scaled down to fit the stage, like a real screen.
 const DEVICE_WIDTHS = { desktop: 1280, tablet: 820, mobile: 390 };
 const PANEL_SOURCE = 'agovena-customizer';
+// Tablet and phone mockups in design pixels; the whole device is scaled down to fit the stage.
+const DEVICE_SPECS = {
+    tablet: { width: 820, height: 1180, bezel: 22, statusbar: 0 },
+    mobile: { width: 390, height: 844, bezel: 12, statusbar: 44 },
+};
 
 export function registerCustomizerComponents(Alpine) {
     Alpine.data('agCustomizer', () => ({
@@ -40,10 +45,21 @@ export function registerCustomizerComponents(Alpine) {
                 this.loading = false;
             });
             this.viewport = this.frame?.parentElement;
-            if (this.viewport && 'ResizeObserver' in window) {
+            this.device = this.$refs.device;
+            this.stage = this.device?.parentElement;
+            if (this.stage && 'ResizeObserver' in window) {
                 this.resizer = new ResizeObserver(() => this.fit());
-                this.resizer.observe(this.viewport);
+                this.resizer.observe(this.stage);
             }
+            // The device buttons re-render the root's data-device; the device itself is left alone by Livewire.
+            this.modeWatcher = new MutationObserver(() => this.fit());
+            // The device animates its size; measure again once it settled.
+            this.device?.addEventListener('transitionend', (event) => {
+                if (event.target === this.device) {
+                    this.fit();
+                }
+            });
+            this.modeWatcher.observe(this.$root, { attributes: true, attributeFilter: ['data-device'] });
             this.fit();
         },
 
@@ -51,10 +67,25 @@ export function registerCustomizerComponents(Alpine) {
             if (!this.frame || !this.viewport) {
                 return;
             }
+            const narrow = window.matchMedia('(max-width: 1100px)').matches;
+            const mode = narrow ? 'fluid' : this.$root.dataset.device || 'desktop';
+            if (this.device) {
+                this.device.dataset.mode = mode;
+            }
+            const spec = DEVICE_SPECS[mode];
+            if (spec && this.device && this.stage) {
+                this.fitDevice(spec);
+
+                return;
+            }
+            for (const element of [this.device, this.viewport]) {
+                element?.style.removeProperty('width');
+                element?.style.removeProperty('height');
+            }
+            this.device?.style.removeProperty('--s');
             const available = this.viewport.clientWidth;
             const height = this.viewport.clientHeight;
             // On a phone or tablet the preview shows the store at the screen's own width.
-            const narrow = window.matchMedia('(max-width: 1100px)').matches;
             const target = narrow
                 ? Math.max(DEVICE_WIDTHS.mobile, available)
                 : DEVICE_WIDTHS[this.$root.dataset.device] || DEVICE_WIDTHS.desktop;
@@ -65,8 +96,30 @@ export function registerCustomizerComponents(Alpine) {
             this.frame.style.transform = scale < 1 ? `scale(${scale})` : '';
         },
 
+        fitDevice(spec) {
+            const style = getComputedStyle(this.stage);
+            const hint = this.stage.querySelector('.theme-editor__hint');
+            const hintHeight = hint && hint.offsetParent ? hint.offsetHeight + (parseFloat(style.rowGap) || 0) : 0;
+            const availableWidth = this.stage.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+            const availableHeight = this.stage.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom) - hintHeight;
+            const outerWidth = spec.width + spec.bezel * 2;
+            const outerHeight = spec.height + spec.bezel * 2;
+            const scale = Math.max(0.1, Math.min(1, availableWidth / outerWidth, availableHeight / outerHeight));
+            const screenHeight = spec.height - spec.statusbar;
+
+            this.device.style.setProperty('--s', String(scale));
+            this.device.style.width = `${outerWidth * scale}px`;
+            this.device.style.height = `${outerHeight * scale}px`;
+            this.viewport.style.width = `${spec.width * scale}px`;
+            this.viewport.style.height = `${screenHeight * scale}px`;
+            this.frame.style.width = `${spec.width}px`;
+            this.frame.style.height = `${screenHeight}px`;
+            this.frame.style.transform = scale < 1 ? `scale(${scale})` : '';
+        },
+
         destroy() {
             this.resizer?.disconnect();
+            this.modeWatcher?.disconnect();
             window.removeEventListener('message', this.handleMessage);
             window.removeEventListener('customizer-preview-refresh', this.handleRefresh);
             window.removeEventListener('customizer-section-selected', this.handleSelected);
@@ -109,7 +162,7 @@ export function registerCustomizerComponents(Alpine) {
                 }
             } else if (data.type === 'locale' && typeof data.locale === 'string') {
                 // Only the customizer knows the languages it edits; the server ignores unknown ones.
-                if (this.$root.querySelector('[data-locale-select]')) {
+                if (this.$root.querySelector('[data-locale-menu]')) {
                     this.$wire.call('switchLocale', data.locale);
                 }
             } else if (data.type === 'missing') {

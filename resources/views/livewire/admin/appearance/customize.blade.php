@@ -50,15 +50,24 @@
 
         <div class="theme-editor__center">
         @if (count($locales) > 1)
-            <label class="theme-editor__locales">
-                <x-ag.icon name="globe" :size="15" />
-                <span class="ag-visually-hidden">{{ __('admin.appearance.customize.language_aria') }}</span>
-                <select class="theme-editor__locale-select" wire:change="switchLocale($event.target.value)" data-locale-select>
+            <div class="ag-menu theme-editor__locales" x-data="agDisclosure" @keydown.escape.window="close(true)" @click.outside="close()" data-locale-menu>
+                <button type="button" class="ag-btn ag-btn--secondary theme-editor__locale-trigger" @click="toggle()" :aria-expanded="open.toString()" aria-controls="customizer-locale-menu" aria-haspopup="menu" title="{{ __('admin.appearance.customize.language_aria') }}">
+                    <x-ag.flag :code="$locale" :width="18" />
+                    <span>{{ $locales[$locale] ?? strtoupper($locale) }}</span>
+                    <x-ag.icon name="chevron-down" :size="14" />
+                </button>
+                <div id="customizer-locale-menu" class="ag-menu__panel theme-editor__locale-menu" x-show="open" x-cloak role="menu" aria-label="{{ __('admin.appearance.customize.language_aria') }}">
                     @foreach ($locales as $code => $label)
-                        <option value="{{ $code }}" @selected($locale === $code)>{{ $label }}</option>
+                        <button type="button" class="ag-menu__item" role="menuitemradio" aria-checked="{{ $locale === $code ? 'true' : 'false' }}" wire:click="switchLocale('{{ $code }}')" @click="close()">
+                            <x-ag.flag :code="$code" :width="18" />
+                            <span>{{ $label }}</span>
+                            @if ($locale === $code)
+                                <span class="theme-editor__locale-check"><x-ag.icon name="check" :size="14" /></span>
+                            @endif
+                        </button>
                     @endforeach
-                </select>
-            </label>
+                </div>
+            </div>
         @endif
         <div class="theme-editor__devices" role="group" aria-label="{{ __('admin.appearance.customize.device_aria') }}">
             @foreach ($devices as $deviceKey => $deviceIcon)
@@ -136,7 +145,9 @@
         </form>
 
         <section class="theme-editor__stage" aria-label="{{ __('admin.appearance.customize.preview_aria') }}">
-            <div class="theme-editor__device theme-editor__device--{{ $device }}">
+            <div class="theme-editor__device" data-mode="{{ $device }}" x-ref="device" wire:ignore>
+                <span class="theme-editor__camera" aria-hidden="true"></span>
+                <span class="theme-editor__statusbar" aria-hidden="true"></span>
                 <div class="theme-editor__chrome" aria-hidden="true">
                     <span class="theme-editor__dots"><i></i><i></i><i></i></span>
                     <span class="theme-editor__url">
@@ -145,7 +156,7 @@
                     </span>
                     <span class="theme-editor__spinner" x-show="loading"></span>
                 </div>
-                <div class="theme-editor__frame" wire:ignore>
+                <div class="theme-editor__frame">
                     <iframe x-ref="frame" src="{{ $previewUrl }}" title="{{ __('admin.appearance.customize.preview_title') }}"></iframe>
                 </div>
             </div>

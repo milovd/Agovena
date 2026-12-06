@@ -643,14 +643,6 @@
   transition: width 260ms cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 
-.theme-editor__device--tablet {
-  width: min(100%, 820px);
-}
-
-.theme-editor__device--mobile {
-  width: min(100%, 390px);
-  border-radius: 22px;
-}
 
 .theme-editor__chrome {
   display: flex;
@@ -688,9 +680,6 @@
   font-size: var(--ag-font-size-xs);
 }
 
-.theme-editor__device--mobile .theme-editor__dots {
-  display: none;
-}
 
 .theme-editor__spinner {
   width: 14px;
@@ -900,7 +889,6 @@
     padding-block: 0.55rem 0.45rem;
   }
 
-  .theme-editor__device--mobile,
   .theme-editor__device {
     border-radius: 10px;
   }
@@ -983,38 +971,6 @@
   }
 }
 
-/* Language dropdown */
-.theme-editor__locales {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  height: 2.5rem;
-  padding: 0 0 0 0.6rem;
-  border-radius: var(--ag-radius);
-  background: var(--ag-color-tabs-track, var(--ag-color-surface-muted));
-  color: var(--ag-color-text-muted);
-}
-
-.theme-editor__locale-select {
-  height: 100%;
-  max-width: 11rem;
-  padding: 0 1.9rem 0 0.4rem;
-  border: 0;
-  background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 0.65rem center;
-  color: var(--ag-color-text);
-  font: inherit;
-  font-size: var(--ag-font-size-sm);
-  font-weight: 600;
-  cursor: pointer;
-  appearance: none;
-}
-
-.theme-editor__locale-select:focus-visible {
-  outline: 2px solid var(--ag-color-primary);
-  outline-offset: 2px;
-  border-radius: var(--ag-radius);
-}
-
 /* Desktop and laptop: the editor fills exactly one screen below the Admin top bar. */
 @media (min-width: 1101px) {
   .theme-editor {
@@ -1075,4 +1031,114 @@
   .theme-editor__save-short {
     display: inline;
   }
+}
+
+/* Language menu: the shared Admin dropdown, opening below the trigger. */
+.theme-editor__locale-trigger {
+  gap: var(--ag-space-2);
+}
+
+.theme-editor__locale-trigger .ag-icon:last-child {
+  color: var(--ag-color-text-muted);
+}
+
+.theme-editor__locale-menu {
+  right: auto;
+  left: 0;
+  min-width: 11rem;
+}
+
+.theme-editor__locale-menu .ag-menu__item[aria-checked="true"] {
+  font-weight: 600;
+}
+
+.theme-editor__locale-check {
+  display: inline-flex;
+  margin-left: auto;
+  color: var(--ag-color-primary);
+}
+
+/* Tablet and phone: a real device mockup, scaled as a whole so it always fits the stage. */
+.theme-editor__camera,
+.theme-editor__statusbar {
+  display: none;
+}
+
+.theme-editor__device:is([data-mode="tablet"], [data-mode="mobile"]) {
+  --s: 1;
+  position: relative;
+  flex: 0 0 auto;
+  align-items: center;
+  margin: auto;
+  border: 0;
+  background: #0d1117;
+  box-shadow:
+    inset 0 0 0 calc(2px * var(--s)) #2b313c,
+    inset 0 0 0 calc(3px * var(--s)) #05070a,
+    0 28px 56px -30px rgb(15 23 42 / 0.6),
+    0 2px 6px rgb(15 23 42 / 0.12);
+}
+
+.theme-editor__device[data-mode="tablet"] {
+  padding: calc(22px * var(--s));
+  border-radius: calc(44px * var(--s));
+}
+
+.theme-editor__device[data-mode="mobile"] {
+  padding: calc(12px * var(--s));
+  border-radius: calc(58px * var(--s));
+}
+
+.theme-editor__device:is([data-mode="tablet"], [data-mode="mobile"]) .theme-editor__chrome {
+  display: none;
+}
+
+.theme-editor__device:is([data-mode="tablet"], [data-mode="mobile"]) .theme-editor__frame {
+  flex: 0 0 auto;
+  background: #fff;
+}
+
+.theme-editor__device[data-mode="tablet"] .theme-editor__frame {
+  border-radius: calc(22px * var(--s));
+}
+
+.theme-editor__device[data-mode="mobile"] .theme-editor__frame {
+  border-radius: 0 0 calc(46px * var(--s)) calc(46px * var(--s));
+}
+
+/* Tablet: front camera in the top bezel. */
+.theme-editor__device[data-mode="tablet"] .theme-editor__camera {
+  display: block;
+  position: absolute;
+  top: calc(11px * var(--s));
+  left: 50%;
+  width: calc(7px * var(--s));
+  height: calc(7px * var(--s));
+  border-radius: 50%;
+  background: #1c2330;
+  box-shadow: inset 0 0 0 calc(1.5px * var(--s)) #2f3a4d;
+  transform: translate(-50%, -50%);
+}
+
+/* Phone: status bar with the island above the store. */
+.theme-editor__device[data-mode="mobile"] .theme-editor__statusbar {
+  display: block;
+  flex: 0 0 auto;
+  width: 100%;
+  height: calc(44px * var(--s));
+  border-radius: calc(46px * var(--s)) calc(46px * var(--s)) 0 0;
+  background: #fff;
+}
+
+.theme-editor__device[data-mode="mobile"] .theme-editor__camera {
+  display: block;
+  position: absolute;
+  z-index: 2;
+  top: calc(22px * var(--s));
+  left: 50%;
+  width: calc(96px * var(--s));
+  height: calc(27px * var(--s));
+  border-radius: 999px;
+  background: #000;
+  transform: translateX(-50%);
 }

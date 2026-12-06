@@ -102,10 +102,12 @@ test('the language to edit is one dropdown that lists every store language', fun
 
     $html = Livewire::actingAs($this->createStaff())->test(Customize::class)->html();
 
-    expect($html)->toContain('wire:change="switchLocale($event.target.value)"')
-        ->toContain('<option value="de"')
-        ->toContain('<option value="fr"')
-        ->not->toContain('theme-editor__locale-btn');
+    // The shared Admin dropdown, not a native select.
+    expect($html)->toContain('class="ag-menu theme-editor__locales"')
+        ->toContain('x-data="agDisclosure"')
+        ->toContain("wire:click=\"switchLocale('de')\"")
+        ->toContain("wire:click=\"switchLocale('fr')\"")
+        ->not->toContain('<select class="theme-editor__locale-select"');
 });
 
 test('the store language menu inside the preview switches the language being edited', function (): void {
