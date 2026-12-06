@@ -37,7 +37,7 @@
                 <h1 class="admin-page__heading">{{ __('admin.appearance.customize.title') }}</h1>
                 <p class="theme-editor__theme">{{ $theme->name }}</p>
             </div>
-            <span class="theme-editor__status" role="status">
+            <span class="theme-editor__status" role="status" title="{{ $dirty ? __('admin.appearance.customize.unsaved') : __('admin.appearance.customize.all_saved') }}">
                 @if ($dirty)
                     <span class="theme-editor__status-dot theme-editor__status-dot--dirty" aria-hidden="true"></span>
                     {{ __('admin.appearance.customize.unsaved') }}
@@ -50,11 +50,15 @@
 
         <div class="theme-editor__center">
         @if (count($locales) > 1)
-            <div class="theme-editor__devices theme-editor__locales" role="group" aria-label="{{ __('admin.appearance.customize.language_aria') }}">
-                @foreach ($locales as $code => $label)
-                    <button type="button" @class(['theme-editor__locale-btn', 'is-active' => $locale === $code]) wire:click="switchLocale('{{ $code }}')" aria-pressed="{{ $locale === $code ? 'true' : 'false' }}" title="{{ $label }}">{{ strtoupper($code) }}</button>
-                @endforeach
-            </div>
+            <label class="theme-editor__locales">
+                <x-ag.icon name="globe" :size="15" />
+                <span class="ag-visually-hidden">{{ __('admin.appearance.customize.language_aria') }}</span>
+                <select class="theme-editor__locale-select" wire:change="switchLocale($event.target.value)" data-locale-select>
+                    @foreach ($locales as $code => $label)
+                        <option value="{{ $code }}" @selected($locale === $code)>{{ $label }}</option>
+                    @endforeach
+                </select>
+            </label>
         @endif
         <div class="theme-editor__devices" role="group" aria-label="{{ __('admin.appearance.customize.device_aria') }}">
             @foreach ($devices as $deviceKey => $deviceIcon)

@@ -96,3 +96,23 @@ test('an old English benefits bar follows the visitor language, own texts stay',
         ->toContain('verzending vanaf')
         ->toContain('Pick up in Ghent');
 });
+
+test('the language to edit is one dropdown that lists every store language', function (): void {
+    config(['agovena.locales' => ['en' => 'English', 'nl' => 'Nederlands', 'de' => 'Deutsch', 'fr' => 'Français']]);
+
+    $html = Livewire::actingAs($this->createStaff())->test(Customize::class)->html();
+
+    expect($html)->toContain('wire:change="switchLocale($event.target.value)"')
+        ->toContain('<option value="de"')
+        ->toContain('<option value="fr"')
+        ->not->toContain('theme-editor__locale-btn');
+});
+
+test('the store language menu inside the preview switches the language being edited', function (): void {
+    $preview = file_get_contents(resource_path('js/storefront/theme-preview.js'));
+    $editor = file_get_contents(resource_path('js/admin/customizer.js'));
+
+    expect($preview)->toContain("send({ type: 'locale', locale })")
+        ->and($editor)->toContain("data.type === 'locale'")
+        ->and($editor)->toContain("this.\$wire.call('switchLocale', data.locale)");
+});

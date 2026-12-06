@@ -744,45 +744,6 @@
   }
 }
 
-/* Language switch and note */
-.theme-editor__center {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--ag-space-2);
-}
-
-.theme-editor__locale-btn {
-  min-width: 2.25rem;
-  height: 1.9rem;
-  padding: 0 0.5rem;
-  border: 0;
-  border-radius: calc(var(--ag-radius) - 3px);
-  background: transparent;
-  color: var(--ag-color-text-muted);
-  font: inherit;
-  font-size: var(--ag-font-size-xs);
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  cursor: pointer;
-  transition: background 140ms ease, color 140ms ease;
-}
-
-.theme-editor__locale-btn:hover {
-  color: var(--ag-color-text);
-}
-
-.theme-editor__locale-btn.is-active {
-  background: var(--ag-color-tabs-active, var(--ag-color-surface));
-  color: var(--ag-color-text);
-  box-shadow: var(--ag-shadow-xs);
-}
-
-.theme-editor__locale-btn:focus-visible {
-  outline: 2px solid var(--ag-color-primary);
-  outline-offset: 2px;
-}
-
 .theme-editor__locale-note {
   display: flex;
   align-items: flex-start;
@@ -839,9 +800,6 @@
     display: none;
   }
 
-  .theme-editor__center .theme-editor__locales {
-    display: inline-flex;
-  }
 
   .theme-editor__panes {
     display: grid;
@@ -1022,5 +980,99 @@
   /* The preview already uses the screen width here, so device sizes have no effect. */
   .theme-editor__bar > .theme-editor__devices {
     display: none;
+  }
+}
+
+/* Language dropdown */
+.theme-editor__locales {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  height: 2.5rem;
+  padding: 0 0 0 0.6rem;
+  border-radius: var(--ag-radius);
+  background: var(--ag-color-tabs-track, var(--ag-color-surface-muted));
+  color: var(--ag-color-text-muted);
+}
+
+.theme-editor__locale-select {
+  height: 100%;
+  max-width: 11rem;
+  padding: 0 1.9rem 0 0.4rem;
+  border: 0;
+  background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 0.65rem center;
+  color: var(--ag-color-text);
+  font: inherit;
+  font-size: var(--ag-font-size-sm);
+  font-weight: 600;
+  cursor: pointer;
+  appearance: none;
+}
+
+.theme-editor__locale-select:focus-visible {
+  outline: 2px solid var(--ag-color-primary);
+  outline-offset: 2px;
+  border-radius: var(--ag-radius);
+}
+
+/* Desktop and laptop: the editor fills exactly one screen below the Admin top bar. */
+@media (min-width: 1101px) {
+  .theme-editor {
+    --editor-height: calc(100dvh - 68px - var(--ag-space-6) * 2);
+    height: var(--editor-height);
+    min-height: 30rem;
+  }
+
+  .theme-editor__body {
+    flex: 1 1 0;
+    height: auto;
+    min-height: 0;
+  }
+
+  .theme-editor__panel,
+  .theme-editor__stage {
+    min-height: 0;
+    height: 100%;
+  }
+}
+
+/* Short laptop screens: give the preview the room instead of the hint line. */
+@media (min-width: 1101px) and (max-height: 820px) {
+  .theme-editor {
+    gap: var(--ag-space-2);
+  }
+
+  .theme-editor__stage {
+    padding: var(--ag-space-2);
+  }
+
+  .theme-editor__hint {
+    display: none;
+  }
+}
+
+.theme-editor__bar .admin-page__heading,
+.theme-editor__actions .ag-btn {
+  white-space: nowrap;
+}
+
+/* Laptop widths: the status keeps its dot and the save button its short label. */
+@media (max-width: 1480px) {
+  .theme-editor__bar {
+    gap: var(--ag-space-3);
+  }
+
+  .theme-editor__status {
+    gap: 0;
+    padding: 0.4rem;
+    font-size: 0;
+  }
+
+  .theme-editor__save-long {
+    display: none;
+  }
+
+  .theme-editor__save-short {
+    display: inline;
   }
 }

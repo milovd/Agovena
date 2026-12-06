@@ -107,6 +107,11 @@ export function registerCustomizerComponents(Alpine) {
                 if (String(data.index) !== this.$root.dataset.selectedSection) {
                     this.$wire.call('selectSection', data.index);
                 }
+            } else if (data.type === 'locale' && typeof data.locale === 'string') {
+                // Only the customizer knows the languages it edits; the server ignores unknown ones.
+                if (this.$root.querySelector('[data-locale-select]')) {
+                    this.$wire.call('switchLocale', data.locale);
+                }
             } else if (data.type === 'missing') {
                 // Text that was empty has no element yet: save the draft first, then reload.
                 this.debounce('reload', async () => {

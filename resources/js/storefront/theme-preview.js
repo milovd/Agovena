@@ -35,6 +35,17 @@ export function initThemePreview() {
     const send = (message) => window.parent.postMessage({ source: SOURCE, ...message }, origin);
     previewStyles();
 
+    // The store's own language menu edits that language in the customizer instead of leaving the preview.
+    document.addEventListener('submit', (event) => {
+        const form = event.target;
+        const locale = form instanceof HTMLFormElement ? form.querySelector('input[name="locale"]')?.value : null;
+        if (!locale || !form.action.endsWith('/preferences/locale')) {
+            return;
+        }
+        event.preventDefault();
+        send({ type: 'locale', locale });
+    }, true);
+
     const saved = Number(sessionStorage.getItem(SCROLL_KEY) || 0);
     if (saved > 0) {
         window.scrollTo(0, saved);
