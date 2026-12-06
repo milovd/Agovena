@@ -158,7 +158,7 @@ final class ProductConfigure extends Component
             'theme' => $theme,
             'themeConfig' => $config,
         ])->layout($theme->view('layouts.storefront'), [
-            'title' => __('storefront.product.configure_title', ['product' => $product->name]),
+            'title' => __('storefront.product.configure_title', ['product' => $product->localizedName()]),
             'theme' => $theme,
             'themeConfig' => $config,
         ]);

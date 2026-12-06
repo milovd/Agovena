@@ -11,9 +11,9 @@
         @if ($product->category)
             <p class="store-product-card__meta">{{ $product->category->name }}</p>
         @endif
-        <h3 class="store-product-card__name">{{ $product->name }}</h3>
-        @if (($showExcerpt ?? false) && $product->description)
-            <p class="store-product-card__excerpt">{{ \Illuminate\Support\Str::limit(strip_tags($product->description), 72) }}</p>
+        <h3 class="store-product-card__name" data-ag-content>{{ $product->localizedName() }}</h3>
+        @if (($showExcerpt ?? false) && $product->localizedDescription())
+            <p class="store-product-card__excerpt">{{ \Illuminate\Support\Str::limit(strip_tags((string) $product->localizedDescription()), 72) }}</p>
         @endif
         <div class="store-product-card__footer">
             @php $formattedPrice = \App\Support\MoneyFormatter::formatProduct($product); @endphp
@@ -28,7 +28,7 @@
                     <path d="m13 6 6 6-6 6"/>
                 </svg>
             </span>
-            <span class="visually-hidden">{{ __('storefront.product.view_named', ['name' => $product->name]) }}</span>
+            <span class="visually-hidden">{{ __('storefront.product.view_named', ['name' => $product->localizedName()]) }}</span>
         </div>
     </div>
 </a>

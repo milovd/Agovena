@@ -5,7 +5,7 @@
 
 <article class="store-product-configure">
     <nav class="store-breadcrumbs store-breadcrumbs--compact" aria-label="{{ __('storefront.breadcrumb_aria') }}">
-        <a href="{{ route('storefront.product', $product->slug) }}">{{ $product->name }}</a>
+        <a href="{{ route('storefront.product', $product->slug) }}">{{ $product->localizedName() }}</a>
         <span aria-hidden="true">/</span>
         <span aria-current="page">{{ __('storefront.product.configure_breadcrumb') }}</span>
     </nav>
@@ -49,13 +49,13 @@
         <aside class="store-product-configure__summary" aria-labelledby="configuration-summary-heading">
             <div class="store-product-configure__media">
                 @if ($imageUrl)
-                    <img src="{{ $imageUrl }}" alt="{{ $product->name }}">
+                    <img src="{{ $imageUrl }}" alt="{{ $product->localizedName() }}">
                 @else
                     <span class="store-product-card__placeholder store-product-card__placeholder--lg"></span>
                 @endif
             </div>
             <div class="store-product-configure__summary-copy">
-                <h2 id="configuration-summary-heading">{{ $product->name }}</h2>
+                <h2 id="configuration-summary-heading">{{ $product->localizedName() }}</h2>
                 @if ($configuredPrice)
                     <strong>{{ \App\Support\MoneyFormatter::format($configuredPrice) }}</strong>
                 @else

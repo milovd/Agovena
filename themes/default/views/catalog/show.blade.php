@@ -41,14 +41,14 @@
             <a href="{{ route('storefront.category', $product->category->slug) }}">{{ $product->category->name }}</a>
         @endif
         <span aria-hidden="true">/</span>
-        <span aria-current="page">{{ $product->name }}</span>
+        <span aria-current="page">{{ $product->localizedName() }}</span>
     </nav>
 
     <div class="store-product__layout">
         @include('theme::catalog.partials.product-gallery')
 
         <div class="store-product__info">
-            <h1 class="store-product__title">{{ $product->name }}</h1>
+            <h1 class="store-product__title" data-ag-content>{{ $product->localizedName() }}</h1>
 
             @if ($enableReviews ?? true)
                 <div class="store-product__rating" aria-label="{{ __('storefront.product.rating_aria', ['rating' => number_format($ratingAverage, 1), 'count' => $reviewCount]) }}">
@@ -65,9 +65,9 @@
             @endif
 
             @php
-                $lede = filled($product->subtitle)
-                    ? $product->subtitle
-                    : ($product->description ? \Illuminate\Support\Str::limit(strip_tags($product->description), 140) : null);
+                $lede = filled($product->localizedSubtitle())
+                    ? $product->localizedSubtitle()
+                    : ($product->localizedDescription() ? \Illuminate\Support\Str::limit(strip_tags((string) $product->localizedDescription()), 140) : null);
             @endphp
             @if ($lede)
                 <p class="store-product__lede">{{ $lede }}</p>

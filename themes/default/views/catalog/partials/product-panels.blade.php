@@ -54,10 +54,10 @@
         @if ($reviewsOn) x-show="tab === 'details'" @endif
     >
         <div class="store-product-details">
-            @if ($showDetails && $product->description)
+            @if ($showDetails && $product->localizedDescription())
                 <div class="store-product-details__copy">
                     <h3 class="store-product-details__heading">{{ __('storefront.product.about') }}</h3>
-                    <div class="store-product-details__body">{!! nl2br(e($product->description)) !!}</div>
+                    <div class="store-product-details__body">{!! nl2br(e($product->localizedDescription())) !!}</div>
                 </div>
             @endif
 

@@ -18,6 +18,7 @@ final class UpdateProduct
      *     slug?: string|null,
      *     sku?: string|null,
      *     description?: string|null,
+     *     translations?: array<string, array<string, string>>|null,
      *     specifications?: list<array{label: string, value: string}>|null,
      *     show_details?: bool,
      *     show_specifications?: bool,
@@ -60,6 +61,9 @@ final class UpdateProduct
             'slug' => $slug,
             'sku' => $sku,
             'description' => $data['description'] ?? null,
+            'translations' => array_key_exists('translations', $data)
+                ? Product::normalizeTranslations($data['translations'])
+                : $product->translations,
             'specifications' => $this->normalizeSpecifications($data['specifications'] ?? null),
             'show_details' => $data['show_details'] ?? true,
             'show_specifications' => $data['show_specifications'] ?? true,

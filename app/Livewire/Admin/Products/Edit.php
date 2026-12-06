@@ -51,6 +51,9 @@ final class Edit extends Component
 
     public string $description = '';
 
+    /** @var array<string, array<string, string>> Name, subtitle and description per extra store language. */
+    public array $translations = [];
+
     /** @var list<array{label: string, value: string}> */
     public array $specRows = [
         ['label' => '', 'value' => ''],
@@ -136,6 +139,7 @@ final class Edit extends Component
         $this->slug = $product->slug;
         $this->sku = (string) $product->sku;
         $this->description = (string) $product->description;
+        $this->translations = is_array($product->translations) ? $product->translations : [];
         $this->show_details = (bool) $product->show_details;
         $this->show_specifications = (bool) $product->show_specifications;
         $this->show_delivery_card = $product->show_delivery_card ?? ! $product->hasCapability('domain_registration');
@@ -402,6 +406,10 @@ final class Edit extends Component
             'slug' => ['nullable', 'string', 'max:255', Rule::unique('products', 'slug')->ignore($this->product->id)],
             'sku' => ['nullable', 'string', 'max:64', Rule::unique('products', 'sku')->ignore($this->product->id)],
             'description' => ['nullable', 'string'],
+            'translations' => ['array'],
+            'translations.*.name' => ['nullable', 'string', 'max:255'],
+            'translations.*.subtitle' => ['nullable', 'string', 'max:255'],
+            'translations.*.description' => ['nullable', 'string', 'max:20000'],
             'specRows' => ['array'],
             'specRows.*.label' => ['nullable', 'string', 'max:120'],
             'specRows.*.value' => ['nullable', 'string', 'max:255'],
@@ -451,6 +459,7 @@ final class Edit extends Component
             'slug' => $data['slug'] ?: null,
             'sku' => $data['sku'] ?: null,
             'description' => $data['description'] ?: null,
+            'translations' => $data['translations'] ?? [],
             'specifications' => $data['specRows'],
             'show_details' => (bool) $data['show_details'],
             'show_specifications' => (bool) $data['show_specifications'],

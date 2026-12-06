@@ -26,6 +26,58 @@ function previewStyles() {
     document.head.append(style);
 }
 
+/*
+ * Store texts (lang strings) carry no markup of their own. The server lists the ones it rendered
+ * on this page; each text node with exactly that text becomes an editable span for that key.
+ */
+function markStoreTexts() {
+    let payload = null;
+    try {
+        payload = JSON.parse(document.getElementById('ag-preview-texts')?.textContent || 'null');
+    } catch {
+        return;
+    }
+    if (!payload || typeof payload.texts !== 'object' || typeof payload.locale !== 'string') {
+        return;
+    }
+    // A text shown by two different keys is ambiguous: it stays editable in the panel only.
+    const byText = new Map();
+    const ambiguous = new Set();
+    Object.entries(payload.texts).forEach(([key, text]) => {
+        const clean = String(text).replace(/\s+/g, ' ').trim();
+        if (clean.length < 2) {
+            return;
+        }
+        if (byText.has(clean)) {
+            ambiguous.add(clean);
+        }
+        byText.set(clean, `texts.${key}.${payload.locale}`);
+    });
+    ambiguous.forEach((text) => byText.delete(text));
+    if (byText.size === 0) {
+        return;
+    }
+    // Merchant content (menu labels, products) is edited elsewhere even when it equals a store text.
+    const skip = 'script, style, noscript, template, textarea, select, option, [data-ag-edit], [contenteditable], [data-ag-content], svg';
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {
+        acceptNode: (node) => (node.parentElement && !node.parentElement.closest(skip) && byText.has(node.nodeValue.replace(/\s+/g, ' ').trim())
+            ? NodeFilter.FILTER_ACCEPT
+            : NodeFilter.FILTER_REJECT),
+    });
+    const nodes = [];
+    while (walker.nextNode()) {
+        nodes.push(walker.currentNode);
+    }
+    nodes.forEach((node) => {
+        const text = node.nodeValue.replace(/\s+/g, ' ').trim();
+        const span = document.createElement('span');
+        span.dataset.agEdit = byText.get(text);
+        span.dataset.agText = '';
+        span.textContent = text;
+        node.replaceWith(span);
+    });
+}
+
 export function initThemePreview() {
     if (!document.documentElement.hasAttribute('data-ag-preview') || window.parent === window) {
         return;
@@ -106,6 +158,8 @@ export function initThemePreview() {
         }, true);
     });
 
+    markStoreTexts();
+
     // Text the merchant may type straight into the page.
     const plaintext = (() => {
         const probe = document.createElement('div');
@@ -178,7 +232,10 @@ export function initThemePreview() {
         if (data.type === 'text') {
             const targets = [...document.querySelectorAll('[data-ag-edit]')].filter((element) => element.dataset.agEdit === data.path);
             if (targets.length === 0) {
-                send({ type: 'missing', path: data.path });
+                // Store texts that are not on this page need no reload.
+                if (!data.path.startsWith('texts.')) {
+                    send({ type: 'missing', path: data.path });
+                }
                 return;
             }
             targets.forEach((element) => {

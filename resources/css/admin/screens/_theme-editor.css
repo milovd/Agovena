@@ -1122,13 +1122,33 @@
 
 /* Phone: status bar with the island above the store. */
 .theme-editor__device[data-mode="mobile"] .theme-editor__statusbar {
-  display: block;
+  display: flex;
   flex: 0 0 auto;
+  align-items: center;
+  justify-content: space-between;
   width: 100%;
   height: calc(44px * var(--s));
+  padding: calc(4px * var(--s)) calc(30px * var(--s)) 0 calc(38px * var(--s));
   border-radius: calc(46px * var(--s)) calc(46px * var(--s)) 0 0;
-  background: #fff;
+  background: var(--status-bg, #fff);
+  color: var(--status-fg, #0b0b0c);
+  transition: background-color 200ms ease, color 200ms ease;
 }
+
+.theme-editor__clock {
+  font: 600 calc(16px * var(--s)) / 1 -apple-system, "SF Pro Text", system-ui, sans-serif;
+  letter-spacing: -0.01em;
+}
+
+.theme-editor__status-icons {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(5px * var(--s));
+}
+
+.theme-editor__status-icons svg:nth-child(1) { width: calc(17px * var(--s)); height: auto; }
+.theme-editor__status-icons svg:nth-child(2) { width: calc(15px * var(--s)); height: auto; }
+.theme-editor__status-icons svg:nth-child(3) { width: calc(26px * var(--s)); height: auto; }
 
 .theme-editor__device[data-mode="mobile"] .theme-editor__camera {
   display: block;
@@ -1141,4 +1161,47 @@
   border-radius: 999px;
   background: #000;
   transform: translateX(-50%);
+}
+
+/* Texts tab */
+.theme-editor__text-search {
+  position: sticky;
+  top: calc(var(--ag-space-3) * -1);
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  margin: 0 0 var(--ag-space-3);
+  padding: var(--ag-space-1) 0;
+  background: var(--ag-color-surface);
+}
+
+.theme-editor__text-search .ag-icon {
+  position: absolute;
+  left: 0.7rem;
+  color: var(--ag-color-text-muted);
+  pointer-events: none;
+}
+
+.theme-editor__text-search .ag-input {
+  padding-left: 2.1rem;
+}
+
+.theme-editor__text-group {
+  margin: 0;
+  font-size: var(--ag-font-size-sm);
+  font-weight: 650;
+}
+
+.theme-editor__texts .theme-editor__detail-head {
+  margin-bottom: var(--ag-space-3);
+}
+
+.theme-editor__text-field {
+  margin-bottom: var(--ag-space-3);
+}
+
+/* Five tabs: tighter labels. */
+.theme-editor__tabs .theme-editor__tab {
+  min-width: 0;
+  padding-inline: 0.25rem;
 }

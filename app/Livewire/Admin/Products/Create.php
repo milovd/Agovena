@@ -38,6 +38,9 @@ final class Create extends Component
 
     public string $description = '';
 
+    /** @var array<string, array<string, string>> Name, subtitle and description per extra store language. */
+    public array $translations = [];
+
     /** @var list<array{label: string, value: string}> */
     public array $specRows = [
         ['label' => '', 'value' => ''],
@@ -135,6 +138,10 @@ final class Create extends Component
             'slug' => ['nullable', 'string', 'max:255', 'unique:products,slug'],
             'sku' => ['nullable', 'string', 'max:64', 'unique:products,sku'],
             'description' => ['nullable', 'string'],
+            'translations' => ['array'],
+            'translations.*.name' => ['nullable', 'string', 'max:255'],
+            'translations.*.subtitle' => ['nullable', 'string', 'max:255'],
+            'translations.*.description' => ['nullable', 'string', 'max:20000'],
             'specRows' => ['array'],
             'specRows.*.label' => ['nullable', 'string', 'max:120'],
             'specRows.*.value' => ['nullable', 'string', 'max:255'],
@@ -188,6 +195,7 @@ final class Create extends Component
                 'slug' => $data['slug'] ?: null,
                 'sku' => $data['sku'] ?: null,
                 'description' => $data['description'] ?: null,
+                'translations' => $data['translations'] ?? [],
                 'specifications' => $data['specRows'],
                 'show_details' => (bool) $data['show_details'],
                 'show_specifications' => (bool) $data['show_specifications'],

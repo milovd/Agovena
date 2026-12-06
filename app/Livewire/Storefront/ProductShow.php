@@ -126,7 +126,7 @@ final class ProductShow extends Component
             'isOutOfStock' => $isOutOfStock,
             'isOrderable' => $capabilities->productIsAvailable($product),
         ])->layout($theme->view('layouts.storefront'), [
-            'title' => $product->name,
+            'title' => $product->localizedName(),
             'theme' => $theme,
             'themeConfig' => $config,
         ]);

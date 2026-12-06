@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace App\Livewire\Admin\Appearance;
 
+use App\Agovena\Storefront\StorefrontTexts;
 use App\Agovena\Theme\ThemeConfig;
 use App\Agovena\Theme\ThemeManager;
 use App\Agovena\Theme\ThemePreview;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
@@ -27,6 +29,14 @@ final class Customize extends Component
 
     /** @var array<string, string> Footer tagline per language; empty uses the theme default. */
     public array $footerTagline = [];
+
+    /** @var array<string, mixed> Storefront text overrides, nested like the lang keys and ending in locale => text. */
+    public array $texts = [];
+
+    /** Texts tab: the open group (e.g. storefront.cart) and the search. */
+    public string $textGroup = '';
+
+    public string $textSearch = '';
 
     /** The language whose copy is being edited; the preview renders in it. */
     public string $locale = 'en';
@@ -63,7 +73,8 @@ final class Customize extends Component
         $sections = $flat['homepage.sections'] ?? [];
         $usp = $flat['header.usp_items'] ?? null;
         $tagline = $flat['footer.tagline'] ?? '';
-        unset($flat['homepage.sections'], $flat['header.usp_items'], $flat['header.announcement_text'], $flat['header.announcement_link'], $flat['footer.tagline']);
+        $this->texts = $config->normalizeTexts($flat['texts'] ?? []);
+        unset($flat['homepage.sections'], $flat['header.usp_items'], $flat['header.announcement_text'], $flat['header.announcement_link'], $flat['footer.tagline'], $flat['texts']);
         $this->sections = $config->normalizeSections(is_array($sections) ? array_values($sections) : []);
         $this->uspItems = $config->normalizeUspItems(is_array($usp) ? $usp : $config->defaultUspItems());
         $this->footerTagline = $config->normalizeText($tagline, 240);
@@ -158,6 +169,8 @@ final class Customize extends Component
             }
         }
         $flat['homepage.sections'] = $sections;
+        // Store texts are typed in place or shown live, so they never need a reload.
+        $flat['texts'] = '*';
 
         return $flat;
     }
@@ -214,6 +227,7 @@ final class Customize extends Component
         $flat['homepage.sections'] = $config->normalizeSections($this->sections);
         $flat['header.usp_items'] = $config->normalizeUspItems($this->uspItems);
         $flat['footer.tagline'] = $config->normalizeText($this->footerTagline, 240);
+        $flat['texts'] = $config->normalizeTexts($this->texts);
 
         return $flat;
     }
@@ -247,6 +261,7 @@ final class Customize extends Component
         $flat['homepage.sections'] = $themes->config()->normalizeSections($this->sections);
         $flat['header.usp_items'] = $themes->config()->normalizeUspItems($this->uspItems);
         $flat['footer.tagline'] = $themes->config()->normalizeText($this->footerTagline, 240);
+        $flat['texts'] = $themes->config()->normalizeTexts($this->texts);
         $themes->config()->setMany($flat);
         $this->savedHash = $this->savedFingerprint($themes);
 
@@ -433,6 +448,59 @@ final class Customize extends Component
         $this->selectSection(array_key_last($this->sections));
     }
 
+    public function openTextGroup(string $group): void
+    {
+        $this->textGroup = array_key_exists($group, app(StorefrontTexts::class)->grouped()) ? $group : '';
+        $this->textSearch = '';
+    }
+
+    /**
+     * What the texts tab shows: the groups, the rows of the open group, or search results.
+     *
+     * @return array{groups: array<string, array{label: string, count: int, edited: int}>, rows: list<array{key: string, label: string, default: string, long: bool}>, searching: bool}
+     */
+    private function textPanel(): array
+    {
+        $catalog = app(StorefrontTexts::class);
+        $grouped = $catalog->grouped();
+        $edited = fn (string $key): bool => is_string(Arr::get($this->texts, $key.'.'.$this->locale)) && trim((string) Arr::get($this->texts, $key.'.'.$this->locale)) !== '';
+        $label = static function (string $group): string {
+            [$area, $name] = explode('.', $group, 2);
+            $area = __($area === 'customer' ? 'admin.appearance.customize.texts.area_account' : 'admin.appearance.customize.texts.area_store');
+
+            return $area.' · '.Str::headline($name);
+        };
+
+        $groups = [];
+        foreach ($grouped as $group => $keys) {
+            $groups[$group] = ['label' => $label($group), 'count' => count($keys), 'edited' => count(array_filter($keys, $edited))];
+        }
+
+        $search = mb_strtolower(trim($this->textSearch));
+        $searching = mb_strlen($search) >= 2;
+        $keys = $searching ? $catalog->keys() : ($grouped[$this->textGroup] ?? []);
+        $rows = [];
+        foreach ($keys as $key) {
+            $default = $catalog->defaultText($key, $this->locale);
+            $own = (string) Arr::get($this->texts, $key.'.'.$this->locale, '');
+            if ($searching && ! str_contains(mb_strtolower($key.' '.$default.' '.$own), $search)) {
+                continue;
+            }
+            $parts = explode('.', $key);
+            $rows[] = [
+                'key' => $key,
+                'label' => Str::headline(implode(' ', array_slice($parts, count($parts) > 2 ? 2 : 1))),
+                'default' => $default,
+                'long' => mb_strlen($default) > 70,
+            ];
+            if (count($rows) >= 60) {
+                break;
+            }
+        }
+
+        return ['groups' => $groups, 'rows' => $rows, 'searching' => $searching];
+    }
+
     public function render(ThemeManager $themes)
     {
         $this->authorize('theme.manage');
@@ -448,7 +516,9 @@ final class Customize extends Component
                 'header' => __('admin.appearance.customize.tabs.header'),
                 'storefront' => __('admin.appearance.customize.tabs.storefront'),
                 'design' => __('admin.appearance.customize.tabs.design'),
+                'texts' => __('admin.appearance.customize.tabs.texts'),
             ],
+            'textPanel' => $this->tab === 'texts' ? $this->textPanel() : null,
             'previewUrl' => route('storefront.home', [ThemePreview::QUERY_KEY => $this->previewToken]),
             'dirty' => $this->savedFingerprint($themes) !== $this->savedHash,
             'config' => $themes->config($theme),

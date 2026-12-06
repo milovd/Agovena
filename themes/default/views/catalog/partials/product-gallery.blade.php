@@ -11,7 +11,7 @@
             <img
                 :src="currentImage()"
                 src="{{ $galleryUrls[0] }}"
-                alt="{{ $product->name }}"
+                alt="{{ $product->localizedName() }}"
                 loading="eager"
                 decoding="async"
                 fetchpriority="high"

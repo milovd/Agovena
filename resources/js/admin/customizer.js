@@ -96,6 +96,29 @@ export function registerCustomizerComponents(Alpine) {
             this.frame.style.transform = scale < 1 ? `scale(${scale})` : '';
         },
 
+        // Like Safari on an iPhone: the status bar takes the colour of the top of the page.
+        tintStatusbar() {
+            const doc = this.frame?.contentDocument;
+            if (!doc?.body || !this.device) {
+                return;
+            }
+            let element = doc.elementFromPoint(Math.min(40, doc.documentElement.clientWidth / 2), 1);
+            let color = 'rgb(255, 255, 255)';
+            while (element) {
+                const background = doc.defaultView.getComputedStyle(element).backgroundColor;
+                const parts = background.match(/[\d.]+/g)?.map(Number) || [];
+                if (parts.length >= 3 && (parts.length < 4 || parts[3] > 0.5)) {
+                    color = background;
+                    break;
+                }
+                element = element.parentElement;
+            }
+            const [r, g, b] = (color.match(/[\d.]+/g) || [255, 255, 255]).map(Number);
+            const light = (0.299 * r + 0.587 * g + 0.114 * b) > 150;
+            this.device.style.setProperty('--status-bg', color);
+            this.device.style.setProperty('--status-fg', light ? '#0b0b0c' : '#ffffff');
+        },
+
         fitDevice(spec) {
             const style = getComputedStyle(this.stage);
             const hint = this.stage.querySelector('.theme-editor__hint');
@@ -144,6 +167,7 @@ export function registerCustomizerComponents(Alpine) {
             const data = event.data;
             if (data.type === 'ready') {
                 this.loading = false;
+                this.tintStatusbar();
                 const selected = this.$root.dataset.selectedSection;
                 if (selected !== undefined && selected !== '') {
                     this.post({ type: 'select', index: Number(selected) });
@@ -152,6 +176,9 @@ export function registerCustomizerComponents(Alpine) {
                     this.post({ type: 'focus', target: this.$root.dataset.focus });
                 }
             } else if (data.type === 'input' && typeof data.path === 'string') {
+                if (data.path.startsWith('texts.') && !this.$root.hasAttribute('data-texts-editor')) {
+                    return;
+                }
                 this.syncField(data.path, String(data.value ?? ''));
             } else if (data.type === 'select' && Number.isInteger(data.index)) {
                 if (!data.quiet && window.matchMedia('(max-width: 1100px)').matches) {

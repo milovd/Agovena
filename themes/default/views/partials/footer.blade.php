@@ -64,7 +64,7 @@
                 @endif
                 @foreach ($footerNav as $item)
                     @continue(in_array(mb_strtolower((string) $item['label']), ['cart', 'winkelwagen', 'categories', 'categorieën', 'shop', 'products', 'producten'], true))
-                    <li><a href="{{ $item['url'] }}">{{ $item['label'] }}</a></li>
+                    <li><a href="{{ $item['url'] }}" data-ag-content>{{ $item['label'] }}</a></li>
                 @endforeach
             </ul>
         </nav>
@@ -91,7 +91,7 @@
             <p id="store-footer-legal-heading" class="store-footer__heading">{{ __('storefront.footer.legal') }}</p>
             <ul class="store-footer__list" role="list">
                 @foreach ($legalNav as $item)
-                    <li><a href="{{ $item['url'] }}">{{ $item['label'] }}</a></li>
+                    <li><a href="{{ $item['url'] }}" data-ag-content>{{ $item['label'] }}</a></li>
                 @endforeach
                 <li>
                     <button type="button" class="store-footer__inline-btn" data-cookie-open>

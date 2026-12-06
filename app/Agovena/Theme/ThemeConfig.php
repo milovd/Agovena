@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Agovena\Theme;
 
 use App\Agovena\Settings\SettingsRepository;
+use App\Agovena\Storefront\StorefrontTexts;
+use Illuminate\Support\Arr;
 
 /**
  * Merges Theme schema defaults with persisted overrides (settings group theme.{id}).
@@ -138,12 +140,14 @@ final class ThemeConfig
     public function set(string $key, mixed $value): void
     {
         $this->settings->set($this->theme->settingsGroup(), $key, $value);
+        app(StorefrontTexts::class)->forget();
     }
 
     /** @param array<string, mixed> $values */
     public function setMany(array $values): void
     {
         $this->settings->setMany($this->theme->settingsGroup(), $values);
+        app(StorefrontTexts::class)->forget();
     }
 
     public function bool(string $key, bool $default = false): bool
@@ -245,6 +249,35 @@ final class ThemeConfig
     public function footerTagline(): string
     {
         return $this->resolveText($this->get('footer.tagline', ''), (string) trans('storefront.theme_defaults.footer_tagline'));
+    }
+
+    // ---------------------------------------------------------------- storefront texts
+
+    /**
+     * Cleans storefront text overrides: only known lang keys, each a locale => text map.
+     *
+     * @return array<string, mixed> Nested like the lang keys, e.g. storefront.cart.title.nl.
+     */
+    public function normalizeTexts(mixed $texts): array
+    {
+        if (! is_array($texts) || $texts === []) {
+            return [];
+        }
+        $out = [];
+        foreach (app(StorefrontTexts::class)->keys() as $key) {
+            $value = Arr::get($texts, $key);
+            if ($value === null) {
+                continue;
+            }
+            // A plain string here is never an old default, so keep it for every language.
+            $clean = is_array($value) ? $this->normalizeText($value, 2000) : array_fill_keys(self::locales(), $this->cleanText($value, 2000));
+            $clean = array_filter($clean, static fn (string $text): bool => $text !== '');
+            if ($clean !== []) {
+                Arr::set($out, $key, $clean);
+            }
+        }
+
+        return $out;
     }
 
     // ---------------------------------------------------------------- homepage sections

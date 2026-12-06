@@ -70,6 +70,8 @@ use App\Agovena\Recurring\RecurringServiceProvider;
 use App\Agovena\Settings\SettingsRepository;
 use App\Agovena\Shipping\ShippingCarrierRegistry;
 use App\Agovena\Storefront\StorefrontPreferences;
+use App\Agovena\Storefront\StorefrontTexts;
+use App\Agovena\Storefront\StorefrontTranslator;
 use App\Agovena\Tax\AutomaticTaxRateProvider;
 use App\Agovena\Tax\StaticCatalogTaxRateProvider;
 use App\Agovena\Tax\VatnodeRemoteTaxRateProvider;
@@ -116,6 +118,7 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Translation\Translator;
 
 class AgovenaServiceProvider extends ServiceProvider
 {
@@ -153,6 +156,14 @@ class AgovenaServiceProvider extends ServiceProvider
         $this->app->singleton(OrderFulfillmentPresenter::class, ShippingOrderFulfillmentPresenter::class);
         $this->app->singleton(ThemeManager::class);
         $this->app->scoped(ThemePreview::class);
+        $this->app->scoped(StorefrontTexts::class);
+        // Merchant storefront texts sit on top of the lang files.
+        $this->app->extend('translator', static function (Translator $translator): StorefrontTranslator {
+            $storefront = new StorefrontTranslator($translator->getLoader(), $translator->getLocale());
+            $storefront->setFallback($translator->getFallback());
+
+            return $storefront;
+        });
         $this->app->singleton(InvoiceDocumentView::class);
         $this->app->singleton(SettingsRepository::class);
         $this->app->singleton(PushTransport::class, MinishlinkPushTransport::class);

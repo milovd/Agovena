@@ -177,7 +177,14 @@
         <section class="theme-editor__stage" aria-label="{{ __('admin.appearance.customize.preview_aria') }}">
             <div class="theme-editor__device" data-mode="{{ $device }}" x-ref="device" wire:ignore>
                 <span class="theme-editor__camera" aria-hidden="true"></span>
-                <span class="theme-editor__statusbar" aria-hidden="true"></span>
+                <span class="theme-editor__statusbar" aria-hidden="true">
+                    <span class="theme-editor__clock">9:41</span>
+                    <span class="theme-editor__status-icons">
+                        <svg width="18" height="12" viewBox="0 0 18 12" fill="currentColor"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5.5" width="3" height="6.5" rx="1"/><rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/></svg>
+                        <svg width="16" height="12" viewBox="0 0 16 12" fill="currentColor"><path d="M8 2.6c2.3 0 4.4.9 6 2.4l1.2-1.2A10.3 10.3 0 0 0 8 .9 10.3 10.3 0 0 0 .8 3.8L2 5c1.6-1.5 3.7-2.4 6-2.4Z"/><path d="M8 6.1c1.3 0 2.5.5 3.4 1.3l1.2-1.2A6.6 6.6 0 0 0 8 4.4c-1.8 0-3.4.7-4.6 1.8l1.2 1.2C5.5 6.6 6.7 6.1 8 6.1Z"/><path d="M8 9.4 9.9 11.3 8 12l-1.9-.7L8 9.4Z" transform="translate(0 -1.6)"/><circle cx="8" cy="10.2" r="1.6"/></svg>
+                        <svg width="27" height="13" viewBox="0 0 27 13" fill="none"><rect x="0.5" y="0.5" width="23" height="12" rx="3.8" stroke="currentColor" opacity="0.4"/><rect x="2" y="2" width="20" height="9" rx="2.5" fill="currentColor"/><path d="M25 4.5v4c.8-.3 1.4-1.1 1.4-2s-.6-1.7-1.4-2Z" fill="currentColor" opacity="0.45"/></svg>
+                    </span>
+                </span>
                 <div class="theme-editor__chrome" aria-hidden="true">
                     <span class="theme-editor__dots"><i></i><i></i><i></i></span>
                     <span class="theme-editor__url">

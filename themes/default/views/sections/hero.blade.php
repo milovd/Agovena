@@ -161,7 +161,7 @@
                 </span>
                 <span class="store-hero__tile-foot store-hero__tile-foot--product">
                     <span class="store-hero__product-meta">
-                        <span class="store-hero__product-name">{{ $featuredProduct->name }}</span>
+                        <span class="store-hero__product-name" data-ag-content>{{ $featuredProduct->localizedName() }}</span>
                         @if ($featuredPrice !== null)
                             <span class="store-hero__product-price">{{ $featuredPrice }}</span>
                         @endif

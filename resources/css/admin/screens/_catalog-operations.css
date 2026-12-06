@@ -231,3 +231,54 @@
     padding-bottom: var(--ag-space-1);
   }
 }
+
+/* Product translations: one collapsible row per extra store language. */
+.ag-product-translations {
+  display: grid;
+  gap: var(--ag-space-2);
+}
+
+.ag-product-translation {
+  border: 1px solid var(--ag-color-border);
+  border-radius: var(--ag-radius-md);
+  background: var(--ag-color-surface);
+}
+
+.ag-product-translation__summary {
+  display: flex;
+  align-items: center;
+  gap: var(--ag-space-3);
+  padding: var(--ag-space-3) var(--ag-space-4);
+  cursor: pointer;
+  list-style: none;
+}
+
+.ag-product-translation__summary::-webkit-details-marker {
+  display: none;
+}
+
+.ag-product-translation__summary:focus-visible {
+  outline: none;
+  box-shadow: var(--ag-focus-ring);
+  border-radius: var(--ag-radius-md);
+}
+
+.ag-product-translation__label {
+  font-weight: 600;
+}
+
+.ag-product-translation__chevron {
+  margin-left: auto;
+  color: var(--ag-color-text-muted);
+  transition: transform 160ms ease;
+}
+
+.ag-product-translation[open] .ag-product-translation__chevron {
+  transform: rotate(180deg);
+}
+
+.ag-product-translation__body {
+  display: grid;
+  gap: var(--ag-space-3);
+  padding: 0 var(--ag-space-4) var(--ag-space-4);
+}

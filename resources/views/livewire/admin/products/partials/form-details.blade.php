@@ -52,6 +52,10 @@
     </div>
 </section>
 
+@php
+    $storePreferences = app(\App\Agovena\Storefront\StorefrontPreferences::class);
+    $translationLocales = array_diff_key($storePreferences->availableLocales(), [$storePreferences->siteLocale() => true]);
+@endphp
 <section class="ag-section" aria-labelledby="section-description">
     <header class="ag-section__header ag-section__header--icon">
         <div class="ag-section__heading">
@@ -96,6 +100,49 @@
         </div>
     </div>
 </section>
+@if ($translationLocales !== [])
+<section class="ag-section" aria-labelledby="section-translations">
+    <header class="ag-section__header ag-section__header--icon">
+        <div class="ag-section__heading">
+            <x-ag.icon-tile name="globe" tone="emerald" />
+            <div>
+                <h3 id="section-translations" class="ag-section__title">{{ __('admin.products.form.translations') }}</h3>
+                <p class="ag-section__lede">{{ __('admin.products.form.translations_lede') }}</p>
+            </div>
+        </div>
+    </header>
+    <div class="ag-section__body ag-product-translations">
+        @foreach ($translationLocales as $code => $label)
+            @php $translated = filled($translations[$code]['name'] ?? null) || filled($translations[$code]['description'] ?? null) || filled($translations[$code]['subtitle'] ?? null); @endphp
+            <details class="ag-product-translation" wire:key="translation-{{ $code }}">
+                <summary class="ag-product-translation__summary">
+                    <x-ag.flag :code="$code" :width="20" />
+                    <span class="ag-product-translation__label">{{ $label }}</span>
+                    <x-ag.badge :variant="$translated ? 'success' : 'muted'">{{ $translated ? __('admin.products.form.translated') : __('admin.products.form.not_translated') }}</x-ag.badge>
+                    <x-ag.icon name="chevron-down" :size="16" class="ag-product-translation__chevron" />
+                </summary>
+                <div class="ag-product-translation__body">
+                    <div class="ag-field">
+                        <label class="ag-field__label" for="translation-{{ $code }}-name">{{ __('common.name') }}</label>
+                        <input id="translation-{{ $code }}-name" class="ag-input" type="text" maxlength="255" wire:model="translations.{{ $code }}.name" placeholder="{{ $name }}">
+                        @error('translations.'.$code.'.name') <p class="ag-field__error" role="alert">{{ $message }}</p> @enderror
+                    </div>
+                    <div class="ag-field">
+                        <label class="ag-field__label" for="translation-{{ $code }}-subtitle">{{ __('admin.products.form.subtitle') }}</label>
+                        <input id="translation-{{ $code }}-subtitle" class="ag-input" type="text" maxlength="255" wire:model="translations.{{ $code }}.subtitle" placeholder="{{ $subtitle }}">
+                    </div>
+                    <div class="ag-field">
+                        <label class="ag-field__label" for="translation-{{ $code }}-description">{{ __('admin.products.form.details') }}</label>
+                        <textarea id="translation-{{ $code }}-description" class="ag-input ag-input--area" rows="5" wire:model="translations.{{ $code }}.description" placeholder="{{ \Illuminate\Support\Str::limit($description, 300) }}"></textarea>
+                    </div>
+                </div>
+            </details>
+        @endforeach
+        <p class="ag-field__hint">{{ __('admin.products.form.translations_hint') }}</p>
+    </div>
+</section>
+@endif
+
 <section class="ag-section" aria-labelledby="section-storefront-cards">
     <header class="ag-section__header ag-section__header--icon">
         <div class="ag-section__heading">

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Agovena\Theme;
 
+use App\Agovena\Storefront\StorefrontTexts;
 use Illuminate\Contracts\Cache\Repository as Cache;
 use Illuminate\Support\Str;
 
@@ -65,11 +66,13 @@ final class ThemePreview
     public function activate(array $draft): void
     {
         $this->active = $draft;
+        app(StorefrontTexts::class)->forget();
     }
 
     public function deactivate(): void
     {
         $this->active = null;
+        app(StorefrontTexts::class)->forget();
     }
 
     public function isActive(): bool

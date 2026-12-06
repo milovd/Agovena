@@ -25,6 +25,7 @@ use Illuminate\Support\Collection;
  * @property string $slug
  * @property string|null $sku
  * @property string|null $description
+ * @property array<string, array<string, string>>|null $translations Name, subtitle and description per extra language.
  * @property array<int, array{label: string, value: string}>|null $specifications
  * @property bool $show_details
  * @property bool $show_specifications
@@ -48,6 +49,7 @@ use Illuminate\Support\Collection;
     'slug',
     'sku',
     'description',
+    'translations',
     'specifications',
     'show_details',
     'show_specifications',
@@ -74,11 +76,70 @@ class Product extends Model
             'status' => ProductStatus::class,
             'price_amount' => 'integer',
             'specifications' => 'array',
+            'translations' => 'array',
             'show_details' => 'boolean',
             'show_specifications' => 'boolean',
             'show_delivery_card' => 'boolean',
             'show_returns_card' => 'boolean',
         ];
+    }
+
+    /** Fields a merchant can translate per store language. */
+    public const TRANSLATABLE = ['name', 'subtitle', 'description'];
+
+    /** Name in the visitor language, else the store language. */
+    public function localizedName(?string $locale = null): string
+    {
+        return (string) $this->localized('name', $locale);
+    }
+
+    public function localizedSubtitle(?string $locale = null): ?string
+    {
+        return $this->localized('subtitle', $locale);
+    }
+
+    public function localizedDescription(?string $locale = null): ?string
+    {
+        return $this->localized('description', $locale);
+    }
+
+    /** A translated field, falling back to the value in the store language when not translated. */
+    public function localized(string $field, ?string $locale = null): ?string
+    {
+        $locale ??= app()->getLocale();
+        $translated = is_array($this->translations) ? ($this->translations[$locale][$field] ?? null) : null;
+        if (in_array($field, self::TRANSLATABLE, true) && is_string($translated) && trim($translated) !== '') {
+            return $translated;
+        }
+        $value = $this->getAttribute($field);
+
+        return $value === null ? null : (string) $value;
+    }
+
+    /**
+     * Cleans translations for storage: known store languages, translatable fields, no empty text.
+     *
+     * @return array<string, array<string, string>>|null
+     */
+    public static function normalizeTranslations(mixed $translations): ?array
+    {
+        $locales = array_keys((array) config('agovena.locales', []));
+        $limits = ['name' => 255, 'subtitle' => 255, 'description' => 20000];
+        $out = [];
+        foreach (is_array($translations) ? $translations : [] as $locale => $fields) {
+            if (! is_string($locale) || ! in_array($locale, $locales, true) || ! is_array($fields)) {
+                continue;
+            }
+            foreach ($limits as $field => $limit) {
+                $value = $fields[$field] ?? null;
+                $text = is_string($value) ? mb_substr(trim($value), 0, $limit) : '';
+                if ($text !== '') {
+                    $out[$locale][$field] = $text;
+                }
+            }
+        }
+
+        return $out === [] ? null : $out;
     }
 
     public function money(): Money
