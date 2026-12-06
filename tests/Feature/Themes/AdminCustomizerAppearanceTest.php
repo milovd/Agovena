@@ -66,7 +66,8 @@ test('all four tabs retain their schema controls and existing repeater actions i
             foreach ($keys as $key) {
                 foreach ($groups[$key] ?? [] as $field) {
                     if (! in_array($field->type, ['sections', 'usp_items'], true)) {
-                        $expected[] = 'values.'.$field->key;
+                        // Storefront copy is edited per language.
+                        $expected[] = $field->key === 'footer.tagline' ? 'footerTagline.'.$locale : 'values.'.$field->key;
                     }
                 }
                 expect($xpath->query("//fieldset[@*[name()='wire:key']='group-{$key}']/legend/*[local-name()='svg']"))->toHaveCount(1);
@@ -76,11 +77,11 @@ test('all four tabs retain their schema controls and existing repeater actions i
             }
             expect($xpath->query('//button[@type="submit"]'))->toHaveCount(1);
             if ($tab === 'header') {
-                expect($models)->toContain('uspItems.0.text', 'uspItems.0.short', 'uspItems.0.emphasis', 'uspItems.0.href', 'uspItems.0.highlight');
+                expect($models)->toContain("uspItems.0.text.{$locale}", "uspItems.0.short.{$locale}", "uspItems.0.emphasis.{$locale}", 'uspItems.0.href', 'uspItems.0.highlight');
                 expect($xpath->query("//button[@*[name()='wire:click']='addUspItem']"))->toHaveCount(1);
             }
             if ($tab === 'homepage') {
-                expect($models)->toContain('sections.0.title', 'sections.0.lede', 'sections.0.cta_label', 'sections.0.cta_href', 'sections.4.title', 'sections.4.lede', 'sections.5.title');
+                expect($models)->toContain("sections.0.title.{$locale}", "sections.0.lede.{$locale}", "sections.0.cta_label.{$locale}", 'sections.0.cta_href', "sections.4.title.{$locale}", "sections.4.lede.{$locale}", "sections.5.title.{$locale}");
                 expect($xpath->query("//button[starts-with(@*[name()='wire:click'], 'customizeSectionItems(')]"))->toHaveCount(2);
             }
         }

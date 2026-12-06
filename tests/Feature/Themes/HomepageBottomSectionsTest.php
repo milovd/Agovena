@@ -89,12 +89,14 @@ test('section normalization keeps safe faq and highlight items and drops unknown
         ['type' => 'faq', 'title' => 'Defaults'],
     ]);
 
+    // A plain string applies to every language.
+    $all = fn (string $text): array => $text === '' ? [] : ['en' => $text, 'nl' => $text];
     expect($out[0]['items'])->toBe([
-        ['icon' => 'download', 'title' => 'Instant downloads', 'text' => 'Right after payment.'],
-        ['icon' => ThemeConfig::HIGHLIGHT_ICONS[0], 'title' => 'One cart', 'text' => ''],
+        ['icon' => 'download', 'title' => $all('Instant downloads'), 'text' => $all('Right after payment.')],
+        ['icon' => ThemeConfig::HIGHLIGHT_ICONS[0], 'title' => $all('One cart'), 'text' => []],
     ])
         ->and($out[1]['items'])->toHaveCount(1)
-        ->and($out[1]['items'][0]['answer'])->toBe('A')
+        ->and($out[1]['items'][0]['answer'])->toBe($all('A'))
         ->and($out[2])->not->toHaveKey('items');
 });
 
@@ -107,7 +109,7 @@ test('the customizer adds, customizes and limits faq and highlight items', funct
         ->assertSee('wire:click="customizeSectionItems(0)"', false)
         ->call('customizeSectionItems', 0)
         ->assertCount('sections.0.items', count(__('storefront.faq.defaults')))
-        ->assertSeeHtml('="sections.0.items.0.question"')
+        ->assertSeeHtml('="sections.0.items.0.question.en"')
         ->call('addSectionItem', 0)
         ->call('removeSectionItem', 0, 0)
         ->call('customizeSectionItems', 1)

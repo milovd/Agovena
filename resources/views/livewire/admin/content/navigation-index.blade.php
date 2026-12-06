@@ -11,7 +11,7 @@
     $canManage = auth()->user()?->can('navigation.manage') ?? false;
 @endphp
 
-<div class="admin-page theme-editor c-navigation" x-data="agCustomizer" data-device="{{ $device }}" data-focus="{{ $focusTarget }}">
+<div class="admin-page theme-editor c-navigation" x-data="agCustomizer" x-bind:data-pane="pane" data-device="{{ $device }}" data-focus="{{ $focusTarget }}">
     <header class="theme-editor__bar">
         <div class="theme-editor__identity">
             <span class="theme-editor__row-icon" aria-hidden="true"><x-ag.icon name="menu" :size="16" /></span>
@@ -40,6 +40,17 @@
     @if (session('status'))
         <p class="ag-alert ag-alert--success theme-editor__flash" role="status">{{ session('status') }}</p>
     @endif
+
+    <div class="theme-editor__panes" role="group" aria-label="{{ __('admin.appearance.customize.pane_aria') }}">
+        <button type="button" class="theme-editor__pane-btn" x-on:click="showEdit" x-bind:aria-pressed="pane === 'edit'">
+            <x-ag.icon name="pencil" :size="15" />
+            <span>{{ __('admin.appearance.customize.pane_edit') }}</span>
+        </button>
+        <button type="button" class="theme-editor__pane-btn" x-on:click="showPreview" x-bind:aria-pressed="pane === 'preview'">
+            <x-ag.icon name="eye" :size="15" />
+            <span>{{ __('admin.appearance.customize.pane_preview') }}</span>
+        </button>
+    </div>
 
     <div class="theme-editor__body">
         <div class="theme-editor__panel">

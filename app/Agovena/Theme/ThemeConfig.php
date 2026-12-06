@@ -8,9 +8,79 @@ use App\Agovena\Settings\SettingsRepository;
 
 /**
  * Merges Theme schema defaults with persisted overrides (settings group theme.{id}).
+ *
+ * Storefront copy is localized: a text field holds a map of locale => text. An empty or missing
+ * locale falls back to the theme default in the lang files (storefront.theme_defaults and the
+ * section default lists), so a fresh store reads well in every language and a merchant only
+ * overrides what they want, per language. Older stores may still hold a plain string, which then
+ * applies to every language; a string that equals an old built-in default counts as "default".
  */
 final class ThemeConfig
 {
+    /** Icons a homepage highlight may use. The active theme renders each key. */
+    public const HIGHLIGHT_ICONS = ['cart', 'download', 'service', 'account', 'delivery', 'support', 'secure', 'returns'];
+
+    /** Icons a hero promise may use. The active theme renders each key. */
+    public const HERO_PROMISE_ICONS = ['returns', 'delivery', 'support', 'secure', 'quality', 'time'];
+
+    /** Most items a section shows, per section type. */
+    public const SECTION_ITEM_LIMITS = ['highlights' => 4, 'faq' => 12];
+
+    /** Section text fields with their length limits. */
+    public const SECTION_TEXT_FIELDS = [
+        'hero' => ['eyebrow' => 160, 'title' => 240, 'lede' => 500, 'cta_label' => 120],
+        'featured_products' => ['title' => 240, 'lede' => 500],
+        'featured_categories' => ['title' => 240, 'lede' => 500],
+        'promo_split' => ['title' => 240, 'body' => 5000, 'cta_label' => 120],
+        'highlights' => ['title' => 240, 'lede' => 300],
+        'faq' => ['title' => 240],
+        'rich_text' => ['title' => 240, 'body' => 10000],
+    ];
+
+    /** Lang key of each section field default; fields without one stay empty when not set. */
+    private const DEFAULT_KEYS = [
+        'hero' => ['eyebrow' => 'storefront.theme_defaults.hero.eyebrow', 'title' => 'storefront.theme_defaults.hero.title', 'lede' => 'storefront.theme_defaults.hero.lede', 'cta_label' => 'storefront.theme_defaults.hero.cta_label'],
+        'featured_products' => ['title' => 'storefront.theme_defaults.featured_products.title', 'lede' => 'storefront.theme_defaults.featured_products.lede'],
+        'featured_categories' => ['title' => 'storefront.theme_defaults.featured_categories.title', 'lede' => 'storefront.theme_defaults.featured_categories.lede'],
+        'promo_split' => ['title' => 'storefront.theme_defaults.promo_split.title', 'body' => 'storefront.theme_defaults.promo_split.body', 'cta_label' => 'storefront.theme_defaults.promo_split.cta_label'],
+        'highlights' => ['title' => 'storefront.highlights.title', 'lede' => 'storefront.highlights.lede'],
+        'faq' => ['title' => 'storefront.faq.title'],
+    ];
+
+    /** Lang keys of the default item lists a merchant can start from. */
+    private const DEFAULT_ITEM_KEYS = [
+        'highlights' => 'storefront.highlights.defaults',
+        'faq' => 'storefront.faq.defaults',
+        'promises' => 'storefront.hero.default_promises',
+        'usp' => 'storefront.theme_defaults.usp',
+    ];
+
+    /** Text that older versions stored as built-in defaults; it now follows the visitor language. */
+    private const LEGACY_DEFAULTS = [
+        'Self-hosted commerce', 'Products, downloads and services in one store',
+        'Order physical goods, digital products and services together, with one checkout.', 'Shop the catalog',
+        'Shop by category', 'Pick a category to start browsing.', 'Featured products', 'Popular picks from the catalog.',
+        'Built for every kind of shop', 'Physical goods, downloads and services, side by side in one checkout.', 'Browse catalog',
+        'Quality products, clear pricing, and a simple shopping experience.',
+    ];
+
+    /** Benefits bar items older versions stored as text (text, short, emphasis), by default item. */
+    private const LEGACY_USP = [
+        0 => ['Free shipping from €25', 'Free shipping', 'Free'],
+        1 => ['Easy returns within 30 days', 'Easy returns', 'Easy'],
+        2 => ['Shop now', 'Shop', ''],
+    ];
+
+    /** Admin "new section" placeholders of older versions, in every shipped language. */
+    private const LEGACY_ADMIN_DEFAULT_KEYS = [
+        'admin.appearance.defaults.hero_eyebrow', 'admin.appearance.defaults.hero_title', 'admin.appearance.defaults.hero_cta_label',
+        'admin.appearance.defaults.featured_products_title', 'admin.appearance.defaults.featured_categories_title',
+        'admin.appearance.defaults.promo_title', 'admin.appearance.defaults.promo_cta_label',
+    ];
+
+    /** @var list<string>|null */
+    private ?array $legacyTexts = null;
+
     public function __construct(
         private readonly Theme $theme,
         private readonly ThemeSettingsSchema $schema,
@@ -90,18 +160,139 @@ final class ThemeConfig
         return is_string($value) ? $value : $default;
     }
 
-    /** @return list<array<string, mixed>> */
+    /** @return list<string> */
+    public static function locales(): array
+    {
+        $locales = array_keys((array) config('agovena.locales', ['en' => 'English']));
+
+        return $locales === [] ? ['en'] : array_map('strval', $locales);
+    }
+
+    // ---------------------------------------------------------------- localized text
+
+    /**
+     * Cleans a stored text value into a locale => text map. A plain string applies to every
+     * language unless it is an old built-in default, which now follows the lang files.
+     *
+     * @return array<string, string>
+     */
+    public function normalizeText(mixed $value, int $limit): array
+    {
+        if (is_string($value) || is_int($value) || is_float($value)) {
+            $text = $this->cleanText($value, $limit);
+            if ($text === '' || $this->isLegacyDefault($text)) {
+                return [];
+            }
+
+            return array_fill_keys(self::locales(), $text);
+        }
+
+        $out = [];
+        foreach (is_array($value) ? $value : [] as $locale => $text) {
+            if (! is_string($locale) || ! in_array($locale, self::locales(), true) || ! (is_string($text) || is_int($text) || is_float($text))) {
+                continue;
+            }
+            $clean = $this->cleanText($text, $limit);
+            if ($clean !== '') {
+                $out[$locale] = $clean;
+            }
+        }
+
+        return $out;
+    }
+
+    /** The text for one language: the merchant's own text, else the given fallback. */
+    public function resolveText(mixed $value, string $fallback = '', ?string $locale = null): string
+    {
+        $locale ??= app()->getLocale();
+        if (is_string($value)) {
+            $text = $this->cleanText($value, 10000);
+
+            return $text !== '' && ! $this->isLegacyDefault($text) ? $text : $fallback;
+        }
+        if (is_array($value) && is_string($value[$locale] ?? null) && trim($value[$locale]) !== '') {
+            return (string) $value[$locale];
+        }
+
+        return $fallback;
+    }
+
+    /** Theme default copy for a section field in one language; empty when the field has none. */
+    public function defaultText(string $type, string $field, ?string $locale = null): string
+    {
+        $key = self::DEFAULT_KEYS[$type][$field] ?? null;
+        if ($key === null) {
+            return '';
+        }
+        $text = trans($key, [], $locale ?? app()->getLocale());
+
+        return is_string($text) && $text !== $key ? $text : '';
+    }
+
+    /**
+     * The theme default items for highlights, faq, hero promises or the benefits bar.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function defaultItems(string $list, ?string $locale = null): array
+    {
+        $key = self::DEFAULT_ITEM_KEYS[$list] ?? null;
+        $items = $key === null ? [] : trans($key, [], $locale ?? app()->getLocale());
+
+        return is_array($items) ? array_values(array_filter($items, 'is_array')) : [];
+    }
+
+    public function footerTagline(): string
+    {
+        return $this->resolveText($this->get('footer.tagline', ''), (string) trans('storefront.theme_defaults.footer_tagline'));
+    }
+
+    // ---------------------------------------------------------------- homepage sections
+
+    /**
+     * Homepage sections for rendering: every text resolved for the current language.
+     *
+     * @return list<array<string, mixed>>
+     */
     public function sections(): array
     {
         $sections = $this->get('homepage.sections', []);
 
-        return is_array($sections) ? $this->normalizeSections($sections) : [];
+        return is_array($sections) ? $this->localizeSections($this->normalizeSections($sections)) : [];
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $sections  Normalized sections.
+     * @return list<array<string, mixed>>
+     */
+    public function localizeSections(array $sections, ?string $locale = null): array
+    {
+        $locale ??= app()->getLocale();
+        $out = [];
+        foreach ($sections as $section) {
+            $type = (string) $section['type'];
+            foreach (self::SECTION_TEXT_FIELDS[$type] ?? [] as $field => $limit) {
+                $section[$field] = $this->resolveText($section[$field] ?? [], $this->defaultText($type, $field, $locale), $locale);
+            }
+            if ($type === 'hero' && array_key_exists('promises', $section)) {
+                $section['promises'] = $this->localizeItems($section['promises'], 'promises', ['title', 'text'], $locale);
+            }
+            if (in_array($type, ['highlights', 'faq'], true) && array_key_exists('items', $section)) {
+                $fields = $type === 'faq' ? ['question', 'answer'] : ['title', 'text'];
+                $section['items'] = $this->localizeItems($section['items'], $type, $fields, $locale);
+            }
+            if ($type === 'trust_strip') {
+                $section['items'] = $this->localizeItems($section['items'] ?? [], 'trust', ['title', 'text'], $locale);
+            }
+            $out[] = $section;
+        }
+
+        return $out;
     }
 
     /** @param list<mixed> $sections @return list<array<string, mixed>> */
     public function normalizeSections(array $sections): array
     {
-        $allowed = ['hero', 'featured_products', 'featured_categories', 'trust_strip', 'promo_split', 'highlights', 'faq', 'rich_text'];
         $out = [];
 
         foreach ($sections as $section) {
@@ -109,210 +300,268 @@ final class ThemeConfig
                 continue;
             }
             $type = (string) ($section['type'] ?? '');
-            if (! in_array($type, $allowed, true)) {
+            if (! array_key_exists($type, self::SECTION_TEXT_FIELDS) && $type !== 'trust_strip') {
                 continue;
             }
 
-            $base = ['type' => $type];
-            if ($type === 'hero') {
-                $hero = $base + [
-                    'eyebrow' => $this->cleanText($section['eyebrow'] ?? '', 160),
-                    'title' => $this->cleanText($section['title'] ?? '', 240),
-                    'lede' => $this->cleanText($section['lede'] ?? '', 500),
-                    'cta_label' => $this->cleanText($section['cta_label'] ?? '', 120),
-                    'cta_href' => $this->safeHref($section['cta_href'] ?? ''),
-                ];
-                // Absent promises fall back to the theme defaults; an explicit list (even empty) is kept.
-                if (array_key_exists('promises', $section)) {
-                    $hero['promises'] = $this->normalizeHeroPromises($section['promises']);
-                }
-                $out[] = $hero;
+            $item = ['type' => $type];
+            foreach (self::SECTION_TEXT_FIELDS[$type] ?? [] as $field => $limit) {
+                $item[$field] = $this->normalizeText($section[$field] ?? '', $limit);
+            }
 
-                continue;
+            if (in_array($type, ['hero', 'promo_split'], true)) {
+                $item['cta_href'] = $this->safeHref($section['cta_href'] ?? '');
+            }
+            if (in_array($type, ['promo_split', 'highlights'], true)) {
+                $item['image'] = $this->safeMediaPath($section['image'] ?? '');
             }
             if ($type === 'featured_products') {
-                $out[] = $base + [
-                    'title' => $this->cleanText($section['title'] ?? '', 240),
-                    'lede' => $this->cleanText($section['lede'] ?? '', 500),
-                    'limit' => max(1, min(24, (int) ($section['limit'] ?? 8))),
-                ];
-
-                continue;
+                $item['limit'] = max(1, min(24, (int) ($section['limit'] ?? 8)));
             }
-            if ($type === 'featured_categories') {
-                $out[] = $base + [
-                    'title' => $this->cleanText($section['title'] ?? '', 240),
-                    'lede' => $this->cleanText($section['lede'] ?? '', 500),
-                ];
-
-                continue;
+            // Absent lists fall back to the theme defaults; an explicit list (even empty) is kept.
+            if ($type === 'hero' && array_key_exists('promises', $section)) {
+                $item['promises'] = $this->normalizeHeroPromises($section['promises']);
+            }
+            if (in_array($type, ['highlights', 'faq'], true) && array_key_exists('items', $section)) {
+                $item['items'] = $this->normalizeSectionItems($type, $section['items']);
             }
             if ($type === 'trust_strip') {
-                $items = [];
-                foreach (is_array($section['items'] ?? null) ? $section['items'] : [] as $item) {
-                    if (! is_array($item)) {
-                        continue;
-                    }
-                    $title = $this->cleanText($item['title'] ?? '', 160);
-                    $text = $this->cleanText($item['text'] ?? '', 300);
-                    if ($title !== '' || $text !== '') {
-                        $items[] = ['title' => $title, 'text' => $text];
-                    }
-                }
-                $out[] = $base + ['items' => array_slice($items, 0, 6)];
-
-                continue;
-            }
-            if ($type === 'highlights' || $type === 'faq') {
-                $out[] = $this->normalizeItemSection($type, $section);
-
-                continue;
-            }
-            if ($type === 'promo_split') {
-                $out[] = $base + [
-                    'title' => $this->cleanText($section['title'] ?? '', 240),
-                    'body' => $this->cleanText($section['body'] ?? '', 5000),
-                    'cta_label' => $this->cleanText($section['cta_label'] ?? '', 120),
-                    'cta_href' => $this->safeHref($section['cta_href'] ?? ''),
-                    'image' => $this->safeMediaPath($section['image'] ?? ''),
-                ];
-
-                continue;
+                $item['items'] = $this->normalizeItems($section['items'] ?? [], ['title' => 160, 'text' => 300], null, 6);
             }
 
-            $out[] = $base + [
-                'title' => $this->cleanText($section['title'] ?? '', 240),
-                'body' => $this->cleanText($section['body'] ?? '', 10000),
-            ];
+            $out[] = $item;
         }
 
         return $out;
     }
 
-    /** Icons a homepage highlight may use. The active theme renders each key. */
-    public const HIGHLIGHT_ICONS = ['cart', 'download', 'service', 'account', 'delivery', 'support', 'secure', 'returns'];
-
-    /** Most items a section shows, per section type. */
-    public const SECTION_ITEM_LIMITS = ['highlights' => 4, 'faq' => 12];
-
-    /**
-     * Highlights and FAQ keep their items only when the merchant stored a list; without one the
-     * theme renders its localized defaults, so a fresh store reads well in every language.
-     *
-     * @param  array<string, mixed>  $section
-     * @return array<string, mixed>
-     */
-    private function normalizeItemSection(string $type, array $section): array
-    {
-        $out = ['type' => $type, 'title' => $this->cleanText($section['title'] ?? '', 240)];
-        if ($type === 'highlights') {
-            $out['lede'] = $this->cleanText($section['lede'] ?? '', 300);
-            $out['image'] = $this->safeMediaPath($section['image'] ?? '');
-        }
-        if (! array_key_exists('items', $section)) {
-            return $out;
-        }
-
-        $items = [];
-        foreach (is_array($section['items']) ? $section['items'] : [] as $item) {
-            if (! is_array($item)) {
-                continue;
-            }
-            if ($type === 'faq') {
-                $question = $this->cleanText($item['question'] ?? '', 200);
-                if ($question !== '') {
-                    $items[] = ['question' => $question, 'answer' => $this->cleanText($item['answer'] ?? '', 1500)];
-                }
-
-                continue;
-            }
-            $title = $this->cleanText($item['title'] ?? '', 60);
-            if ($title === '') {
-                continue;
-            }
-            $icon = (string) ($item['icon'] ?? '');
-            $items[] = [
-                'icon' => in_array($icon, self::HIGHLIGHT_ICONS, true) ? $icon : self::HIGHLIGHT_ICONS[0],
-                'title' => $title,
-                'text' => $this->cleanText($item['text'] ?? '', 140),
-            ];
-        }
-        $out['items'] = array_slice($items, 0, self::SECTION_ITEM_LIMITS[$type]);
-
-        return $out;
-    }
-
-    /** Icons a hero promise may use. The active theme renders each key. */
-    public const HERO_PROMISE_ICONS = ['returns', 'delivery', 'support', 'secure', 'quality', 'time'];
-
-    /** @return list<array{icon: string, title: string, text: string}> */
+    /** @return list<array<string, mixed>> */
     public function normalizeHeroPromises(mixed $promises): array
     {
-        $out = [];
-        foreach (is_array($promises) ? $promises : [] as $promise) {
-            if (! is_array($promise)) {
-                continue;
-            }
-            $title = $this->cleanText($promise['title'] ?? '', 60);
-            $text = $this->cleanText($promise['text'] ?? '', 80);
-            if ($title === '') {
-                continue;
-            }
-            $icon = (string) ($promise['icon'] ?? '');
-            $out[] = [
-                'icon' => in_array($icon, self::HERO_PROMISE_ICONS, true) ? $icon : self::HERO_PROMISE_ICONS[0],
-                'title' => $title,
-                'text' => $text,
-            ];
-        }
-
-        return array_slice($out, 0, 3);
+        return $this->normalizeItems($promises, ['title' => 60, 'text' => 80], self::HERO_PROMISE_ICONS, 3, 'promises');
     }
 
-    /** @return list<array{text: string, short: string, emphasis: string, href: string, highlight: bool}> */
-    public function uspItems(): array
+    /** @return list<array<string, mixed>> */
+    private function normalizeSectionItems(string $type, mixed $items): array
     {
-        $items = $this->get('header.usp_items', []);
-        if (! is_array($items) || $items === []) {
-            $legacy = $this->string('header.announcement_text', '');
-            if ($legacy === '') {
-                return [];
-            }
-
-            return [[
-                'text' => $this->cleanText($legacy, 240),
-                'short' => '',
-                'emphasis' => '',
-                'href' => $this->safeHref($this->string('header.announcement_link', '')),
-                'highlight' => false,
-            ]];
-        }
-
-        return $this->normalizeUspItems($items);
+        return $type === 'faq'
+            ? $this->normalizeItems($items, ['question' => 200, 'answer' => 1500], null, self::SECTION_ITEM_LIMITS['faq'], 'faq')
+            : $this->normalizeItems($items, ['title' => 60, 'text' => 140], self::HIGHLIGHT_ICONS, self::SECTION_ITEM_LIMITS['highlights'], 'highlights');
     }
 
-    /** @param list<mixed> $items @return list<array{text: string, short: string, emphasis: string, href: string, highlight: bool}> */
-    public function normalizeUspItems(array $items): array
+    /**
+     * Cleans a list of items. An item may point at a theme default (preset) and then only keeps
+     * the languages the merchant changed; an item without preset needs its own first text.
+     *
+     * @param  array<string, int>  $fields
+     * @param  list<string>|null  $icons
+     * @return list<array<string, mixed>>
+     */
+    private function normalizeItems(mixed $items, array $fields, ?array $icons, int $limit, ?string $defaults = null): array
     {
+        $presetCount = $defaults === null ? 0 : count($this->defaultItems($defaults, 'en'));
         $out = [];
-        foreach ($items as $item) {
+        foreach (is_array($items) ? $items : [] as $item) {
             if (! is_array($item)) {
                 continue;
             }
-            $text = $this->cleanText($item['text'] ?? '', 240);
+            $clean = [];
+            $preset = filter_var($item['preset'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 0]]);
+            if ($preset !== false && $preset < $presetCount) {
+                $clean['preset'] = $preset;
+            }
+            foreach ($fields as $field => $max) {
+                $clean[$field] = $this->normalizeText($item[$field] ?? '', $max);
+            }
+            $first = array_key_first($fields);
+            if (! isset($clean['preset']) && $clean[$first] === []) {
+                continue;
+            }
+            if ($icons !== null) {
+                $icon = (string) ($item['icon'] ?? '');
+                $presetIcon = isset($clean['preset']) ? (string) ($this->defaultItems((string) $defaults, 'en')[$clean['preset']]['icon'] ?? '') : '';
+                $clean = ['icon' => in_array($icon, $icons, true) ? $icon : (in_array($presetIcon, $icons, true) ? $presetIcon : $icons[0])] + $clean;
+            }
+            $out[] = $clean;
+        }
+
+        return array_slice($out, 0, $limit);
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $items
+     * @param  list<string>  $fields
+     * @return list<array<string, mixed>>
+     */
+    private function localizeItems(array $items, string $defaults, array $fields, string $locale): array
+    {
+        $presets = $this->defaultItems($defaults, $locale);
+        $out = [];
+        foreach ($items as $item) {
+            $preset = isset($item['preset']) ? ($presets[$item['preset']] ?? []) : [];
+            foreach ($fields as $field) {
+                $item[$field] = $this->resolveText($item[$field] ?? [], (string) ($preset[$field] ?? ''), $locale);
+            }
+            if (($item[$fields[0]] ?? '') !== '') {
+                $out[] = $item;
+            }
+        }
+
+        return $out;
+    }
+
+    // ---------------------------------------------------------------- benefits bar
+
+    /**
+     * Benefits bar items for rendering, resolved for the current language.
+     *
+     * @return list<array{text: string, short: string, emphasis: string, href: string, highlight: bool}>
+     */
+    public function uspItems(): array
+    {
+        $items = $this->get('header.usp_items', null);
+        if (! is_array($items) || $items === []) {
+            $legacy = $this->string('header.announcement_text', '');
+            if ($legacy !== '') {
+                return [[
+                    'text' => $this->cleanText($legacy, 240),
+                    'short' => '',
+                    'emphasis' => '',
+                    'href' => $this->safeHref($this->string('header.announcement_link', '')),
+                    'highlight' => false,
+                ]];
+            }
+            if (! is_array($items)) {
+                $items = $this->defaultUspItems();
+            }
+        }
+
+        $presets = $this->defaultItems('usp');
+        $out = [];
+        foreach ($this->normalizeUspItems($items) as $item) {
+            $preset = isset($item['preset']) ? ($presets[$item['preset']] ?? []) : [];
+            $text = $this->resolveText($item['text'], (string) ($preset['text'] ?? ''));
             if ($text === '') {
                 continue;
             }
             $out[] = [
                 'text' => $text,
-                'short' => $this->cleanText($item['short'] ?? '', 120),
-                'emphasis' => $this->cleanText($item['emphasis'] ?? '', 120),
+                'short' => $this->resolveText($item['short'], (string) ($preset['short'] ?? '')),
+                'emphasis' => $this->resolveText($item['emphasis'], (string) ($preset['emphasis'] ?? '')),
+                'href' => $item['href'],
+                'highlight' => $item['highlight'],
+            ];
+        }
+
+        return $out;
+    }
+
+    /**
+     * The benefits bar a fresh store starts with: every text comes from the lang files.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function defaultUspItems(): array
+    {
+        $out = [];
+        foreach ($this->defaultItems('usp', 'en') as $index => $item) {
+            $out[] = [
+                'preset' => $index,
+                'text' => [],
+                'short' => [],
+                'emphasis' => [],
                 'href' => $this->safeHref($item['href'] ?? ''),
                 'highlight' => filter_var($item['highlight'] ?? false, FILTER_VALIDATE_BOOLEAN),
             ];
         }
 
+        return $out;
+    }
+
+    /**
+     * Cleans benefits bar items for storage and editing.
+     *
+     * @param  list<mixed>  $items
+     * @return list<array<string, mixed>>
+     */
+    public function normalizeUspItems(array $items): array
+    {
+        $presetCount = count($this->defaultItems('usp', 'en'));
+        $out = [];
+        foreach ($items as $item) {
+            if (! is_array($item)) {
+                continue;
+            }
+            $item = $this->upgradeLegacyUspItem($item);
+            $clean = [];
+            $preset = filter_var($item['preset'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 0]]);
+            if ($preset !== false && $preset < $presetCount) {
+                $clean['preset'] = $preset;
+            }
+            $clean += [
+                'text' => $this->normalizeText($item['text'] ?? '', 240),
+                'short' => $this->normalizeText($item['short'] ?? '', 120),
+                'emphasis' => $this->normalizeText($item['emphasis'] ?? '', 120),
+                'href' => $this->safeHref($item['href'] ?? ''),
+                'highlight' => filter_var($item['highlight'] ?? false, FILTER_VALIDATE_BOOLEAN),
+            ];
+            if (! isset($clean['preset']) && $clean['text'] === []) {
+                continue;
+            }
+            $out[] = $clean;
+        }
+
         return array_slice($out, 0, 8);
+    }
+
+    /**
+     * An old benefits bar item with the built-in English text becomes a theme default again,
+     * so it follows the visitor language. Texts the merchant changed are kept.
+     *
+     * @param  array<mixed>  $item
+     * @return array<mixed>
+     */
+    private function upgradeLegacyUspItem(array $item): array
+    {
+        if (isset($item['preset']) || ! is_string($item['text'] ?? null)) {
+            return $item;
+        }
+        foreach (self::LEGACY_USP as $preset => [$text, $short, $emphasis]) {
+            if (trim($item['text']) !== $text) {
+                continue;
+            }
+            $item['preset'] = $preset;
+            $item['text'] = '';
+            foreach (['short' => $short, 'emphasis' => $emphasis] as $field => $legacy) {
+                if (! is_string($item[$field] ?? null) || trim($item[$field]) === $legacy) {
+                    $item[$field] = '';
+                }
+            }
+
+            return $item;
+        }
+
+        return $item;
+    }
+
+    // ---------------------------------------------------------------- helpers
+
+    private function isLegacyDefault(string $text): bool
+    {
+        if ($this->legacyTexts === null) {
+            $texts = self::LEGACY_DEFAULTS;
+            foreach (self::locales() as $locale) {
+                foreach (self::LEGACY_ADMIN_DEFAULT_KEYS as $key) {
+                    $translated = trans($key, [], $locale);
+                    if (is_string($translated) && $translated !== $key) {
+                        $texts[] = $translated;
+                    }
+                }
+            }
+            $this->legacyTexts = $texts;
+        }
+
+        return in_array($text, $this->legacyTexts, true);
     }
 
     private function cleanText(mixed $value, int $limit): string

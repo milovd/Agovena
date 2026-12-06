@@ -154,7 +154,7 @@ test('extension catalogue uses one two-column grid with manifest category tags a
         ->and($card)->toContain('ag-package-card__tags')
         ->and($hero)->toContain('ag-package-hero__tile--center')
         ->and($hero)->not->toContain('ag-package-hero__piece')
-        ->and($css)->toContain('grid-template-columns: repeat(2, minmax(0, 1fr))');
+        ->and($css)->toContain('grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr))');
 });
 
 test('module rows give package covers a 16:9 thumbnail without enlarging generic package marks', function () {
@@ -180,10 +180,10 @@ test('package and theme cards show their artwork full-bleed on top without an in
 
     expect($rule($packages, '.ag-package-card__media'))->toContain('aspect-ratio:')
         ->and($packages)->toContain('.ag-package-card__media .ag-package-mark img { object-fit: cover; }')
-        ->and($rule($packages, '.ag-package-card__body'))->toContain('padding: var(--ag-space-4);')
+        ->and($rule($packages, '.ag-package-card__body'))->toContain('padding: var(--ag-space-3) var(--ag-space-4) var(--ag-space-4);')
         ->and($rule($themes, '.c-theme-card__preview'))->toContain('aspect-ratio: 16 / 9;')->not->toContain('border-radius')
         ->and($rule($themes, '.c-theme-card__preview img'))->toContain('object-fit: cover;')->not->toContain('max-height')
-        ->and($rule($themes, '.c-theme-card__body'))->toContain('padding: var(--ag-space-4);');
+        ->and($rule($themes, '.c-theme-card__body'))->toContain('padding: var(--ag-space-3) var(--ag-space-4) var(--ag-space-4);');
 });
 
 test('extension search uses a supported magnifier icon', function () {

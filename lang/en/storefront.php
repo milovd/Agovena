@@ -417,6 +417,33 @@ return [
             ['icon' => 'support', 'title' => 'Real support', 'text' => 'Reply within a day'],
         ],
     ],
+    'theme_defaults' => [
+        'footer_tagline' => 'Quality products, clear pricing, and a simple shopping experience.',
+        'hero' => [
+            'eyebrow' => 'Self-hosted commerce',
+            'title' => 'Products, downloads and services in one store',
+            'lede' => 'Order physical goods, digital products and services together, with one checkout.',
+            'cta_label' => 'Shop the catalog',
+        ],
+        'featured_categories' => [
+            'title' => 'Shop by category',
+            'lede' => 'Pick a category to start browsing.',
+        ],
+        'featured_products' => [
+            'title' => 'Featured products',
+            'lede' => 'Popular picks from the catalog.',
+        ],
+        'promo_split' => [
+            'title' => 'Built for every kind of shop',
+            'body' => 'Physical goods, downloads and services, side by side in one checkout.',
+            'cta_label' => 'Browse catalog',
+        ],
+        'usp' => [
+            ['text' => 'Free shipping from €25', 'short' => 'Free shipping', 'emphasis' => 'Free', 'href' => '', 'highlight' => false],
+            ['text' => 'Easy returns within 30 days', 'short' => 'Easy returns', 'emphasis' => 'Easy', 'href' => '', 'highlight' => false],
+            ['text' => 'Shop now', 'short' => 'Shop', 'emphasis' => '', 'href' => '/#catalog', 'highlight' => true],
+        ],
+    ],
     'highlights' => [
         'title' => 'Why shop with us',
         'lede' => 'One cart, fast delivery and everything in your account.',

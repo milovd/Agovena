@@ -13,6 +13,17 @@ export function registerCustomizerComponents(Alpine) {
     Alpine.data('agCustomizer', () => ({
         loading: true,
         timers: {},
+        // Narrow screens show either the settings or the preview, each at full height.
+        pane: 'edit',
+
+        showEdit() {
+            this.pane = 'edit';
+        },
+
+        showPreview() {
+            this.pane = 'preview';
+            this.$nextTick(() => this.fit());
+        },
 
         init() {
             this.frame = this.$refs.frame;
@@ -42,7 +53,11 @@ export function registerCustomizerComponents(Alpine) {
             }
             const available = this.viewport.clientWidth;
             const height = this.viewport.clientHeight;
-            const target = DEVICE_WIDTHS[this.$root.dataset.device] || DEVICE_WIDTHS.desktop;
+            // On a phone or tablet the preview shows the store at the screen's own width.
+            const narrow = window.matchMedia('(max-width: 1100px)').matches;
+            const target = narrow
+                ? Math.max(DEVICE_WIDTHS.mobile, available)
+                : DEVICE_WIDTHS[this.$root.dataset.device] || DEVICE_WIDTHS.desktop;
             const scale = available > 0 && available < target ? available / target : 1;
             const width = scale < 1 ? target : available;
             this.frame.style.width = `${width}px`;
@@ -86,6 +101,9 @@ export function registerCustomizerComponents(Alpine) {
             } else if (data.type === 'input' && typeof data.path === 'string') {
                 this.syncField(data.path, String(data.value ?? ''));
             } else if (data.type === 'select' && Number.isInteger(data.index)) {
+                if (!data.quiet && window.matchMedia('(max-width: 1100px)').matches) {
+                    this.pane = 'edit';
+                }
                 if (String(data.index) !== this.$root.dataset.selectedSection) {
                     this.$wire.call('selectSection', data.index);
                 }

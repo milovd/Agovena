@@ -22,8 +22,14 @@ final class Customize extends Component
     /** @var list<array<string, mixed>> */
     public array $sections = [];
 
-    /** @var list<array{text: string, short: string, emphasis: string, href: string, highlight: bool}> */
+    /** @var list<array<string, mixed>> Benefits bar items; texts are locale => text maps. */
     public array $uspItems = [];
+
+    /** @var array<string, string> Footer tagline per language; empty uses the theme default. */
+    public array $footerTagline = [];
+
+    /** The language whose copy is being edited; the preview renders in it. */
+    public string $locale = 'en';
 
     /** The homepage section whose settings are open in the side panel. */
     public ?int $selectedSection = null;
@@ -55,18 +61,18 @@ final class Customize extends Component
         $config = $themes->config();
         $flat = $config->all();
         $sections = $flat['homepage.sections'] ?? [];
-        unset($flat['homepage.sections']);
         $usp = $flat['header.usp_items'] ?? null;
-        unset($flat['header.usp_items'], $flat['header.announcement_text'], $flat['header.announcement_link']);
-        $this->sections = is_array($sections) ? array_values($sections) : [];
-        $this->uspItems = $config->normalizeUspItems(
-            (is_array($usp) && $usp !== []) ? $usp : $config->uspItems()
-        );
+        $tagline = $flat['footer.tagline'] ?? '';
+        unset($flat['homepage.sections'], $flat['header.usp_items'], $flat['header.announcement_text'], $flat['header.announcement_link'], $flat['footer.tagline']);
+        $this->sections = $config->normalizeSections(is_array($sections) ? array_values($sections) : []);
+        $this->uspItems = $config->normalizeUspItems(is_array($usp) ? $usp : $config->defaultUspItems());
+        $this->footerTagline = $config->normalizeText($tagline, 240);
         $this->values = Arr::undot($flat);
+        $this->locale = in_array(app()->getLocale(), ThemeConfig::locales(), true) ? app()->getLocale() : ThemeConfig::locales()[0];
 
         $this->previewToken = ThemePreview::newToken();
         $this->storeDraft($themes);
-        $this->savedHash = $this->draftHash;
+        $this->savedHash = $this->savedFingerprint($themes);
     }
 
     /** Keeps the preview draft in step with the panel after every change. */
@@ -102,6 +108,13 @@ final class Customize extends Component
         $this->selectedSection = null;
     }
 
+    public function switchLocale(string $locale): void
+    {
+        if (in_array($locale, ThemeConfig::locales(), true)) {
+            $this->locale = $locale;
+        }
+    }
+
     public function setDevice(string $device): void
     {
         $this->device = in_array($device, ['desktop', 'tablet', 'mobile'], true) ? $device : 'desktop';
@@ -115,9 +128,9 @@ final class Customize extends Component
         }
 
         $flat = $this->draftValues($themes);
-        $this->draftHash = md5((string) json_encode($flat));
-        $this->layoutHash = md5((string) json_encode($this->withoutInlineText($flat)));
-        app(ThemePreview::class)->store((int) $user->getAuthIdentifier(), $this->previewToken, $themes->active()->id, $flat);
+        $this->draftHash = md5((string) json_encode([$flat, $this->locale]));
+        $this->layoutHash = md5((string) json_encode([$this->withoutInlineText($flat), $this->locale]));
+        app(ThemePreview::class)->store((int) $user->getAuthIdentifier(), $this->previewToken, $themes->active()->id, $flat, $this->locale);
     }
 
     /**
@@ -128,16 +141,17 @@ final class Customize extends Component
     {
         $sections = is_array($flat['homepage.sections'] ?? null) ? $flat['homepage.sections'] : [];
         foreach ($sections as $i => $section) {
+            // Shown text always has an element (the theme default when empty), so any value counts as the same layout.
             foreach (self::INLINE_TEXT_KEYS as $key) {
                 if (array_key_exists($key, $section)) {
-                    $sections[$i][$key] = ($section[$key] ?? '') === '' ? '' : '*';
+                    $sections[$i][$key] = '*';
                 }
             }
             foreach (['items', 'promises'] as $list) {
                 foreach (is_array($section[$list] ?? null) ? $section[$list] : [] as $j => $item) {
                     foreach (self::INLINE_ITEM_KEYS as $key) {
                         if (is_array($item) && array_key_exists($key, $item)) {
-                            $sections[$i][$list][$j][$key] = ($item[$key] ?? '') === '' ? '' : '*';
+                            $sections[$i][$list][$j][$key] = '*';
                         }
                     }
                 }
@@ -149,6 +163,11 @@ final class Customize extends Component
     }
 
     private function draftFingerprint(ThemeManager $themes): string
+    {
+        return md5((string) json_encode([$this->draftValues($themes), $this->locale]));
+    }
+
+    private function savedFingerprint(ThemeManager $themes): string
     {
         return md5((string) json_encode($this->draftValues($themes)));
     }
@@ -194,6 +213,7 @@ final class Customize extends Component
         $config = $themes->config($theme);
         $flat['homepage.sections'] = $config->normalizeSections($this->sections);
         $flat['header.usp_items'] = $config->normalizeUspItems($this->uspItems);
+        $flat['footer.tagline'] = $config->normalizeText($this->footerTagline, 240);
 
         return $flat;
     }
@@ -226,21 +246,16 @@ final class Customize extends Component
 
         $flat['homepage.sections'] = $themes->config()->normalizeSections($this->sections);
         $flat['header.usp_items'] = $themes->config()->normalizeUspItems($this->uspItems);
+        $flat['footer.tagline'] = $themes->config()->normalizeText($this->footerTagline, 240);
         $themes->config()->setMany($flat);
-        $this->savedHash = $this->draftFingerprint($themes);
+        $this->savedHash = $this->savedFingerprint($themes);
 
         session()->flash('status', __('admin.appearance.customize.saved'));
     }
 
     public function addUspItem(): void
     {
-        $this->uspItems[] = [
-            'text' => __('admin.appearance.defaults.usp_text'),
-            'short' => '',
-            'emphasis' => '',
-            'href' => '',
-            'highlight' => false,
-        ];
+        $this->uspItems[] = ['text' => [], 'short' => [], 'emphasis' => [], 'href' => '', 'highlight' => false];
     }
 
     public function removeUspItem(int $index): void
@@ -283,7 +298,7 @@ final class Customize extends Component
             return;
         }
 
-        $this->sections[$sectionIndex]['items'][] = ['title' => '', 'text' => ''];
+        $this->sections[$sectionIndex]['items'][] = ['title' => [], 'text' => []];
     }
 
     public function removeTrustItem(int $sectionIndex, int $itemIndex): void
@@ -309,7 +324,7 @@ final class Customize extends Component
         if (count($promises) >= 3) {
             return;
         }
-        $promises[] = ['icon' => ThemeConfig::HERO_PROMISE_ICONS[0], 'title' => '', 'text' => ''];
+        $promises[] = ['icon' => ThemeConfig::HERO_PROMISE_ICONS[0], 'title' => [], 'text' => []];
         $this->sections[$sectionIndex]['promises'] = array_values($promises);
     }
 
@@ -323,15 +338,14 @@ final class Customize extends Component
         array_splice($this->sections[$sectionIndex]['promises'], $promiseIndex, 1);
     }
 
-    /** Copies the theme default promises into a hero that still uses them, so the merchant can edit them. */
+    /** Turns the theme default promises into editable items; their texts keep following the lang files until changed. */
     public function customizeHeroPromises(int $sectionIndex): void
     {
         if (($this->sections[$sectionIndex]['type'] ?? null) !== 'hero'
             || array_key_exists('promises', $this->sections[$sectionIndex])) {
             return;
         }
-        $defaults = __('storefront.hero.default_promises');
-        $this->sections[$sectionIndex]['promises'] = is_array($defaults) ? array_values($defaults) : [];
+        $this->sections[$sectionIndex]['promises'] = $this->presetItems('promises', ['title', 'text']);
     }
 
     /** Copies the theme default items into a highlights or FAQ section, so the merchant can edit them. */
@@ -360,8 +374,8 @@ final class Customize extends Component
             return;
         }
         $items[] = $type === 'faq'
-            ? ['question' => '', 'answer' => '']
-            : ['icon' => ThemeConfig::HIGHLIGHT_ICONS[0], 'title' => '', 'text' => ''];
+            ? ['question' => [], 'answer' => []]
+            : ['icon' => ThemeConfig::HIGHLIGHT_ICONS[0], 'title' => [], 'text' => []];
         $this->sections[$sectionIndex]['items'] = $items;
     }
 
@@ -377,71 +391,44 @@ final class Customize extends Component
         array_splice($this->sections[$sectionIndex]['items'], $itemIndex, 1);
     }
 
-    /** @return list<array<string, string>> */
+    /** @return list<array<string, mixed>> */
     private function defaultSectionItems(string $type): array
     {
-        $defaults = __($type === 'faq' ? 'storefront.faq.defaults' : 'storefront.highlights.defaults');
+        return $this->presetItems($type, $type === 'faq' ? ['question', 'answer'] : ['title', 'text']);
+    }
 
-        return is_array($defaults) ? array_values($defaults) : [];
+    /**
+     * Editable items that point at the theme defaults, with no own text yet.
+     *
+     * @param  list<string>  $fields
+     * @return list<array<string, mixed>>
+     */
+    private function presetItems(string $list, array $fields): array
+    {
+        $items = [];
+        foreach (app(ThemeManager::class)->config()->defaultItems($list, 'en') as $index => $default) {
+            $item = ['preset' => $index] + array_fill_keys($fields, []);
+            if (isset($default['icon'])) {
+                $item = ['icon' => (string) $default['icon']] + $item;
+            }
+            $items[] = $item;
+        }
+
+        return $items;
     }
 
     public function addSection(string $type): void
     {
+        // New sections start with the theme copy from the lang files, in every language.
         $this->sections[] = match ($type) {
-            'hero' => [
-                'type' => 'hero',
-                'eyebrow' => __('admin.appearance.defaults.hero_eyebrow'),
-                'title' => __('admin.appearance.defaults.hero_title'),
-                'lede' => '',
-                'cta_label' => __('admin.appearance.defaults.hero_cta_label'),
-                'cta_href' => '#catalog',
-                'promises' => is_array(__('storefront.hero.default_promises')) ? array_values(__('storefront.hero.default_promises')) : [],
-            ],
-            'featured_products' => [
-                'type' => 'featured_products',
-                'title' => __('admin.appearance.defaults.featured_products_title'),
-                'lede' => '',
-                'limit' => 8,
-            ],
-            'featured_categories' => [
-                'type' => 'featured_categories',
-                'title' => __('admin.appearance.defaults.featured_categories_title'),
-                'lede' => '',
-            ],
-            'trust_strip' => [
-                'type' => 'trust_strip',
-                'items' => [
-                    [
-                        'title' => __('admin.appearance.defaults.trust_item_title'),
-                        'text' => __('admin.appearance.defaults.trust_item_text'),
-                    ],
-                ],
-            ],
-            'highlights' => [
-                'type' => 'highlights',
-                'title' => __('storefront.highlights.title'),
-                'lede' => '',
-                'image' => '',
-                'items' => $this->defaultSectionItems('highlights'),
-            ],
-            'faq' => [
-                'type' => 'faq',
-                'title' => __('storefront.faq.title'),
-                'items' => $this->defaultSectionItems('faq'),
-            ],
-            'promo_split' => [
-                'type' => 'promo_split',
-                'title' => __('admin.appearance.defaults.promo_title'),
-                'body' => '',
-                'cta_label' => __('admin.appearance.defaults.promo_cta_label'),
-                'cta_href' => '#catalog',
-                'image' => '',
-            ],
-            default => [
-                'type' => 'rich_text',
-                'title' => __('admin.appearance.defaults.rich_text_title'),
-                'body' => '',
-            ],
+            'hero' => ['type' => 'hero', 'eyebrow' => [], 'title' => [], 'lede' => [], 'cta_label' => [], 'cta_href' => '#catalog'],
+            'featured_products' => ['type' => 'featured_products', 'title' => [], 'lede' => [], 'limit' => 8],
+            'featured_categories' => ['type' => 'featured_categories', 'title' => [], 'lede' => []],
+            'trust_strip' => ['type' => 'trust_strip', 'items' => [['title' => [], 'text' => []]]],
+            'highlights' => ['type' => 'highlights', 'title' => [], 'lede' => [], 'image' => ''],
+            'faq' => ['type' => 'faq', 'title' => []],
+            'promo_split' => ['type' => 'promo_split', 'title' => [], 'body' => [], 'cta_label' => [], 'cta_href' => '#catalog', 'image' => ''],
+            default => ['type' => 'rich_text', 'title' => [], 'body' => []],
         };
         $this->selectSection(array_key_last($this->sections));
     }
@@ -463,7 +450,9 @@ final class Customize extends Component
                 'design' => __('admin.appearance.customize.tabs.design'),
             ],
             'previewUrl' => route('storefront.home', [ThemePreview::QUERY_KEY => $this->previewToken]),
-            'dirty' => $this->draftFingerprint($themes) !== $this->savedHash,
+            'dirty' => $this->savedFingerprint($themes) !== $this->savedHash,
+            'config' => $themes->config($theme),
+            'locales' => array_intersect_key((array) config('agovena.locales', []), array_flip(ThemeConfig::locales())),
         ])->layout('layouts.admin', [
             'title' => __('admin.appearance.customize.title'),
         ]);

@@ -45,6 +45,9 @@
                                     </option>
                                 @endforeach
                             </select>
+                        @elseif ($field->key === 'footer.tagline')
+                            <label class="ag-field__label" for="{{ $fieldId }}">{{ $translate($field->label) }}</label>
+                            <input id="{{ $fieldId }}" class="ag-input" type="text" maxlength="240" wire:model.live.debounce.500ms="footerTagline.{{ $locale }}" placeholder="{{ trans('storefront.theme_defaults.footer_tagline', [], $locale) }}">
                         @else
                             <label class="ag-field__label" for="{{ $fieldId }}">{{ $translate($field->label) }}</label>
                             <input id="{{ $fieldId }}" class="ag-input" type="text" wire:model.live.debounce.500ms="values.{{ $field->key }}">
@@ -96,7 +99,9 @@
             </div>
             <p class="ag-field__hint">{{ __('admin.appearance.customize.usp.help') }}</p>
 
+            @php $uspDefaults = $config->defaultItems('usp', $locale); @endphp
             @forelse ($uspItems as $index => $usp)
+                @php $uspDefault = is_int($usp['preset'] ?? null) ? ($uspDefaults[$usp['preset']] ?? []) : []; @endphp
                 <fieldset class="theme-editor__item" wire:key="usp-{{ $index }}">
                     <legend class="visually-hidden">{{ __('admin.appearance.customize.usp.item', ['number' => $index + 1]) }}</legend>
                     <div class="theme-editor__item-head">
@@ -107,12 +112,12 @@
                             <button type="button" class="ag-icon-btn ag-icon-btn--danger" wire:click="removeUspItem({{ $index }})" title="{{ __('common.remove') }}" aria-label="{{ __('common.remove') }}"><x-ag.icon name="trash" :size="15" /></button>
                         </span>
                     </div>
-                    <div class="ag-field"><label class="ag-field__label" for="usp-text-{{ $index }}">{{ __('admin.appearance.customize.usp.text') }}</label><input id="usp-text-{{ $index }}" class="ag-input" type="text" wire:model.live.debounce.500ms="uspItems.{{ $index }}.text"></div>
+                    <div class="ag-field"><label class="ag-field__label" for="usp-text-{{ $index }}">{{ __('admin.appearance.customize.usp.text') }}</label><input id="usp-text-{{ $index }}" class="ag-input" type="text" wire:model.live.debounce.500ms="uspItems.{{ $index }}.text.{{ $locale }}" placeholder="{{ $uspDefault['text'] ?? '' }}"></div>
                     <div class="theme-editor__pair">
-                        <div class="ag-field"><label class="ag-field__label" for="usp-emphasis-{{ $index }}">{{ __('admin.appearance.customize.usp.emphasis') }}</label><input id="usp-emphasis-{{ $index }}" class="ag-input" type="text" wire:model.live.debounce.500ms="uspItems.{{ $index }}.emphasis" placeholder="{{ __('admin.appearance.customize.usp.emphasis_placeholder') }}"></div>
+                        <div class="ag-field"><label class="ag-field__label" for="usp-emphasis-{{ $index }}">{{ __('admin.appearance.customize.usp.emphasis') }}</label><input id="usp-emphasis-{{ $index }}" class="ag-input" type="text" wire:model.live.debounce.500ms="uspItems.{{ $index }}.emphasis.{{ $locale }}" placeholder="{{ ($uspDefault['emphasis'] ?? '') !== '' ? $uspDefault['emphasis'] : __('admin.appearance.customize.usp.emphasis_placeholder') }}"></div>
                         <div class="ag-field"><label class="ag-field__label" for="usp-link-{{ $index }}">{{ __('admin.appearance.customize.usp.link') }}</label><input id="usp-link-{{ $index }}" class="ag-input" type="text" wire:model.live.debounce.500ms="uspItems.{{ $index }}.href" placeholder="/shipping"></div>
                     </div>
-                    <div class="ag-field"><label class="ag-field__label" for="usp-short-{{ $index }}">{{ __('admin.appearance.customize.usp.short') }}</label><input id="usp-short-{{ $index }}" class="ag-input" type="text" wire:model.live.debounce.500ms="uspItems.{{ $index }}.short" placeholder="{{ __('admin.appearance.customize.usp.short_placeholder') }}"></div>
+                    <div class="ag-field"><label class="ag-field__label" for="usp-short-{{ $index }}">{{ __('admin.appearance.customize.usp.short') }}</label><input id="usp-short-{{ $index }}" class="ag-input" type="text" wire:model.live.debounce.500ms="uspItems.{{ $index }}.short.{{ $locale }}" placeholder="{{ ($uspDefault['short'] ?? '') !== '' ? $uspDefault['short'] : __('admin.appearance.customize.usp.short_placeholder') }}"></div>
                     <x-ag.switch id="usp-highlight-{{ $index }}" wire:model.live="uspItems.{{ $index }}.highlight" value="1" :label="__('admin.appearance.customize.usp.highlight')" />
                 </fieldset>
             @empty

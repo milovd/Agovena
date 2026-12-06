@@ -66,7 +66,7 @@ test('the preview marks sections and editable text, the live store does not', fu
     $preview = $this->actingAs($staff)->get($url)->getContent();
     expect($preview)->toContain('data-ag-preview')
         ->toContain('data-ag-section="0"')
-        ->toContain('data-ag-edit="sections.0.title"');
+        ->toContain('data-ag-edit="sections.0.title.en"');
 
     $live = $this->actingAs($staff)->get('/')->getContent();
     expect($live)->not->toContain('data-ag-edit=')->not->toContain('data-ag-section=');

@@ -1,6 +1,6 @@
 .c-theme-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
   gap: var(--ag-space-4);
 }
 
@@ -41,7 +41,7 @@
   flex-direction: column;
   gap: var(--ag-space-2);
   min-width: 0;
-  padding: var(--ag-space-4);
+  padding: var(--ag-space-3) var(--ag-space-4) var(--ag-space-4);
 }
 
 .c-theme-card__top {
@@ -86,7 +86,6 @@
 }
 
 @media (max-width: 1160px) {
-  .c-theme-grid { grid-template-columns: minmax(0, 1fr); }
 }
 
 @media (max-width: 520px) {

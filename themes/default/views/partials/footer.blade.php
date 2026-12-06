@@ -1,6 +1,6 @@
 @php
     $cfg = $themeConfig ?? app(\App\Agovena\Theme\ThemeManager::class)->config();
-    $tagline = $cfg->string('footer.tagline', 'Quality products, clear pricing, and a simple shopping experience.');
+    $tagline = $cfg->footerTagline();
     $brandingLogoUrl = $brandingLogoUrl ?? app(\App\Agovena\Theme\StorefrontBrand::class)->logoUrl();
     $storeName = $siteName ?? __('storefront.shop');
     $categoriesOn = $cfg->bool('header.show_discovery_bar', true);

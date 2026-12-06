@@ -19,7 +19,7 @@ final class ThemePreview
 
     private const TTL_SECONDS = 7200;
 
-    /** @var array{theme: string, values: array<string, mixed>}|null */
+    /** @var array{theme: string, values: array<string, mixed>, locale: ?string}|null */
     private ?array $active = null;
 
     public function __construct(private readonly Cache $cache) {}
@@ -34,17 +34,20 @@ final class ThemePreview
         return is_string($token) && preg_match('/\A[A-Za-z0-9]{40}\z/', $token) === 1;
     }
 
-    /** @param array<string, mixed> $values Flat, normalized theme settings. */
-    public function store(int $userId, string $token, string $themeId, array $values): void
+    /**
+     * @param  array<string, mixed>  $values  Flat, normalized theme settings.
+     * @param  string|null  $locale  The language the editor is writing in; the preview renders in it.
+     */
+    public function store(int $userId, string $token, string $themeId, array $values, ?string $locale = null): void
     {
         if (! self::isValidToken($token)) {
             return;
         }
 
-        $this->cache->put($this->key($userId, $token), ['theme' => $themeId, 'values' => $values], self::TTL_SECONDS);
+        $this->cache->put($this->key($userId, $token), ['theme' => $themeId, 'values' => $values, 'locale' => $locale], self::TTL_SECONDS);
     }
 
-    /** @return array{theme: string, values: array<string, mixed>}|null */
+    /** @return array{theme: string, values: array<string, mixed>, locale: ?string}|null */
     public function load(int $userId, string $token): ?array
     {
         if (! self::isValidToken($token)) {
@@ -54,11 +57,11 @@ final class ThemePreview
         $draft = $this->cache->get($this->key($userId, $token));
 
         return is_array($draft) && is_string($draft['theme'] ?? null) && is_array($draft['values'] ?? null)
-            ? ['theme' => $draft['theme'], 'values' => $draft['values']]
+            ? ['theme' => $draft['theme'], 'values' => $draft['values'], 'locale' => is_string($draft['locale'] ?? null) ? $draft['locale'] : null]
             : null;
     }
 
-    /** @param array{theme: string, values: array<string, mixed>} $draft */
+    /** @param array{theme: string, values: array<string, mixed>, locale: ?string} $draft */
     public function activate(array $draft): void
     {
         $this->active = $draft;
@@ -87,7 +90,8 @@ final class ThemePreview
             return '';
         }
 
-        return ' data-ag-edit="sections.'.$sectionIndex.'.'.$field.'"';
+        // The path ends with the language, so typing in the preview edits that language only.
+        return ' data-ag-edit="sections.'.$sectionIndex.'.'.$field.'.'.app()->getLocale().'"';
     }
 
     private function key(int $userId, string $token): string

@@ -63,7 +63,7 @@
 
     $promises = array_key_exists('promises', $section ?? [])
         ? $section['promises']
-        : app(\App\Agovena\Theme\ThemeManager::class)->config()->normalizeHeroPromises(__('storefront.hero.default_promises'));
+        : app(\App\Agovena\Theme\ThemeManager::class)->config()->defaultItems('promises');
 
     $accountLinks = auth()->check() ? [
         ['label' => __('storefront.hero.orders'), 'href' => route('customer.orders.index')],

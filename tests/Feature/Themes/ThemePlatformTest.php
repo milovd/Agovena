@@ -276,16 +276,16 @@ test('homepage editor exposes persisted section fields and reloads edited values
         ->set('tab', 'homepage')
         ->assertSee('wire:click="customizeHeroPromises(0)"', false)
         ->assertSeeHtml('="sections.0.cta_href"')
-        ->assertSeeHtml('="sections.1.lede"')
-        ->assertSeeHtml('="sections.2.lede"')
+        ->assertSeeHtml('="sections.1.lede.en"')
+        ->assertSeeHtml('="sections.2.lede.en"')
         ->assertSeeHtml('="sections.3.cta_href"')
-        ->assertSet('sections.0.eyebrow', $sections[0]['eyebrow'])
+        ->assertSet('sections.0.eyebrow', [])
         ->assertSet('sections.3.cta_href', $sections[3]['cta_href']);
 
-    $editor->set('sections.0.eyebrow', 'A new introduction')
+    $editor->set('sections.0.eyebrow.en', 'A new introduction')
         ->set('sections.0.cta_href', '/featured')
-        ->set('sections.1.lede', 'Category introduction')
-        ->set('sections.2.lede', 'Product introduction')
+        ->set('sections.1.lede.en', 'Category introduction')
+        ->set('sections.2.lede.en', 'Product introduction')
         ->set('sections.3.cta_href', 'javascript:alert(1)')
         ->call('save')
         ->assertHasNoErrors();
@@ -300,11 +300,15 @@ test('homepage editor exposes persisted section fields and reloads edited values
         ->and($saved[3]['title'])->toBe($sections[3]['title']);
 
     Livewire\Livewire::actingAs($staff)->test(Customize::class)
-        ->assertSet('sections.0.eyebrow', 'A new introduction')
+        ->assertSet('sections.0.eyebrow', ['en' => 'A new introduction'])
         ->assertSet('sections.0.cta_href', '/featured')
-        ->assertSet('sections.1.lede', 'Category introduction')
-        ->assertSet('sections.2.lede', 'Product introduction')
+        ->assertSet('sections.1.lede.en', 'Category introduction')
+        ->assertSet('sections.2.lede.en', 'Product introduction')
         ->assertSet('sections.3.cta_href', '');
+
+    // Only English changed: Dutch visitors keep the theme text.
+    app()->setLocale('nl');
+    expect(app(ThemeManager::class)->config()->sections()[0]['eyebrow'])->toBe(__('storefront.theme_defaults.hero.eyebrow', [], 'nl'));
 });
 
 test('trust strip edits stored items rather than an ignored section title', function () {
@@ -315,11 +319,11 @@ test('trust strip edits stored items rather than an ignored section title', func
 
     $editor = Livewire\Livewire::actingAs($staff)->test(Customize::class)
         ->set('tab', 'homepage')
-        ->assertSeeHtml('="sections.4.items.0.title"')
-        ->assertSeeHtml('="sections.4.items.0.text"')
+        ->assertSeeHtml('="sections.4.items.0.title.en"')
+        ->assertSeeHtml('="sections.4.items.0.text.en"')
         ->assertSee('wire:click="addTrustItem(4)"', false)
-        ->assertDontSeeHtml('="sections.4.title"')
-        ->assertSet('sections.4.items.0.title', $original[0]['title']);
+        ->assertDontSeeHtml('="sections.4.title.en"')
+        ->assertSet('sections.4.items.0.title.en', $original[0]['title']);
 
     $editor->set('sections.4.items.0.title', '<b>Protected</b> checkout')
         ->set('sections.4.items.0.text', 'Clear terms')
@@ -337,7 +341,8 @@ test('trust strip edits stored items rather than an ignored section title', func
         ->and($items[3])->toBe(['title' => 'New benefit', 'text' => 'New detail']);
 
     Livewire\Livewire::actingAs($staff)->test(Customize::class)
-        ->assertSet('sections.4.items', $items);
+        ->assertSet('sections.4.items.0.title.en', 'Protected checkout')
+        ->assertCount('sections.4.items', 4);
     $this->get('/')->assertOk()
         ->assertSeeText('Protected checkout')
         ->assertSeeText('New detail')
@@ -352,7 +357,7 @@ test('header owns USP editing without duplicating its controls on homepage', fun
 
     Livewire\Livewire::actingAs($staff)->test(Customize::class)
         ->set('tab', 'header')
-        ->assertSeeHtml('="uspItems.0.text"')
+        ->assertSeeHtml('="uspItems.0.text.en"')
         ->assertSee('wire:click="addUspItem"', false)
         ->set('uspItems.0.text', 'Header benefit')
         ->call('save')
@@ -363,11 +368,11 @@ test('header owns USP editing without duplicating its controls on homepage', fun
 
     Livewire\Livewire::actingAs($staff)->test(Customize::class)
         ->set('tab', 'header')
-        ->assertSet('uspItems.0.text', 'Header benefit');
+        ->assertSet('uspItems.0.text.en', 'Header benefit');
     Livewire\Livewire::actingAs($staff)->test(Customize::class)
         ->set('tab', 'homepage')
-        ->assertDontSeeHtml('="uspItems.0.text"')
-        ->assertSeeHtml('="sections.4.items.0.title"');
+        ->assertDontSeeHtml('="uspItems.0.text.en"')
+        ->assertSeeHtml('="sections.4.items.0.title.en"');
 });
 
 test('homepage retains every stored section field when saving from Header', function () {
@@ -382,9 +387,10 @@ test('homepage retains every stored section field when saving from Header', func
         ['type' => 'rich_text', 'title' => 'Existing text', 'body' => 'Body copy'],
     ];
     $config->set('homepage.sections', $sections);
+    $normalized = $config->normalizeSections($sections);
 
     Livewire\Livewire::actingAs($staff)->test(Customize::class)
-        ->assertSet('sections', $sections)
+        ->assertSet('sections', $normalized)
         ->set('tab', 'header')
         ->call('save')
         ->assertHasNoErrors();
@@ -392,8 +398,8 @@ test('homepage retains every stored section field when saving from Header', func
     expect($config->sections())->toBe($sections);
     Livewire\Livewire::actingAs($staff)->test(Customize::class)
         ->set('tab', 'homepage')
-        ->assertSet('sections', $sections)
-        ->assertSeeHtml('="sections.5.body"');
+        ->assertSet('sections', $normalized)
+        ->assertSeeHtml('="sections.5.body.en"');
 });
 
 test('trust strip add action respects the six item limit and section boundary', function () {
@@ -536,9 +542,9 @@ test('hero promises are normalized to three known icons', function () {
     ]);
 
     expect($promises)->toHaveCount(3)
-        ->and($promises[0])->toBe(['icon' => 'support', 'title' => 'Help', 'text' => 'Fast'])
+        ->and($promises[0])->toBe(['icon' => 'support', 'title' => ['en' => 'Help', 'nl' => 'Help'], 'text' => ['en' => 'Fast', 'nl' => 'Fast']])
         ->and($promises[1]['icon'])->toBe('returns')
-        ->and($promises[2]['title'])->toBe('Third');
+        ->and($promises[2]['title']['en'])->toBe('Third');
 });
 
 test('hero promises can be customized, limited and saved from the homepage editor', function () {
@@ -549,15 +555,15 @@ test('hero promises can be customized, limited and saved from the homepage edito
         ->set('tab', 'homepage')
         ->call('customizeHeroPromises', 0)
         ->assertCount('sections.0.promises', 3)
-        ->assertSeeHtml('="sections.0.promises.0.title"')
+        ->assertSeeHtml('="sections.0.promises.0.title.en"')
         ->assertDontSee('wire:click="addHeroPromise(0)"', false)
         ->call('addHeroPromise', 0)
         ->assertCount('sections.0.promises', 3)
         ->call('removeHeroPromise', 0, 1)
         ->call('addHeroPromise', 0)
-        ->assertSet('sections.0.promises.2', ['icon' => 'returns', 'title' => '', 'text' => ''])
+        ->assertSet('sections.0.promises.2', ['icon' => 'returns', 'title' => [], 'text' => []])
         ->call('removeHeroPromise', 0, 2)
-        ->set('sections.0.promises.0.title', 'Lifetime warranty')
+        ->set('sections.0.promises.0.title.en', 'Lifetime warranty')
         ->set('sections.0.promises.0.icon', 'quality')
         ->call('addHeroPromise', 1)
         ->call('save')

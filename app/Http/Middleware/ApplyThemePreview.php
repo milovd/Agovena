@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Http\Middleware;
 
+use App\Agovena\Theme\ThemeConfig;
 use App\Agovena\Theme\ThemePreview;
 use Closure;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\App;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -35,6 +37,9 @@ final class ApplyThemePreview
                 $draft = $this->preview->load((int) $user->getAuthIdentifier(), (string) $token);
                 if ($draft !== null) {
                     $this->preview->activate($draft);
+                    if ($draft['locale'] !== null && in_array($draft['locale'], ThemeConfig::locales(), true)) {
+                        App::setLocale($draft['locale']);
+                    }
                     $request->attributes->set(self::ATTRIBUTE, true);
                 }
             }

@@ -6,7 +6,8 @@
  */
 const SCROLL_KEY = 'agovena:customizer-preview-scroll';
 const SOURCE = 'agovena-preview';
-const MULTILINE = /\.(body|answer|lede|text)$/;
+// Paths end with the language code, e.g. sections.0.body.en.
+const MULTILINE = /\.(body|answer|lede|text)(\.[a-z_-]+)?$/i;
 
 function previewStyles() {
     const style = document.createElement('style');

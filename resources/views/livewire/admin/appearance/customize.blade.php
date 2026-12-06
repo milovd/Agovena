@@ -23,7 +23,7 @@
 
 <div
     class="admin-page theme-editor"
-    x-data="agCustomizer"
+    x-data="agCustomizer" x-bind:data-pane="pane"
     data-selected-section="{{ $selectedSection }}"
     data-device="{{ $device }}"
     data-dirty="{{ $dirty ? '1' : '0' }}"
@@ -48,6 +48,14 @@
             </span>
         </div>
 
+        <div class="theme-editor__center">
+        @if (count($locales) > 1)
+            <div class="theme-editor__devices theme-editor__locales" role="group" aria-label="{{ __('admin.appearance.customize.language_aria') }}">
+                @foreach ($locales as $code => $label)
+                    <button type="button" @class(['theme-editor__locale-btn', 'is-active' => $locale === $code]) wire:click="switchLocale('{{ $code }}')" aria-pressed="{{ $locale === $code ? 'true' : 'false' }}" title="{{ $label }}">{{ strtoupper($code) }}</button>
+                @endforeach
+            </div>
+        @endif
         <div class="theme-editor__devices" role="group" aria-label="{{ __('admin.appearance.customize.device_aria') }}">
             @foreach ($devices as $deviceKey => $deviceIcon)
                 <button
@@ -62,6 +70,7 @@
                 </button>
             @endforeach
         </div>
+        </div>
 
         <div class="theme-editor__actions">
             <a class="ag-btn ag-btn--secondary" href="{{ route('storefront.home') }}" target="_blank" rel="noopener">
@@ -70,7 +79,8 @@
             </a>
             <button type="submit" form="theme-editor-form" class="ag-btn ag-btn--primary" wire:loading.attr="disabled" wire:target="save">
                 <x-ag.icon name="check" :size="16" />
-                <span>{{ __('admin.appearance.customize.save') }}</span>
+                <span class="theme-editor__save-long">{{ __('admin.appearance.customize.save') }}</span>
+                <span class="theme-editor__save-short">{{ __('common.save') }}</span>
             </button>
         </div>
     </header>
@@ -78,6 +88,17 @@
     @if (session('status'))
         <p class="ag-alert ag-alert--success theme-editor__flash" role="status">{{ session('status') }}</p>
     @endif
+
+    <div class="theme-editor__panes" role="group" aria-label="{{ __('admin.appearance.customize.pane_aria') }}">
+        <button type="button" class="theme-editor__pane-btn" x-on:click="showEdit" x-bind:aria-pressed="pane === 'edit'">
+            <x-ag.icon name="pencil" :size="15" />
+            <span>{{ __('admin.appearance.customize.pane_edit') }}</span>
+        </button>
+        <button type="button" class="theme-editor__pane-btn" x-on:click="showPreview" x-bind:aria-pressed="pane === 'preview'">
+            <x-ag.icon name="eye" :size="15" />
+            <span>{{ __('admin.appearance.customize.pane_preview') }}</span>
+        </button>
+    </div>
 
     <div class="theme-editor__body">
         <form id="theme-editor-form" class="theme-editor__panel" wire:submit="save" aria-label="{{ __('admin.appearance.customize.navigation_aria') }}">
@@ -95,6 +116,12 @@
                 @endforeach
             </nav>
 
+            @if (count($locales) > 1 && $tab !== 'design')
+                <p class="theme-editor__locale-note">
+                    <x-ag.icon name="globe" :size="14" />
+                    <span>{{ __('admin.appearance.customize.locale_note', ['language' => $locales[$locale] ?? strtoupper($locale)]) }}</span>
+                </p>
+            @endif
             <div class="theme-editor__scroll">
                 @if ($tab === 'homepage')
                     @include('livewire.admin.appearance.partials.customize-sections')

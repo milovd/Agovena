@@ -417,6 +417,33 @@ return [
             ['icon' => 'support', 'title' => 'Echte support', 'text' => 'Antwoord binnen een dag'],
         ],
     ],
+    'theme_defaults' => [
+        'footer_tagline' => 'Kwaliteitsproducten, duidelijke prijzen en eenvoudig winkelen.',
+        'hero' => [
+            'eyebrow' => 'Self-hosted commerce',
+            'title' => 'Producten, downloads en diensten in één winkel',
+            'lede' => 'Bestel fysieke producten, digitale producten en diensten samen, met één checkout.',
+            'cta_label' => 'Bekijk de catalogus',
+        ],
+        'featured_categories' => [
+            'title' => 'Shop per categorie',
+            'lede' => 'Kies een categorie om te beginnen.',
+        ],
+        'featured_products' => [
+            'title' => 'Uitgelichte producten',
+            'lede' => 'Populaire keuzes uit de catalogus.',
+        ],
+        'promo_split' => [
+            'title' => 'Gemaakt voor elk soort winkel',
+            'body' => 'Fysieke producten, downloads en diensten naast elkaar in één checkout.',
+            'cta_label' => 'Bekijk catalogus',
+        ],
+        'usp' => [
+            ['text' => 'Gratis verzending vanaf €25', 'short' => 'Gratis verzending', 'emphasis' => 'Gratis', 'href' => '', 'highlight' => false],
+            ['text' => 'Eenvoudig retourneren binnen 30 dagen', 'short' => 'Eenvoudig retour', 'emphasis' => 'Eenvoudig', 'href' => '', 'highlight' => false],
+            ['text' => 'Nu shoppen', 'short' => 'Shoppen', 'emphasis' => '', 'href' => '/#catalog', 'highlight' => true],
+        ],
+    ],
     'highlights' => [
         'title' => 'Waarom bij ons',
         'lede' => 'Eén winkelwagen, snelle levering en alles in je account.',
