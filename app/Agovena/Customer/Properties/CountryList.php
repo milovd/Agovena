@@ -4,6 +4,12 @@ declare(strict_types=1);
 
 namespace App\Agovena\Customer\Properties;
 
+use App\Agovena\Checkout\CheckoutCountries;
+
+/**
+ * Countries offered by the `country` customer property type (registration, profile and staff
+ * forms). It shares one source with checkout so every form lists the same countries.
+ */
 final class CountryList
 {
     /**
@@ -11,22 +17,7 @@ final class CountryList
      */
     public static function options(): array
     {
-        return [
-            'AT' => 'Austria',
-            'BE' => 'Belgium',
-            'CH' => 'Switzerland',
-            'DE' => 'Germany',
-            'ES' => 'Spain',
-            'FR' => 'France',
-            'GB' => 'United Kingdom',
-            'IE' => 'Ireland',
-            'IT' => 'Italy',
-            'LU' => 'Luxembourg',
-            'NL' => 'Netherlands',
-            'PL' => 'Poland',
-            'SE' => 'Sweden',
-            'US' => 'United States',
-        ];
+        return CheckoutCountries::options();
     }
 
     /**
@@ -34,6 +25,6 @@ final class CountryList
      */
     public static function codes(): array
     {
-        return array_keys(self::options());
+        return CheckoutCountries::codes();
     }
 }
