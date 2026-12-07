@@ -170,6 +170,13 @@
   box-shadow: none;
 }
 
+/* The input itself has no outline; the whole field shows the keyboard focus (WCAG 2.4.7). */
+.store-header__search:has(.store-header__search-input:focus-visible) {
+  border-color: var(--theme-color-accent);
+  outline: 2px solid var(--theme-color-accent);
+  outline-offset: 2px;
+}
+
 .store-header__search-icon {
   display: none;
 }
