@@ -56,6 +56,15 @@
   text-underline-offset: 0.15em;
 }
 
+.store-auth__link-button {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
 .store-auth__link:focus-visible {
   outline: none;
   box-shadow: var(--theme-focus);
@@ -197,6 +206,23 @@
 .store-account__link--muted {
   color: var(--theme-color-text-muted);
   font-weight: 500;
+}
+
+.store-account__logout-form {
+  margin: 0;
+}
+
+button.store-account__link {
+  border: 0;
+  background: transparent;
+  font-family: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+button.store-account__link:focus-visible {
+  outline: none;
+  box-shadow: var(--theme-focus);
 }
 
 .store-account-panel__header {

@@ -223,9 +223,12 @@
             </div>
         </div>
 
-        <a class="store-account__link store-account__link--muted" href="{{ route('customer.logout') }}">
-            <x-ag.icon name="log-out" class="store-account__link-icon" :size="16" />
-            <span>{{ __('customer.auth.logout') }}</span>
-        </a>
+        <form class="store-account__logout-form" method="POST" action="{{ route('customer.logout') }}">
+            @csrf
+            <button class="store-account__link store-account__link--muted" type="submit">
+                <x-ag.icon name="log-out" class="store-account__link-icon" :size="16" />
+                <span>{{ __('customer.auth.logout') }}</span>
+            </button>
+        </form>
     </nav>
 </aside>

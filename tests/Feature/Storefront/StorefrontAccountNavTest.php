@@ -91,6 +91,35 @@ test('customer logout is csrf protected and only accepts post', function () {
     $this->assertGuest();
 });
 
+test('account sidebar signs out with a csrf protected post form instead of a get link', function () {
+    $user = User::factory()->create();
+
+    $html = $this->actingAs($user)->get(route('customer.account'))->assertOk()->getContent();
+
+    $dom = new DOMDocument;
+    @$dom->loadHTML($html);
+    $xpath = new DOMXPath($dom);
+    $logout = route('customer.logout');
+
+    expect($xpath->query('//aside[contains(@class, "store-account__nav")]//a[@href="'.$logout.'"]')->length)->toBe(0)
+        ->and($xpath->query('//aside[contains(@class, "store-account__nav")]//form[@method="POST"][@action="'.$logout.'"]//input[@name="_token"]')->length)->toBe(1)
+        ->and($xpath->query('//aside[contains(@class, "store-account__nav")]//form[@action="'.$logout.'"]//button[@type="submit"]')->length)->toBe(1);
+});
+
+test('verify email page signs out with a post form instead of a get link', function () {
+    $user = User::factory()->unverified()->create();
+
+    $html = $this->actingAs($user)->get(route('customer.verification.notice'))->assertOk()->getContent();
+
+    $dom = new DOMDocument;
+    @$dom->loadHTML($html);
+    $xpath = new DOMXPath($dom);
+    $logout = route('customer.logout');
+
+    expect($xpath->query('//main//a[@href="'.$logout.'"]')->length)->toBe(0)
+        ->and($xpath->query('//main//form[@method="POST"][@action="'.$logout.'"]')->length)->toBe(1);
+});
+
 test('footer uses configured store name and logo', function () {
     Storage::fake('public');
     $path = UploadedFile::fake()->image('footer-logo.png')->store('branding', 'public');

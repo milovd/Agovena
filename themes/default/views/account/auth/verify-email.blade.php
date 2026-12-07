@@ -6,7 +6,8 @@
         <button class="store-btn store-btn--primary store-btn--block" type="submit">{{ __('customer.auth.resend_verification') }}</button>
     </form>
 
-    <p class="store-auth__meta">
-        <a class="store-auth__link" href="{{ route('customer.logout') }}">{{ __('customer.auth.logout') }}</a>
-    </p>
+    <form class="store-auth__meta" method="POST" action="{{ route('customer.logout') }}">
+        @csrf
+        <button class="store-auth__link store-auth__link-button" type="submit">{{ __('customer.auth.logout') }}</button>
+    </form>
 </section>
