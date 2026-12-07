@@ -295,7 +295,7 @@
   text-transform: uppercase;
 }
 
-.store-account-panel__header {
+.store-account-panel__header--split {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
@@ -599,7 +599,7 @@
     font-weight: 600;
   }
 
-  .store-account-panel__header,
+  .store-account-panel__header--split,
   .store-notification-push,
   .store-notification-preferences__header {
     display: grid;

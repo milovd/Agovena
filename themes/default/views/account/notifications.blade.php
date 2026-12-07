@@ -2,7 +2,7 @@
     @include('theme::account.partials.nav', ['accountSection' => $accountSection])
 
     <section class="store-account__main store-account-panel" aria-labelledby="customer-notifications-heading">
-        <header class="store-account-panel__header">
+        <header class="store-account-panel__header store-account-panel__header--split">
             <div>
                 <p class="store-account-panel__eyebrow">{{ __('customer.notifications.kicker') }}</p>
                 <h1 id="customer-notifications-heading" class="store-account-panel__title">{{ __('customer.notifications.title') }}</h1>

@@ -727,9 +727,10 @@ a.store-order-card__item-title:focus-visible {
   align-items: flex-end;
 }
 
-@media (min-width: 800px) {
+/* Tablets keep the menu beside the content with a narrower column instead of stacking it above. */
+@media (min-width: 768px) {
   .store-account {
-    grid-template-columns: 14rem minmax(0, 1fr);
+    grid-template-columns: 12rem minmax(0, 1fr);
     align-items: start;
   }
 
@@ -737,6 +738,15 @@ a.store-order-card__item-title:focus-visible {
     flex-direction: column;
     align-items: stretch;
   }
+}
+
+@media (min-width: 1024px) {
+  .store-account {
+    grid-template-columns: 14rem minmax(0, 1fr);
+  }
+}
+
+@media (min-width: 800px) {
 
   .store-account-dashboard__grid {
     grid-template-columns: minmax(0, 1.2fr) minmax(16rem, 0.8fr);
