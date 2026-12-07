@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Agovena\Theme\ViteTags;
 use App\Http\Middleware\EnforceAbusePolicy;
 use App\Http\Middleware\EnforceStorefrontMaintenance;
 use App\Http\Middleware\EnsureCanAccessAdmin;
@@ -28,6 +29,8 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         config(['livewire.csp_safe' => true]);
+
+        ViteTags::withoutStylePreload();
 
         // Livewire update requests only re-run route middleware listed here. Without
         // these, a suspended account, revoked Admin access, a lapsed privileged 2FA
