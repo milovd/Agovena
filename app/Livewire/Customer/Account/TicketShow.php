@@ -32,7 +32,7 @@ final class TicketShow extends Component
         $this->ticket = $ticket;
     }
 
-    public function reply(ReplyToTicket $replyToTicket): void
+    public function sendReply(ReplyToTicket $replyToTicket): void
     {
         abort_if($this->ticket->status === TicketStatus::Closed, 422);
         $this->validate(array_merge(

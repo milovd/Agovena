@@ -72,7 +72,7 @@
         </div>
 
         @if ($ticket->status !== \App\Enums\TicketStatus::Closed)
-            <form class="store-account-form store-ticket-reply" wire:submit="reply">
+            <form class="store-account-form store-ticket-reply" wire:submit="sendReply">
                 <div class="store-field">
                     <label class="store-label" for="ticket-reply">{{ __('customer.tickets.reply') }}</label>
                     <textarea id="ticket-reply" class="store-input" rows="6" wire:model="reply" required></textarea>

@@ -61,3 +61,30 @@ test('optional package actions never call a JavaScript keyword as a method', fun
 
     expect(keywordActionsIn($files))->toBe([]);
 });
+
+/*
+ * A public property and a public action sharing one name make wire:submit="reply" resolve to
+ * the property in the browser, so nothing is sent while Livewire::test()->call('reply') passes.
+ */
+test('Livewire components never name an action like one of their public properties', function (): void {
+    $root = app_path('Livewire');
+    $offenders = [];
+
+    foreach (new RegexIterator(new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root, FilesystemIterator::SKIP_DOTS)), '/\.php$/') as $file) {
+        $class = 'App\\Livewire\\'.str_replace(['/', '.php'], ['\\', ''], substr($file->getPathname(), strlen($root) + 1));
+        if (! class_exists($class) || ! is_subclass_of($class, Livewire\Component::class)) {
+            continue;
+        }
+
+        $reflection = new ReflectionClass($class);
+        $properties = array_map(fn (ReflectionProperty $property): string => $property->getName(), $reflection->getProperties(ReflectionProperty::IS_PUBLIC));
+
+        foreach ($reflection->getMethods(ReflectionMethod::IS_PUBLIC) as $method) {
+            if ($method->getDeclaringClass()->getName() === $class && in_array($method->getName(), $properties, true)) {
+                $offenders[] = $class.'::'.$method->getName();
+            }
+        }
+    }
+
+    expect($offenders)->toBe([]);
+});
