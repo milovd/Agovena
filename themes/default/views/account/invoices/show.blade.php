@@ -58,10 +58,11 @@
             <div>
                 <h2>{{ __('customer.account.items') }}</h2>
                 <ul class="store-order-items" role="list">
-                    @foreach ($invoice->items as $item)
+                    @foreach ($invoice->items->reject(static fn ($item): bool => $item->kind === \App\Enums\InvoiceItemKind::Tax) as $item)
                         <li class="store-order-items__row">
                             <div>
                                 <strong>{{ $item->label }}</strong>
+                                @include('theme::account.partials.item-options', ['options' => $item->options_snapshot])
                                 <p>{{ __('customer.account.quantity', ['count' => $item->quantity]) }}</p>
                             </div>
                             <strong>{{ \App\Support\MoneyFormatter::format($item->line_total_amount, $item->currency) }}</strong>

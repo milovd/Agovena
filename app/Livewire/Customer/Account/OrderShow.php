@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Livewire\Customer\Account;
 
+use App\Agovena\Fulfillment\FulfillmentShipmentView;
 use App\Agovena\Fulfillment\OrderFulfillmentPresenter;
 use App\Agovena\Orders\CancelUnpaidOrder;
 use App\Agovena\Orders\UnpaidOrderCancelSource;
@@ -49,14 +50,44 @@ final class OrderShow extends Component
         $this->order = $order->load(['items', 'payment', 'invoices', 'creditNotes', 'refunds']);
     }
 
+    /**
+     * The shipping address only matters when something is delivered: a shippable item, a chosen
+     * shipping method or an existing shipment. Digital and service orders copy the billing
+     * address into the shipping columns, which would otherwise show up as a second address.
+     * Orders whose items are unknown (no lines, or a product that no longer exists) keep it.
+     *
+     * @param  list<FulfillmentShipmentView>  $shipments
+     */
+    private function hasShippableContent(array $shipments): bool
+    {
+        if ($shipments !== []
+            || filled($this->order->shipping_method_label)
+            || filled($this->order->shipping_carrier_id)
+            || (int) $this->order->shipping_amount > 0
+        ) {
+            return true;
+        }
+
+        $this->order->loadMissing('items.product.capabilities');
+        if ($this->order->items->isEmpty()) {
+            return true;
+        }
+
+        return $this->order->items->contains(
+            static fn ($item): bool => $item->product === null || $item->product->hasCapability('shippable'),
+        );
+    }
+
     public function render(ThemeManager $themes, OrderFulfillmentPresenter $fulfillment)
     {
         $theme = $themes->active();
+        $shipments = $fulfillment->forOrder($this->order);
 
         return view($theme->view('account.orders.show'), [
             'theme' => $theme,
             'order' => $this->order,
-            'shipments' => $fulfillment->forOrder($this->order),
+            'shipments' => $shipments,
+            'showShipping' => $this->hasShippableContent($shipments),
             'accountSection' => 'orders',
             'paymentOptions' => $this->paymentGatewayOptions(),
         ])->layout($theme->view('layouts.storefront'), [

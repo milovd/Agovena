@@ -635,6 +635,16 @@ a.store-order-card__item-title:focus-visible {
   font-size: 0.875rem;
 }
 
+.store-order-items__options {
+  display: grid;
+  gap: 0.1rem;
+  margin: 0.2rem 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--theme-color-text-muted);
+  font-size: 0.875rem;
+}
+
 .store-order-items__total {
   display: flex;
   justify-content: space-between;

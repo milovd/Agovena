@@ -15,11 +15,13 @@
                 ],
             ])
             <h1 class="store-account-panel__title">{{ $order->number }}</h1>
-            <p class="store-account-panel__lede">
-                {{ __('customer.account.order_statuses.'.$order->status->value) }}
-                ·
-                {{ __('customer.account.payment_statuses.'.($order->payment?->status->value ?? 'pending')) }}
-            </p>
+            @php
+                $statusLabels = collect([
+                    __('customer.account.order_statuses.'.$order->status->value),
+                    __('customer.account.payment_statuses.'.($order->payment?->status->value ?? 'pending')),
+                ])->unique()->implode(' · ');
+            @endphp
+            <p class="store-account-panel__lede">{{ $statusLabels }}</p>
         </header>
 
         @if (session('status'))
@@ -64,6 +66,7 @@
                         <li class="store-order-items__row">
                             <div>
                                 <strong>{{ $item->label }}</strong>
+                                @include('theme::account.partials.item-options', ['options' => $item->options_snapshot])
                                 <p>{{ __('customer.account.quantity', ['count' => $item->quantity]) }}</p>
                             </div>
                             <strong>{{ \App\Support\MoneyFormatter::format($item->line_total_amount, $item->currency) }}</strong>
@@ -106,7 +109,7 @@
                 <p>{{ $order->customer_email }}</p>
                 <p>{{ $order->created_at?->timezone(config('app.timezone'))->format('Y-m-d H:i') }}</p>
 
-                @if ($order->shipping_line1 || $order->shipping_city || $order->shipping_country)
+                @if ($showShipping && ($order->shipping_line1 || $order->shipping_city || $order->shipping_country))
                     <h2>{{ __('common.shipping') }}</h2>
                     <p>{{ $order->shipping_name ?: $order->customer_name }}</p>
                     @if ($order->shipping_company)<p>{{ $order->shipping_company }}</p>@endif
