@@ -9,12 +9,14 @@ use App\Agovena\Recurring\CreateManualRenewal;
 use App\Agovena\Recurring\DescribesSubscriptionBilling;
 use App\Agovena\Recurring\Models\Subscription;
 use App\Agovena\Recurring\SubscriptionService;
+use App\Livewire\Concerns\RequiresRecentPassword;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Livewire\Component;
 
 final class SubscriptionShow extends Component
 {
     use AuthorizesRequests;
+    use RequiresRecentPassword;
 
     public Subscription $subscription;
 
@@ -34,6 +36,11 @@ final class SubscriptionShow extends Component
     public function cancelNow(SubscriptionService $subscriptions): void
     {
         $this->authorize('subscriptions.manage');
+
+        if (! $this->requireRecentPassword('cancelNow')) {
+            return;
+        }
+
         $this->subscription = $subscriptions->cancel($this->subscription, atPeriodEnd: false);
         session()->flash('status', __('subscriptions::admin.cancelled_now'));
     }
@@ -48,6 +55,11 @@ final class SubscriptionShow extends Component
     public function markPastDue(SubscriptionService $subscriptions): void
     {
         $this->authorize('subscriptions.manage');
+
+        if (! $this->requireRecentPassword('markPastDue')) {
+            return;
+        }
+
         $this->subscription = $subscriptions->markPastDue($this->subscription);
         session()->flash('status', __('subscriptions::admin.marked_past_due'));
     }
@@ -55,6 +67,11 @@ final class SubscriptionShow extends Component
     public function createRenewal(CreateManualRenewal $renewal): void
     {
         $this->authorize('subscriptions.manage');
+
+        if (! $this->requireRecentPassword('createRenewal')) {
+            return;
+        }
+
         $order = $renewal->handle($this->subscription)['order'];
         $this->subscription = $this->subscription->fresh(['product', 'order', 'renewals.order']) ?? $this->subscription;
         session()->flash('status', __('subscriptions::admin.renewal_created', ['number' => $order->number]));

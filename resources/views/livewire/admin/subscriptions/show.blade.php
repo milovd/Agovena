@@ -119,4 +119,6 @@
     </section>
 
     <p><a href="{{ route('admin.subscriptions.index') }}">{{ __('subscriptions::admin.back') }}</a></p>
+
+    @include('livewire.admin.partials.confirm-password-modal')
 </div>

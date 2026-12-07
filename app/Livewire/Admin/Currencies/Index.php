@@ -9,6 +9,7 @@ use App\Agovena\Money\CurrencyCatalog;
 use App\Agovena\Money\SetBaseCurrency;
 use App\Agovena\Money\SyncCurrencyExchangeRates;
 use App\Agovena\Settings\SettingsRepository;
+use App\Livewire\Concerns\RequiresRecentPassword;
 use App\Models\Currency;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Support\Facades\Log;
@@ -20,6 +21,7 @@ use Throwable;
 final class Index extends Component
 {
     use AuthorizesRequests;
+    use RequiresRecentPassword;
     use WithPagination;
 
     public bool $showForm = false;
@@ -142,6 +144,11 @@ final class Index extends Component
         $this->authorize('settings.update');
 
         $currency = Currency::query()->whereKey($currencyId)->where('is_active', true)->firstOrFail();
+
+        if (! $this->requireRecentPassword('setAsBase', ['currencyId' => $currencyId])) {
+            return;
+        }
+
         $setBase->handle($currency);
         session()->flash('status', __('admin.currencies.flash.base_set', ['code' => $currency->code]));
     }

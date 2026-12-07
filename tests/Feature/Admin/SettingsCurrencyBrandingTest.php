@@ -1,5 +1,6 @@
 <?php
 
+use App\Agovena\Auth\ConfirmsRecentPassword;
 use App\Agovena\Money\CurrencyCatalog;
 use App\Agovena\Settings\SettingsRepository;
 use App\Livewire\Admin\Currencies\Index;
@@ -88,6 +89,10 @@ test('owner can create a currency with prefix suffix and precision', function ()
 test('owner can set base currency from currencies admin', function () {
     $staff = $this->createStaff();
     $usd = Currency::query()->where('code', 'USD')->firstOrFail();
+    session([
+        ConfirmsRecentPassword::SESSION_KEY => time(),
+        ConfirmsRecentPassword::SESSION_USER_KEY => $staff->id,
+    ]);
 
     Livewire::actingAs($staff)
         ->test(Index::class)

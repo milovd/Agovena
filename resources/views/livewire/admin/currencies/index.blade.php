@@ -150,4 +150,6 @@
     </div>
     @endif
     <div class="ag-pagination">{{ $currencies->links() }}</div>
+
+    @include('livewire.admin.partials.confirm-password-modal')
 </div>
