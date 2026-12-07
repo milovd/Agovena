@@ -13,6 +13,9 @@ final class FakeMonorepoCheckout implements MonorepoCheckout
     /** @var array<string, string> repository URL => monorepo root directory */
     private array $repositories = [];
 
+    /** @var array<string, array<string, string>> repository URL => ref => monorepo root directory */
+    private array $refRepositories = [];
+
     /** @var list<array{url: string, ref: string, subdirectory: string, refresh: bool}> */
     public array $resolved = [];
 
@@ -25,6 +28,12 @@ final class FakeMonorepoCheckout implements MonorepoCheckout
         $this->repositories[$repositoryUrl] = $rootPath;
     }
 
+    /** Serve a different monorepo root for one ref, like a tagged release of the package repository. */
+    public function mapRef(string $repositoryUrl, string $ref, string $rootPath): void
+    {
+        $this->refRepositories[$repositoryUrl][$ref] = $rootPath;
+    }
+
     public function resolve(string $repositoryUrl, string $ref, string $subdirectory, bool $refresh = true): string
     {
         $this->resolved[] = [
@@ -34,7 +43,7 @@ final class FakeMonorepoCheckout implements MonorepoCheckout
             'refresh' => $refresh,
         ];
 
-        $root = $this->repositories[$repositoryUrl] ?? null;
+        $root = $this->refRepositories[$repositoryUrl][$ref] ?? $this->repositories[$repositoryUrl] ?? null;
         if ($root === null || ! is_dir($root)) {
             throw ValidationException::withMessages([
                 'package' => 'Fake monorepo not mapped: '.$repositoryUrl,

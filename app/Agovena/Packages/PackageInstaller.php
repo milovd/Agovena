@@ -271,9 +271,12 @@ final class PackageInstaller
         return $package->fresh() ?? $package;
     }
 
-    public function update(PackageKind $kind, string $agovenaId): AgovenaPackage
+    /**
+     * @param  string|null  $monorepoRef  Install a monorepo package from this ref instead of its stored ref.
+     */
+    public function update(PackageKind $kind, string $agovenaId, ?string $monorepoRef = null): AgovenaPackage
     {
-        return $this->withPackageLock('global:package-operation', function () use ($kind, $agovenaId): AgovenaPackage {
+        return $this->withPackageLock('global:package-operation', function () use ($kind, $agovenaId, $monorepoRef): AgovenaPackage {
             $this->recoverPendingPackageOperations();
             $package = $this->requirePackage($kind, $agovenaId);
             if ($package->is_bundled || $package->source_type === PackageSourceType::Bundled) {
@@ -291,7 +294,9 @@ final class PackageInstaller
                 kind: $package->kind,
                 sourceType: $package->source_type,
                 locator: (string) $package->source_locator,
-                constraint: $package->version_constraint,
+                constraint: $monorepoRef !== null && $package->source_type === PackageSourceType::Monorepo
+                    ? $monorepoRef
+                    : $package->version_constraint,
                 composerName: $package->composer_name,
             );
 

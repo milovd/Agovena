@@ -7,6 +7,7 @@ namespace App\Console\Commands\Agovena;
 use App\Agovena\Extensions\ExtensionManager;
 use App\Agovena\Installation\ApplicationSchemaStatus;
 use App\Agovena\Modules\ModuleManager;
+use App\Agovena\Packages\MonorepoDefaultRef;
 use App\Agovena\Packages\MonorepoRemoteCatalog;
 use App\Agovena\Packages\PackageCompatibility;
 use App\Agovena\Packages\PackageInstaller;
@@ -29,6 +30,7 @@ final class UpgradeCommand extends Command
         PackageInstaller $packages,
         MonorepoRemoteCatalog $monorepo,
         PackageCompatibility $compatibility,
+        MonorepoDefaultRef $defaultRef,
     ): int {
         $packages->recover();
         $pending = $schema->pending();
@@ -50,7 +52,7 @@ final class UpgradeCommand extends Command
 
         $updatesFailed = $this->option('without-package-updates')
             ? false
-            : ! $this->updatePackages($packages, $monorepo, $modules, $extensions);
+            : ! $this->updatePackages($packages, $monorepo, $modules, $extensions, $defaultRef);
 
         $modules->refresh();
         $extensions->refresh();
@@ -93,7 +95,7 @@ final class UpgradeCommand extends Command
      * Update every installed package that has a newer version available or cannot run on this Core.
      * Each update is atomic: a failed update rolls back to the previously installed copy.
      */
-    private function updatePackages(PackageInstaller $packages, MonorepoRemoteCatalog $monorepo, ModuleManager $modules, ExtensionManager $extensions): bool
+    private function updatePackages(PackageInstaller $packages, MonorepoRemoteCatalog $monorepo, ModuleManager $modules, ExtensionManager $extensions, MonorepoDefaultRef $defaultRef): bool
     {
         $monorepo->syncAvailableVersions();
 
@@ -113,17 +115,62 @@ final class UpgradeCommand extends Command
                 continue;
             }
 
+            // Only a package that cannot run leaves its ref, and only when that ref was an earlier Core default.
+            $storedRef = (string) $package->version_constraint;
+            $targetRef = $cannotRun ? $defaultRef->upgradeTarget($package) : null;
+
             try {
-                $updated = $packages->update($package->kind, $package->agovena_id);
-                $this->line(sprintf('Updated %s %s to %s.', $package->kind->value, $package->agovena_id, $updated->installed_version));
+                $updated = $packages->update($package->kind, $package->agovena_id, $targetRef);
+                $this->line(sprintf(
+                    'Updated %s %s to %s%s.',
+                    $package->kind->value,
+                    $package->agovena_id,
+                    $updated->installed_version,
+                    $targetRef !== null ? sprintf(' (package ref %s to %s)', $storedRef, $targetRef) : '',
+                ));
             } catch (\Throwable $e) {
                 $succeeded = false;
                 $reason = $e instanceof ValidationException ? collect($e->errors())->flatten()->first() : $e->getMessage();
                 $this->error(sprintf('Could not update %s %s: %s', $package->kind->value, $package->agovena_id, $reason));
+                if ($cannotRun && $targetRef === null && $package->source_type === PackageSourceType::Monorepo) {
+                    $this->line('  '.$this->keptRefHelp($package, $storedRef, $defaultRef));
+                }
             }
         }
 
         return $succeeded;
+    }
+
+    private function keptRefHelp(AgovenaPackage $package, string $storedRef, MonorepoDefaultRef $defaultRef): string
+    {
+        $platform = (string) config('agovena.version');
+        $current = $defaultRef->current();
+
+        if ($storedRef === $current && in_array($storedRef, MonorepoDefaultRef::PREVIOUS, true)) {
+            return sprintf(
+                '%s stays on package ref %s because AGOVENA_PACKAGES_MONOREPO_REF selects it. Set AGOVENA_PACKAGES_MONOREPO_REF to an optional-packages release for Agovena %s (or remove it to use the Core default), run php artisan config:clear, then run php artisan agovena:upgrade again.',
+                $package->agovena_id,
+                $storedRef,
+                $platform,
+            );
+        }
+
+        if ($storedRef === $current) {
+            return sprintf(
+                '%s stays on package ref %s, the current default, which has no release for Agovena %s yet. Run php artisan agovena:upgrade again when one is published.',
+                $package->agovena_id,
+                $storedRef,
+                $platform,
+            );
+        }
+
+        return sprintf(
+            '%s stays on package ref %s because that ref was chosen for this store, not set by an earlier Agovena default. Install a %s release that supports Agovena %s, then run php artisan agovena:upgrade again.',
+            $package->agovena_id,
+            $storedRef,
+            $package->agovena_id,
+            $platform,
+        );
     }
 
     /**
