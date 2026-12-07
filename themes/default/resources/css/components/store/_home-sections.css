@@ -29,6 +29,8 @@
   margin: 0;
   color: var(--theme-color-text-muted);
   max-width: 36rem;
+  /* A search term can be one very long word. */
+  overflow-wrap: anywhere;
 }
 
 /* -- Hero (bento) -- */
