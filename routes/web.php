@@ -14,6 +14,7 @@ use App\Http\Controllers\InvoiceDocumentController;
 use App\Http\Controllers\Privacy\CookieConsentController;
 use App\Http\Controllers\SeoController;
 use App\Http\Controllers\Storefront\PreferencesController;
+use App\Http\Controllers\Storefront\UnmatchedPathController;
 use App\Http\Controllers\Storefront\ReferralVisitController;
 use App\Http\Controllers\Storefront\SearchSuggestController;
 use App\Http\Controllers\Support\TicketAttachmentDownloadController;
@@ -282,3 +283,7 @@ Route::middleware(['auth', 'abuse', SyncStaffPermissions::class, 'admin.access',
 Route::get('/{slug}', ContentPage::class)
     ->where('slug', PageSlug::ROUTE_PATTERN)
     ->name('storefront.page');
+
+// Unmatched multi-segment paths never reach the web middleware otherwise, so their 404 would ignore the visitor's language.
+Route::fallback(UnmatchedPathController::class)
+    ->where('fallbackPlaceholder', '^(?!api(?:/|$)).*');

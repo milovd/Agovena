@@ -26,6 +26,7 @@ use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpException;
@@ -96,6 +97,8 @@ return Application::configure(basePath: dirname(__DIR__))
             SecurityHeaders::class,
             EnforceStorefrontMaintenance::class,
         ]);
+        // Resolve the visitor locale before route model binding can abort with a 404 page.
+        $middleware->prependToPriorityList(before: SubstituteBindings::class, prepend: SetLocale::class);
         $middleware->alias([
             'api.ability' => EnsureApiTokenAbility::class,
             'api.permission' => EnsureApiTokenPermission::class,
