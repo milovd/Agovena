@@ -22,7 +22,7 @@ final class GitMonorepoCheckout implements MonorepoCheckout
     public function resolve(string $repositoryUrl, string $ref, string $subdirectory, bool $refresh = true): string
     {
         $subdirectory = $this->packageMap->assertSubdirectory($subdirectory);
-        $checkoutRoot = $this->checkoutRoot($repositoryUrl);
+        $checkoutRoot = $this->checkoutRoot($repositoryUrl, $ref);
         $this->ensureCheckout($checkoutRoot, $repositoryUrl, $ref, $refresh);
         $this->verifyResolvedRef($checkoutRoot, $ref);
 
@@ -45,9 +45,13 @@ final class GitMonorepoCheckout implements MonorepoCheckout
         return $resolved;
     }
 
-    private function checkoutRoot(string $repositoryUrl): string
+    /**
+     * One cached checkout per repository and ref, so a cached older ref never answers for another ref
+     * (for example after a Core upgrade changes the default package ref).
+     */
+    private function checkoutRoot(string $repositoryUrl, string $ref): string
     {
-        return storage_path('app/packages/monorepo-cache/'.hash('sha256', $repositoryUrl));
+        return storage_path('app/packages/monorepo-cache/'.hash('sha256', $repositoryUrl."\n".trim($ref)));
     }
 
     private function ensureCheckout(string $checkoutRoot, string $repositoryUrl, string $ref, bool $refresh): void
