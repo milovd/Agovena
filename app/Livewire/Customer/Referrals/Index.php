@@ -20,6 +20,14 @@ final class Index extends Component
         $this->newCode = 'REF-'.$customer->id;
     }
 
+    /**
+     * @return array<string, string>
+     */
+    protected function validationAttributes(): array
+    {
+        return ['newCode' => __('customer.referrals.code')];
+    }
+
     public function createCode(ReferralService $referrals): void
     {
         if (! $referrals->isEnabled()) {

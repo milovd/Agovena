@@ -39,6 +39,23 @@ final class Profile extends Component
         $this->propertyValues = $properties->emptyValues($properties->definitionsFor('account'), $customer);
     }
 
+    /**
+     * @return array<string, string>
+     */
+    protected function validationAttributes(): array
+    {
+        $properties = app(CustomerPropertyService::class);
+
+        return [
+            'name' => __('customer.auth.name'),
+            'email' => __('customer.auth.email'),
+            'current_password' => __('customer.profile.current_password'),
+            'password' => __('customer.profile.new_password'),
+            'password_confirmation' => __('customer.auth.password_confirmation'),
+            ...$properties->validationAttributes($properties->nonAddressDefinitionsFor('account')),
+        ];
+    }
+
     public function saveProfile(UpdateCustomerProfile $update, CustomerPropertyService $properties): void
     {
         $definitions = $properties->nonAddressDefinitionsFor('account');

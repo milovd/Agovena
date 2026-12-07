@@ -46,6 +46,18 @@ final class TicketShow extends Component
         session()->flash('status', __('customer.tickets.reply_sent'));
     }
 
+    /**
+     * @return array<string, string>
+     */
+    protected function validationAttributes(): array
+    {
+        return [
+            'reply' => __('customer.tickets.reply'),
+            'attachments' => __('customer.tickets.attachments'),
+            'attachments.*' => __('customer.tickets.attachment'),
+        ];
+    }
+
     public function removeAttachment(int $index): void
     {
         unset($this->attachments[$index]);

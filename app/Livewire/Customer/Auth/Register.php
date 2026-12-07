@@ -42,6 +42,22 @@ final class Register extends Component
         $this->propertyValues = $properties->emptyValues($properties->definitionsFor('registration'));
     }
 
+    /**
+     * @return array<string, string>
+     */
+    protected function validationAttributes(): array
+    {
+        $properties = app(CustomerPropertyService::class);
+
+        return [
+            'name' => __('customer.auth.name'),
+            'email' => __('customer.auth.email'),
+            'password' => __('customer.auth.password'),
+            'password_confirmation' => __('customer.auth.password_confirmation'),
+            ...$properties->validationAttributes($properties->definitionsFor('registration')),
+        ];
+    }
+
     public function register(RegisterCustomer $registerCustomer, CustomerPropertyService $properties): void
     {
         $definitions = $properties->definitionsFor('registration');

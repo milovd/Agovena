@@ -99,6 +99,21 @@ final class Index extends Component
         $this->customerId = null;
     }
 
+    /**
+     * @return array<string, string>
+     */
+    protected function validationAttributes(): array
+    {
+        return [
+            'customerId' => __('admin.referrals.customer'),
+            'newCode' => __('admin.referrals.code'),
+            'maxUses' => __('admin.referrals.max_uses'),
+            'expiresAt' => __('admin.referrals.expires_at'),
+            'rewardPercentage' => __('admin.referrals.reward_percentage'),
+            'windowDays' => __('admin.referrals.window_days'),
+        ];
+    }
+
     public function saveCode(SaveReferralCode $codes): void
     {
         $this->authorize('referrals.manage');

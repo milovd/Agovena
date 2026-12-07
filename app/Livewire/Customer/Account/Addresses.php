@@ -163,6 +163,30 @@ final class Addresses extends Component
         $this->country = $result->country;
     }
 
+    /**
+     * @return array<string, string>
+     */
+    protected function validationAttributes(): array
+    {
+        $properties = app(CustomerPropertyService::class);
+
+        return [
+            'label' => __('customer.addresses.label'),
+            'name' => __('customer.addresses.name'),
+            'company' => __('customer.addresses.company'),
+            'line1' => __('customer.addresses.line1'),
+            'line2' => __('customer.addresses.line2'),
+            'city' => __('customer.addresses.city'),
+            'region' => __('customer.addresses.region'),
+            'postal_code' => __('customer.addresses.postal_code'),
+            'country' => __('customer.addresses.country'),
+            'phone' => __('customer.addresses.phone'),
+            'is_default_billing' => __('customer.addresses.default_billing'),
+            'is_default_shipping' => __('customer.addresses.default_shipping'),
+            ...$properties->validationAttributes($properties->addressDefinitionsFor('account')),
+        ];
+    }
+
     public function save(SaveCustomerAddress $save, CustomerPropertyService $properties): void
     {
         $usingLegacyFields = trim((string) ($this->propertyValues['address'] ?? '')) === ''

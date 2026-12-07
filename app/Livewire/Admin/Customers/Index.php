@@ -118,6 +118,19 @@ final class Index extends Component
         $this->showUserForm = true;
     }
 
+    /**
+     * @return array<string, string>
+     */
+    protected function validationAttributes(): array
+    {
+        return [
+            'userName' => __('common.name'),
+            'userEmail' => __('common.email'),
+            'userPassword' => __('common.password'),
+            'userRole' => __('admin.customers.roles'),
+        ];
+    }
+
     public function saveUser(CreateStaffUser $create, SyncRegisteredPermissions $sync): void
     {
         $this->authorize('users.create');

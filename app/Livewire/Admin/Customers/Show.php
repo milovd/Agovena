@@ -118,6 +118,21 @@ final class Show extends Component
         session()->flash('status', __('admin.customers.roles_saved'));
     }
 
+    /**
+     * @return array<string, string>
+     */
+    protected function validationAttributes(): array
+    {
+        return [
+            'name' => __('common.name'),
+            'email' => __('common.email'),
+            'password' => __('common.password'),
+            ...app(CustomerPropertyService::class)->validationAttributes(
+                app(CustomerPropertyService::class)->definitionsFor('staff'),
+            ),
+        ];
+    }
+
     public function saveProperties(CustomerPropertyService $properties): void
     {
         $this->authorize('customers.manage');

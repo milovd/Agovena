@@ -140,6 +140,15 @@ final class CustomerPropertyService
 
     /**
      * @param  iterable<int, CustomerPropertyDefinition>  $definitions
+     * @return array<string, string>
+     */
+    public function validationAttributes(iterable $definitions, string $inputKey = 'propertyValues'): array
+    {
+        return $this->validator->attributes($definitions, $inputKey);
+    }
+
+    /**
+     * @param  iterable<int, CustomerPropertyDefinition>  $definitions
      * @param  array<string, mixed>  $submitted
      * @return array<string, mixed>
      */

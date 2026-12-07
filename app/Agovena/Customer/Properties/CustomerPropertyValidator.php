@@ -29,6 +29,23 @@ final class CustomerPropertyValidator
     }
 
     /**
+     * Form labels for the rule keys of rules(), so messages name the field the visitor sees.
+     *
+     * @param  iterable<int, CustomerPropertyDefinition>  $definitions
+     * @return array<string, string>
+     */
+    public function attributes(iterable $definitions, string $inputKey = 'propertyValues'): array
+    {
+        $attributes = [];
+
+        foreach ($definitions as $definition) {
+            $attributes[$inputKey.'.'.$definition->key] = $definition->label;
+        }
+
+        return $attributes;
+    }
+
+    /**
      * @return list<mixed>
      */
     public function rulesFor(CustomerPropertyDefinition $definition): array

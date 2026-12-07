@@ -84,6 +84,19 @@ final class Index extends Component
         $this->showForm = true;
     }
 
+    /**
+     * @return array<string, string>
+     */
+    protected function validationAttributes(): array
+    {
+        return [
+            'name' => __('common.name'),
+            'rate_bps' => __('admin.taxes.rate_bps'),
+            'country' => __('admin.taxes.country'),
+            'region' => __('admin.taxes.region'),
+        ];
+    }
+
     public function save(): void
     {
         $this->authorize('taxes.manage');

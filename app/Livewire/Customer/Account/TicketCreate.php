@@ -89,6 +89,21 @@ final class TicketCreate extends Component
         }
     }
 
+    /**
+     * @return array<string, string>
+     */
+    protected function validationAttributes(): array
+    {
+        return [
+            'subject' => __('customer.tickets.subject'),
+            'body' => __('customer.tickets.message'),
+            'priority' => __('customer.tickets.priority_label'),
+            'order_id' => __('customer.tickets.order'),
+            'attachments' => __('customer.tickets.attachments'),
+            'attachments.*' => __('customer.tickets.attachment'),
+        ];
+    }
+
     public function removeAttachment(int $index): void
     {
         unset($this->attachments[$index]);
