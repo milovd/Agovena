@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Agovena\Theme;
 
 use App\Agovena\Storefront\StorefrontTexts;
+use App\Models\MenuItem;
 use Illuminate\Contracts\Cache\Repository as Cache;
 use Illuminate\Support\Str;
 
@@ -95,6 +96,29 @@ final class ThemePreview
 
         // The path ends with the language, so typing in the preview edits that language only.
         return ' data-ag-edit="sections.'.$sectionIndex.'.'.$field.'.'.app()->getLocale().'"';
+    }
+
+    /**
+     * The same attribute for theme text outside the homepage sections: the benefits bar
+     * (uspItems.0.text) and the footer tagline (footerTagline). The edited language is appended.
+     */
+    public function textAttribute(string $path, int $maxLength): string
+    {
+        if ($this->active === null || preg_match('/\A(footerTagline|uspItems\.\d+\.(text|short))\z/', $path) !== 1) {
+            return '';
+        }
+
+        return ' data-ag-edit="'.$path.'.'.app()->getLocale().'" data-ag-max="'.$maxLength.'"';
+    }
+
+    /** A store menu label typed in the preview; saved for the edited language by the customizer. */
+    public function menuAttribute(mixed $menuItemId): string
+    {
+        if ($this->active === null || ! is_int($menuItemId) || $menuItemId < 1) {
+            return '';
+        }
+
+        return ' data-ag-edit="menu.'.$menuItemId.'.label.'.app()->getLocale().'" data-ag-max="'.MenuItem::LABEL_MAX_LENGTH.'"';
     }
 
     private function key(int $userId, string $token): string

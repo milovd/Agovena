@@ -28,7 +28,7 @@
                 <span class="store-footer__name">{{ $storeName }}</span>
             </a>
             @if ($tagline !== '')
-                <p class="store-footer__tagline">{{ $tagline }}</p>
+                <p class="store-footer__tagline" @previewText('footerTagline', 240)>{{ $tagline }}</p>
             @endif
             @if ($hasContact)
                 <address class="store-footer__contact" aria-label="{{ __('storefront.footer.contact') }}">
@@ -64,7 +64,7 @@
                 @endif
                 @foreach ($footerNav as $item)
                     @continue(in_array(mb_strtolower((string) $item['label']), ['cart', 'winkelwagen', 'categories', 'categorieën', 'shop', 'products', 'producten'], true))
-                    <li><a href="{{ $item['url'] }}" data-ag-content>{{ $item['label'] }}</a></li>
+                    <li><a href="{{ $item['url'] }}" data-ag-content @previewMenu($item['id'] ?? null)>{{ $item['label'] }}</a></li>
                 @endforeach
             </ul>
         </nav>
@@ -91,7 +91,7 @@
             <p id="store-footer-legal-heading" class="store-footer__heading">{{ __('storefront.footer.legal') }}</p>
             <ul class="store-footer__list" role="list">
                 @foreach ($legalNav as $item)
-                    <li><a href="{{ $item['url'] }}" data-ag-content>{{ $item['label'] }}</a></li>
+                    <li><a href="{{ $item['url'] }}" data-ag-content @previewMenu($item['id'] ?? null)>{{ $item['label'] }}</a></li>
                 @endforeach
                 <li>
                     <button type="button" class="store-footer__inline-btn" data-cookie-open>

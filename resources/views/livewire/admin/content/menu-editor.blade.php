@@ -66,8 +66,8 @@
     @endif
 
     @if ($canManage && $showForm)
-        {{-- Not a <form>: this sits inside the customizer form, so Enter and the buttons must not trigger its save. --}}
-        <div class="theme-editor__item c-menu-editor__form" role="group" aria-labelledby="{{ $formHeadingId }}" data-menu-form>
+        {{-- Not a <form>: it saves through Livewire calls, and Enter in a field saves the item. --}}
+        <div class="theme-editor__item c-menu-editor__form" role="group" aria-labelledby="{{ $formHeadingId }}" data-menu-form x-data="agMenuItemForm" wire:key="menu-{{ $handle }}-form-{{ $editingId ?? 'new' }}">
             <div class="theme-editor__item-head">
                 <span class="theme-editor__item-label" id="{{ $formHeadingId }}">{{ $editingId ? __('admin.content.navigation.edit_item') : __('admin.content.navigation.add_item_to', ['menu' => __('admin.content.navigation.menu_names.'.$handle)]) }}</span>
             </div>
@@ -75,7 +75,7 @@
                 {{-- The base label is written in the store language; a new item always needs one. --}}
                 <div class="ag-field">
                     <label class="ag-field__label" for="menu-{{ $handle }}-label">{{ $isBaseLocale ? __('admin.content.navigation.label') : __('admin.content.navigation.label_in', ['language' => $languageNames[$baseLocale] ?? strtoupper($baseLocale)]) }}</label>
-                    <input id="menu-{{ $handle }}-label" class="ag-input" type="text" wire:model="label" wire:keydown.enter.prevent="saveItem" maxlength="{{ \App\Models\MenuItem::LABEL_MAX_LENGTH }}" autofocus>
+                    <input id="menu-{{ $handle }}-label" class="ag-input" type="text" wire:model="label" wire:keydown.enter.prevent="saveItem" maxlength="{{ \App\Models\MenuItem::LABEL_MAX_LENGTH }}" data-menu-focus>
                     @error('label') <p class="ag-field__error" role="alert">{{ $message }}</p> @enderror
                 </div>
             @endif
@@ -83,7 +83,7 @@
                 {{-- Translation for the edited language; empty falls back to the base label, shown as placeholder. --}}
                 <div class="ag-field">
                     <label class="ag-field__label" for="menu-{{ $handle }}-translation">{{ __('admin.content.navigation.label_in', ['language' => $languageNames[$locale] ?? strtoupper($locale)]) }}</label>
-                    <input id="menu-{{ $handle }}-translation" class="ag-input" type="text" wire:model="translation" wire:keydown.enter.prevent="saveItem" maxlength="{{ \App\Models\MenuItem::LABEL_MAX_LENGTH }}" placeholder="{{ $label }}" @if ($editingId !== null) autofocus @endif>
+                    <input id="menu-{{ $handle }}-translation" class="ag-input" type="text" wire:model="translation" wire:keydown.enter.prevent="saveItem" maxlength="{{ \App\Models\MenuItem::LABEL_MAX_LENGTH }}" placeholder="{{ $label }}" @if ($editingId !== null) data-menu-focus @endif>
                     @error('translation') <p class="ag-field__error" role="alert">{{ $message }}</p> @enderror
                 </div>
             @endunless

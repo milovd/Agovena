@@ -6,7 +6,6 @@ namespace App\Agovena\Theme;
 
 use App\Agovena\Settings\SettingsRepository;
 use App\Agovena\Storefront\StorefrontTexts;
-use Illuminate\Support\Arr;
 
 /**
  * Merges Theme schema defaults with persisted overrides (settings group theme.{id}).
@@ -261,35 +260,6 @@ final class ThemeConfig
         return $this->resolveText($this->get('footer.tagline', ''), (string) trans('storefront.theme_defaults.footer_tagline'));
     }
 
-    // ---------------------------------------------------------------- storefront texts
-
-    /**
-     * Cleans storefront text overrides: only known lang keys, each a locale => text map.
-     *
-     * @return array<string, mixed> Nested like the lang keys, e.g. storefront.cart.title.nl.
-     */
-    public function normalizeTexts(mixed $texts): array
-    {
-        if (! is_array($texts) || $texts === []) {
-            return [];
-        }
-        $out = [];
-        foreach (app(StorefrontTexts::class)->keys() as $key) {
-            $value = Arr::get($texts, $key);
-            if ($value === null) {
-                continue;
-            }
-            // A plain string here is never an old default, so keep it for every language.
-            $clean = is_array($value) ? $this->normalizeText($value, 2000) : array_fill_keys(self::locales(), $this->cleanText($value, 2000));
-            $clean = array_filter($clean, static fn (string $text): bool => $text !== '');
-            if ($clean !== []) {
-                Arr::set($out, $key, $clean);
-            }
-        }
-
-        return $out;
-    }
-
     // ---------------------------------------------------------------- homepage sections
 
     /**
@@ -434,19 +404,20 @@ final class ThemeConfig
     /**
      * @param  list<array<string, mixed>>  $items
      * @param  list<string>  $fields
-     * @return list<array<string, mixed>>
+     * @return array<int, array<string, mixed>> Keyed by stored position.
      */
     private function localizeItems(array $items, string $defaults, array $fields, string $locale): array
     {
         $presets = $this->defaultItems($defaults, $locale);
         $out = [];
-        foreach ($items as $item) {
+        foreach ($items as $index => $item) {
             $preset = isset($item['preset']) ? ($presets[$item['preset']] ?? []) : [];
             foreach ($fields as $field) {
                 $item[$field] = $this->resolveText($item[$field] ?? [], (string) ($preset[$field] ?? ''), $locale);
             }
+            // Items without text in this language are skipped; keys stay the stored positions, so preview edits find their item.
             if (($item[$fields[0]] ?? '') !== '') {
-                $out[] = $item;
+                $out[$index] = $item;
             }
         }
 
@@ -458,7 +429,7 @@ final class ThemeConfig
     /**
      * Benefits bar items for rendering, resolved for the current language.
      *
-     * @return list<array{text: string, short: string, emphasis: string, href: string, highlight: bool}>
+     * @return list<array{text: string, short: string, emphasis: string, href: string, highlight: bool, index?: int}>
      */
     public function uspItems(): array
     {
@@ -481,7 +452,7 @@ final class ThemeConfig
 
         $presets = $this->defaultItems('usp');
         $out = [];
-        foreach ($this->normalizeUspItems($items) as $item) {
+        foreach ($this->normalizeUspItems($items) as $index => $item) {
             $preset = isset($item['preset']) ? ($presets[$item['preset']] ?? []) : [];
             $text = $this->resolveText($item['text'], (string) ($preset['text'] ?? ''));
             if ($text === '') {
@@ -493,6 +464,7 @@ final class ThemeConfig
                 'emphasis' => $this->resolveText($item['emphasis'], (string) ($preset['emphasis'] ?? '')),
                 'href' => $item['href'],
                 'highlight' => $item['highlight'],
+                'index' => $index,
             ];
         }
 

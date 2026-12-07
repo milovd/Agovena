@@ -129,6 +129,28 @@ final class ManageMenuItems
     }
 
     /**
+     * Changes the label shown in one language: the base label in the store language, a translation
+     * in any other. An empty translation falls back to the base label; the base label is required.
+     *
+     * @throws ValidationException
+     */
+    public function relabel(MenuItem $item, string $locale, string $label, string $baseLocale): MenuItem
+    {
+        $label = trim($label);
+        if ($locale === $baseLocale && $label === '') {
+            throw ValidationException::withMessages(['label' => __('validation.required', ['attribute' => 'label'])]);
+        }
+        if (mb_strlen($label) > MenuItem::LABEL_MAX_LENGTH) {
+            throw ValidationException::withMessages(['label' => __('validation.max.string', ['attribute' => 'label', 'max' => MenuItem::LABEL_MAX_LENGTH])]);
+        }
+        $attributes = $locale === $baseLocale
+            ? ['label' => $label]
+            : ['translations' => self::mergeTranslations(is_array($item->translations) ? $item->translations : null, [$locale => $label])];
+
+        return $this->update($item, $attributes);
+    }
+
+    /**
      * Applies per-language label changes to the stored translations. A null or empty
      * label removes that language, so the item falls back to its base label.
      *

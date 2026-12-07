@@ -17,7 +17,7 @@
 
         return $key && Lang::has($key) ? __($key) : ($type ?? __('admin.appearance.customize.sections.fallback'));
     };
-    $tabIcons = ['homepage' => 'layout-template', 'header' => 'panel-top', 'storefront' => 'panel-bottom', 'design' => 'palette', 'texts' => 'type'];
+    $tabIcons = ['homepage' => 'layout-template', 'header' => 'panel-top', 'storefront' => 'panel-bottom', 'design' => 'palette'];
     $devices = ['desktop' => 'monitor', 'tablet' => 'tablet', 'mobile' => 'smartphone'];
     $previewAreas = ['store' => 'store', 'admin' => 'layout-dashboard'];
 @endphp
@@ -29,7 +29,6 @@
     data-device="{{ $device }}"
     data-preview-area="{{ $previewArea }}"
     data-preview-url="{{ $previewUrl }}"
-    data-texts-editor
     data-dirty="{{ $dirty ? '1' : '0' }}"
 >
     <header class="theme-editor__bar">
@@ -115,7 +114,8 @@
                 <x-ag.icon name="external-link" :size="16" />
                 <span class="theme-editor__view-store-label">{{ __('admin.appearance.customize.view_store') }}</span>
             </a>
-            <button type="submit" form="theme-editor-form" class="ag-btn ag-btn--primary" wire:loading.attr="disabled" wire:target="save">
+            {{-- A button, not a form submit: the panel embeds the menu editors, which must never submit or be locked by the theme save. --}}
+            <button type="button" class="ag-btn ag-btn--primary" wire:click="save" wire:loading.attr="disabled" wire:target="save" data-customizer-save>
                 <x-ag.icon name="check" :size="16" />
                 <span class="theme-editor__save-long">{{ __('admin.appearance.customize.save') }}</span>
                 <span class="theme-editor__save-short">{{ __('common.save') }}</span>
@@ -139,7 +139,7 @@
     </div>
 
     <div class="theme-editor__body">
-        <form id="theme-editor-form" class="theme-editor__panel" wire:submit="save" aria-label="{{ __('admin.appearance.customize.navigation_aria') }}">
+        <div id="theme-editor-panel" class="theme-editor__panel" role="region" aria-label="{{ __('admin.appearance.customize.navigation_aria') }}">
             <nav class="theme-editor__tabs" aria-label="{{ __('admin.appearance.customize.navigation_aria') }}" style="--tab-count: {{ count($tabs) }}">
                 @foreach ($tabs as $tabKey => $tabLabel)
                     <button
@@ -163,13 +163,11 @@
             <div class="theme-editor__scroll">
                 @if ($tab === 'homepage')
                     @include('livewire.admin.appearance.partials.customize-sections')
-                @elseif ($tab === 'texts')
-                    @include('livewire.admin.appearance.partials.customize-texts')
                 @else
                     @include('livewire.admin.appearance.partials.customize-settings')
                 @endif
             </div>
-        </form>
+        </div>
 
         <section class="theme-editor__stage" aria-label="{{ __('admin.appearance.customize.preview_aria') }}">
             <div class="theme-editor__device" data-mode="{{ $device }}" x-ref="device" wire:ignore>

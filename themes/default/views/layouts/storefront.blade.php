@@ -171,9 +171,5 @@
 
     @livewireScripts
     @stack('scripts')
-@if (app(\App\Agovena\Theme\ThemePreview::class)->isActive())
-    {{-- Customizer preview only: store texts on this page, typed in place by the editor. --}}
-    <script type="application/json" id="ag-preview-texts">@json(['locale' => app()->getLocale(), 'texts' => app(\App\Agovena\Storefront\StorefrontTexts::class)->rendered()])</script>
-@endif
 </body>
 </html>

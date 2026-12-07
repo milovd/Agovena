@@ -17,6 +17,23 @@ function hasLivewireAction(element) {
     return false;
 }
 
+/**
+ * What a link click in the Admin preview does: Admin pages load inside the draft, store pages
+ * switch the customizer back to the store preview, anything else (other sites, downloads,
+ * the customizer itself) stays put.
+ */
+export function adminPreviewLinkAction(url, origin, blocked = false) {
+    if (url.origin !== origin) {
+        return { action: 'block' };
+    }
+    const isAdmin = url.pathname === '/admin' || url.pathname.startsWith('/admin/');
+    if (!isAdmin) {
+        return { action: 'area', area: 'store' };
+    }
+
+    return blocked ? { action: 'block' } : { action: 'navigate' };
+}
+
 function stop(event) {
     event.preventDefault();
     event.stopImmediatePropagation();
@@ -52,7 +69,12 @@ export function initAdminPreviewFrame() {
             return;
         }
         stop(event);
-        if (url.origin !== origin || !url.pathname.startsWith('/admin') || isBlocked(url.pathname) || link.hasAttribute('download')) {
+        const next = adminPreviewLinkAction(url, origin, isBlocked(url.pathname) || link.hasAttribute('download'));
+        if (next.action === 'area') {
+            // "View store" and other store links: the customizer switches back to its store preview.
+            window.parent.postMessage({ source: SOURCE, type: 'area', area: next.area }, origin);
+        }
+        if (next.action !== 'navigate') {
             return;
         }
         // A full load (not wire:navigate) keeps the draft colours, which live in the page head.

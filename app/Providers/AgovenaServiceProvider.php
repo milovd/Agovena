@@ -225,6 +225,8 @@ class AgovenaServiceProvider extends ServiceProvider
 
         // Theme views mark text the customizer may edit in place; the attribute only renders in the draft preview.
         Blade::directive('previewEdit', static fn (string $expression): string => '<?php echo app(\App\Agovena\Theme\ThemePreview::class)->editAttribute('.$expression.'); ?>');
+        Blade::directive('previewText', static fn (string $expression): string => '<?php echo app(\App\Agovena\Theme\ThemePreview::class)->textAttribute('.$expression.'); ?>');
+        Blade::directive('previewMenu', static fn (string $expression): string => '<?php echo app(\App\Agovena\Theme\ThemePreview::class)->menuAttribute('.$expression.'); ?>');
 
         Event::subscribe(WebhookEventSubscriber::class);
         Event::listen(Registered::class, SendEmailVerificationNotification::class);
@@ -702,16 +704,16 @@ class AgovenaServiceProvider extends ServiceProvider
     }
 
     /**
-     * @param  list<array{label: string, url: string|null, children?: list<array{label: string, url: string|null}>}>  $items
-     * @return list<array{label: string, url: string|null}>
+     * @param  list<array{id: int, label: string, url: string|null, children: list<array{id: int, label: string, url: string|null}>}>  $items
+     * @return list<array{id: int, label: string, url: string|null}>
      */
     private function flattenMenuLinks(array $items): array
     {
         $out = [];
         foreach ($items as $item) {
-            $out[] = ['label' => $item['label'], 'url' => $item['url']];
-            foreach ($item['children'] ?? [] as $child) {
-                $out[] = ['label' => $child['label'], 'url' => $child['url']];
+            $out[] = ['id' => $item['id'], 'label' => $item['label'], 'url' => $item['url']];
+            foreach ($item['children'] as $child) {
+                $out[] = ['id' => $child['id'], 'label' => $child['label'], 'url' => $child['url']];
             }
         }
 

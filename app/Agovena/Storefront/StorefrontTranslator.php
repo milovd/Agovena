@@ -26,29 +26,15 @@ final class StorefrontTranslator extends Translator
 
         // Scoped per request, so resolve it every time; the fast path costs one container hit.
         $texts = app(StorefrontTexts::class);
-        $preview = $texts->previewActive();
-        if (! $preview && ! $texts->hasOverrides()) {
+        if (! $texts->hasOverrides()) {
             return parent::get($key, $replace, $locale, $fallback);
         }
 
         $override = $texts->lookup($key, (string) ($locale ?: $this->locale));
-        $line = $override !== null ? $override : parent::get($key, [], $locale, $fallback);
-
-        if (! is_string($line)) {
-            return $line;
-        }
-        if ($replace === [] && $preview) {
-            $texts->record($key, $line);
+        if ($override === null) {
+            return parent::get($key, $replace, $locale, $fallback);
         }
 
-        return $replace === [] ? $line : $this->makeReplacements($line, $replace);
-    }
-
-    /** The text from the lang files, ignoring merchant overrides. */
-    public function fromFiles(string $key, string $locale): string
-    {
-        $line = parent::get($key, [], $locale);
-
-        return is_string($line) ? $line : $key;
+        return $replace === [] ? $override : $this->makeReplacements($override, $replace);
     }
 }

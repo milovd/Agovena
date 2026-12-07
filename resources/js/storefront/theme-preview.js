@@ -8,6 +8,8 @@ const SCROLL_KEY = 'agovena:customizer-preview-scroll';
 const SOURCE = 'agovena-preview';
 // Paths end with the language code, e.g. sections.0.body.en.
 const MULTILINE = /\.(body|answer|lede|text)(\.[a-z_-]+)?$/i;
+// Benefits bar texts and menu labels are single lines even where the field is called "text".
+const SINGLE_LINE = /^(uspItems|menu)\./;
 
 function previewStyles() {
     const style = document.createElement('style');
@@ -17,7 +19,6 @@ function previewStyles() {
         [data-ag-edit]:hover { outline-color: rgb(21 94 239 / 0.55); }
         /* Outline only: a background or inset shadow would cover gradient text (background-clip: text). */
         [data-ag-edit]:focus { outline: 2px solid #155eef; }
-        [data-ag-edit]:empty::before { content: attr(data-ag-placeholder); opacity: 0.45; }
         .ag-preview-target { outline: 2px solid transparent; outline-offset: 4px; border-radius: 12px; transition: outline-color 140ms ease; }
         .ag-preview-target.is-hovered { outline-color: rgb(21 94 239 / 0.35); }
         .ag-preview-target.is-selected { outline-color: #155eef; }
@@ -27,55 +28,102 @@ function previewStyles() {
     document.head.append(style);
 }
 
-/*
- * Store texts (lang strings) carry no markup of their own. The server lists the ones it rendered
- * on this page; each text node with exactly that text becomes an editable span for that key.
+export function isMultiline(path) {
+    return MULTILINE.test(path) && !SINGLE_LINE.test(path);
+}
+
+/** Plain text as the editor stores it: single lines lose their line breaks, and the length is capped. */
+export function cleanInlineText(text, multiline, maxLength = 0) {
+    let value = String(text ?? '').replace(/\r/g, '').replace(/\u00a0/g, ' ');
+    value = multiline ? value.replace(/\n+$/, '') : value.replace(/\s*\n+\s*/g, ' ');
+
+    return maxLength > 0 ? value.slice(0, maxLength) : value;
+}
+
+/**
+ * What a link click in the store preview does: a link to the Admin switches the customizer to its
+ * Admin preview, other sites are blocked, and store pages load inside the draft.
  */
-function markStoreTexts() {
-    let payload = null;
-    try {
-        payload = JSON.parse(document.getElementById('ag-preview-texts')?.textContent || 'null');
-    } catch {
-        return;
+export function previewLinkAction(href, base) {
+    const url = new URL(href, base);
+    const current = new URL(base);
+    if (url.origin !== current.origin) {
+        return { action: 'block' };
     }
-    if (!payload || typeof payload.texts !== 'object' || typeof payload.locale !== 'string') {
-        return;
+    if (url.pathname === '/admin' || url.pathname.startsWith('/admin/')) {
+        return { action: 'area', area: 'admin' };
     }
-    // A text shown by two different keys is ambiguous: it stays editable in the panel only.
-    const byText = new Map();
-    const ambiguous = new Set();
-    Object.entries(payload.texts).forEach(([key, text]) => {
-        const clean = String(text).replace(/\s+/g, ' ').trim();
-        if (clean.length < 2) {
-            return;
+    if (url.pathname === current.pathname && url.hash) {
+        return { action: 'native' };
+    }
+    url.searchParams.set('theme_preview', current.searchParams.get('theme_preview') || '');
+
+    return { action: 'navigate', url: url.toString() };
+}
+
+function makeEditable(element, send, plaintext) {
+    const path = element.dataset.agEdit;
+    const multiline = isMultiline(path);
+    const maxLength = Number(element.dataset.agMax || 0);
+    const read = () => cleanInlineText(multiline ? element.innerText : element.textContent, multiline, maxLength);
+    // Every copy of the same text (desktop and drawer menu) follows what is typed.
+    const mirror = (value) => document.querySelectorAll('[data-ag-edit]').forEach((other) => {
+        if (other !== element && other.dataset.agEdit === path) {
+            other.textContent = value;
         }
-        if (byText.has(clean)) {
-            ambiguous.add(clean);
+    });
+    let original = null;
+
+    element.setAttribute('contenteditable', plaintext ? 'plaintext-only' : 'true');
+    element.setAttribute('spellcheck', 'false');
+    element.setAttribute('role', 'textbox');
+    element.setAttribute('aria-multiline', multiline ? 'true' : 'false');
+
+    element.addEventListener('input', () => {
+        const value = read();
+        mirror(value);
+        send({ type: 'input', path, value });
+    });
+    element.addEventListener('beforeinput', (event) => {
+        if (maxLength > 0 && event.inputType.startsWith('insert') && element.textContent.length >= maxLength && window.getSelection()?.isCollapsed) {
+            event.preventDefault();
         }
-        byText.set(clean, `texts.${key}.${payload.locale}`);
     });
-    ambiguous.forEach((text) => byText.delete(text));
-    if (byText.size === 0) {
-        return;
-    }
-    // Merchant content (menu labels, products) is edited elsewhere even when it equals a store text.
-    const skip = 'script, style, noscript, template, textarea, select, option, [data-ag-edit], [contenteditable], [data-ag-content], svg';
-    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {
-        acceptNode: (node) => (node.parentElement && !node.parentElement.closest(skip) && byText.has(node.nodeValue.replace(/\s+/g, ' ').trim())
-            ? NodeFilter.FILTER_ACCEPT
-            : NodeFilter.FILTER_REJECT),
+    element.addEventListener('focus', () => {
+        original = element.textContent;
+        const section = element.closest('[data-ag-section]');
+        if (section) {
+            send({ type: 'select', index: Number(section.dataset.agSection), quiet: true });
+        }
     });
-    const nodes = [];
-    while (walker.nextNode()) {
-        nodes.push(walker.currentNode);
-    }
-    nodes.forEach((node) => {
-        const text = node.nodeValue.replace(/\s+/g, ' ').trim();
-        const span = document.createElement('span');
-        span.dataset.agEdit = byText.get(text);
-        span.dataset.agText = '';
-        span.textContent = text;
-        node.replaceWith(span);
+    element.addEventListener('blur', () => {
+        if (original !== null && element.textContent !== original) {
+            send({ type: 'commit', path, value: read() });
+        }
+        original = null;
+    });
+    element.addEventListener('keydown', (event) => {
+        event.stopPropagation();
+        if (event.key === 'Escape') {
+            // Escape puts back the text from before this edit.
+            event.preventDefault();
+            if (original !== null && element.textContent !== original) {
+                element.textContent = original;
+                mirror(original);
+                send({ type: 'commit', path, value: read() });
+            }
+            original = null;
+            element.blur();
+        } else if (event.key === 'Enter' && !multiline) {
+            event.preventDefault();
+            element.blur();
+        }
+    });
+    element.addEventListener('keyup', (event) => event.preventDefault());
+    element.addEventListener('paste', (event) => {
+        event.preventDefault();
+        const text = (event.clipboardData?.getData('text/plain') || '').replace(/\r/g, '');
+        document.execCommand('insertText', false, multiline ? text : text.replace(/\n+/g, ' '));
     });
 }
 
@@ -159,48 +207,17 @@ export function initThemePreview() {
         }, true);
     });
 
-    markStoreTexts();
-
     // Text the merchant may type straight into the page.
     const plaintext = (() => {
         const probe = document.createElement('div');
         probe.setAttribute('contenteditable', 'plaintext-only');
         return probe.contentEditable === 'plaintext-only';
     })();
-
-    document.querySelectorAll('[data-ag-edit]').forEach((element) => {
-        const path = element.dataset.agEdit;
-        element.setAttribute('contenteditable', plaintext ? 'plaintext-only' : 'true');
-        element.setAttribute('spellcheck', 'false');
-        element.setAttribute('role', 'textbox');
-        element.setAttribute('aria-multiline', MULTILINE.test(path) ? 'true' : 'false');
-
-        element.addEventListener('input', () => send({ type: 'input', path, value: element.innerText.replace(/\n+$/, '') }));
-        element.addEventListener('focus', () => {
-            const section = element.closest('[data-ag-section]');
-            if (section) {
-                send({ type: 'select', index: Number(section.dataset.agSection), quiet: true });
-            }
-        });
-        element.addEventListener('keydown', (event) => {
-            event.stopPropagation();
-            if (event.key === 'Escape' || (event.key === 'Enter' && !MULTILINE.test(path))) {
-                event.preventDefault();
-                element.blur();
-            }
-        });
-        element.addEventListener('keyup', (event) => event.preventDefault());
-        element.addEventListener('paste', (event) => {
-            event.preventDefault();
-            const text = (event.clipboardData?.getData('text/plain') || '').replace(/\r/g, '');
-            document.execCommand('insertText', false, MULTILINE.test(path) ? text : text.replace(/\n+/g, ' '));
-        });
-    });
+    document.querySelectorAll('[data-ag-edit]').forEach((element) => makeEditable(element, send, plaintext));
 
     // Editing text inside a link or a FAQ summary must not navigate or toggle.
     document.addEventListener('click', (event) => {
-        const editable = event.target.closest('[data-ag-edit]');
-        if (editable) {
+        if (event.target.closest('[data-ag-edit]')) {
             event.preventDefault();
             return;
         }
@@ -208,18 +225,18 @@ export function initThemePreview() {
         if (!link) {
             return;
         }
-        const url = new URL(link.href, window.location.href);
-        if (url.origin !== origin || url.pathname.startsWith('/admin')) {
-            event.preventDefault();
-            return;
-        }
-        if (url.pathname === window.location.pathname && url.hash) {
+        const next = previewLinkAction(link.href, window.location.href);
+        if (next.action === 'native') {
             return;
         }
         event.preventDefault();
-        url.searchParams.set('theme_preview', new URLSearchParams(window.location.search).get('theme_preview') || '');
-        sessionStorage.removeItem(SCROLL_KEY);
-        window.location.assign(url.toString());
+        if (next.action === 'area') {
+            // The Admin link in the account menu: the customizer switches to its Admin preview.
+            send({ type: 'area', area: next.area });
+        } else if (next.action === 'navigate') {
+            sessionStorage.removeItem(SCROLL_KEY);
+            window.location.assign(next.url);
+        }
     }, true);
 
     // The preview never changes data: carts, logins and searches stay on the live store.
@@ -233,10 +250,7 @@ export function initThemePreview() {
         if (data.type === 'text') {
             const targets = [...document.querySelectorAll('[data-ag-edit]')].filter((element) => element.dataset.agEdit === data.path);
             if (targets.length === 0) {
-                // Store texts that are not on this page need no reload.
-                if (!data.path.startsWith('texts.')) {
-                    send({ type: 'missing', path: data.path });
-                }
+                send({ type: 'missing', path: data.path });
                 return;
             }
             targets.forEach((element) => {
@@ -246,9 +260,10 @@ export function initThemePreview() {
             });
             placeBadge(selected);
         } else if (data.type === 'select') {
-            select(Number(data.index), true);
+            // Never scroll away from a text that is being typed in.
+            select(Number(data.index), !document.activeElement?.closest?.('[data-ag-edit]'));
         } else if (data.type === 'focus') {
-            // Navigation editor: show the menu being edited.
+            // Menu editor: show the menu being edited.
             const area = data.target === 'footer' ? document.querySelector('footer') : document.querySelector('header');
             document.querySelectorAll('.ag-preview-area').forEach((element) => element.classList.remove('ag-preview-area', 'is-selected'));
             if (area) {

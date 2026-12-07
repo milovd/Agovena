@@ -14,8 +14,8 @@ use Tests\Support\CreatesStaff;
 uses(CreatesStaff::class);
 
 /*
- * Every storefront and customer account text can be changed per language in the customizer,
- * and product name, subtitle and description can be translated per store language.
+ * Store texts saved by earlier versions keep overriding the lang files per language, although the
+ * customizer no longer edits them. Product name, subtitle and description translate per language.
  */
 
 function storefrontPageIn(string $locale, string $path = '/'): string
@@ -25,59 +25,54 @@ function storefrontPageIn(string $locale, string $path = '/'): string
     return test()->get($path)->assertOk()->getContent();
 }
 
-test('a store text changed for one language only changes that language', function (): void {
-    Livewire::actingAs($this->createStaff())->test(Customize::class)
-        ->call('switchLocale', 'nl')
-        ->set('texts.storefront.nav.browse_categories.nl', 'Alle categorieën bekijken')
-        ->call('save')
-        ->assertHasNoErrors();
+function storeSavedText(string $key, array $perLocale): void
+{
+    $texts = [];
+    data_set($texts, $key, $perLocale);
+    app(ThemeManager::class)->config()->set('texts', $texts);
+}
+
+test('a saved store text for one language only changes that language', function (): void {
+    storeSavedText('storefront.nav.browse_categories', ['nl' => 'Alle categorieën bekijken']);
 
     expect(storefrontPageIn('nl'))->toContain('Alle categorieën bekijken')
         ->and(storefrontPageIn('en'))->not->toContain('Alle categorieën bekijken')
         ->toContain(e(__('storefront.nav.browse_categories', [], 'en')));
 });
 
-test('only known store texts are kept and texts with their own editor are left out', function (): void {
-    $config = app(ThemeManager::class)->config();
-    $texts = $config->normalizeTexts([
-        'storefront' => [
-            'nav' => ['browse_categories' => ['en' => ' Browse ', 'xx' => 'Nope']],
-            'theme_defaults' => ['hero' => ['title' => ['en' => 'Edited in sections']]],
-            'not_a_key' => ['en' => 'Unknown'],
-        ],
-        'admin' => ['dashboard' => ['title' => ['en' => 'Not storefront']]],
-    ]);
+test('only storefront and account texts without their own editor can be overridden', function (): void {
+    $texts = app(StorefrontTexts::class);
 
-    expect($texts)->toBe(['storefront' => ['nav' => ['browse_categories' => ['en' => 'Browse']]]])
-        ->and(app(StorefrontTexts::class)->isEditable('storefront.theme_defaults.hero.title'))->toBeFalse()
-        ->and(app(StorefrontTexts::class)->isEditable('admin.dashboard.title'))->toBeFalse()
-        ->and(app(StorefrontTexts::class)->isEditable('customer.orders.title'))->toBeTrue();
+    expect($texts->isEditable('storefront.theme_defaults.hero.title'))->toBeFalse()
+        ->and($texts->isEditable('admin.dashboard.title'))->toBeFalse()
+        ->and($texts->isEditable('customer.orders.title'))->toBeTrue();
 });
 
-test('the texts tab lists groups and finds texts by their words', function (): void {
+test('the customizer has no texts tab and saving keeps the stored texts', function (): void {
+    storeSavedText('storefront.nav.browse_categories', ['en' => 'Every category']);
+
     Livewire::actingAs($this->createStaff())->test(Customize::class)
+        ->assertDontSee('wire:click="$set(\'tab\', \'texts\')"', false)
         ->set('tab', 'texts')
-        ->assertSee(__('admin.appearance.customize.texts.heading'))
-        ->set('textSearch', 'browse categories')
-        ->assertSeeHtml('="texts.storefront.nav.browse_categories.en"')
-        ->set('textSearch', '')
-        ->call('openTextGroup', 'storefront.nav')
-        ->assertSet('textGroup', 'storefront.nav')
-        ->assertSeeHtml('="texts.storefront.nav.categories.en"')
-        ->call('openTextGroup', 'admin.dashboard')
-        ->assertSet('textGroup', '');
+        ->assertSet('tab', 'homepage')
+        ->call('save')
+        ->assertHasNoErrors();
+
+    expect(Customize::TABS)->not->toContain('texts')
+        ->and(app(ThemeManager::class)->config()->get('texts'))->toBe(['storefront' => ['nav' => ['browse_categories' => ['en' => 'Every category']]]])
+        ->and(storefrontPageIn('en'))->toContain('Every category');
 });
 
-test('the preview lists the store texts on the page so they can be typed in place', function (): void {
+test('the preview shows the stored store texts and no longer lists texts for in-place editing', function (): void {
+    storeSavedText('storefront.nav.browse_categories', ['en' => 'Every category']);
     $staff = $this->createStaff();
-    $editor = Livewire::actingAs($staff)->test(Customize::class)
-        ->set('texts.storefront.nav.browse_categories.en', 'Draft label');
+    $editor = Livewire::actingAs($staff)->test(Customize::class);
 
     $html = $this->actingAs($staff)->get('/?theme_preview='.$editor->get('previewToken'))->assertOk()->getContent();
 
-    expect($html)->toContain('id="ag-preview-texts"')
-        ->toContain('Draft label')
-        ->and(storefrontPageIn('en'))->not->toContain('Draft label')->not->toContain('ag-preview-texts');
+    expect($html)->toContain('Every category')
+        ->not->toContain('ag-preview-texts')
+        ->not->toContain('data-ag-edit="texts.');
 });
 
 test('a product shows its translation in that language and falls back to the store language', function (): void {

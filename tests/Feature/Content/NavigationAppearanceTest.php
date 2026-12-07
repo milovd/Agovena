@@ -51,9 +51,45 @@ test('the header tab edits the header menu and the footer tab edits both footer 
         ->and($footer)->toContain('data-menu="footer"', 'data-menu="footer_legal"', __('admin.content.navigation.group_names.footer_legal'))
         ->not->toContain('data-menu="header"')
         ->and($design)->not->toContain('data-menu="')
-        // Menu editing never submits the customizer form or adds a second save button.
-        ->and(substr_count($header, 'type="submit"'))->toBe(1)
-        ->and(substr_count($footer, 'type="submit"'))->toBe(1);
+        // Menu editing has no save button of its own and never sits inside a form.
+        ->and(substr_count($header, 'data-customizer-save'))->toBe(1)
+        ->and(substr_count($footer, 'data-customizer-save'))->toBe(1);
+});
+
+test('the menu editors are never nested inside a form, so the theme save cannot lock or submit them', function (): void {
+    $staff = $this->createStaff();
+    $menu = Menu::query()->create(['handle' => 'header', 'name' => 'Header']);
+    MenuItem::query()->create(['menu_id' => $menu->id, 'label' => 'Catalog', 'type' => 'url', 'url' => '/catalog', 'sort' => 1]);
+
+    // Regression: inside the customizer's <form wire:submit>, Livewire marked the menu fields read-only and
+    // its selects disabled on every theme save, and Enter in a menu field could submit the theme form.
+    foreach (['header', 'storefront'] as $tab) {
+        $html = $this->actingAs($staff)->get('/admin/appearance/customize?tab='.$tab)->assertOk()->getContent();
+        $dom = new DOMDocument;
+        @$dom->loadHTML($html);
+        $xpath = new DOMXPath($dom);
+
+        expect($xpath->query('//*[@data-menu]')->length)->toBeGreaterThan(0)
+            ->and($xpath->query('//form//*[@data-menu]')->length)->toBe(0)
+            ->and($xpath->query('//*[@data-customizer-save][@type="button"][@*[name()="wire:click"]="save"]')->length)->toBe(1)
+            ->and($html)->not->toContain('autofocus');
+    }
+});
+
+test('opening a menu item for editing only focuses the preview and never reloads it', function (): void {
+    $manager = $this->createStaff([], ['navigation.view', 'navigation.manage']);
+    $menu = Menu::query()->create(['handle' => 'header', 'name' => 'Header']);
+    $item = MenuItem::query()->create(['menu_id' => $menu->id, 'label' => 'Catalog', 'type' => 'url', 'url' => '/catalog', 'sort' => 1]);
+
+    Livewire::actingAs($manager)->test(MenuEditor::class, ['handle' => 'header'])
+        ->call('editItem', $item->id)
+        ->assertDispatched('navigation-preview-focus', target: 'header')
+        ->assertNotDispatched('customizer-preview-refresh')
+        ->assertSeeHtml('x-data="agMenuItemForm"')
+        ->assertSeeHtml('data-menu-focus')
+        ->call('cancelForm')
+        ->assertNotDispatched('customizer-preview-refresh')
+        ->assertDontSeeHtml('data-menu-form');
 });
 
 test('the customizer hides the menu editors from staff without navigation access', function (): void {

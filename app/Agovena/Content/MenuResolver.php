@@ -10,7 +10,7 @@ use App\Models\MenuItem;
 final class MenuResolver
 {
     /**
-     * @return list<array{label: string, url: string|null, children: list<array{label: string, url: string|null}>}>
+     * @return list<array{id: int, label: string, url: string|null, children: list<array{id: int, label: string, url: string|null}>}>
      */
     public function handle(string $handle): array
     {
@@ -27,16 +27,18 @@ final class MenuResolver
     }
 
     /**
-     * @return array{label: string, url: string|null, children: list<array{label: string, url: string|null}>}
+     * @return array{id: int, label: string, url: string|null, children: list<array{id: int, label: string, url: string|null}>}
      */
     private function mapItem(MenuItem $item): array
     {
         $children = $item->children->map(fn (MenuItem $child): array => [
+            'id' => $child->id,
             'label' => $child->translatedLabel(),
             'url' => $child->resolvedUrl(),
         ])->all();
 
         return [
+            'id' => $item->id,
             'label' => $item->translatedLabel(),
             'url' => $item->resolvedUrl(),
             'children' => $children,

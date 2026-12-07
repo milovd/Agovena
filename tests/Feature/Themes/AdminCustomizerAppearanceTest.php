@@ -75,7 +75,9 @@ test('all four tabs retain their schema controls and existing repeater actions i
             foreach ($expected as $model) {
                 expect($models)->toContain($model);
             }
-            expect($xpath->query('//button[@type="submit"]'))->toHaveCount(1);
+            // One save, a plain button: the panel embeds the menu editors and must never be a submitting form.
+            expect($xpath->query('//button[@data-customizer-save]'))->toHaveCount(1)
+                ->and($xpath->query('//button[@type="submit"]'))->toHaveCount(0);
             if ($tab === 'header') {
                 expect($models)->toContain("uspItems.0.text.{$locale}", "uspItems.0.short.{$locale}", "uspItems.0.emphasis.{$locale}", 'uspItems.0.href', 'uspItems.0.highlight');
                 expect($xpath->query("//button[@*[name()='wire:click']='addUspItem']"))->toHaveCount(1);

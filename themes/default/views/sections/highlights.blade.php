@@ -37,7 +37,6 @@
 
         {{-- A swipeable rail on phones, a 2x2 bento beside the image on wider screens. --}}
         <ul class="store-highlights__list" role="list" tabindex="0" aria-labelledby="highlights-heading">
-            @php $customItems = array_key_exists('items', $section); @endphp
             @foreach ($items as $itemIndex => $item)
                 @php($iconPaths = $icons[$item['icon'] ?? ''] ?? $icons['cart'])
                 <li class="store-highlights__item">
@@ -45,9 +44,9 @@
                         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">{!! $iconPaths !!}</svg>
                     </span>
                     <div class="store-highlights__copy">
-                        <h3 class="store-highlights__item-title" @if ($customItems) @previewEdit($sectionIndex ?? null, 'items.'.$itemIndex.'.title') @endif>{{ $item['title'] ?? '' }}</h3>
+                        <h3 class="store-highlights__item-title" @previewEdit($sectionIndex ?? null, 'items.'.$itemIndex.'.title')>{{ $item['title'] ?? '' }}</h3>
                         @if (($item['text'] ?? '') !== '')
-                            <p class="store-highlights__item-text" @if ($customItems) @previewEdit($sectionIndex ?? null, 'items.'.$itemIndex.'.text') @endif>{{ $item['text'] }}</p>
+                            <p class="store-highlights__item-text" @previewEdit($sectionIndex ?? null, 'items.'.$itemIndex.'.text')>{{ $item['text'] }}</p>
                         @endif
                     </div>
                     <svg class="store-highlights__mark" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round">{!! $iconPaths !!}</svg>

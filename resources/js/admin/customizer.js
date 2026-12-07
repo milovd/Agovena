@@ -1,13 +1,16 @@
 /*
  * Theme customizer: links the settings panel to the same-origin preview frame.
  * Text typed in the panel appears in the frame immediately; text typed in the frame is sent
- * back to the panel. Layout, color and toggle changes reload the frame after Livewire saved
+ * back to the panel and the server (menu labels are saved, theme text goes into the draft). Layout, color and toggle changes reload the frame after Livewire saved
  * the draft, keeping the scroll position.
  */
 const PREVIEW_SOURCE = 'agovena-preview';
 // The store is laid out at these widths and scaled down to fit the stage, like a real screen.
 const DEVICE_WIDTHS = { desktop: 1280, tablet: 820, mobile: 390 };
 const PANEL_SOURCE = 'agovena-customizer';
+const PREVIEW_AREAS = ['store', 'admin'];
+// Theme text lands in the draft after a pause; menu labels are written to the database only on commit.
+const INLINE_TEXT_DELAY = 350;
 // Tablet and phone mockups in design pixels; the whole device is scaled down to fit the stage.
 const DEVICE_SPECS = {
     tablet: { width: 820, height: 1180, bezel: 22, statusbar: 0 },
@@ -15,6 +18,13 @@ const DEVICE_SPECS = {
 };
 
 export function registerCustomizerComponents(Alpine) {
+    // Menu item form in the customizer panel: the first field takes focus when it opens (autofocus is ignored after a morph).
+    Alpine.data('agMenuItemForm', () => ({
+        init() {
+            this.$nextTick(() => this.$root.querySelector('[data-menu-focus]')?.focus({ preventScroll: true }));
+        },
+    }));
+
     Alpine.data('agCustomizer', () => ({
         loading: true,
         timers: {},
@@ -180,11 +190,13 @@ export function registerCustomizerComponents(Alpine) {
                 if (this.$root.dataset.focus) {
                     this.post({ type: 'focus', target: this.$root.dataset.focus });
                 }
-            } else if (data.type === 'input' && typeof data.path === 'string') {
-                if (data.path.startsWith('texts.') && !this.$root.hasAttribute('data-texts-editor')) {
-                    return;
+            } else if ((data.type === 'input' || data.type === 'commit') && typeof data.path === 'string') {
+                this.syncField(data.path, String(data.value ?? ''), data.type === 'commit');
+            } else if (data.type === 'area' && PREVIEW_AREAS.includes(data.area)) {
+                // A link in the preview to the other area (Profile > Admin, View store) switches the preview instead.
+                if (data.area !== this.$root.dataset.previewArea) {
+                    this.$wire.call('setPreviewArea', data.area);
                 }
-                this.syncField(data.path, String(data.value ?? ''));
             } else if (data.type === 'select' && Number.isInteger(data.index)) {
                 if (!data.quiet && window.matchMedia('(max-width: 1100px)').matches) {
                     this.pane = 'edit';
@@ -206,12 +218,30 @@ export function registerCustomizerComponents(Alpine) {
             }
         },
 
-        syncField(path, value) {
+        // Text typed in the preview: the panel field follows at once, the server after a pause (or on commit).
+        syncField(path, value, commit = false) {
             const field = [...this.$root.querySelectorAll('[data-preview]')].find((element) => element.dataset.preview === path);
             if (field && field.value !== value) {
                 field.value = value;
             }
-            this.debounce(path, () => this.$wire.set(path, value), 350);
+            const send = async () => {
+                await this.$wire.call('updateInlineText', path, value);
+                // An emptied text falls back to the theme or base text, which only a fresh render shows.
+                if (commit && value.trim() === '') {
+                    this.reloadPreview();
+                }
+            };
+            if (commit) {
+                clearTimeout(this.timers[path]);
+                delete this.timers[path];
+                send();
+                return;
+            }
+            // Menu labels are stored and audited at once, so they wait for Enter or leaving the text.
+            if (path.startsWith('menu.')) {
+                return;
+            }
+            this.debounce(path, send, INLINE_TEXT_DELAY);
         },
 
         debounce(key, callback, wait) {

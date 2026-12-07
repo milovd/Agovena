@@ -4,20 +4,22 @@ declare(strict_types=1);
 
 namespace App\Livewire\Admin\Appearance;
 
-use App\Agovena\Storefront\StorefrontTexts;
+use App\Agovena\Content\ManageMenuItems;
+use App\Agovena\Storefront\StorefrontPreferences;
 use App\Agovena\Theme\ThemeConfig;
 use App\Agovena\Theme\ThemeManager;
 use App\Agovena\Theme\ThemePreview;
+use App\Models\MenuItem;
 use Illuminate\Support\Arr;
-use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 
 final class Customize extends Component
 {
-    public const TABS = ['homepage', 'header', 'storefront', 'design', 'texts'];
+    public const TABS = ['homepage', 'header', 'storefront', 'design'];
 
     public const PREVIEW_AREAS = ['store', 'admin'];
 
@@ -36,14 +38,6 @@ final class Customize extends Component
 
     /** @var array<string, string> Footer tagline per language; empty uses the theme default. */
     public array $footerTagline = [];
-
-    /** @var array<string, mixed> Storefront text overrides, nested like the lang keys and ending in locale => text. */
-    public array $texts = [];
-
-    /** Texts tab: the open group (e.g. storefront.cart) and the search. */
-    public string $textGroup = '';
-
-    public string $textSearch = '';
 
     /** The language whose copy is being edited; the preview renders in it. */
     public string $locale = 'en';
@@ -73,7 +67,19 @@ final class Customize extends Component
     /** Section text the preview patches in place without reloading. */
     private const INLINE_TEXT_KEYS = ['title', 'lede', 'eyebrow', 'body', 'cta_label'];
 
-    private const INLINE_ITEM_KEYS = ['title', 'text', 'question', 'answer'];
+    /** Benefits bar text typed in the preview; emphasis changes the markup, so it still reloads. */
+    private const INLINE_USP_KEYS = ['text', 'short'];
+
+    /** Lists whose items the preview may edit, with the default list they start from (null: no defaults). */
+    private const INLINE_LISTS = [
+        'hero' => ['promises' => 'promises'],
+        'highlights' => ['items' => 'highlights'],
+        'faq' => ['items' => 'faq'],
+        'trust_strip' => ['items' => null],
+    ];
+
+    /** Longest text the preview may send (the rich text body); normalization trims each field to its own limit. */
+    private const INLINE_MAX_LENGTH = 10000;
 
     public function mount(ThemeManager $themes): void
     {
@@ -84,7 +90,7 @@ final class Customize extends Component
         $sections = $flat['homepage.sections'] ?? [];
         $usp = $flat['header.usp_items'] ?? null;
         $tagline = $flat['footer.tagline'] ?? '';
-        $this->texts = $config->normalizeTexts($flat['texts'] ?? []);
+        // Store text overrides (key "texts") have no editor any more; they stay stored and keep rendering.
         unset($flat['homepage.sections'], $flat['header.usp_items'], $flat['header.announcement_text'], $flat['header.announcement_link'], $flat['footer.tagline'], $flat['texts']);
         $this->sections = $config->normalizeSections(is_array($sections) ? array_values($sections) : []);
         $this->uspItems = $config->normalizeUspItems(is_array($usp) ? $usp : $config->defaultUspItems());
@@ -174,15 +180,19 @@ final class Customize extends Component
 
         $flat = $this->draftValues($themes);
         $this->draftHash = md5((string) json_encode([$flat, $this->locale]));
-        $this->layoutHash = md5((string) json_encode([$this->withoutInlineText($flat), $this->locale]));
+        $this->layoutHash = md5((string) json_encode([$this->withoutInlineText($flat, $themes->config()), $this->locale]));
         app(ThemePreview::class)->store((int) $user->getAuthIdentifier(), $this->previewToken, $themes->active()->id, $flat, $this->locale);
     }
 
     /**
+     * The draft without the text the preview types in place, so typing never reloads the frame.
+     * Item lists keep only their shape (count and icons): turning theme default items into
+     * editable ones while typing renders the same page and must not reload either.
+     *
      * @param  array<string, mixed>  $flat
      * @return array<string, mixed>
      */
-    private function withoutInlineText(array $flat): array
+    private function withoutInlineText(array $flat, ThemeConfig $config): array
     {
         $sections = is_array($flat['homepage.sections'] ?? null) ? $flat['homepage.sections'] : [];
         foreach ($sections as $i => $section) {
@@ -192,19 +202,20 @@ final class Customize extends Component
                     $sections[$i][$key] = '*';
                 }
             }
-            foreach (['items', 'promises'] as $list) {
-                foreach (is_array($section[$list] ?? null) ? $section[$list] : [] as $j => $item) {
-                    foreach (self::INLINE_ITEM_KEYS as $key) {
-                        if (is_array($item) && array_key_exists($key, $item)) {
-                            $sections[$i][$list][$j][$key] = '*';
-                        }
-                    }
-                }
+            foreach (self::INLINE_LISTS[$section['type'] ?? ''] ?? [] as $list => $defaults) {
+                $items = array_key_exists($list, $section) ? $section[$list] : ($defaults !== null ? $config->defaultItems($defaults, 'en') : []);
+                $sections[$i][$list] = array_map(static fn (mixed $item): string => is_array($item) ? (string) ($item['icon'] ?? '') : '', is_array($items) ? array_values($items) : []);
             }
         }
         $flat['homepage.sections'] = $sections;
-        // Store texts are typed in place or shown live, so they never need a reload.
-        $flat['texts'] = '*';
+        foreach (is_array($flat['header.usp_items'] ?? null) ? $flat['header.usp_items'] : [] as $j => $item) {
+            foreach (self::INLINE_USP_KEYS as $key) {
+                if (is_array($item) && array_key_exists($key, $item)) {
+                    $flat['header.usp_items'][$j][$key] = '*';
+                }
+            }
+        }
+        $flat['footer.tagline'] = '*';
 
         return $flat;
     }
@@ -261,9 +272,148 @@ final class Customize extends Component
         $flat['homepage.sections'] = $config->normalizeSections($this->sections);
         $flat['header.usp_items'] = $config->normalizeUspItems($this->uspItems);
         $flat['footer.tagline'] = $config->normalizeText($this->footerTagline, 240);
-        $flat['texts'] = $config->normalizeTexts($this->texts);
 
         return $flat;
+    }
+
+    /**
+     * Text typed straight into the preview. Theme texts go into the draft like the panel fields;
+     * menu labels are stored at once, like the menu editor does. Only known paths in the edited
+     * language are accepted, and only plain text.
+     */
+    public function updateInlineText(string $path, string $value): void
+    {
+        $this->authorize('theme.manage');
+        $parts = explode('.', $path);
+        $locale = (string) array_pop($parts);
+        if ($locale !== $this->locale || ! in_array($locale, ThemeConfig::locales(), true)) {
+            return;
+        }
+        $text = trim(strip_tags($value));
+        $field = (string) end($parts);
+        // Only section texts may span lines; benefits, the tagline and menu labels are one line.
+        if (($parts[0] ?? null) !== 'sections' || ! in_array($field, ['body', 'answer', 'lede', 'text'], true)) {
+            $text = trim((string) preg_replace('/\s+/u', ' ', $text));
+        }
+        $text = mb_substr($text, 0, self::INLINE_MAX_LENGTH);
+
+        if (($parts[0] ?? null) === 'menu' && count($parts) === 3 && $parts[2] === 'label' && ctype_digit($parts[1])) {
+            $this->updateMenuLabel((int) $parts[1], $locale, $text);
+
+            return;
+        }
+
+        $target = $this->inlineTarget($parts);
+        if ($target !== null) {
+            // The shown default typed back (or restored with Escape) keeps following the theme text.
+            data_set($this, $target.'.'.$locale, $text === $this->inlineFallback($target, $locale) ? '' : $text);
+        }
+    }
+
+    /** The text the storefront shows for a panel path when the merchant wrote nothing in that language. */
+    private function inlineFallback(string $target, string $locale): string
+    {
+        $config = app(ThemeManager::class)->config();
+        $parts = explode('.', $target);
+        if ($parts[0] === 'footerTagline') {
+            return (string) trans('storefront.theme_defaults.footer_tagline', [], $locale);
+        }
+        $item = $parts[0] === 'uspItems' ? ($this->uspItems[(int) $parts[1]] ?? []) : null;
+        $list = 'usp';
+        if ($parts[0] === 'sections') {
+            $section = $this->sections[(int) $parts[1]] ?? [];
+            if (count($parts) === 3) {
+                return $config->defaultText((string) ($section['type'] ?? ''), $parts[2], $locale);
+            }
+            $item = $section[$parts[2]][(int) $parts[3]] ?? [];
+            $list = $parts[2] === 'promises' ? 'promises' : (string) ($section['type'] ?? '');
+        }
+        $preset = is_array($item) && is_int($item['preset'] ?? null) ? ($config->defaultItems($list, $locale)[$item['preset']] ?? []) : [];
+
+        return (string) ($preset[(string) end($parts)] ?? '');
+    }
+
+    /**
+     * Resolves a preview path (without the language) to the panel property it edits, or null.
+     * Theme default items become editable items first, so the typed text has a place to go.
+     *
+     * @param  list<string>  $parts
+     */
+    private function inlineTarget(array $parts): ?string
+    {
+        if ($parts === ['footerTagline']) {
+            return 'footerTagline';
+        }
+        if (count($parts) === 3 && $parts[0] === 'uspItems' && ctype_digit($parts[1]) && in_array($parts[2], self::INLINE_USP_KEYS, true)) {
+            $index = $this->uspSourceIndex((int) $parts[1]);
+
+            return $index === null ? null : 'uspItems.'.$index.'.'.$parts[2];
+        }
+        if (($parts[0] ?? null) !== 'sections' || ! ctype_digit($parts[1] ?? '') || ! isset($this->sections[(int) $parts[1]])) {
+            return null;
+        }
+        $index = (int) $parts[1];
+        $type = (string) ($this->sections[$index]['type'] ?? '');
+        if (count($parts) === 3) {
+            return array_key_exists($parts[2], ThemeConfig::SECTION_TEXT_FIELDS[$type] ?? []) ? 'sections.'.$index.'.'.$parts[2] : null;
+        }
+        $list = $parts[2];
+        if (count($parts) !== 5 || ! array_key_exists($list, self::INLINE_LISTS[$type] ?? []) || ! ctype_digit($parts[3])) {
+            return null;
+        }
+        $fields = $type === 'faq' ? ['question', 'answer'] : ['title', 'text'];
+        if (! in_array($parts[4], $fields, true)) {
+            return null;
+        }
+        if (! array_key_exists($list, $this->sections[$index])) {
+            $list === 'promises' ? $this->customizeHeroPromises($index) : $this->customizeSectionItems($index);
+        }
+
+        return isset($this->sections[$index][$list][(int) $parts[3]]) ? 'sections.'.$index.'.'.$list.'.'.$parts[3].'.'.$parts[4] : null;
+    }
+
+    /**
+     * The storefront numbers benefits bar items after cleaning, which drops items that have no
+     * text yet; this maps that position back to the panel's own list.
+     */
+    private function uspSourceIndex(int $shown): ?int
+    {
+        $config = app(ThemeManager::class)->config();
+        $position = 0;
+        foreach ($this->uspItems as $index => $item) {
+            if (! is_int($item['preset'] ?? null) && $config->normalizeText($item['text'] ?? '', 240) === []) {
+                continue;
+            }
+            if ($position++ === $shown) {
+                return $index;
+            }
+        }
+
+        return null;
+    }
+
+    /** A menu label typed in the preview, saved for the edited language with the menu editor's rules. */
+    private function updateMenuLabel(int $id, string $locale, string $label): void
+    {
+        $this->authorize('navigation.manage');
+        $item = MenuItem::query()->find($id);
+        if ($item === null) {
+            return;
+        }
+        $base = app(StorefrontPreferences::class)->siteLocale();
+        // The base label typed into another language means "no translation".
+        if ($locale !== $base && $label === $item->label) {
+            $label = '';
+        }
+        try {
+            app(ManageMenuItems::class)->relabel($item, $locale, $label, $base);
+        } catch (ValidationException) {
+            // An empty or too long base label is refused; the preview shows the stored label again.
+            $this->dispatch('customizer-preview-refresh');
+
+            return;
+        }
+        $this->dispatch('customizer-menu-relabeled', id: $item->id);
     }
 
     public function save(ThemeManager $themes): void
@@ -295,7 +445,6 @@ final class Customize extends Component
         $flat['homepage.sections'] = $themes->config()->normalizeSections($this->sections);
         $flat['header.usp_items'] = $themes->config()->normalizeUspItems($this->uspItems);
         $flat['footer.tagline'] = $themes->config()->normalizeText($this->footerTagline, 240);
-        $flat['texts'] = $themes->config()->normalizeTexts($this->texts);
         $themes->config()->setMany($flat);
         $this->savedHash = $this->savedFingerprint($themes);
         // The page hosting the editor repaints its Admin chrome with the saved colours, no reload needed.
@@ -501,59 +650,6 @@ final class Customize extends Component
         $this->selectSection(array_key_last($this->sections));
     }
 
-    public function openTextGroup(string $group): void
-    {
-        $this->textGroup = array_key_exists($group, app(StorefrontTexts::class)->grouped()) ? $group : '';
-        $this->textSearch = '';
-    }
-
-    /**
-     * What the texts tab shows: the groups, the rows of the open group, or search results.
-     *
-     * @return array{groups: array<string, array{label: string, count: int, edited: int}>, rows: list<array{key: string, label: string, default: string, long: bool}>, searching: bool}
-     */
-    private function textPanel(): array
-    {
-        $catalog = app(StorefrontTexts::class);
-        $grouped = $catalog->grouped();
-        $edited = fn (string $key): bool => is_string(Arr::get($this->texts, $key.'.'.$this->locale)) && trim((string) Arr::get($this->texts, $key.'.'.$this->locale)) !== '';
-        $label = static function (string $group): string {
-            [$area, $name] = explode('.', $group, 2);
-            $area = __($area === 'customer' ? 'admin.appearance.customize.texts.area_account' : 'admin.appearance.customize.texts.area_store');
-
-            return $area.' · '.Str::headline($name);
-        };
-
-        $groups = [];
-        foreach ($grouped as $group => $keys) {
-            $groups[$group] = ['label' => $label($group), 'count' => count($keys), 'edited' => count(array_filter($keys, $edited))];
-        }
-
-        $search = mb_strtolower(trim($this->textSearch));
-        $searching = mb_strlen($search) >= 2;
-        $keys = $searching ? $catalog->keys() : ($grouped[$this->textGroup] ?? []);
-        $rows = [];
-        foreach ($keys as $key) {
-            $default = $catalog->defaultText($key, $this->locale);
-            $own = (string) Arr::get($this->texts, $key.'.'.$this->locale, '');
-            if ($searching && ! str_contains(mb_strtolower($key.' '.$default.' '.$own), $search)) {
-                continue;
-            }
-            $parts = explode('.', $key);
-            $rows[] = [
-                'key' => $key,
-                'label' => Str::headline(implode(' ', array_slice($parts, count($parts) > 2 ? 2 : 1))),
-                'default' => $default,
-                'long' => mb_strlen($default) > 70,
-            ];
-            if (count($rows) >= 60) {
-                break;
-            }
-        }
-
-        return ['groups' => $groups, 'rows' => $rows, 'searching' => $searching];
-    }
-
     public function render(ThemeManager $themes)
     {
         $this->authorize('theme.manage');
@@ -567,7 +663,6 @@ final class Customize extends Component
             'looks' => $this->tab === 'design' ? $schema->looks() : [],
             'activeLook' => $this->tab === 'design' ? $schema->activeLook(Arr::dot($this->values)) : null,
             'tabs' => array_combine(self::TABS, array_map(static fn (string $key): string => __('admin.appearance.customize.tabs.'.$key), self::TABS)),
-            'textPanel' => $this->tab === 'texts' ? $this->textPanel() : null,
             'previewUrl' => $this->previewUrl(),
             'dirty' => $this->savedFingerprint($themes) !== $this->savedHash,
             'config' => $themes->config($theme),

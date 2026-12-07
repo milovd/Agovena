@@ -36,7 +36,7 @@
         <nav class="store-drawer__nav" aria-label="{{ __('storefront.mobile_nav') }}">
             @include('theme::partials.header.drawer-categories')
             @foreach ($navItems as $item)
-                <a class="store-nav__link store-drawer__primary-link" href="{{ $item['url'] }}" data-ag-content @click="closeDrawerOnNavigate">{{ $item['label'] }}</a>
+                <a class="store-nav__link store-drawer__primary-link" href="{{ $item['url'] }}" data-ag-content @previewMenu($item['id'] ?? null) @click="closeDrawerOnNavigate">{{ $item['label'] }}</a>
             @endforeach
             @include('theme::partials.header.drawer-account')
         </nav>

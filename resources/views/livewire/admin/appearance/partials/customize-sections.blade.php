@@ -69,38 +69,65 @@
                     </div>
                 </header>
 
+                @php
+                    $textFields = array_keys(\App\Agovena\Theme\ThemeConfig::SECTION_TEXT_FIELDS[$sectionType] ?? []);
+                    $textLabels = ['title' => __('common.title'), 'lede' => __('admin.appearance.customize.sections.lede'), 'body' => __('admin.appearance.customize.sections.body'), 'cta_label' => __('admin.appearance.customize.sections.cta_label')];
+                    $listKey = match ($sectionType) { 'hero' => 'promises', 'highlights', 'faq', 'trust_strip' => 'items', default => null };
+                    $listDefaults = match ($sectionType) { 'hero' => 'promises', 'highlights' => 'highlights', 'faq' => 'faq', default => 'trust' };
+                    $listFields = $sectionType === 'faq' ? ['question', 'answer'] : ['title', 'text'];
+                    $listItems = $listKey !== null && is_array($section[$listKey] ?? null) ? $section[$listKey] : [];
+                    $ownText = static fn (mixed $item, string $field): string => is_array($item) && is_string($item[$field][$locale] ?? null) ? $item[$field][$locale] : '';
+                    $itemSummary = static fn (mixed $item, string $field): string => ($own = $ownText($item, $field)) !== '' ? $own : $itemDefault($listDefaults, $item, $field);
+                    $itemLabelKey = match ($sectionType) {
+                        'hero' => 'admin.appearance.customize.sections.hero_promise',
+                        'highlights' => 'admin.appearance.customize.sections.highlight_item',
+                        'faq' => 'admin.appearance.customize.sections.faq_item',
+                        default => 'admin.appearance.customize.sections.trust_item',
+                    };
+                    $hasTexts = array_intersect(['title', 'lede', 'body', 'cta_label'], $textFields) !== [] || $listItems !== [];
+                @endphp
                 <div class="theme-editor__fields">
-                    @if (in_array($sectionType, ['hero', 'featured_products', 'featured_categories', 'promo_split', 'rich_text', 'highlights', 'faq'], true))
-                        <div class="ag-field">
-                            <label class="ag-field__label" for="section-{{ $index }}-title">{{ __('common.title') }}</label>
-                            <input id="section-{{ $index }}-title" class="ag-input" type="text" wire:model.live.debounce.600ms="sections.{{ $index }}.title.{{ $locale }}" data-preview="sections.{{ $index }}.title.{{ $locale }}" placeholder="{{ $config->defaultText((string) $sectionType, 'title', $locale) }}">
+                    {{-- Texts are typed in the preview; this disclosure keeps every text editable without it. --}}
+                    @if ($hasTexts)
+                    <details class="theme-editor__texts" wire:ignore.self>
+                        <summary class="theme-editor__texts-summary">
+                            <x-ag.icon name="type" :size="15" />
+                            <span class="theme-editor__texts-label">{{ __('admin.appearance.customize.inline.edit_here') }}</span>
+                            <x-ag.icon name="chevron-down" :size="15" class="theme-editor__texts-chevron" />
+                        </summary>
+                        <div class="theme-editor__texts-body">
+                            @foreach (array_intersect(['title', 'lede', 'body', 'cta_label'], $textFields) as $textField)
+                                @php $multiline = in_array($textField, ['lede', 'body'], true); @endphp
+                                <div class="ag-field">
+                                    <label class="ag-field__label" for="section-{{ $index }}-{{ $textField }}">{{ $textLabels[$textField] }}</label>
+                                    @if ($multiline)
+                                        <textarea id="section-{{ $index }}-{{ $textField }}" class="ag-input" rows="{{ $textField === 'body' ? 4 : 2 }}" wire:model.live.debounce.600ms="sections.{{ $index }}.{{ $textField }}.{{ $locale }}" data-preview="sections.{{ $index }}.{{ $textField }}.{{ $locale }}" placeholder="{{ $config->defaultText((string) $sectionType, $textField, $locale) }}"></textarea>
+                                    @else
+                                        <input id="section-{{ $index }}-{{ $textField }}" class="ag-input" type="text" wire:model.live.debounce.600ms="sections.{{ $index }}.{{ $textField }}.{{ $locale }}" data-preview="sections.{{ $index }}.{{ $textField }}.{{ $locale }}" placeholder="{{ $config->defaultText((string) $sectionType, $textField, $locale) }}">
+                                    @endif
+                                </div>
+                            @endforeach
+                            @foreach ($listItems as $itemIndex => $item)
+                                <fieldset class="theme-editor__texts-item" wire:key="texts-{{ $index }}-{{ $itemIndex }}">
+                                    <legend class="theme-editor__item-label">{{ __($itemLabelKey, ['number' => $itemIndex + 1]) }}</legend>
+                                    @foreach ($listFields as $listField)
+                                        @php $long = $listField === 'answer'; @endphp
+                                        @if ($long)
+                                            <textarea id="section-{{ $index }}-item-{{ $itemIndex }}-{{ $listField }}" class="ag-input" rows="3" wire:model.live.debounce.600ms="sections.{{ $index }}.{{ $listKey }}.{{ $itemIndex }}.{{ $listField }}.{{ $locale }}" data-preview="sections.{{ $index }}.{{ $listKey }}.{{ $itemIndex }}.{{ $listField }}.{{ $locale }}" aria-label="{{ __('admin.appearance.customize.sections.faq_answer') }}" placeholder="{{ $itemDefault($listDefaults, $item, $listField) }}"></textarea>
+                                        @else
+                                            <input id="section-{{ $index }}-item-{{ $itemIndex }}-{{ $listField }}" class="ag-input" type="text" wire:model.live.debounce.600ms="sections.{{ $index }}.{{ $listKey }}.{{ $itemIndex }}.{{ $listField }}.{{ $locale }}" data-preview="sections.{{ $index }}.{{ $listKey }}.{{ $itemIndex }}.{{ $listField }}.{{ $locale }}" aria-label="{{ __(match ($listField) { 'question' => 'admin.appearance.customize.sections.faq_question', 'text' => 'admin.appearance.customize.sections.trust_text', default => 'common.title' }) }}" placeholder="{{ $itemDefault($listDefaults, $item, $listField) }}">
+                                        @endif
+                                    @endforeach
+                                </fieldset>
+                            @endforeach
                         </div>
-                    @endif
-
-                    @if (in_array($sectionType, ['hero', 'featured_products', 'featured_categories', 'highlights'], true))
-                        <div class="ag-field">
-                            <label class="ag-field__label" for="section-{{ $index }}-lede">{{ __('admin.appearance.customize.sections.lede') }}</label>
-                            <textarea id="section-{{ $index }}-lede" class="ag-input" rows="2" wire:model.live.debounce.600ms="sections.{{ $index }}.lede.{{ $locale }}" data-preview="sections.{{ $index }}.lede.{{ $locale }}" placeholder="{{ $config->defaultText((string) $sectionType, 'lede', $locale) }}"></textarea>
-                        </div>
-                    @endif
-
-                    @if (in_array($sectionType, ['promo_split', 'rich_text'], true))
-                        <div class="ag-field">
-                            <label class="ag-field__label" for="section-{{ $index }}-body">{{ __('admin.appearance.customize.sections.body') }}</label>
-                            <textarea id="section-{{ $index }}-body" class="ag-input" rows="4" wire:model.live.debounce.600ms="sections.{{ $index }}.body.{{ $locale }}" data-preview="sections.{{ $index }}.body.{{ $locale }}" placeholder="{{ $config->defaultText((string) $sectionType, 'body', $locale) }}"></textarea>
-                        </div>
+                    </details>
                     @endif
 
                     @if (in_array($sectionType, ['hero', 'promo_split'], true))
-                        <div class="theme-editor__pair">
-                            <div class="ag-field">
-                                <label class="ag-field__label" for="section-{{ $index }}-cta">{{ __('admin.appearance.customize.sections.cta_label') }}</label>
-                                <input id="section-{{ $index }}-cta" class="ag-input" type="text" wire:model.live.debounce.600ms="sections.{{ $index }}.cta_label.{{ $locale }}" data-preview="sections.{{ $index }}.cta_label.{{ $locale }}" placeholder="{{ $config->defaultText((string) $sectionType, 'cta_label', $locale) }}">
-                            </div>
-                            <div class="ag-field">
-                                <label class="ag-field__label" for="section-{{ $index }}-cta-href">{{ __('admin.appearance.customize.sections.cta_href') }}</label>
-                                <input id="section-{{ $index }}-cta-href" class="ag-input" type="text" wire:model.blur="sections.{{ $index }}.cta_href" placeholder="#catalog">
-                            </div>
+                        <div class="ag-field">
+                            <label class="ag-field__label" for="section-{{ $index }}-cta-href">{{ __('admin.appearance.customize.sections.cta_href') }}</label>
+                            <input id="section-{{ $index }}-cta-href" class="ag-input" type="text" wire:model.blur="sections.{{ $index }}.cta_href" placeholder="#catalog">
                         </div>
                     @endif
 
@@ -119,99 +146,42 @@
                         </div>
                     @endif
 
-                    @if ($sectionType === 'hero')
-                        @php $heroPromises = is_array($section['promises'] ?? null) ? $section['promises'] : []; @endphp
-                        <div class="theme-editor__group">
-                            <div class="theme-editor__group-head">
-                                <h3>{{ __('admin.appearance.customize.sections.hero_promises') }}</h3>
-                            </div>
-                            @if (! array_key_exists('promises', $section))
-                                <p class="ag-field__hint">{{ __('admin.appearance.customize.sections.hero_promises_default') }}</p>
-                                <button type="button" class="ag-btn ag-btn--secondary ag-btn--sm" wire:click="customizeHeroPromises({{ $index }})">{{ __('admin.appearance.customize.sections.customize_hero_promises') }}</button>
-                            @else
-                                @foreach ($heroPromises as $promiseIndex => $promise)
-                                    <fieldset class="theme-editor__item" wire:key="promise-{{ $index }}-{{ $promiseIndex }}">
-                                        <legend class="visually-hidden">{{ __('admin.appearance.customize.sections.hero_promise', ['number' => $promiseIndex + 1]) }}</legend>
-                                        <div class="theme-editor__item-head">
-                                            <select id="section-{{ $index }}-promise-{{ $promiseIndex }}-icon" class="ag-select ag-select--sm" wire:model.live="sections.{{ $index }}.promises.{{ $promiseIndex }}.icon" aria-label="{{ __('admin.appearance.customize.sections.hero_promise_icon') }}">
-                                                @foreach (\App\Agovena\Theme\ThemeConfig::HERO_PROMISE_ICONS as $promiseIcon)
-                                                    <option value="{{ $promiseIcon }}">{{ __('admin.appearance.customize.sections.hero_promise_icons.'.$promiseIcon) }}</option>
-                                                @endforeach
-                                            </select>
-                                            <button type="button" class="ag-icon-btn ag-icon-btn--danger" wire:click="removeHeroPromise({{ $index }}, {{ $promiseIndex }})" title="{{ __('common.remove') }}" aria-label="{{ __('common.remove') }}"><x-ag.icon name="trash" :size="15" /></button>
-                                        </div>
-                                        <input id="section-{{ $index }}-promise-{{ $promiseIndex }}-title" class="ag-input" type="text" maxlength="60" wire:model.live.debounce.600ms="sections.{{ $index }}.promises.{{ $promiseIndex }}.title.{{ $locale }}" data-preview="sections.{{ $index }}.promises.{{ $promiseIndex }}.title.{{ $locale }}" aria-label="{{ __('common.title') }}" placeholder="{{ $itemDefault('promises', $promise, 'title') }}">
-                                        <input id="section-{{ $index }}-promise-{{ $promiseIndex }}-text" class="ag-input" type="text" maxlength="80" wire:model.live.debounce.600ms="sections.{{ $index }}.promises.{{ $promiseIndex }}.text.{{ $locale }}" data-preview="sections.{{ $index }}.promises.{{ $promiseIndex }}.text.{{ $locale }}" aria-label="{{ __('admin.appearance.customize.sections.trust_text') }}" placeholder="{{ $itemDefault('promises', $promise, 'text') }}">
-                                    </fieldset>
-                                @endforeach
-                                @if (count($heroPromises) < 3)
-                                    <button type="button" class="theme-editor__add-item" wire:click="addHeroPromise({{ $index }})"><x-ag.icon name="plus" :size="15" />{{ __('admin.appearance.customize.sections.add_hero_promise') }}</button>
-                                @endif
-                            @endif
-                        </div>
-                    @endif
-
-                    @if ($sectionType === 'highlights' || $sectionType === 'faq')
+                    @if ($listKey !== null)
                         @php
-                            $isFaq = $sectionType === 'faq';
-                            $itemLimit = \App\Agovena\Theme\ThemeConfig::SECTION_ITEM_LIMITS[$sectionType];
-                            $sectionItems = is_array($section['items'] ?? null) ? $section['items'] : [];
+                            [$listHeading, $addLabelKey, $removeAction, $addAction, $limit, $icons, $iconLabels] = match ($sectionType) {
+                                'hero' => [__('admin.appearance.customize.sections.hero_promises'), 'admin.appearance.customize.sections.add_hero_promise', 'removeHeroPromise', 'addHeroPromise', 3, \App\Agovena\Theme\ThemeConfig::HERO_PROMISE_ICONS, 'admin.appearance.customize.sections.hero_promise_icons.'],
+                                'highlights' => [__('admin.appearance.customize.sections.highlight_items'), 'admin.appearance.customize.sections.add_highlight_item', 'removeSectionItem', 'addSectionItem', \App\Agovena\Theme\ThemeConfig::SECTION_ITEM_LIMITS['highlights'], \App\Agovena\Theme\ThemeConfig::HIGHLIGHT_ICONS, 'admin.appearance.customize.sections.highlight_icons.'],
+                                'faq' => [__('admin.appearance.customize.sections.faq_items'), 'admin.appearance.customize.sections.add_faq_item', 'removeSectionItem', 'addSectionItem', \App\Agovena\Theme\ThemeConfig::SECTION_ITEM_LIMITS['faq'], null, null],
+                                default => [__('admin.appearance.customize.inline.trust_items'), 'admin.appearance.customize.sections.add_trust_item', 'removeTrustItem', 'addTrustItem', 6, null, null],
+                            };
+                            $customized = array_key_exists($listKey, $section);
                         @endphp
                         <div class="theme-editor__group">
                             <div class="theme-editor__group-head">
-                                <h3>{{ $isFaq ? __('admin.appearance.customize.sections.faq_items') : __('admin.appearance.customize.sections.highlight_items') }}</h3>
+                                <h3>{{ $listHeading }}</h3>
                             </div>
-                            @if (! array_key_exists('items', $section))
-                                <p class="ag-field__hint">{{ __('admin.appearance.customize.sections.items_default') }}</p>
-                                <button type="button" class="ag-btn ag-btn--secondary ag-btn--sm" wire:click="customizeSectionItems({{ $index }})">{{ __('admin.appearance.customize.sections.customize_items') }}</button>
+                            @if (! $customized)
+                                <p class="ag-field__hint">{{ __($sectionType === 'hero' ? 'admin.appearance.customize.sections.hero_promises_default' : 'admin.appearance.customize.sections.items_default') }}</p>
+                                <button type="button" class="ag-btn ag-btn--secondary ag-btn--sm" wire:click="{{ $sectionType === 'hero' ? 'customizeHeroPromises' : 'customizeSectionItems' }}({{ $index }})">{{ __($sectionType === 'hero' ? 'admin.appearance.customize.sections.customize_hero_promises' : 'admin.appearance.customize.sections.customize_items') }}</button>
                             @else
-                                @foreach ($sectionItems as $itemIndex => $item)
-                                    <fieldset class="theme-editor__item" wire:key="items-{{ $index }}-{{ $itemIndex }}">
-                                        <legend class="visually-hidden">{{ __($isFaq ? 'admin.appearance.customize.sections.faq_item' : 'admin.appearance.customize.sections.highlight_item', ['number' => $itemIndex + 1]) }}</legend>
+                                @foreach ($listItems as $itemIndex => $item)
+                                    <div class="theme-editor__item theme-editor__item--row" wire:key="list-{{ $index }}-{{ $itemIndex }}" role="group" aria-label="{{ __($itemLabelKey, ['number' => $itemIndex + 1]) }}">
                                         <div class="theme-editor__item-head">
-                                            @if ($isFaq)
-                                                <span class="theme-editor__item-label">{{ __('admin.appearance.customize.sections.faq_item', ['number' => $itemIndex + 1]) }}</span>
-                                            @else
-                                                <select id="section-{{ $index }}-item-{{ $itemIndex }}-icon" class="ag-select ag-select--sm" wire:model.live="sections.{{ $index }}.items.{{ $itemIndex }}.icon" aria-label="{{ __('admin.appearance.customize.sections.hero_promise_icon') }}">
-                                                    @foreach (\App\Agovena\Theme\ThemeConfig::HIGHLIGHT_ICONS as $highlightIcon)
-                                                        <option value="{{ $highlightIcon }}">{{ __('admin.appearance.customize.sections.highlight_icons.'.$highlightIcon) }}</option>
+                                            @if ($icons !== null)
+                                                <select id="section-{{ $index }}-item-{{ $itemIndex }}-icon" class="ag-select ag-select--sm" wire:model.live="sections.{{ $index }}.{{ $listKey }}.{{ $itemIndex }}.icon" aria-label="{{ __('admin.appearance.customize.sections.hero_promise_icon') }}">
+                                                    @foreach ($icons as $iconName)
+                                                        <option value="{{ $iconName }}">{{ __($iconLabels.$iconName) }}</option>
                                                     @endforeach
                                                 </select>
                                             @endif
-                                            <button type="button" class="ag-icon-btn ag-icon-btn--danger" wire:click="removeSectionItem({{ $index }}, {{ $itemIndex }})" title="{{ __('common.remove') }}" aria-label="{{ __('common.remove') }}"><x-ag.icon name="trash" :size="15" /></button>
+                                            <span class="theme-editor__item-summary">{{ \Illuminate\Support\Str::limit($itemSummary($item, $listFields[0]), 60) }}</span>
+                                            <button type="button" class="ag-icon-btn ag-icon-btn--danger" wire:click="{{ $removeAction }}({{ $index }}, {{ $itemIndex }})" title="{{ __('common.remove') }}" aria-label="{{ __('common.remove') }}: {{ __($itemLabelKey, ['number' => $itemIndex + 1]) }}"><x-ag.icon name="trash" :size="15" /></button>
                                         </div>
-                                        @if ($isFaq)
-                                            <input id="section-{{ $index }}-item-{{ $itemIndex }}-question" class="ag-input" type="text" maxlength="200" wire:model.live.debounce.600ms="sections.{{ $index }}.items.{{ $itemIndex }}.question.{{ $locale }}" data-preview="sections.{{ $index }}.items.{{ $itemIndex }}.question.{{ $locale }}" aria-label="{{ __('admin.appearance.customize.sections.faq_question') }}" placeholder="{{ $itemDefault((string) $sectionType, $item, 'question') }}">
-                                            <textarea id="section-{{ $index }}-item-{{ $itemIndex }}-answer" class="ag-input" rows="3" maxlength="1500" wire:model.live.debounce.600ms="sections.{{ $index }}.items.{{ $itemIndex }}.answer.{{ $locale }}" data-preview="sections.{{ $index }}.items.{{ $itemIndex }}.answer.{{ $locale }}" aria-label="{{ __('admin.appearance.customize.sections.faq_answer') }}" placeholder="{{ $itemDefault((string) $sectionType, $item, 'answer') }}"></textarea>
-                                        @else
-                                            <input id="section-{{ $index }}-item-{{ $itemIndex }}-title" class="ag-input" type="text" maxlength="60" wire:model.live.debounce.600ms="sections.{{ $index }}.items.{{ $itemIndex }}.title.{{ $locale }}" data-preview="sections.{{ $index }}.items.{{ $itemIndex }}.title.{{ $locale }}" aria-label="{{ __('common.title') }}" placeholder="{{ $itemDefault((string) $sectionType, $item, 'title') }}">
-                                            <input id="section-{{ $index }}-item-{{ $itemIndex }}-text" class="ag-input" type="text" maxlength="140" wire:model.live.debounce.600ms="sections.{{ $index }}.items.{{ $itemIndex }}.text.{{ $locale }}" data-preview="sections.{{ $index }}.items.{{ $itemIndex }}.text.{{ $locale }}" aria-label="{{ __('admin.appearance.customize.sections.trust_text') }}" placeholder="{{ $itemDefault((string) $sectionType, $item, 'text') }}">
-                                        @endif
-                                    </fieldset>
-                                @endforeach
-                                @if (count($sectionItems) < $itemLimit)
-                                    <button type="button" class="theme-editor__add-item" wire:click="addSectionItem({{ $index }})"><x-ag.icon name="plus" :size="15" />{{ __($isFaq ? 'admin.appearance.customize.sections.add_faq_item' : 'admin.appearance.customize.sections.add_highlight_item') }}</button>
-                                @endif
-                            @endif
-                        </div>
-                    @endif
-
-                    @if ($sectionType === 'trust_strip')
-                        @php $trustItems = is_array($section['items'] ?? null) ? $section['items'] : []; @endphp
-                        <div class="theme-editor__group">
-                            @foreach ($trustItems as $itemIndex => $item)
-                                <fieldset class="theme-editor__item" wire:key="trust-{{ $index }}-{{ $itemIndex }}">
-                                    <legend class="visually-hidden">{{ __('admin.appearance.customize.sections.trust_item', ['number' => $itemIndex + 1]) }}</legend>
-                                    <div class="theme-editor__item-head">
-                                        <span class="theme-editor__item-label">{{ __('admin.appearance.customize.sections.trust_item', ['number' => $itemIndex + 1]) }}</span>
-                                        <button type="button" class="ag-icon-btn ag-icon-btn--danger" wire:click="removeTrustItem({{ $index }}, {{ $itemIndex }})" title="{{ __('common.remove') }}" aria-label="{{ __('common.remove') }}"><x-ag.icon name="trash" :size="15" /></button>
                                     </div>
-                                    <input id="section-{{ $index }}-item-{{ $itemIndex }}-title" class="ag-input" type="text" wire:model.blur="sections.{{ $index }}.items.{{ $itemIndex }}.title.{{ $locale }}" aria-label="{{ __('common.title') }}" placeholder="{{ $itemDefault((string) $sectionType, $item, 'title') }}">
-                                    <input id="section-{{ $index }}-item-{{ $itemIndex }}-text" class="ag-input" type="text" wire:model.blur="sections.{{ $index }}.items.{{ $itemIndex }}.text.{{ $locale }}" aria-label="{{ __('admin.appearance.customize.sections.trust_text') }}" placeholder="{{ $itemDefault((string) $sectionType, $item, 'text') }}">
-                                </fieldset>
-                            @endforeach
-                            @if (count($trustItems) < 6)
-                                <button type="button" class="theme-editor__add-item" wire:click="addTrustItem({{ $index }})"><x-ag.icon name="plus" :size="15" />{{ __('admin.appearance.customize.sections.add_trust_item') }}</button>
+                                @endforeach
+                                @if (count($listItems) < $limit)
+                                    <button type="button" class="theme-editor__add-item" wire:click="{{ $addAction }}({{ $index }})"><x-ag.icon name="plus" :size="15" />{{ __($addLabelKey) }}</button>
+                                @endif
                             @endif
                         </div>
                     @endif

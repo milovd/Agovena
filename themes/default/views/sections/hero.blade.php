@@ -124,9 +124,9 @@
                             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">{!! $promiseIcons[$promise['icon']] ?? $promiseIcons['returns'] !!}</svg>
                         </span>
                         <span class="store-hero__promise-text">
-                            <strong @if (array_key_exists('promises', $section)) @previewEdit($sectionIndex ?? null, 'promises.'.$promiseIndex.'.title') @endif>{{ $promise['title'] }}</strong>
+                            <strong @previewEdit($sectionIndex ?? null, 'promises.'.$promiseIndex.'.title')>{{ $promise['title'] }}</strong>
                             @if ($promise['text'] !== '')
-                                <span @if (array_key_exists('promises', $section)) @previewEdit($sectionIndex ?? null, 'promises.'.$promiseIndex.'.text') @endif>{{ $promise['text'] }}</span>
+                                <span @previewEdit($sectionIndex ?? null, 'promises.'.$promiseIndex.'.text')>{{ $promise['text'] }}</span>
                             @endif
                         </span>
                     </li>

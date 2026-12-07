@@ -80,6 +80,18 @@ final class MenuEditor extends Component
         $this->resetValidation();
     }
 
+    /** A label was typed in the preview: the list re-renders, and an open form for that item follows. */
+    #[On('customizer-menu-relabeled')]
+    public function refreshLabel(int $id): void
+    {
+        $item = $this->editingId === $id ? $this->menuItem($id) : null;
+        if ($item === null) {
+            return;
+        }
+        $this->label = (string) $item->label;
+        $this->translation = $this->isBaseLocale() ? '' : (string) $item->translation($this->locale);
+    }
+
     public function isBaseLocale(): bool
     {
         return $this->locale === $this->baseLocale();
