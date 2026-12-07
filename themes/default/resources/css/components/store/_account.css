@@ -73,6 +73,7 @@
 
 .store-account {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--theme-space-6);
   padding: var(--theme-space-4) 0 var(--theme-space-10);
 }

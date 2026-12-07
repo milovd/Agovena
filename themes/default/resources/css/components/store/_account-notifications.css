@@ -495,6 +495,7 @@
 }
 
 .store-switch {
+  position: relative;
   display: inline-flex;
   justify-content: center;
   cursor: pointer;
@@ -550,9 +551,52 @@
   box-shadow: var(--theme-focus);
 }
 
+/* Channel names are only shown when the preference rows stack on a phone. */
+.store-switch__label {
+  display: none;
+}
+
 @media (max-width: 680px) {
   .store-notification-menu {
     right: -3.5rem;
+  }
+
+  .store-notification-preferences__table {
+    overflow-x: visible;
+  }
+
+  .store-notification-preferences__row {
+    min-width: 0;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.75rem 0.5rem;
+  }
+
+  .store-notification-preferences__row--head {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .store-notification-preferences__event {
+    grid-column: 1 / -1;
+  }
+
+  .store-notification-preferences__row > .store-switch {
+    flex-direction: column;
+    align-items: center;
+    gap: 0.4rem;
+  }
+
+  .store-switch__label {
+    display: block;
+    color: var(--theme-color-text-muted);
+    font-size: 0.75rem;
+    font-weight: 600;
   }
 
   .store-account-panel__header,

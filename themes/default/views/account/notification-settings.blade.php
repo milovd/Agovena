@@ -92,20 +92,25 @@
                     <div class="store-notification-preferences__row" role="row" wire:key="notification-preference-{{ $definition->key }}">
                         <span class="store-notification-preferences__event" role="cell">
                             <strong>{{ __($definition->label) }}</strong>
-                            <small>{{ $canChoose ? $definition->key : __('customer.notifications.managed_by_store') }}</small>
+                            @unless ($canChoose)
+                                <small>{{ __('customer.notifications.managed_by_store') }}</small>
+                            @endunless
                         </span>
                         <label class="store-switch" role="cell">
                             <span class="visually-hidden">{{ __('customer.notifications.channel_in_app') }}: {{ __($definition->label) }}</span>
+                            <span class="store-switch__label" aria-hidden="true">{{ __('customer.notifications.channel_in_app') }}</span>
                             <input type="checkbox" wire:model="preferences.{{ $definition->key }}.in_app_enabled" @disabled(! $canChoose)>
                             <span class="store-switch__track" aria-hidden="true"></span>
                         </label>
                         <label class="store-switch" role="cell">
                             <span class="visually-hidden">{{ __('customer.notifications.channel_push') }}: {{ __($definition->label) }}</span>
+                            <span class="store-switch__label" aria-hidden="true">{{ __('customer.notifications.channel_push') }}</span>
                             <input type="checkbox" wire:model="preferences.{{ $definition->key }}.push_enabled" @disabled(! $canChoose)>
                             <span class="store-switch__track" aria-hidden="true"></span>
                         </label>
                         <label class="store-switch" role="cell">
                             <span class="visually-hidden">{{ __('customer.notifications.channel_mail') }}: {{ __($definition->label) }}</span>
+                            <span class="store-switch__label" aria-hidden="true">{{ __('customer.notifications.channel_mail') }}</span>
                             <input type="checkbox" wire:model="preferences.{{ $definition->key }}.mail_enabled" @disabled(! $canChoose)>
                             <span class="store-switch__track" aria-hidden="true"></span>
                         </label>

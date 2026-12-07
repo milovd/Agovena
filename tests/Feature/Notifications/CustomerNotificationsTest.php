@@ -97,6 +97,40 @@ it('provides notification settings with explicit push installation controls', fu
     expect($user->fresh()->notificationPreferences()->where('key', 'payment_recorded')->value('push_enabled'))->toBeFalse();
 });
 
+it('shows readable event names in the notification settings without the internal event keys', function (): void {
+    $user = User::factory()->create(['email_verified_at' => now()]);
+
+    $html = Livewire::actingAs($user)
+        ->test(NotificationSettings::class)
+        ->html();
+
+    $document = new DOMDocument;
+    @$document->loadHTML('<?xml encoding="utf-8"?>'.$html);
+    $cells = (new DOMXPath($document))->query('//*[contains(@class, "store-notification-preferences__event")]');
+
+    expect($cells->length)->toBeGreaterThan(3);
+    foreach ($cells as $cell) {
+        expect(trim(preg_replace('/\s+/', ' ', $cell->textContent)))->not->toMatch('/\b[a-z]+(?:_[a-z]+)+\b/');
+    }
+});
+
+it('labels each channel switch visibly so the preference rows can stack on a phone', function (): void {
+    $user = User::factory()->create(['email_verified_at' => now()]);
+
+    $html = Livewire::actingAs($user)
+        ->test(NotificationSettings::class)
+        ->html();
+
+    $document = new DOMDocument;
+    @$document->loadHTML('<?xml encoding="utf-8"?>'.$html);
+    $labels = (new DOMXPath($document))->query('//label[contains(@class, "store-switch")]//*[contains(@class, "store-switch__label")]');
+
+    expect($labels->length)->toBeGreaterThan(9)
+        ->and(trim($labels->item(0)->textContent))->toBe(__('customer.notifications.channel_in_app'))
+        ->and(trim($labels->item(1)->textContent))->toBe(__('customer.notifications.channel_push'))
+        ->and(trim($labels->item(2)->textContent))->toBe(__('customer.notifications.channel_mail'));
+});
+
 it('keeps customer notification switches enabled when no merchant override exists', function (): void {
     $user = User::factory()->create(['email_verified_at' => now()]);
 
