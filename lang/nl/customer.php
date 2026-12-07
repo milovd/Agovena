@@ -285,6 +285,8 @@ return [
         'delete_confirm' => 'Dit adres verwijderen?',
         'cancel' => 'Annuleren',
         'checkout_saved_label' => 'Afrekenen',
+        'default_label' => 'Standaardadres',
+        'duplicate' => 'Dit adres is al opgeslagen.',
     ],
     'tickets' => [
         'title' => 'Supporttickets',

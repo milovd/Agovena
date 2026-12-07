@@ -285,6 +285,8 @@ return [
         'delete_confirm' => 'Delete this address?',
         'cancel' => 'Cancel',
         'checkout_saved_label' => 'Checkout',
+        'default_label' => 'Default address',
+        'duplicate' => 'This address is already saved.',
     ],
     'tickets' => [
         'title' => 'Support tickets',

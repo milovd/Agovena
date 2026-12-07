@@ -1,4 +1,7 @@
 <div class="store-account-addresses">
+@if ($notice !== '')
+    <p class="store-flash" role="status">{{ $notice }}</p>
+@endif
 @if ($addresses->isNotEmpty())
     <ul class="store-address-list" role="list">
         @foreach ($addresses as $address)
@@ -40,6 +43,9 @@
     <p class="store-field__hint">{{ __('customer.addresses.form_lede') }}</p>
 
     <form class="store-auth__form" wire:submit="save">
+        @error('form')
+            <p class="store-flash store-flash--error" role="alert">{{ $message }}</p>
+        @enderror
         <div class="store-field">
             <label class="store-field__label" for="address-label">{{ __('customer.addresses.label') }}</label>
             <input id="address-label" class="store-input" type="text" wire:model="label">

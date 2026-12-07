@@ -48,7 +48,7 @@ final class RegisterCustomer
                     $customer,
                     $address,
                     [
-                        'label' => __('customer.addresses.checkout_saved_label'),
+                        'label' => __('customer.addresses.default_label'),
                         'is_default_billing' => true,
                     ],
                 );

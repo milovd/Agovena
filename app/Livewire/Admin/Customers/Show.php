@@ -153,7 +153,7 @@ final class Show extends Component
                 $this->customer,
                 $address,
                 [
-                    'label' => optional($existing)->label ?? __('customer.addresses.checkout_saved_label'),
+                    'label' => optional($existing)->label ?? __('customer.addresses.default_label'),
                     'is_default_billing' => true,
                     'is_default_shipping' => (bool) (optional($existing)->is_default_shipping ?? false),
                 ],

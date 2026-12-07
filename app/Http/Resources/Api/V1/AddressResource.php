@@ -22,7 +22,7 @@ final class AddressResource extends JsonResource
         if ($address instanceof AddressData) {
             return [
                 'id' => null,
-                'label' => __('customer.addresses.checkout_saved_label'),
+                'label' => __('customer.addresses.default_label'),
                 'name' => $address->name,
                 'company' => $address->company,
                 'line1' => $address->line1,

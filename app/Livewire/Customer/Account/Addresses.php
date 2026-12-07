@@ -10,11 +10,13 @@ use App\Agovena\Checkout\AddressAutocomplete\ResolvedAddress;
 use App\Agovena\Checkout\CheckoutCountries;
 use App\Agovena\Customer\AddressData;
 use App\Agovena\Customer\DeleteCustomerAddress;
+use App\Agovena\Customer\Properties\CustomerAddressProperties;
 use App\Agovena\Customer\Properties\CustomerPropertyService;
 use App\Agovena\Customer\SaveCustomerAddress;
 use App\Agovena\Theme\ThemeManager;
 use App\Livewire\Concerns\SuggestsAddresses;
 use App\Models\Customer;
+use App\Models\CustomerAddress;
 use Illuminate\Validation\Rule;
 use Livewire\Component;
 
@@ -40,7 +42,7 @@ final class Addresses extends Component
 
     public string $postal_code = '';
 
-    public string $country = 'NL';
+    public string $country = '';
 
     public string $phone = '';
 
@@ -50,14 +52,15 @@ final class Addresses extends Component
 
     public bool $embedded = false;
 
+    /** Confirmation of the last action, shown in the panel because the layout flash is not re-rendered by Livewire updates. */
+    public string $notice = '';
+
     /** @var array<string, mixed> */
     public array $propertyValues = [];
 
     public function mount(CustomerPropertyService $properties): void
     {
-        /** @var Customer $customer */
-        $customer = authenticated_customer();
-        $this->propertyValues = $properties->emptyValues($properties->addressDefinitionsFor('account'), $customer);
+        $this->propertyValues = $properties->emptyValues($properties->addressDefinitionsFor('account'));
     }
 
     public function edit(int $addressId, CustomerPropertyService $properties): void
@@ -66,6 +69,7 @@ final class Addresses extends Component
         $customer = authenticated_customer();
         $address = $customer->addresses()->whereKey($addressId)->firstOrFail();
 
+        $this->notice = '';
         $this->editingId = $address->id;
         $this->label = (string) ($address->label ?? '');
         $this->name = $address->name;
@@ -75,7 +79,7 @@ final class Addresses extends Component
         $this->city = $address->city;
         $this->region = (string) ($address->region ?? '');
         $this->postal_code = $address->postal_code;
-        $this->country = $address->country;
+        $this->country = CheckoutCountries::canonical($address->country);
         $this->phone = (string) ($address->phone ?? '');
         $this->is_default_billing = $address->is_default_billing;
         $this->is_default_shipping = $address->is_default_shipping;
@@ -87,7 +91,7 @@ final class Addresses extends Component
             'city' => $address->city,
             'region' => $address->region,
             'postal_code' => $address->postal_code,
-            'country' => $address->country,
+            'country' => CheckoutCountries::canonical($address->country),
             'phone' => $address->phone,
         ]));
     }
@@ -103,11 +107,13 @@ final class Addresses extends Component
         $this->city = '';
         $this->region = '';
         $this->postal_code = '';
-        $this->country = 'NL';
+        $this->country = '';
         $this->phone = '';
         $this->is_default_billing = false;
         $this->is_default_shipping = false;
-        $this->propertyValues = [];
+        $this->propertyValues = app(CustomerPropertyService::class)->emptyValues(
+            app(CustomerPropertyService::class)->addressDefinitionsFor('account'),
+        );
         $this->resetValidation();
     }
 
@@ -221,11 +227,20 @@ final class Addresses extends Component
         $existing = $this->editingId !== null
             ? $customer->addresses()->whereKey($this->editingId)->firstOrFail()
             : null;
-        $address = $usingLegacyFields
-            ? AddressData::fromArray($data)
-            : $properties->addressFromProperties($customer, $data['propertyValues'] ?? []);
+        $address = match (true) {
+            $usingLegacyFields => AddressData::fromArray($data),
+            // A new address is exactly what was typed. The profile values on file only fill gaps
+            // when an existing address is edited.
+            $existing === null => CustomerAddressProperties::toAddress($customer, $data['propertyValues'] ?? []),
+            default => $properties->addressFromProperties($customer, $data['propertyValues'] ?? []),
+        };
         if ($address === null) {
             $this->addError('propertyValues.address', __('customer.addresses.required_address'));
+
+            return;
+        }
+        if ($existing === null && $this->isSavedAlready($customer, $address)) {
+            $this->addError('form', __('customer.addresses.duplicate'));
 
             return;
         }
@@ -247,8 +262,8 @@ final class Addresses extends Component
             $properties->saveAddressProperties($customer, $address, 'customer');
         }
 
-        session()->flash('status', __('customer.addresses.saved'));
         $this->resetForm();
+        $this->notice = __('customer.addresses.saved');
     }
 
     public function deleteAddress(int $addressId, DeleteCustomerAddress $delete): void
@@ -262,7 +277,7 @@ final class Addresses extends Component
             $this->resetForm();
         }
 
-        session()->flash('status', __('customer.addresses.deleted'));
+        $this->notice = __('customer.addresses.deleted');
     }
 
     public function render(ThemeManager $themes, CustomerPropertyService $properties)
@@ -272,7 +287,7 @@ final class Addresses extends Component
         $customer = authenticated_customer();
         $propertyDefinitions = $properties->addressDefinitionsFor('account');
         if ($this->propertyValues === []) {
-            $this->propertyValues = $properties->emptyValues($propertyDefinitions, $customer);
+            $this->propertyValues = $properties->emptyValues($propertyDefinitions);
         }
 
         $data = [
@@ -300,6 +315,23 @@ final class Addresses extends Component
     private function countries(): array
     {
         return CheckoutCountries::options();
+    }
+
+    private function isSavedAlready(Customer $customer, AddressData $address): bool
+    {
+        $fingerprint = static function (array $attributes): string {
+            $parts = [];
+            foreach (['name', 'company', 'line1', 'line2', 'city', 'region', 'postal_code', 'country', 'phone'] as $key) {
+                $parts[] = trim((string) ($attributes[$key] ?? ''));
+            }
+
+            return mb_strtolower(implode('|', $parts));
+        };
+        $wanted = $fingerprint($address->toCustomerAddressAttributes());
+
+        return $customer->addresses()->get()->contains(
+            static fn (CustomerAddress $saved): bool => $fingerprint($saved->getAttributes()) === $wanted,
+        );
     }
 
     private function syncLegacyAddressFields(): void
