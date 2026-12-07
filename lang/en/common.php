@@ -77,6 +77,8 @@ return [
     'no_image' => 'No image available',
     'files_selected' => ':count files selected',
     'select_placeholder' => 'Select…',
+    'select_country' => 'Select a country',
+    'select_option' => 'Select an option',
     'danger_zone' => 'Danger zone',
     'open_calendar' => 'Open calendar',
     'calendar' => 'Calendar',

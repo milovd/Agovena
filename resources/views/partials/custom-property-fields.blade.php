@@ -47,7 +47,13 @@
                     @if ($definition->is_required) required @endif
                     {{ $wireDirective }}="{{ $wireModel }}"
                 >
-                    <option value="">{{ __('common.none') }}</option>
+                    @if ($type === 'country')
+                        <option value="">{{ __('common.select_country') }}</option>
+                    @elseif ($definition->is_required)
+                        <option value="">{{ __('common.select_option') }}</option>
+                    @else
+                        <option value="">{{ __('common.none') }}</option>
+                    @endif
                     @if ($type === 'country')
                         @foreach ($countries as $code => $name)
                             <option value="{{ $code }}">{{ $name }}</option>

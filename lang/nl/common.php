@@ -77,6 +77,8 @@ return [
     'no_image' => 'Geen afbeelding beschikbaar',
     'files_selected' => ':count bestanden geselecteerd',
     'select_placeholder' => 'Kiezen…',
+    'select_country' => 'Kies een land',
+    'select_option' => 'Kies een optie',
     'danger_zone' => 'Gevaarzone',
     'open_calendar' => 'Kalender openen',
     'calendar' => 'Kalender',
