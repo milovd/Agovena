@@ -33,7 +33,9 @@ final class Dashboard extends Component
 
     public function dismissGettingStarted(GettingStartedChecklist $checklist): void
     {
+        // Dismissing hides the checklist for the whole store, so it is a settings change.
         $this->authorize('dashboard.view');
+        $this->authorize('settings.update');
         $checklist->dismiss();
     }
 

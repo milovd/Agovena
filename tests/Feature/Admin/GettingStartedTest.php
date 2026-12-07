@@ -60,3 +60,16 @@ test('getting started hides after the remaining store setup items are done', fun
 
     expect(app(GettingStartedChecklist::class)->items())->toBe([]);
 });
+
+test('staff without settings management cannot dismiss the store-wide getting started checklist', function () {
+    $viewer = $this->createStaff([], ['dashboard.view']);
+
+    Livewire::actingAs($viewer)
+        ->test(Dashboard::class)
+        ->assertSee(__('admin.dashboard.getting_started.title'))
+        ->assertDontSeeHtml('wire:click="dismissGettingStarted"')
+        ->call('dismissGettingStarted')
+        ->assertForbidden();
+
+    expect(app(GettingStartedChecklist::class)->dismissed())->toBeFalse();
+});

@@ -40,9 +40,11 @@
                         <span class="ag-checklist__progress">{{ __('admin.dashboard.getting_started.progress', ['done' => $gettingStartedDone, 'total' => $gettingStartedTotal]) }}</span>
                     </span>
                 </button>
-                <button type="button" class="ag-btn ag-btn--ghost ag-btn--sm" wire:click="dismissGettingStarted">
-                    {{ __('admin.dashboard.getting_started.dismiss') }}
-                </button>
+                @can('settings.update')
+                    <button type="button" class="ag-btn ag-btn--ghost ag-btn--sm" wire:click="dismissGettingStarted">
+                        {{ __('admin.dashboard.getting_started.dismiss') }}
+                    </button>
+                @endcan
             </header>
             <ul id="getting-started-items" class="ag-checklist__items" role="list" x-show="open" x-cloak>
                 @foreach ($gettingStarted as $item)
