@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
+use App\Agovena\Support\CreateTicket;
+use App\Enums\CustomerPropertyType;
 use App\Livewire\Customer\Account\Addresses;
 use App\Livewire\Customer\Account\Profile;
 use App\Livewire\Customer\Account\TicketCreate;
 use App\Livewire\Customer\Account\TicketShow;
 use App\Livewire\Customer\Auth\Register;
 use App\Livewire\Customer\Referrals\Index as ReferralsIndex;
-use App\Agovena\Support\CreateTicket;
-use App\Enums\CustomerPropertyType;
 use App\Models\Customer;
 use App\Models\CustomerPropertyDefinition;
 use Illuminate\Http\UploadedFile;

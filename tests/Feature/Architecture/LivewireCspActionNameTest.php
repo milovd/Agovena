@@ -1,6 +1,7 @@
 <?php
 
 declare(strict_types=1);
+use Livewire\Component;
 
 /*
  * Livewire runs in CSP-safe mode here. Its expression parser rejects JavaScript keywords as
@@ -72,7 +73,7 @@ test('Livewire components never name an action like one of their public properti
 
     foreach (new RegexIterator(new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root, FilesystemIterator::SKIP_DOTS)), '/\.php$/') as $file) {
         $class = 'App\\Livewire\\'.str_replace(['/', '.php'], ['\\', ''], substr($file->getPathname(), strlen($root) + 1));
-        if (! class_exists($class) || ! is_subclass_of($class, Livewire\Component::class)) {
+        if (! class_exists($class) || ! is_subclass_of($class, Component::class)) {
             continue;
         }
 

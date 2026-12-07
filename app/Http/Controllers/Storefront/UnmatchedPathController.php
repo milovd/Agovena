@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Storefront;
 
 use Illuminate\Http\Request;
-use Illuminate\Routing\Route;
 use Illuminate\Routing\Router;
 use Symfony\Component\HttpKernel\Exception\MethodNotAllowedHttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
@@ -29,7 +28,7 @@ final class UnmatchedPathController
             $probe = Request::create($request->getPathInfo(), $method);
 
             foreach ($this->router->getRoutes()->get($method) as $route) {
-                if ($route instanceof Route && ! $route->isFallback && $route->matches($probe)) {
+                if (! $route->isFallback && $route->matches($probe)) {
                     $allowed[] = $method;
 
                     break;
