@@ -128,7 +128,6 @@
                                                     aria-checked="{{ $header[$column] === 'mixed' ? 'mixed' : ($header[$column] === 'on' ? 'true' : 'false') }}"
                                                     aria-label="{{ __('admin.api_tokens.'.$column.'_section', ['group' => $category['label']]) }}"
                                                     title="{{ __('admin.api_tokens.'.$column.'_section', ['group' => $category['label']]) }}"
-                                                    wire:click="toggleCategory('{{ $category['key'] }}', '{{ $column }}')"
                                                 ><span class="ag-access-check__box" aria-hidden="true"><x-ag.icon name="check" :size="12" /></span></button>
                                             @else
                                                 <button type="button" class="ag-access-check" role="checkbox" data-column="{{ $column }}" aria-checked="false" aria-disabled="true" aria-label="{{ __('admin.api_tokens.'.$column.'_section', ['group' => $category['label']]) }}" title="{{ __('admin.api_tokens.not_grantable_title') }}"><span class="ag-access-check__box" aria-hidden="true"><x-ag.icon name="check" :size="12" /></span></button>
@@ -172,7 +171,6 @@
                                                                 aria-checked="{{ $ariaChecked }}"
                                                                 aria-label="{{ $label }}"
                                                                 @if ($column === 'write') title="{{ __('admin.api_tokens.write_implies_read') }}" @endif
-                                                                wire:click="toggleResource('{{ $row['key'] }}', '{{ $column }}')"
                                                             ><span class="ag-access-check__box" aria-hidden="true"><x-ag.icon name="check" :size="12" /></span></button>
                                                         @else
                                                             <button type="button" class="ag-access-check" role="checkbox" data-column="{{ $column }}" aria-checked="{{ $ariaChecked }}" aria-disabled="true" aria-label="{{ $label }}" title="{{ __('admin.api_tokens.not_grantable_title') }}"><span class="ag-access-check__box" aria-hidden="true"><x-ag.icon name="check" :size="12" /></span></button>

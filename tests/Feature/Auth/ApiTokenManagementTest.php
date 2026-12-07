@@ -327,6 +327,25 @@ test('api token ip policy is isolated per token and an empty policy allows every
         ->assertOk();
 });
 
+test('the picker applies a batch of wanted levels in one call, last click per resource wins', function () {
+    $staff = $this->createStaff([], ['api.tokens', 'products.view', 'products.create', 'products.update', 'products.delete', 'orders.view']);
+
+    $component = Livewire::actingAs($staff)
+        ->test(ApiTokens::class)
+        ->call('create')
+        ->call('setResourceLevels', ['products' => 'write', 'orders' => 'read']);
+
+    $abilities = $component->get('selectedAbilities');
+    expect($abilities)->toContain('products.view', 'products.create', 'products.update', 'products.delete', 'orders.view');
+
+    $component->call('setResourceLevels', ['products' => 'read', 'orders' => 'none']);
+    expect($component->get('selectedAbilities'))->toBe(['products.view']);
+
+    // Full access keeps its selection; the list is hidden then.
+    $component->set('selectedAbilities', ['*'])->call('setResourceLevels', ['products' => 'none']);
+    expect($component->get('selectedAbilities'))->toBe(['*']);
+});
+
 test('admin token editor only offers management checkboxes the staff user holds and refuses others', function () {
     $staff = $this->createStaff([], ['api.tokens', 'products.view', 'products.update', 'orders.view']);
 
@@ -336,7 +355,7 @@ test('admin token editor only offers management checkboxes the staff user holds 
 
     // The full API surface is shown, but checkboxes the user cannot grant are locked with a reason.
     $xpath = apiTokenXPath($component->html());
-    expect($xpath->query(apiTokenCheck('products', 'read').'[@*[name()="wire:click"]]')->length)->toBe(1)
+    expect($xpath->query(apiTokenCheck('products', 'read').'[not(@aria-disabled)]')->length)->toBe(1)
         // products.create and products.delete are missing, so Write is locked.
         ->and($xpath->query(apiTokenCheck('products', 'write').'[@aria-disabled="true" and not(@*[name()="wire:click"])]')->length)->toBe(1)
         ->and($xpath->query(apiTokenCheck('products', 'write').'/@title')->item(0)?->nodeValue)->toBe(__('admin.api_tokens.not_grantable_title'))
@@ -349,6 +368,10 @@ test('admin token editor only offers management checkboxes the staff user holds 
         ->call('toggleResource', 'customers', 'write')
         ->call('toggleResource', 'unknown', 'write')
         ->call('toggleResource', 'products', 'admin');
+    expect($component->get('selectedAbilities'))->toBe([]);
+
+    // The picker's batched levels are bounded the same way.
+    $component->call('setResourceLevels', ['products' => 'write', 'users' => 'read', 'orders' => 'admin', 'unknown' => 'read', 7 => 'read']);
     expect($component->get('selectedAbilities'))->toBe([]);
 
     // Posting an ability the user does not hold is rejected server side.

@@ -124,6 +124,31 @@ final class ApiTokens extends Component
         }
     }
 
+    /**
+     * Apply the wanted level per resource, as sent by the picker after a batch of clicks.
+     * Unknown resources, unknown levels and levels the user cannot grant are ignored.
+     *
+     * @param  array<array-key, mixed>  $levels
+     */
+    public function setResourceLevels(array $levels): void
+    {
+        $this->authorize('api.tokens');
+        if ($this->hasFullAccess()) {
+            return;
+        }
+
+        $matrix = ApiPermissionMatrix::build($this->tokenOwner());
+        foreach (array_slice($levels, 0, 200, true) as $resource => $level) {
+            if (! is_string($resource) || ! is_string($level) || ! in_array($level, ApiPermissionMatrix::LEVELS, true)) {
+                continue;
+            }
+            $row = ApiPermissionMatrix::findRow($matrix, $resource);
+            if ($row !== null) {
+                $this->applyLevel($row, $level);
+            }
+        }
+    }
+
     public function clearAccess(): void
     {
         $this->authorize('api.tokens');
