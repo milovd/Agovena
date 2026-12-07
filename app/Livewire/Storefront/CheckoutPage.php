@@ -124,8 +124,13 @@ final class CheckoutPage extends Component
     /** @var array<string, mixed> */
     public array $propertyValues = [];
 
-    public function mount(CartService $cart, CustomerRegistration $registration, CustomerPropertyService $properties): void
-    {
+    public function mount(
+        CartService $cart,
+        CustomerRegistration $registration,
+        CustomerPropertyService $properties,
+        CartRequirementComposer $composer,
+        CheckoutFlow $flow,
+    ): void {
         if ($cart->isEmpty()) {
             throw new HttpResponseException(new RedirectResponse(route('storefront.cart')));
         }
@@ -171,6 +176,55 @@ final class CheckoutPage extends Component
         }
 
         $this->propertyValues = $properties->emptyValues($properties->definitionsFor('checkout'), $customer);
+
+        $this->settleRequestedStep($cart, $composer, $flow, $properties);
+    }
+
+    /**
+     * A full page load starts without the steps the visitor completed earlier, so a step
+     * taken from the URL (a refresh on ?step=payment) has to be checked against the details
+     * the component now holds. Steps before the requested one that are valid count as
+     * completed; the first one that is not sends the visitor there with a clean URL.
+     */
+    private function settleRequestedStep(
+        CartService $cart,
+        CartRequirementComposer $composer,
+        CheckoutFlow $flow,
+        CustomerPropertyService $properties,
+    ): void {
+        if ($this->step === CheckoutStep::Details->value) {
+            return;
+        }
+
+        $requirements = $composer->compose($cart);
+        $target = $flow->resolve($requirements, $this->step);
+        if ($target === CheckoutStep::Review) {
+            // The finish step is only reached through payment, never by URL.
+            $target = CheckoutStep::Payment;
+        }
+
+        $landing = $target;
+        foreach ($flow->stepsFor($requirements) as $step) {
+            if ($step === $target) {
+                break;
+            }
+
+            $rules = $this->rulesForStep($step, $properties);
+            if ($rules !== [] && validator($this->all(), $rules, [], $this->validationAttributes())->fails()) {
+                $landing = $step;
+                break;
+            }
+
+            $this->markCompleted($step);
+        }
+
+        if ($landing->value === $this->step) {
+            return;
+        }
+
+        $query = $landing === CheckoutStep::Details ? [] : ['step' => $landing->value];
+
+        throw new HttpResponseException(new RedirectResponse(route('storefront.checkout', $query)));
     }
 
     public function updatedPaymentMethod(string $value): void
