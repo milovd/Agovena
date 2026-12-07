@@ -1,4 +1,26 @@
 /**
+ * Element that must receive focus to keep Tab inside a modal dialog, or null when the browser
+ * can move focus on its own. Focus that already escaped the dialog is pulled back in.
+ */
+export function focusTarget({ focusable, active, shiftKey, contains }) {
+    if (focusable.length === 0) {
+        return null;
+    }
+
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    if (!contains(active)) {
+        return shiftKey ? last : first;
+    }
+
+    if (shiftKey && active === first) {
+        return last;
+    }
+
+    return !shiftKey && active === last ? first : null;
+}
+
+/**
  * Cookie consent banner and preferences panel (theme::partials.cookie-consent).
  * Plain DOM module: runs once when the storefront bundle loads.
  */
@@ -75,24 +97,29 @@ export function initCookieConsent() {
     }
 
     function trapFocus(root, event) {
-        if (event.key !== 'Tab') {
+        if (event.key !== 'Tab' || !(root instanceof HTMLElement)) {
             return;
         }
 
-        const focusable = focusableElements(root);
-        if (focusable.length === 0) {
-            return;
+        const target = focusTarget({
+            focusable: focusableElements(root),
+            active: document.activeElement,
+            shiftKey: event.shiftKey,
+            contains: (element) => element instanceof Node && root.contains(element),
+        });
+        if (target instanceof HTMLElement) {
+            event.preventDefault();
+            target.focus();
+        }
+    }
+
+    /** The modal dialog that currently owns focus, if any. */
+    function activeModal() {
+        if (panel instanceof HTMLElement && !panel.hidden) {
+            return dialog;
         }
 
-        const first = focusable[0];
-        const last = focusable[focusable.length - 1];
-        if (event.shiftKey && document.activeElement === first) {
-            event.preventDefault();
-            last.focus();
-        } else if (!event.shiftKey && document.activeElement === last) {
-            event.preventDefault();
-            first.focus();
-        }
+        return banner instanceof HTMLElement && !banner.hidden ? bannerDialog : null;
     }
 
     function syncSettings() {
@@ -291,7 +318,17 @@ export function initCookieConsent() {
         }
     });
 
+    document.addEventListener('focusin', (event) => {
+        const modal = activeModal();
+        if (modal instanceof HTMLElement && event.target instanceof Node && !modal.contains(event.target)) {
+            modal.focus();
+        }
+    });
+
     if (banner instanceof HTMLElement && !banner.hidden) {
         setScrollLock(true);
+        if (bannerDialog instanceof HTMLElement) {
+            bannerDialog.focus();
+        }
     }
 }
