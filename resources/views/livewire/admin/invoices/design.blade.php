@@ -36,9 +36,7 @@
             </div>
         </div>
 
-        <div class="theme-editor__center invoice-design__nav">
-            @include('livewire.admin.invoices.partials.tabs', ['activeTab' => 'design'])
-        </div>
+        <div class="theme-editor__center" aria-hidden="true"></div>
 
         <div class="theme-editor__actions">
             <button type="button" class="ag-btn ag-btn--ghost invoice-design__discard" wire:click="resetDesign" title="{{ __('admin.invoice_design.discard') }}">
@@ -51,6 +49,9 @@
             </button>
         </div>
     </header>
+
+    {{-- Same place as on the Invoices list: left, directly under the page title. --}}
+    @include('livewire.admin.invoices.partials.tabs', ['activeTab' => 'design'])
 
     @if (session('status'))
         <div class="ag-alert ag-alert--success theme-editor__flash" role="status" aria-live="polite">

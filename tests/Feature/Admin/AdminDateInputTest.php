@@ -10,7 +10,7 @@ uses(CreatesStaff::class);
 const ADMIN_DATE_INPUT_VIEWS = [
     'discounts/index',
     'exports/index',
-    'invoices/edit',
+    'invoices/partials/show-details',
     'orders/partials/show-details',
     'referrals/index',
     'system/maintenance',

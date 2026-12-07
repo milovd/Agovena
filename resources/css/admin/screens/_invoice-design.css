@@ -4,9 +4,10 @@
  * and the A4 sheet on the stage.
  */
 
-/* Bar: the Invoices / Design tabs sit in the middle, compact like the customizer's device switch. */
-.invoice-design__nav .ag-tabs {
-  margin: 0;
+/* The Invoices / Design tabs sit under the bar, left, at the same place as on the Invoices list.
+   The body gives up the height of that row (tabs plus one editor gap) so the editor still fits. */
+.invoice-design .theme-editor__body {
+  height: calc(var(--editor-height) - 4.25rem - 2.25rem - var(--ag-space-3));
 }
 
 /* Panel tabs: one section at a time; without Alpine the first section shows. */
@@ -361,6 +362,10 @@
 }
 
 @media (max-width: 1100px) {
+  .invoice-design .theme-editor__body {
+    height: calc(var(--editor-height) - 7.25rem - 2.25rem - var(--ag-space-2));
+  }
+
   .invoice-design__stage-bar {
     justify-content: center;
   }
@@ -371,10 +376,6 @@
 }
 
 @media (max-width: 640px) {
-  .invoice-design .theme-editor__center.invoice-design__nav {
-    display: flex;
-  }
-
   .invoice-design__download span {
     display: none;
   }

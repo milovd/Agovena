@@ -40,7 +40,6 @@ use App\Livewire\Admin\Discounts\Index as DiscountsIndex;
 use App\Livewire\Admin\Exports\Index as ExportsIndex;
 use App\Livewire\Admin\Extensions\Index as ExtensionsIndex;
 use App\Livewire\Admin\Invoices\Design as InvoicesDesign;
-use App\Livewire\Admin\Invoices\Edit as InvoicesEdit;
 use App\Livewire\Admin\Invoices\Index as InvoicesIndex;
 use App\Livewire\Admin\Invoices\Show as InvoicesShow;
 use App\Livewire\Admin\Modules\Index as ModulesIndex;
@@ -221,7 +220,8 @@ Route::middleware(['auth', 'abuse', SyncStaffPermissions::class, 'admin.access',
     Route::get('/orders/{order}', OrdersShow::class)->name('orders.show');
     Route::get('/invoices', InvoicesIndex::class)->name('invoices.index');
     Route::get('/invoices/design', InvoicesDesign::class)->name('invoices.design');
-    Route::get('/invoices/{invoice}/edit', InvoicesEdit::class)->name('invoices.edit');
+    // Invoices are corrected on the invoice page; the old edit URL keeps working as a redirect.
+    Route::redirect('/invoices/{invoice}/edit', '/admin/invoices/{invoice}')->name('invoices.edit');
     Route::get('/invoices/{invoice}', InvoicesShow::class)->name('invoices.show');
     Route::get('/invoices/{invoice}/credit', CreditNotesCreate::class)->name('invoices.credit');
     Route::get('/invoices/{invoice}/print', [InvoiceDocumentController::class, 'print'])->name('invoices.print');

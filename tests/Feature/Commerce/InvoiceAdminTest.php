@@ -50,7 +50,8 @@ it('keeps invoice list filters and permitted row actions in a focusable compact 
         ->assertSee($invoice->number)
         ->assertSee('visual@example.test')
         ->assertSee(route('admin.invoices.show', $invoice), false)
-        ->assertSee(route('admin.invoices.edit', $invoice), false)
+        ->assertSee(__('admin.invoices.view_action'), false)
+        ->assertDontSee(route('admin.invoices.edit', $invoice), false)
         ->assertSee(route('admin.invoices.pdf', $invoice), false)
         ->assertSee('confirmDelete('.$invoice->id.')', false);
 });
@@ -81,9 +82,31 @@ it('keeps invoice snapshot and document actions visible in the detail hierarchy'
         ->assertSee('Domain Registration')
         ->assertSee('Visual Customer')
         ->assertSee(__('admin.invoices.order_none'))
-        ->assertSee(route('admin.invoices.edit', $invoice), false)
+        ->assertSee('wire:click="save"', false)
+        ->assertDontSee(route('admin.invoices.edit', $invoice), false)
         ->assertSee(route('admin.invoices.print', $invoice), false)
         ->assertSee(route('admin.invoices.pdf', $invoice), false)
         ->assertSee('wire:click="startDelete"', false)
         ->assertSee('wire:click="startVoid"', false);
 });
+
+it('keeps the Invoices and Design tabs at the same place on both pages', function (): void {
+    $staff = $this->createStaff([], ['invoices.view', 'invoices.design']);
+
+    $design = $this->actingAs($staff)->get(route('admin.invoices.design'))->assertOk()->getContent();
+    $bar = substr($design, strpos($design, '<header class="theme-editor__bar">'));
+    $bar = substr($bar, 0, strpos($bar, '</header>'));
+
+    // Not centred in the editor bar: the tabs follow the bar, left, as on the list under its title.
+    expect($bar)->not->toContain('class="ag-tabs"')
+        ->and(strpos($design, 'class="ag-tabs"'))->toBeGreaterThan(strpos($design, '</header>'))
+        ->and(strpos($design, 'class="ag-tabs"'))->toBeLessThan(strpos($design, 'class="theme-editor__body"'));
+});
+
+it('has every new invoice page string in both languages', function (string $locale): void {
+    app()->setLocale($locale);
+
+    foreach (['view_action', 'unsaved', 'discard', 'edit.billing_name', 'edit.merchant_heading', 'show_lede', 'immutable_hint'] as $key) {
+        expect(__('admin.invoices.'.$key))->not->toBe('admin.invoices.'.$key);
+    }
+})->with(['en', 'nl']);

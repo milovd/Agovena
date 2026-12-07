@@ -14,7 +14,6 @@ use App\Enums\CreditNoteStatus;
 use App\Enums\InvoiceItemKind;
 use App\Enums\InvoiceStatus;
 use App\Enums\ProductOptionType;
-use App\Livewire\Admin\Invoices\Edit as AdminInvoiceEdit;
 use App\Livewire\Admin\Invoices\Index as AdminInvoicesIndex;
 use App\Livewire\Admin\Invoices\Show as AdminInvoiceShow;
 use App\Livewire\Admin\Settings\Hub as AdminSettingsHub;
@@ -178,13 +177,16 @@ test('owner can open invoices admin', function () {
         ->test(AdminInvoicesIndex::class)
         ->assertOk()
         ->assertSee(__('admin.invoices.title'))
-        ->assertSee(route('admin.invoices.edit', $invoice), false)
+        ->assertSee(route('admin.invoices.show', $invoice), false)
+        ->assertSee(__('admin.invoices.view_action'), false)
+        ->assertDontSee(route('admin.invoices.edit', $invoice), false)
         ->assertSee('confirmDelete('.$invoice->id.')', false);
 
     Livewire::actingAs($staff)
         ->test(AdminInvoiceShow::class, ['invoice' => $invoice])
         ->assertOk()
-        ->assertSee(__('admin.invoices.edit_action'), false)
+        ->assertSee('wire:model="customerName"', false)
+        ->assertSee('wire:click="save"', false)
         ->assertSee(__('admin.invoices.delete_action'), false)
         ->assertSee(__('admin.invoices.print'))
         ->assertSee(__('admin.invoices.download_pdf'))
@@ -221,16 +223,26 @@ test('staff can edit invoice administrative details without changing financial l
         'currency' => 'EUR',
     ]);
 
+    // The old edit URL lands on the invoice page, where the details are edited in place.
     $this->actingAs($staff)
         ->get(route('admin.invoices.edit', $invoice))
+        ->assertRedirect(route('admin.invoices.show', $invoice));
+
+    $this->actingAs($staff)
+        ->get(route('admin.invoices.show', $invoice))
         ->assertOk()
-        ->assertSee(__('admin.invoices.edit_title', ['number' => $invoice->number]), false)
         ->assertSee('class="admin-breadcrumbs"', false)
         ->assertSee('class="ag-back"', false)
-        ->assertSee('href="'.route('admin.invoices.show', $invoice).'"', false);
+        ->assertSee('href="'.route('admin.invoices.index').'"', false)
+        ->assertSee('id="invoice-customer-heading"', false)
+        ->assertSee('id="invoice-seller-heading"', false)
+        ->assertSee('wire:model="billingLine1"', false)
+        ->assertSee('wire:model="dueAt"', false);
 
     Livewire::actingAs($staff)
-        ->test(AdminInvoiceEdit::class, ['invoice' => $invoice])
+        ->test(AdminInvoiceShow::class, ['invoice' => $invoice])
+        ->assertSet('customerName', 'Old name')
+        ->assertSet('dueAt', '2026-09-30')
         ->set('customerName', 'New name')
         ->set('customerEmail', 'new@example.test')
         ->set('billingLine1', 'New street 2')
@@ -239,7 +251,8 @@ test('staff can edit invoice administrative details without changing financial l
         ->set('merchantName', 'New merchant')
         ->call('save')
         ->assertHasNoErrors()
-        ->assertSee(__('admin.invoices.updated'), false);
+        ->assertSee(__('admin.invoices.updated'), false)
+        ->assertSet('customerName', 'New name');
 
     expect($invoice->fresh())
         ->customer_name->toBe('New name')
@@ -266,9 +279,20 @@ test('staff without invoice update permission cannot edit an invoice', function 
         'currency' => 'EUR',
     ]);
 
+    $this->actingAs($staff)
+        ->get(route('admin.invoices.show', $invoice))
+        ->assertOk()
+        ->assertSee('Invoice customer')
+        ->assertDontSee('wire:click="save"', false);
+
     Livewire::actingAs($staff)
-        ->test(AdminInvoiceEdit::class, ['invoice' => $invoice])
+        ->test(AdminInvoiceShow::class, ['invoice' => $invoice])
+        ->assertSeeHtml('wire:model="customerName" autocomplete="name" required disabled')
+        ->set('customerName', 'Changed')
+        ->call('save')
         ->assertForbidden();
+
+    expect($invoice->fresh()->customer_name)->toBe('Invoice customer');
 });
 
 test('deleting an unpaid invoice requires recent password and removes its line items', function () {

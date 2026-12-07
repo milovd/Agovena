@@ -105,6 +105,35 @@
   text-align: right;
 }
 
+.admin-invoice .ag-order-layout .ag-card {
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* Billing address: a labelled group under the customer fields inside the same card. */
+.admin-invoice__fieldset {
+  min-width: 0;
+  margin: var(--ag-space-5) 0 0;
+  padding: var(--ag-space-5) 0 0;
+  border: 0;
+  border-top: 1px solid var(--ag-color-border);
+}
+
+.admin-invoice__legend {
+  float: left;
+  width: 100%;
+  margin: 0 0 var(--ag-space-3);
+  padding: 0;
+  color: var(--ag-color-text);
+  font-size: var(--ag-font-size-sm);
+  font-weight: 650;
+}
+
+.admin-invoice__legend + * {
+  clear: both;
+}
+
+.admin-invoice__items .ag-card__content > .ag-muted,
 .admin-invoice__items .ag-section__body > .ag-muted {
   margin-top: var(--ag-space-4);
   line-height: 1.5;
@@ -190,13 +219,19 @@
     width: 100%;
   }
 
+  /* Print and PDF share the row; the delete icon keeps its square size at the end. */
+  .admin-invoice__documents {
+    flex-wrap: nowrap;
+  }
+
   .admin-invoice__documents .ag-btn {
-    flex: 1 1 auto;
+    flex: 1 1 0;
+    min-width: 0;
     justify-content: center;
   }
 
-  .admin-invoice__documents .ag-btn--primary {
-    flex-basis: 100%;
+  .admin-invoice__documents .ag-icon-btn {
+    flex: 0 0 auto;
   }
 
   .admin-invoice__details .ag-dl > div {

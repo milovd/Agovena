@@ -86,16 +86,14 @@
                             </td>
                             <td class="ag-table__actions">
                                 <x-ag.row-actions>
-                                    @can('invoices.update')
-                                        <a
-                                            class="ag-icon-btn"
-                                            href="{{ route('admin.invoices.edit', $invoice) }}"
-                                            title="{{ __('admin.invoices.edit_action') }}"
-                                            aria-label="{{ __('admin.invoices.edit_action') }} {{ $invoice->number }}"
-                                        >
-                                            <x-ag.icon name="pencil" :size="16" />
-                                        </a>
-                                    @endcan
+                                    <a
+                                        class="ag-icon-btn"
+                                        href="{{ route('admin.invoices.show', $invoice) }}"
+                                        title="{{ __('admin.invoices.view_action') }}"
+                                        aria-label="{{ __('admin.invoices.view_action') }} {{ $invoice->number }}"
+                                    >
+                                        <x-ag.icon name="eye" :size="16" />
+                                    </a>
                                     <a
                                         class="ag-icon-btn"
                                         href="{{ route('admin.invoices.pdf', $invoice) }}"
