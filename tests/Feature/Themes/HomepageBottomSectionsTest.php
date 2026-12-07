@@ -100,26 +100,23 @@ test('section normalization keeps safe faq and highlight items and drops unknown
         ->and($out[2])->not->toHaveKey('items');
 });
 
-test('the customizer adds, customizes and limits faq and highlight items', function (): void {
+test('the customizer shows faq and highlight items directly and limits them', function (): void {
     $staff = $this->createStaff();
     homepageWith([['type' => 'faq', 'title' => 'FAQ'], ['type' => 'highlights', 'title' => 'Why us']]);
 
     Livewire::actingAs($staff)->test(Customize::class)
-        ->set('tab', 'homepage')
-        ->assertSee('wire:click="customizeSectionItems(0)"', false)
-        ->call('customizeSectionItems', 0)
         ->assertCount('sections.0.items', count(__('storefront.faq.defaults')))
+        ->call('selectSection', 0)
+        ->assertDontSee('customizeSectionItems', false)
         ->assertSeeHtml('="sections.0.items.0.question.en"')
+        // The default text is the field value; the item keeps pointing at the theme default.
+        ->assertSet('sections.0.items.0.question.en', __('storefront.faq.defaults.0.question'))
+        ->assertSet('sections.0.items.0.preset', 0)
         ->call('addSectionItem', 0)
         ->call('removeSectionItem', 0, 0)
-        ->call('customizeSectionItems', 1)
         ->assertCount('sections.1.items', 4)
         ->call('addSectionItem', 1)
-        ->assertCount('sections.1.items', 4)
-        ->call('addSection', 'faq')
-        ->assertSet('sections.2.type', 'faq')
-        ->call('addSection', 'highlights')
-        ->assertSet('sections.3.type', 'highlights');
+        ->assertCount('sections.1.items', 4);
 });
 
 test('the footer keeps the essentials and shows configured business details', function (): void {

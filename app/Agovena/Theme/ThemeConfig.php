@@ -179,18 +179,20 @@ final class ThemeConfig
     /**
      * Cleans a stored text value into a locale => text map. A plain string applies to every
      * language unless it is an old built-in default, which now follows the lang files.
+     * With $default, a text equal to the current default of its language is dropped: untouched
+     * copy is never stored, so a changed lang file shows at once.
      *
+     * @param  (\Closure(string): string)|null  $default
      * @return array<string, string>
      */
-    public function normalizeText(mixed $value, int $limit): array
+    public function normalizeText(mixed $value, int $limit, ?\Closure $default = null): array
     {
         if (is_string($value) || is_int($value) || is_float($value)) {
             $text = $this->cleanText($value, $limit);
             if ($text === '' || $this->isLegacyDefault($text)) {
                 return [];
             }
-
-            return array_fill_keys(self::locales(), $text);
+            $value = array_fill_keys(self::locales(), $text);
         }
 
         $out = [];
@@ -199,12 +201,18 @@ final class ThemeConfig
                 continue;
             }
             $clean = $this->cleanText($text, $limit);
-            if ($clean !== '') {
+            if ($clean !== '' && ($default === null || $clean !== $default($locale))) {
                 $out[$locale] = $clean;
             }
         }
 
         return $out;
+    }
+
+    /** @return array<string, string> */
+    public function normalizeFooterTagline(mixed $value): array
+    {
+        return $this->normalizeText($value, 240, static fn (string $locale): string => (string) trans('storefront.theme_defaults.footer_tagline', [], $locale));
     }
 
     /** The text for one language: the merchant's own text, else the given fallback. */
@@ -294,16 +302,19 @@ final class ThemeConfig
                 $fields = $type === 'faq' ? ['question', 'answer'] : ['title', 'text'];
                 $section['items'] = $this->localizeItems($section['items'], $type, $fields, $locale);
             }
-            if ($type === 'trust_strip') {
-                $section['items'] = $this->localizeItems($section['items'] ?? [], 'trust', ['title', 'text'], $locale);
-            }
             $out[] = $section;
         }
 
         return $out;
     }
 
-    /** @param list<mixed> $sections @return list<array<string, mixed>> */
+    /**
+     * Cleans stored sections. Types the theme no longer ships (such as the old trust strip) are
+     * dropped, so an older store keeps rendering.
+     *
+     * @param  list<mixed>  $sections
+     * @return list<array<string, mixed>>
+     */
     public function normalizeSections(array $sections): array
     {
         $out = [];
@@ -313,13 +324,13 @@ final class ThemeConfig
                 continue;
             }
             $type = (string) ($section['type'] ?? '');
-            if (! array_key_exists($type, self::SECTION_TEXT_FIELDS) && $type !== 'trust_strip') {
+            if (! array_key_exists($type, self::SECTION_TEXT_FIELDS)) {
                 continue;
             }
 
             $item = ['type' => $type];
-            foreach (self::SECTION_TEXT_FIELDS[$type] ?? [] as $field => $limit) {
-                $item[$field] = $this->normalizeText($section[$field] ?? '', $limit);
+            foreach (self::SECTION_TEXT_FIELDS[$type] as $field => $limit) {
+                $item[$field] = $this->normalizeText($section[$field] ?? '', $limit, fn (string $locale): string => $this->defaultText($type, $field, $locale));
             }
 
             if (in_array($type, ['hero', 'promo_split'], true)) {
@@ -337,9 +348,6 @@ final class ThemeConfig
             }
             if (in_array($type, ['highlights', 'faq'], true) && array_key_exists('items', $section)) {
                 $item['items'] = $this->normalizeSectionItems($type, $section['items']);
-            }
-            if ($type === 'trust_strip') {
-                $item['items'] = $this->normalizeItems($section['items'] ?? [], ['title' => 160, 'text' => 300], null, 6);
             }
 
             $out[] = $item;
@@ -384,7 +392,8 @@ final class ThemeConfig
                 $clean['preset'] = $preset;
             }
             foreach ($fields as $field => $max) {
-                $clean[$field] = $this->normalizeText($item[$field] ?? '', $max);
+                $default = isset($clean['preset']) ? fn (string $locale): string => (string) ($this->defaultItems((string) $defaults, $locale)[$clean['preset']][$field] ?? '') : null;
+                $clean[$field] = $this->normalizeText($item[$field] ?? '', $max, $default);
             }
             $first = array_key_first($fields);
             if (! isset($clean['preset']) && $clean[$first] === []) {
@@ -513,10 +522,15 @@ final class ThemeConfig
             if ($preset !== false && $preset < $presetCount) {
                 $clean['preset'] = $preset;
             }
+            $default = static fn (string $field): ?\Closure => null;
+            if (isset($clean['preset'])) {
+                $preset = $clean['preset'];
+                $default = fn (string $field): \Closure => fn (string $locale): string => (string) ($this->defaultItems('usp', $locale)[$preset][$field] ?? '');
+            }
             $clean += [
-                'text' => $this->normalizeText($item['text'] ?? '', 240),
-                'short' => $this->normalizeText($item['short'] ?? '', 120),
-                'emphasis' => $this->normalizeText($item['emphasis'] ?? '', 120),
+                'text' => $this->normalizeText($item['text'] ?? '', 240, $default('text')),
+                'short' => $this->normalizeText($item['short'] ?? '', 120, $default('short')),
+                'emphasis' => $this->normalizeText($item['emphasis'] ?? '', 120, $default('emphasis')),
                 'href' => $this->safeHref($item['href'] ?? ''),
                 'highlight' => filter_var($item['highlight'] ?? false, FILTER_VALIDATE_BOOLEAN),
             ];
@@ -557,6 +571,21 @@ final class ThemeConfig
         }
 
         return $item;
+    }
+
+    /**
+     * A benefit text as HTML with its bold part: the first place the bold words appear in the
+     * text (any case), or in front of the text when they do not appear in it.
+     */
+    public static function emphasizeHtml(string $text, string $emphasis): string
+    {
+        $position = $emphasis !== '' ? mb_stripos($text, $emphasis) : false;
+        if ($position === false) {
+            return $emphasis !== '' ? '<strong>'.e($emphasis).'</strong> '.e($text) : e($text);
+        }
+        $length = mb_strlen($emphasis);
+
+        return e(mb_substr($text, 0, $position)).'<strong>'.e(mb_substr($text, $position, $length)).'</strong>'.e(mb_substr($text, $position + $length));
     }
 
     // ---------------------------------------------------------------- admin colours

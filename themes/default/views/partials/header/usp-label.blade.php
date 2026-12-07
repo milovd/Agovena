@@ -1,15 +1,14 @@
 @php
     // In the customizer preview the text is typed in place: the editable part holds exactly the stored text.
     $formatUspLabel = static function (string $text, string $emphasis, string $editAttribute): string {
-        if ($emphasis !== '' && str_starts_with(mb_strtolower($text), mb_strtolower($emphasis))) {
-            $lead = $editAttribute === '' ? $emphasis : mb_substr($text, 0, mb_strlen($emphasis));
-            $html = '<strong>'.e($lead).'</strong>'.e(mb_substr($text, mb_strlen($emphasis)));
+        // Bold words found in the text stay inside the editable text; otherwise they lead outside it.
+        if ($emphasis === '' || mb_stripos($text, $emphasis) !== false || $editAttribute === '') {
+            $html = \App\Agovena\Theme\ThemeConfig::emphasizeHtml($text, $emphasis);
 
             return $editAttribute === '' ? $html : '<span'.$editAttribute.'>'.$html.'</span>';
         }
-        $body = $editAttribute === '' ? e($text) : '<span'.$editAttribute.'>'.e($text).'</span>';
 
-        return $emphasis !== '' ? '<strong>'.e($emphasis).'</strong> '.$body : $body;
+        return '<strong>'.e($emphasis).'</strong> <span'.$editAttribute.'>'.e($text).'</span>';
     };
 
     $preview = app(\App\Agovena\Theme\ThemePreview::class);

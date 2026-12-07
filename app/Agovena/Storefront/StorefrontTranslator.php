@@ -37,4 +37,14 @@ final class StorefrontTranslator extends Translator
 
         return $replace === [] ? $override : $this->makeReplacements($override, $replace);
     }
+
+    /**
+     * The lang file text without the merchant's overrides.
+     *
+     * @return string|array<mixed>
+     */
+    public function fileText(string $key, string $locale)
+    {
+        return parent::get($key, [], $locale);
+    }
 }

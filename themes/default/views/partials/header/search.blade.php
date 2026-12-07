@@ -17,6 +17,7 @@
             @input="onSuggestInput()"
             @focus="onSuggestInput()"
             placeholder="{{ __('storefront.search.placeholder') }}"
+            @previewPlaceholder('storefront.search.placeholder')
             autocomplete="off"
             aria-autocomplete="list"
             aria-controls="{{ $suggestId }}"

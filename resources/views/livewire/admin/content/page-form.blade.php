@@ -18,7 +18,6 @@
         ['align_center', 'align-center', 'setAlign(\'center\')', 'align === \'center\''],
         ['align_right', 'align-right', 'setAlign(\'right\')', 'align === \'right\''],
     ];
-    $statusOptions = ['draft' => 'pencil', 'published' => 'globe'];
 @endphp
 <div class="admin-page admin-page--page-form page-doc">
     <header class="theme-editor__bar page-doc__bar">
@@ -40,6 +39,18 @@
         </div>
         <span aria-hidden="true"></span>
         <div class="theme-editor__actions">
+            {{-- Compact status next to View page; the dot follows the selected option before the round trip ends. --}}
+            <label class="page-status" title="{{ __('admin.content.pages.status_help.'.$status) }}">
+                <span class="visually-hidden">{{ __('admin.content.pages.visibility') }}</span>
+                <span class="page-status__dot" aria-hidden="true"></span>
+                <select class="page-status__select" wire:model.live="status" aria-describedby="page-status-hint">
+                    @foreach (['draft', 'published'] as $statusOption)
+                        <option value="{{ $statusOption }}">{{ __('admin.content.pages.'.$statusOption) }}</option>
+                    @endforeach
+                </select>
+                <x-ag.icon name="chevron-down" :size="14" class="page-status__chevron" />
+                <span id="page-status-hint" class="visually-hidden">{{ __('admin.content.pages.status_help.'.$status) }}</span>
+            </label>
             @if ($publicUrl)
                 <a class="ag-btn ag-btn--secondary" href="{{ $publicUrl }}" target="_blank" rel="noopener">
                     <x-ag.icon name="external-link" :size="16" />
@@ -68,7 +79,7 @@
                     @error('slug') <p class="ag-field__error">{{ $message }}</p> @enderror
                 </div>
 
-                <div class="ag-page-form__content" aria-labelledby="page-editor-label" x-data="agPageEditor" data-initial-body="{{ $body }}" data-image-input="page-image" x-on:page-image-uploaded.window="insertImage($event.detail.url, $event.detail.alt)" data-link-prompt="{{ __('admin.content.pages.editor.link_prompt') }}" data-link-new-tab-prompt="{{ __('admin.content.pages.editor.link_new_tab_prompt') }}" data-image-alt-prompt="{{ __('admin.content.pages.editor.image_alt_prompt') }}">
+                <div class="ag-page-form__content" aria-labelledby="page-editor-label" x-data="agPageEditor" data-initial-body="{{ $body }}" data-image-input="page-image" x-on:page-image-uploaded.window="insertImage($event.detail.url, $event.detail.alt)" data-link-prompt="{{ __('admin.content.pages.editor.link_prompt') }}" data-link-new-tab-prompt="{{ __('admin.content.pages.editor.link_new_tab_prompt') }}" data-image-alt-prompt="{{ __('admin.content.pages.editor.image_alt_prompt') }}" data-code-label="{{ __('admin.content.pages.editor.html') }}" data-fold-line="{{ __('admin.content.pages.editor.fold_line') }}" data-unfold-line="{{ __('admin.content.pages.editor.unfold_line') }}" data-folded-code="{{ __('admin.content.pages.editor.folded_code') }}">
                     <span class="visually-hidden" id="page-editor-label">{{ __('admin.content.pages.body') }}</span>
                     {{-- The toolbar image button opens this picker; Livewire uploads on change and the component asks for the alt text afterwards. --}}
                     <input id="page-image" class="visually-hidden" type="file" accept="image/jpeg,image/png,image/webp,image/gif" wire:model="image" x-on:livewire-upload-finish="imageUploaded()" aria-label="{{ __('admin.content.pages.editor.image') }}" tabindex="-1">
@@ -100,10 +111,8 @@
                         <div wire:ignore x-show="mode === 'visual'">
                             <div id="page-editor" x-ref="canvas" class="ag-page-editor__canvas" aria-label="{{ __('admin.content.pages.body') }}"></div>
                         </div>
-                        <div class="ag-code-editor" x-show="mode === 'html'" x-cloak>
-                            <pre class="ag-code-editor__highlight" aria-hidden="true"><code x-ref="highlight"></code></pre>
-                            <textarea x-ref="source" class="ag-code-editor__input" x-model="content" x-on:input="updateSource()" x-on:scroll="syncScroll()" x-on:keydown.tab="insertTab($event)" x-on:click="trackSource()" x-on:keyup="trackSource()" x-on:select="trackSource()" aria-label="{{ __('admin.content.pages.editor.html') }}" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off"></textarea>
-                        </div>
+                        {{-- CodeMirror mounts here on first use; wire:ignore keeps Livewire morphs away from its DOM. --}}
+                        <div class="ag-code-editor" wire:ignore x-show="mode === 'html'" x-cloak x-ref="code"></div>
                     </div>
                     @error('body') <p class="ag-field__error">{{ $message }}</p> @enderror
                     @error('image') <p class="ag-field__error">{{ $message }}</p> @enderror
@@ -111,27 +120,5 @@
                 </div>
             </section>
         </div>
-
-        <aside class="ag-page-form__side">
-            <section class="ag-card ag-page-form__publication" aria-labelledby="page-status-heading">
-                <header class="ag-card__header">
-                    <x-ag.icon-tile name="send" tone="emerald" />
-                    <h2 id="page-status-heading" class="ag-card__title">{{ __('admin.content.pages.publish') }}</h2>
-                </header>
-                <div class="ag-card__content">
-                    <div class="page-doc__segmented" role="radiogroup" aria-labelledby="page-status-heading" aria-describedby="page-status-hint">
-                        @foreach ($statusOptions as $statusOption => $statusIcon)
-                            <label @class(['page-doc__segment', 'is-active' => $status === $statusOption])>
-                                <input type="radio" name="page-status" value="{{ $statusOption }}" wire:model.live="status" class="visually-hidden">
-                                <x-ag.icon :name="$statusIcon" :size="15" />
-                                <span>{{ __('admin.content.pages.'.$statusOption) }}</span>
-                            </label>
-                        @endforeach
-                    </div>
-                    <p id="page-status-hint" class="ag-field__hint page-doc__status-hint">{{ __('admin.content.pages.status_help.'.$status) }}</p>
-                    @error('status') <p class="ag-field__error">{{ $message }}</p> @enderror
-                </div>
-            </section>
-        </aside>
     </form>
 </div>

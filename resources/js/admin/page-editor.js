@@ -1,7 +1,7 @@
 /*
- * Page body editor: Tiptap in Visual mode, a code editor (textarea over a highlight layer) in HTML mode.
+ * Page body editor: Tiptap in Visual mode, CodeMirror (page-code-editor.js, loaded on demand) in HTML mode.
  * Both modes edit the same `content` string, which is deferred to Livewire `body`.
- * The pure helpers below (formatHtml, highlightHtml and the *Source toolbar helpers) are unit tested.
+ * The pure helpers below (formatHtml, sourceForHtmlMode and the *Source toolbar helpers) are unit tested.
  */
 
 const BLOCK_TAGS = new Set([
@@ -122,41 +122,24 @@ export function formatHtml(html) {
     return lines.join('\n');
 }
 
-function tagSegments(token) {
-    const segments = [['ag-code__punct', token.closing ? '</' : '<'], ['ag-code__tag', token.rawName]];
-    for (const [, space, name, equals, value] of token.attributes.matchAll(ATTRIBUTE_PATTERN)) {
-        segments.push([null, space], ['ag-code__attr', name]);
-        if (equals !== undefined) segments.push(['ag-code__punct', equals], ['ag-code__value', value]);
-    }
-    segments.push([null, token.tail.replace('/', '')], ['ag-code__punct', token.tail.includes('/') ? '/>' : '>']);
-    return segments;
+/** True for HTML on a single line, as the visual editor produces it; hand formatted source has line breaks. */
+export function isSingleLineHtml(html) {
+    return !String(html).trim().includes('\n');
 }
 
-function tokenSegments(token) {
-    if (token.type === 'comment') return [['ag-code__comment', token.value]];
-    if (token.type === 'tag') return tagSegments(token);
-    return [[null, token.value]];
+/** Equal markup apart from formatting whitespace, so a source that Tiptap merely reflowed keeps its layout. */
+export function sameMarkup(first, second) {
+    return formatHtml(first) === formatHtml(second);
 }
 
-/** Highlighted markup per source line; spans never cross a line break so each line is valid on its own. */
-export function highlightLines(html) {
-    const lines = [''];
-    for (const token of tokenizeHtml(html)) {
-        for (const [className, text] of tokenSegments(token)) {
-            text.split('\n').forEach((part, index) => {
-                if (index > 0) lines.push('');
-                if (part === '') return;
-                const escaped = escapeHtml(part);
-                lines[lines.length - 1] += className ? `<span class="${className}">${escaped}</span>` : escaped;
-            });
-        }
-    }
-    return lines;
-}
-
-/** Builds the escaped highlight markup for the HTML mode layer; raw source never reaches the DOM unescaped. */
-export function highlightHtml(html) {
-    return highlightLines(html).join('\n');
+/**
+ * Source shown when HTML mode opens. The merchant's own layout comes back when the visual editor did not change
+ * the markup since it was loaded or last left HTML mode; single-line visual output is pretty-printed; anything
+ * else is shown exactly as is.
+ */
+export function sourceForHtmlMode(visualHtml, snapshot = null) {
+    if (snapshot && snapshot.visual === visualHtml) return snapshot.source;
+    return isSingleLineHtml(visualHtml) ? formatHtml(visualHtml) : visualHtml;
 }
 
 const HTML_MARKS = {
@@ -261,217 +244,233 @@ export function listSource(text, start, end, ordered) {
 
 export function registerPageEditorComponents(Alpine) {
     const raw = (value) => (typeof Alpine.raw === 'function' ? Alpine.raw(value) : value);
+    let codeModule = null;
 
-    Alpine.data('agPageEditor', () => ({
-        mode: 'visual',
-        content: '',
-        editor: null,
-        disposed: false,
-        active: {},
-        block: 'p',
-        align: 'left',
-        sourceCaret: null,
-        async init() {
-            this.content = this.$root.dataset.initialBody ?? '';
-            this.$wire.set('body', this.content, false);
-            this.$watch?.('content', () => this.renderSource());
-            const { Editor, pageEditorExtensions } = await import('./page-editor-runtime.js');
-            if (this.disposed) return;
-            this.editor = new Editor({
-                element: this.$refs.canvas,
-                extensions: pageEditorExtensions(),
-                content: this.content,
-                editorProps: { attributes: { 'aria-labelledby': 'page-editor-label', 'aria-multiline': 'true', role: 'textbox' } },
-                onUpdate: ({ editor }) => {
-                    this.content = editor.getHTML();
-                    this.$wire.set('body', this.content, false);
-                },
-                onTransaction: () => this.refreshState(),
-            });
-            this.refreshState();
-        },
-        destroy() {
-            this.disposed = true;
-            raw(this.editor)?.destroy();
-        },
-        refreshState() {
-            const editor = raw(this.editor);
-            if (!editor || this.mode !== 'visual' || typeof editor.isActive !== 'function') return;
-            this.active = Object.fromEntries(Object.keys(VISUAL_COMMANDS).concat('link').map((name) => [name, editor.isActive(name)]));
-            this.block = editor.isActive('heading', { level: 2 }) ? 'h2' : (editor.isActive('heading', { level: 3 }) ? 'h3' : 'p');
-            this.align = editor.isActive({ textAlign: 'center' }) ? 'center' : (editor.isActive({ textAlign: 'right' }) ? 'right' : 'left');
-        },
-        setMode(mode) {
-            if (mode !== this.mode && (mode === 'visual' || mode === 'html')) this.toggleSource();
-        },
-        toggleSource() {
-            const editor = raw(this.editor);
-            if (this.mode === 'html') {
-                editor.commands.setContent(this.content);
-                this.content = editor.getHTML();
+    // The CodeMirror view lives outside Alpine's reactive state: a proxied view breaks its transactions.
+    Alpine.data('agPageEditor', () => {
+        let codeView = null;
+        return {
+            mode: 'visual',
+            content: '',
+            editor: null,
+            disposed: false,
+            active: {},
+            block: 'p',
+            align: 'left',
+            sourceCaret: null,
+            sourceSnapshot: null,
+            async init() {
+                this.content = this.$root.dataset.initialBody ?? '';
                 this.$wire.set('body', this.content, false);
-                this.mode = 'visual';
+                this.$watch?.('content', () => this.syncSource());
+                const { Editor, pageEditorExtensions } = await import('./page-editor-runtime.js');
+                if (this.disposed) return;
+                this.editor = new Editor({
+                    element: this.$refs.canvas,
+                    extensions: pageEditorExtensions(),
+                    content: this.content,
+                    editorProps: { attributes: { 'aria-labelledby': 'page-editor-label', 'aria-multiline': 'true', role: 'textbox' } },
+                    onUpdate: ({ editor }) => {
+                        this.content = editor.getHTML();
+                        this.$wire.set('body', this.content, false);
+                    },
+                    onTransaction: () => this.refreshState(),
+                });
+                this.rememberSource(this.content);
                 this.refreshState();
-            } else {
-                this.content = formatHtml(editor.getHTML());
+            },
+            destroy() {
+                this.disposed = true;
+                raw(this.editor)?.destroy();
+                codeView?.destroy();
+                codeView = null;
+            },
+            /** Keeps the merchant's source layout while the visual editor holds the same markup. */
+            rememberSource(source) {
+                const visual = raw(this.editor)?.getHTML?.();
+                this.sourceSnapshot = typeof visual === 'string' && sameMarkup(source, visual) ? { source, visual } : null;
+            },
+            refreshState() {
+                const editor = raw(this.editor);
+                if (!editor || this.mode !== 'visual' || typeof editor.isActive !== 'function') return;
+                this.active = Object.fromEntries(Object.keys(VISUAL_COMMANDS).concat('link').map((name) => [name, editor.isActive(name)]));
+                this.block = editor.isActive('heading', { level: 2 }) ? 'h2' : (editor.isActive('heading', { level: 3 }) ? 'h3' : 'p');
+                this.align = editor.isActive({ textAlign: 'center' }) ? 'center' : (editor.isActive({ textAlign: 'right' }) ? 'right' : 'left');
+            },
+            setMode(mode) {
+                if (mode !== this.mode && (mode === 'visual' || mode === 'html')) this.toggleSource();
+            },
+            toggleSource() {
+                const editor = raw(this.editor);
+                if (this.mode === 'html') {
+                    // Tiptap only shows the source; when it keeps the same markup, the stored body keeps the merchant's layout.
+                    const source = this.content;
+                    editor.commands.setContent(source, { emitUpdate: false });
+                    this.rememberSource(source);
+                    this.content = this.sourceSnapshot ? source : editor.getHTML();
+                    this.$wire.set('body', this.content, false);
+                    this.mode = 'visual';
+                    this.refreshState();
+                } else {
+                    this.content = sourceForHtmlMode(editor.getHTML(), this.sourceSnapshot);
+                    this.$wire.set('body', this.content, false);
+                    this.mode = 'html';
+                    this.active = {};
+                    this.sourceCaret = null;
+                    this.openCodeEditor();
+                }
+            },
+            /** Mounts CodeMirror on first use; later switches only replace its document. */
+            async openCodeEditor() {
+                const host = this.$refs?.code;
+                if (!host) return;
+                if (codeView) {
+                    this.syncSource();
+                    this.$nextTick?.(() => codeView?.requestMeasure());
+                    return;
+                }
+                codeModule ??= await import('./page-code-editor.js');
+                if (this.disposed || codeView) return;
+                const data = this.$root.dataset;
+                codeView = codeModule.createCodeEditor(host, this.content, {
+                    label: data.codeLabel,
+                    phrases: { 'Fold line': data.foldLine, 'Unfold line': data.unfoldLine, 'folded code': data.foldedCode, unfold: data.unfoldLine },
+                    onChange: (text) => {
+                        if (text === this.content) return;
+                        this.content = text;
+                        this.$wire.set('body', text, false);
+                    },
+                    onSelection: (from) => this.trackSource(from),
+                });
+            },
+            /** Pushes source changes made outside CodeMirror (toolbar, image upload) into it. */
+            syncSource(selection = null) {
+                if (codeView && codeModule && this.mode === 'html') codeModule.syncCodeEditor(codeView, this.content, selection);
+            },
+            sourceSelection() {
+                if (codeView) {
+                    const { from, to } = codeView.state.selection.main;
+                    return [from, to];
+                }
+                const caret = this.sourceCaret ?? this.content.length;
+                return [caret, caret];
+            },
+            trackSource(start = this.sourceSelection()[0]) {
+                this.sourceCaret = start;
+                const block = sourceBlockAt(this.content, start);
+                this.block = block && BLOCK_FORMATS.includes(block.tag) ? block.tag : 'p';
+                this.align = alignmentOfTag(block?.openTag);
+            },
+            applySource(result) {
+                this.content = result.text;
+                this.sourceCaret = result.end;
                 this.$wire.set('body', this.content, false);
-                this.mode = 'html';
-                this.active = {};
-                this.sourceCaret = null;
-                this.renderSource();
-            }
-        },
-        /** One block per source line, numbered through data-line, so wrapped lines keep their number on the first row. */
-        highlighted() {
-            return highlightLines(this.content).map((line, index) => `<span class="ag-code-editor__line" data-line="${index + 1}">${line}</span>`).join('');
-        },
-        /** The Alpine CSP build forbids x-html, so the highlight layer is painted here whenever content changes. */
-        renderSource() {
-            if (this.$refs?.highlight) this.$refs.highlight.innerHTML = this.highlighted();
-        },
-        syncScroll() {
-            const area = this.$refs?.source;
-            if (area && this.$refs.highlight) this.$refs.highlight.style.transform = `translate(${-area.scrollLeft}px, ${-area.scrollTop}px)`;
-        },
-        insertTab(event) {
-            if (event?.shiftKey) return;
-            event?.preventDefault?.();
-            const [start, end] = this.sourceSelection();
-            this.applySource({ text: this.content.slice(0, start) + INDENT + this.content.slice(end), start: start + INDENT.length, end: start + INDENT.length });
-        },
-        updateSource() {
-            this.$wire.set('body', this.content, false);
-            this.trackSource();
-        },
-        sourceSelection() {
-            const area = this.$refs?.source;
-            if (area && typeof area.selectionStart === 'number') return [area.selectionStart, area.selectionEnd];
-            const caret = this.sourceCaret ?? this.content.length;
-            return [caret, caret];
-        },
-        trackSource() {
-            const [start] = this.sourceSelection();
-            this.sourceCaret = start;
-            const block = sourceBlockAt(this.content, start);
-            this.block = block && BLOCK_FORMATS.includes(block.tag) ? block.tag : 'p';
-            this.align = alignmentOfTag(block?.openTag);
-        },
-        applySource(result) {
-            this.content = result.text;
-            this.sourceCaret = result.end;
-            this.$wire.set('body', this.content, false);
-            const area = this.$refs?.source;
-            if (!area) return;
-            area.value = this.content;
-            const restore = () => {
-                area.focus();
-                area.setSelectionRange(result.start, result.end);
-                this.trackSource();
-            };
-            if (typeof this.$nextTick === 'function') this.$nextTick(restore);
-            else restore();
-        },
-        format(name) {
-            if (!(name in VISUAL_COMMANDS)) return;
-            if (this.mode === 'html') {
-                const [start, end] = this.sourceSelection();
-                if (name in HTML_MARKS) this.applySource(wrapSource(this.content, start, end, ...HTML_MARKS[name]));
-                else if (name === 'blockquote') this.applySource(wrapSource(this.content, start, end, '<blockquote><p>', '</p></blockquote>'));
-                else this.applySource(listSource(this.content, start, end, name === 'orderedList'));
-                return;
-            }
-            raw(this.editor).chain().focus()[VISUAL_COMMANDS[name]]().run();
-        },
-        setBlock(value) {
-            const format = BLOCK_FORMATS.includes(value) ? value : 'p';
-            this.block = format;
-            if (this.mode === 'html') {
-                const [start, end] = this.sourceSelection();
-                this.applySource(blockSource(this.content, start, end, format));
-                return;
-            }
-            const chain = raw(this.editor).chain().focus();
-            if (format === 'p') chain.setParagraph().run();
-            else chain.setHeading({ level: Number(format.slice(1)) }).run();
-        },
-        setAlign(alignment) {
-            if (!ALIGNMENTS.includes(alignment)) return;
-            this.align = alignment;
-            if (this.mode === 'html') {
-                const [start, end] = this.sourceSelection();
-                this.applySource(alignSource(this.content, start, end, alignment));
-                return;
-            }
-            raw(this.editor).chain().focus().setPageTextAlign(alignment).run();
-        },
-        toggleHeading(level) {
-            raw(this.editor).chain().focus().toggleHeading({ level }).run();
-        },
-        toggleBold() {
-            this.format('bold');
-        },
-        toggleItalic() {
-            this.format('italic');
-        },
-        toggleList(type) {
-            this.format(type === 'ordered' ? 'orderedList' : 'bulletList');
-        },
-        setLink() {
-            const editor = raw(this.editor);
-            const current = this.mode === 'visual' ? (editor?.getAttributes?.('link')?.href ?? '') : '';
-            const url = window.prompt(this.$root.dataset.linkPrompt, current);
-            if (url === null || url === undefined) return;
-            const href = url.trim();
-            if (href === '') {
-                if (this.mode === 'visual' && current) editor.chain().focus().unsetLink().run();
-                return;
-            }
-            const newTab = window.confirm(this.$root.dataset.linkNewTabPrompt);
-            if (this.mode === 'html') {
-                const [start, end] = this.sourceSelection();
-                const target = newTab ? ' target="_blank"' : '';
-                this.applySource(wrapSource(this.content, start, end, `<a href="${escapeHtml(href)}"${target}>`, '</a>', href));
-                return;
-            }
-            editor.chain().focus().setLink({ href, target: newTab ? '_blank' : null }).run();
-        },
-        imageInput() {
-            return document.getElementById(this.$root.dataset.imageInput);
-        },
-        pickImage() {
-            if (this.mode === 'html') this.sourceCaret = this.sourceSelection()[0];
-            this.imageInput()?.click();
-        },
-        /** Runs once Livewire holds the upload: asks for the description, then lets the server stage and dispatch the image. */
-        imageUploaded() {
-            const input = this.imageInput();
-            if (input) input.value = '';
-            const alt = (window.prompt(this.$root.dataset.imageAltPrompt, '') ?? '').trim();
-            if (alt === '') return;
-            this.$wire.set('imageAlt', alt, false);
-            this.$wire.uploadImage();
-        },
-        insertImage(url, alt) {
-            const isStored = /^\/storage\/pages\/[A-Za-z0-9]{40}\.(?:jpg|jpeg|png|webp|gif)$/.test(url);
-            let isPreview = false;
-            if (!isStored && typeof window !== 'undefined') {
-                try {
-                    const preview = new URL(url, window.location.origin);
-                    isPreview = preview.origin === window.location.origin
-                        && /^\/livewire(?:-[a-f0-9]+)?\/preview-file\/[^/?#]+$/.test(preview.pathname)
-                        && preview.searchParams.has('expires') && preview.searchParams.has('signature');
-                } catch { /* Ignore malformed image sources. */ }
-            }
-            if ((!isStored && !isPreview) || !alt) return;
-            if (this.mode === 'html') {
-                const image = `<img src="${escapeHtml(url)}" alt="${escapeHtml(alt)}">`;
-                const caret = this.sourceCaret === null ? this.content.length : Math.min(this.sourceCaret, this.content.length);
-                this.content = this.content.slice(0, caret) + image + this.content.slice(caret);
-                this.sourceCaret = caret + image.length;
-                this.$wire.set('body', this.content, false);
-                return;
-            }
-            raw(this.editor).chain().focus().setImage({ src: url, alt }).run();
-        },
-    }));
+                if (!codeView) return;
+                this.syncSource({ start: result.start, end: result.end });
+                codeView.focus();
+            },
+            format(name) {
+                if (!(name in VISUAL_COMMANDS)) return;
+                if (this.mode === 'html') {
+                    const [start, end] = this.sourceSelection();
+                    if (name in HTML_MARKS) this.applySource(wrapSource(this.content, start, end, ...HTML_MARKS[name]));
+                    else if (name === 'blockquote') this.applySource(wrapSource(this.content, start, end, '<blockquote><p>', '</p></blockquote>'));
+                    else this.applySource(listSource(this.content, start, end, name === 'orderedList'));
+                    return;
+                }
+                raw(this.editor).chain().focus()[VISUAL_COMMANDS[name]]().run();
+            },
+            setBlock(value) {
+                const format = BLOCK_FORMATS.includes(value) ? value : 'p';
+                this.block = format;
+                if (this.mode === 'html') {
+                    const [start, end] = this.sourceSelection();
+                    this.applySource(blockSource(this.content, start, end, format));
+                    return;
+                }
+                const chain = raw(this.editor).chain().focus();
+                if (format === 'p') chain.setParagraph().run();
+                else chain.setHeading({ level: Number(format.slice(1)) }).run();
+            },
+            setAlign(alignment) {
+                if (!ALIGNMENTS.includes(alignment)) return;
+                this.align = alignment;
+                if (this.mode === 'html') {
+                    const [start, end] = this.sourceSelection();
+                    this.applySource(alignSource(this.content, start, end, alignment));
+                    return;
+                }
+                raw(this.editor).chain().focus().setPageTextAlign(alignment).run();
+            },
+            toggleHeading(level) {
+                raw(this.editor).chain().focus().toggleHeading({ level }).run();
+            },
+            toggleBold() {
+                this.format('bold');
+            },
+            toggleItalic() {
+                this.format('italic');
+            },
+            toggleList(type) {
+                this.format(type === 'ordered' ? 'orderedList' : 'bulletList');
+            },
+            setLink() {
+                const editor = raw(this.editor);
+                const current = this.mode === 'visual' ? (editor?.getAttributes?.('link')?.href ?? '') : '';
+                const url = window.prompt(this.$root.dataset.linkPrompt, current);
+                if (url === null || url === undefined) return;
+                const href = url.trim();
+                if (href === '') {
+                    if (this.mode === 'visual' && current) editor.chain().focus().unsetLink().run();
+                    return;
+                }
+                const newTab = window.confirm(this.$root.dataset.linkNewTabPrompt);
+                if (this.mode === 'html') {
+                    const [start, end] = this.sourceSelection();
+                    const target = newTab ? ' target="_blank"' : '';
+                    this.applySource(wrapSource(this.content, start, end, `<a href="${escapeHtml(href)}"${target}>`, '</a>', href));
+                    return;
+                }
+                editor.chain().focus().setLink({ href, target: newTab ? '_blank' : null }).run();
+            },
+            imageInput() {
+                return document.getElementById(this.$root.dataset.imageInput);
+            },
+            pickImage() {
+                if (this.mode === 'html') this.sourceCaret = this.sourceSelection()[0];
+                this.imageInput()?.click();
+            },
+            /** Runs once Livewire holds the upload: asks for the description, then lets the server stage and dispatch the image. */
+            imageUploaded() {
+                const input = this.imageInput();
+                if (input) input.value = '';
+                const alt = (window.prompt(this.$root.dataset.imageAltPrompt, '') ?? '').trim();
+                if (alt === '') return;
+                this.$wire.set('imageAlt', alt, false);
+                this.$wire.uploadImage();
+            },
+            insertImage(url, alt) {
+                const isStored = /^\/storage\/pages\/[A-Za-z0-9]{40}\.(?:jpg|jpeg|png|webp|gif)$/.test(url);
+                let isPreview = false;
+                if (!isStored && typeof window !== 'undefined') {
+                    try {
+                        const preview = new URL(url, window.location.origin);
+                        isPreview = preview.origin === window.location.origin
+                            && /^\/livewire(?:-[a-f0-9]+)?\/preview-file\/[^/?#]+$/.test(preview.pathname)
+                            && preview.searchParams.has('expires') && preview.searchParams.has('signature');
+                    } catch { /* Ignore malformed image sources. */ }
+                }
+                if ((!isStored && !isPreview) || !alt) return;
+                if (this.mode === 'html') {
+                    const image = `<img src="${escapeHtml(url)}" alt="${escapeHtml(alt)}">`;
+                    const caret = this.sourceCaret === null ? this.content.length : Math.min(this.sourceCaret, this.content.length);
+                    this.content = this.content.slice(0, caret) + image + this.content.slice(caret);
+                    this.sourceCaret = caret + image.length;
+                    this.$wire.set('body', this.content, false);
+                    return;
+                }
+                raw(this.editor).chain().focus().setImage({ src: url, alt }).run();
+            },
+        };
+    });
 }

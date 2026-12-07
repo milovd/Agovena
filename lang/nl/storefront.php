@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 return [
     'skip_to_content' => 'Ga naar inhoud',
-    'shop' => 'Shop',
+    'shop' => 'Winkel',
     'meta_description' => 'Self-hosted commerce voor producten, diensten, domeinen en abonnementen.',
     'cookie_consent' => [
         'eyebrow' => 'Privacy',
@@ -53,7 +53,7 @@ return [
         'account_menu' => 'Accountmenu',
         'login' => 'Inloggen',
         'register' => 'Registreren',
-        'dashboard' => 'Dashboard',
+        'dashboard' => 'Overzicht',
         'orders' => 'Bestellingen',
         'admin' => 'Admin',
         'admin_hint' => 'Open de Admin voor deze winkel',
@@ -341,7 +341,8 @@ return [
     ],
 
     'home' => [
-        'trust_aria' => 'Waarom bij ons winkelen',
+        'category_products_one' => ':count product',
+        'category_products_other' => ':count producten',
     ],
 
     'categories' => [
@@ -353,7 +354,7 @@ return [
     ],
 
     'footer' => [
-        'shop' => 'Shop',
+        'shop' => 'Winkel',
         'account' => 'Account',
         'explore' => 'Ontdekken',
         'legal' => 'Juridisch',
@@ -361,7 +362,7 @@ return [
         'contact' => 'Contact',
         'vat' => 'Btw :number',
         'company_number' => 'Ondernemingsnr. :number',
-        'support' => 'Support',
+        'support' => 'Ondersteuning',
     ],
 
     'flash' => [
@@ -404,7 +405,8 @@ return [
 
     'hero' => [
         'spotlight_fallback' => 'Bekijk de catalogus',
-        'categories_count' => '{1} :count categorie|[2,*] :count categorieën',
+        'categories_one' => ':count categorie',
+        'categories_other' => ':count categorieën',
         'browse_catalog' => 'Bekijk de volledige catalogus',
         'account_heading' => 'Mijn account',
         'orders' => 'Je bestellingen',
@@ -420,7 +422,7 @@ return [
     'theme_defaults' => [
         'footer_tagline' => 'Kwaliteitsproducten, duidelijke prijzen en eenvoudig winkelen.',
         'hero' => [
-            'eyebrow' => 'Self-hosted commerce',
+            'eyebrow' => 'Zelf gehoste commerce',
             'title' => 'Producten, downloads en diensten in één winkel',
             'lede' => 'Open source commerce voor iedereen.',
             'cta_label' => 'Bekijk de catalogus',

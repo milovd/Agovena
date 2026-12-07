@@ -35,10 +35,10 @@
         @if ($product->category)
             <span aria-hidden="true">/</span>
             @if ($product->category->parent)
-                <a href="{{ route('storefront.category', $product->category->parent->slug) }}">{{ $product->category->parent->name }}</a>
+                <a href="{{ route('storefront.category', $product->category->parent->slug) }}">{{ $product->category->parent->localizedName() }}</a>
                 <span aria-hidden="true">/</span>
             @endif
-            <a href="{{ route('storefront.category', $product->category->slug) }}">{{ $product->category->name }}</a>
+            <a href="{{ route('storefront.category', $product->category->slug) }}">{{ $product->category->localizedName() }}</a>
         @endif
         <span aria-hidden="true">/</span>
         <span aria-current="page">{{ $product->localizedName() }}</span>

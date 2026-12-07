@@ -36,7 +36,7 @@
                                     <img src="{{ $categoryImageUrl }}" alt="">
                                 @endif
                             </span>
-                            <span class="store-cats__label">{{ $category->name }}</span>
+                            <span class="store-cats__label" @previewCategory($category->id)>{{ $category->localizedName() }}</span>
                         </a>
                         @if ($category->children->isNotEmpty())
                             <button
@@ -45,7 +45,7 @@
                                 @click="toggleMobileCategory({{ $category->id }})"
                                 :aria-expanded="(mobileCategoryOpen === {{ $category->id }}).toString()"
                                 aria-controls="store-mobile-category-{{ $category->id }}"
-                                aria-label="{{ __('storefront.nav.categories') }}: {{ $category->name }}"
+                                aria-label="{{ __('storefront.nav.categories') }}: {{ $category->localizedName() }}"
                             >
                                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
                             </button>
@@ -65,10 +65,10 @@
                             x-transition:leave-start="store-drawer__category-children--leave-start"
                             x-transition:leave-end="store-drawer__category-children--leave-end"
                             role="region"
-                            aria-label="{{ $category->name }}"
+                            aria-label="{{ $category->localizedName() }}"
                         >
                             @foreach ($category->children as $child)
-                                <a href="{{ route('storefront.category', $child->slug) }}" @click="closeDrawerOnNavigate">{{ $child->name }}</a>
+                                <a href="{{ route('storefront.category', $child->slug) }}" @click="closeDrawerOnNavigate" @previewCategory($child->id)>{{ $child->localizedName() }}</a>
                             @endforeach
                         </div>
                     @endif

@@ -1,7 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { formatHtml, highlightHtml, highlightLines, registerPageEditorComponents } from '../../resources/js/admin/page-editor.js';
+import { EditorState } from '@codemirror/state';
+import { highlightTree } from '@lezer/highlight';
+
+import { codeEditorExtensions, htmlHighlightStyle, htmlSourceLanguage, indentOrInsert } from '../../resources/js/admin/page-code-editor.js';
+import { formatHtml, registerPageEditorComponents } from '../../resources/js/admin/page-editor.js';
 import { pageEditorExtensions } from '../../resources/js/admin/page-editor-runtime.js';
 
 test('image insertion ignores non-local and uncaptioned sources', () => {
@@ -140,29 +144,27 @@ test('formatHtml puts every block on its own line, indents nested blocks and kee
     assert.equal(formatHtml(''), '');
 });
 
-test('highlightHtml colours tags, attribute names, values and comments while escaping every character', () => {
-    const html = highlightHtml('<p class="x" hidden>a &lt;b&gt; <script>alert("1")</script></p><!-- c -->');
-    assert.equal(html, [
-        '<span class="ag-code__punct">&lt;</span><span class="ag-code__tag">p</span> ',
-        '<span class="ag-code__attr">class</span><span class="ag-code__punct">=</span><span class="ag-code__value">&quot;x&quot;</span> ',
-        '<span class="ag-code__attr">hidden</span><span class="ag-code__punct">&gt;</span>',
-        'a &amp;lt;b&amp;gt; ',
-        '<span class="ag-code__punct">&lt;</span><span class="ag-code__tag">script</span><span class="ag-code__punct">&gt;</span>',
-        'alert(&quot;1&quot;)',
-        '<span class="ag-code__punct">&lt;/</span><span class="ag-code__tag">script</span><span class="ag-code__punct">&gt;</span>',
-        '<span class="ag-code__punct">&lt;/</span><span class="ag-code__tag">p</span><span class="ag-code__punct">&gt;</span>',
-        '<span class="ag-code__comment">&lt;!-- c --&gt;</span>',
-    ].join(''));
-    assert.ok(!highlightHtml('<img src=x onerror="alert(1)">').includes('<img'));
-    assert.equal(highlightHtml('a < b'), 'a &lt; b');
-    assert.deepEqual(highlightLines('<p>a\nb</p>\n\n<!-- x\ny -->'), [
-        '<span class="ag-code__punct">&lt;</span><span class="ag-code__tag">p</span><span class="ag-code__punct">&gt;</span>a',
-        'b<span class="ag-code__punct">&lt;/</span><span class="ag-code__tag">p</span><span class="ag-code__punct">&gt;</span>',
-        '',
-        '<span class="ag-code__comment">&lt;!-- x</span>',
-        '<span class="ag-code__comment">y --&gt;</span>',
+function highlighted(source) {
+    const spans = [];
+    highlightTree(htmlSourceLanguage.parser.parse(source), htmlHighlightStyle, (from, to, classes) => spans.push([source.slice(from, to), classes]));
+    return spans;
+}
+
+test('HTML highlighting colours tags, attribute names, values and comments with the ag-code classes', () => {
+    assert.deepEqual(highlighted('<p class="x" hidden>a &amp; b</p><!-- c -->'), [
+        ['<', 'ag-code__punct'],
+        ['p', 'ag-code__tag'],
+        ['class', 'ag-code__attr'],
+        ['=', 'ag-code__punct'],
+        ['"x"', 'ag-code__value'],
+        ['hidden', 'ag-code__attr'],
+        ['>', 'ag-code__punct'],
+        ['&amp;', 'ag-code__entity'],
+        ['</', 'ag-code__punct'],
+        ['p', 'ag-code__tag'],
+        ['>', 'ag-code__punct'],
+        ['<!-- c -->', 'ag-code__comment'],
     ]);
-    assert.equal(highlightHtml('<br/>'), '<span class="ag-code__punct">&lt;</span><span class="ag-code__tag">br</span><span class="ag-code__punct">/&gt;</span>');
 });
 
 test('switching to HTML mode pretty-prints the visual content and syncs the formatted body', () => {
@@ -174,24 +176,16 @@ test('switching to HTML mode pretty-prints the visual content and syncs the form
     assert.equal(state.mode, 'html');
     assert.equal(state.content, '<p>One</p>\n<ul>\n  <li>\n    <p>Two</p>\n  </li>\n</ul>');
     assert.deepEqual(updates, [['body', state.content]]);
-    const painted = state.highlighted();
-    assert.equal((painted.match(/<span class="ag-code-editor__line" data-line="\d+">/g) || []).length, 6);
-    assert.ok(painted.includes('<span class="ag-code-editor__line" data-line="3">  <span class="ag-code__punct">&lt;</span><span class="ag-code__tag">li</span>'));
 });
 
-test('Tab inserts two spaces at the caret in HTML mode and Shift+Tab keeps moving focus', () => {
-    const state = createState('');
-    state.mode = 'html';
-    state.content = '<p>ab</p>';
-    state.$wire = { set() {} };
-    state.$refs = { source: { selectionStart: 3, selectionEnd: 3, focus() {}, setSelectionRange(start, end) { this.selectionStart = start; this.selectionEnd = end; } } };
-    let prevented = 0;
-    state.insertTab({ shiftKey: false, preventDefault: () => prevented++ });
-    assert.equal(state.content, '<p>  ab</p>');
-    assert.equal(prevented, 1);
-    state.insertTab({ shiftKey: true, preventDefault: () => prevented++ });
-    assert.equal(state.content, '<p>  ab</p>');
-    assert.equal(prevented, 1);
+test('Tab in the code editor inserts two spaces at the caret', () => {
+    const view = {
+        state: EditorState.create({ doc: '<p>ab</p>', selection: { anchor: 3 }, extensions: codeEditorExtensions() }),
+        dispatch(transaction) { this.state = transaction.state; },
+    };
+    assert.equal(indentOrInsert(view), true);
+    assert.equal(view.state.doc.toString(), '<p>  ab</p>');
+    assert.equal(view.state.selection.main.head, 5);
 });
 
 test('a finished upload asks for the alt text and only then stages the image through Livewire', () => {

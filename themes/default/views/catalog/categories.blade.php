@@ -19,11 +19,11 @@
                             @if ($categoryImageUrl)
                                 <img src="{{ $categoryImageUrl }}" alt="" loading="lazy">
                             @else
-                                <span class="store-category-card__placeholder">{{ mb_substr($category->name, 0, 1) }}</span>
+                                <span class="store-category-card__placeholder">{{ mb_substr($category->localizedName(), 0, 1) }}</span>
                             @endif
                         </span>
                         <span class="store-category-card__body">
-                            <span class="store-category-card__name">{{ $category->name }}</span>
+                            <span class="store-category-card__name">{{ $category->localizedName() }}</span>
                             <span class="store-category-card__meta">
                                 @php
                                     $itemCount = (int) $category->products_count + (int) $category->children->sum('products_count');
@@ -36,7 +36,7 @@
                         <ul class="store-category-card__children" role="list">
                             @foreach ($category->children as $child)
                                 <li>
-                                    <a href="{{ route('storefront.category', $child->slug) }}">{{ $child->name }}</a>
+                                    <a href="{{ route('storefront.category', $child->slug) }}">{{ $child->localizedName() }}</a>
                                 </li>
                             @endforeach
                         </ul>

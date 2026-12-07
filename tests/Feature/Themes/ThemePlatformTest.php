@@ -15,7 +15,7 @@ use Tests\Support\CreatesStaff;
 
 uses(CreatesStaff::class);
 
-/** Stores with an older homepage still keep a trust strip as the fifth section; the editor must keep supporting it. */
+/** Stores saved by older versions may still hold a trust strip as the fifth section; the theme no longer ships it. */
 function seedLegacyTrustStripHomepage(): void
 {
     $config = app(ThemeManager::class)->config();
@@ -274,12 +274,16 @@ test('homepage editor exposes persisted section fields and reloads edited values
 
     $editor = Livewire\Livewire::actingAs($staff)->test(Customize::class)
         ->set('tab', 'homepage')
-        ->assertSee('wire:click="customizeHeroPromises(0)"', false)
+        ->call('selectSection', 0)
         ->assertSeeHtml('="sections.0.cta_href"')
+        ->assertSeeHtml('="sections.0.promises.0.title.en"')
+        ->call('selectSection', 1)
         ->assertSeeHtml('="sections.1.lede.en"')
-        ->assertSeeHtml('="sections.2.lede.en"')
+        ->call('selectSection', 3)
         ->assertSeeHtml('="sections.3.cta_href"')
-        ->assertSet('sections.0.eyebrow', [])
+        // Fields hold the text the store shows: the default until the merchant changes it.
+        ->assertSet('sections.0.eyebrow.en', __('storefront.theme_defaults.hero.eyebrow'))
+        ->assertSet('sections.1.lede.nl', __('storefront.theme_defaults.featured_categories.lede', [], 'nl'))
         ->assertSet('sections.3.cta_href', $sections[3]['cta_href']);
 
     $editor->set('sections.0.eyebrow.en', 'A new introduction')
@@ -298,9 +302,12 @@ test('homepage editor exposes persisted section fields and reloads edited values
         ->and($saved[2]['lede'])->toBe('Product introduction')
         ->and($saved[3]['cta_href'])->toBe('')
         ->and($saved[3]['title'])->toBe($sections[3]['title']);
+    // Only the changed language is stored; untouched defaults are not.
+    expect($config->get('homepage.sections')[0]['eyebrow'])->toBe(['en' => 'A new introduction'])
+        ->and($config->get('homepage.sections')[0]['title'])->toBe([]);
 
     Livewire\Livewire::actingAs($staff)->test(Customize::class)
-        ->assertSet('sections.0.eyebrow', ['en' => 'A new introduction'])
+        ->assertSet('sections.0.eyebrow.en', 'A new introduction')
         ->assertSet('sections.0.cta_href', '/featured')
         ->assertSet('sections.1.lede.en', 'Category introduction')
         ->assertSet('sections.2.lede.en', 'Product introduction')
@@ -311,46 +318,26 @@ test('homepage editor exposes persisted section fields and reloads edited values
     expect(app(ThemeManager::class)->config()->sections()[0]['eyebrow'])->toBe(__('storefront.theme_defaults.hero.eyebrow', [], 'nl'));
 });
 
-test('trust strip edits stored items rather than an ignored section title', function () {
+test('a stored trust strip from an older version is skipped and dropped on the next save', function () {
     seedLegacyTrustStripHomepage();
     $staff = $this->createStaff();
     $config = app(ThemeManager::class)->config();
-    $original = $config->sections()[4]['items'];
 
-    $editor = Livewire\Livewire::actingAs($staff)->test(Customize::class)
-        ->set('tab', 'homepage')
-        ->assertSeeHtml('="sections.4.items.0.title.en"')
-        ->assertSeeHtml('="sections.4.items.0.text.en"')
-        ->assertSee('wire:click="addTrustItem(4)"', false)
-        ->assertDontSeeHtml('="sections.4.title.en"')
-        ->assertSet('sections.4.items.0.title.en', $original[0]['title']);
-
-    $editor->set('sections.4.items.0.title', '<b>Protected</b> checkout')
-        ->set('sections.4.items.0.text', 'Clear terms')
-        ->call('addTrustItem', 4)
-        ->set('sections.4.items.4.title', 'New benefit')
-        ->set('sections.4.items.4.text', 'New detail')
-        ->call('removeTrustItem', 4, 1)
-        ->call('save')
-        ->assertHasNoErrors();
-
-    $items = $config->sections()[4]['items'];
-    expect($items)->toHaveCount(4)
-        ->and($items[0])->toBe(['title' => 'Protected checkout', 'text' => 'Clear terms'])
-        ->and($items[1])->toBe($original[2])
-        ->and($items[3])->toBe(['title' => 'New benefit', 'text' => 'New detail']);
+    $this->get('/')->assertOk()
+        ->assertDontSee('store-trust', false)
+        ->assertDontSeeText('Secure checkout');
+    expect(collect($config->sections())->pluck('type'))->not->toContain('trust_strip');
 
     Livewire\Livewire::actingAs($staff)->test(Customize::class)
-        ->assertSet('sections.4.items.0.title.en', 'Protected checkout')
-        ->assertCount('sections.4.items', 4);
-    $this->get('/')->assertOk()
-        ->assertSeeText('Protected checkout')
-        ->assertSeeText('New detail')
-        ->assertDontSee('<b>Protected</b>', false);
+        ->assertCount('sections', 4)
+        ->assertDontSeeHtml('trust')
+        ->call('save')
+        ->assertHasNoErrors();
+    expect(collect($config->get('homepage.sections'))->pluck('type')->all())->not->toContain('trust_strip')
+        ->and(view()->exists('theme::sections.trust-strip'))->toBeFalse();
 });
 
 test('header owns USP editing without duplicating its controls on homepage', function () {
-    seedLegacyTrustStripHomepage();
     $staff = $this->createStaff();
     $config = app(ThemeManager::class)->config();
     $before = $config->uspItems();
@@ -371,8 +358,7 @@ test('header owns USP editing without duplicating its controls on homepage', fun
         ->assertSet('uspItems.0.text.en', 'Header benefit');
     Livewire\Livewire::actingAs($staff)->test(Customize::class)
         ->set('tab', 'homepage')
-        ->assertDontSeeHtml('="uspItems.0.text.en"')
-        ->assertSeeHtml('="sections.4.items.0.title.en"');
+        ->assertDontSeeHtml('="uspItems.0.text.en"');
 });
 
 test('homepage retains every stored section field when saving from Header', function () {
@@ -383,50 +369,48 @@ test('homepage retains every stored section field when saving from Header', func
         ['type' => 'featured_products', 'title' => 'Existing products', 'lede' => 'Product copy', 'limit' => 12],
         ['type' => 'featured_categories', 'title' => 'Existing categories', 'lede' => 'Category copy'],
         ['type' => 'promo_split', 'title' => 'Existing promo', 'body' => 'Promo copy', 'cta_label' => 'Learn', 'cta_href' => 'https://example.test/promo', 'image' => 'demo/promo.png'],
-        ['type' => 'trust_strip', 'items' => [['title' => 'Existing trust', 'text' => 'Trust detail']]],
         ['type' => 'rich_text', 'title' => 'Existing text', 'body' => 'Body copy'],
     ];
     $config->set('homepage.sections', $sections);
-    $normalized = $config->normalizeSections($sections);
 
     Livewire\Livewire::actingAs($staff)->test(Customize::class)
-        ->assertSet('sections', $normalized)
+        ->assertSet('sections.0.title.en', 'Existing hero')
         ->set('tab', 'header')
         ->call('save')
         ->assertHasNoErrors();
 
     expect($config->sections())->toBe($sections);
     Livewire\Livewire::actingAs($staff)->test(Customize::class)
-        ->set('tab', 'homepage')
-        ->assertSet('sections', $normalized)
-        ->assertSeeHtml('="sections.5.body.en"');
+        ->call('selectSection', 4)
+        ->assertSet('sections.4.body.nl', 'Body copy')
+        ->assertSeeHtml('="sections.4.body.en"');
 });
 
-test('trust strip add action respects the six item limit and section boundary', function () {
-    seedLegacyTrustStripHomepage();
+test('sections reorder by drag and drop positions, and out of range moves are ignored', function () {
     $staff = $this->createStaff();
-    $editor = Livewire\Livewire::actingAs($staff)->test(Customize::class)
-        ->call('addTrustItem', 0)
-        ->assertSet('sections.0.items', null)
-        ->call('removeTrustItem', 0, 0)
-        ->assertCount('sections.4.items', 4)
-        ->call('addTrustItem', 4)
-        ->call('addTrustItem', 4)
-        ->assertCount('sections.4.items', 6)
-        ->assertDontSee('wire:click="addTrustItem(4)"', false)
-        ->call('addTrustItem', 4)
-        ->assertCount('sections.4.items', 6);
+    $editor = Livewire\Livewire::actingAs($staff)->test(Customize::class);
+    $types = collect($editor->get('sections'))->pluck('type')->all();
+
+    $editor->call('selectSection', 0)
+        ->call('moveSectionTo', 1, 0)
+        ->assertDispatched('customizer-preview-refresh')
+        ->assertSet('selectedSection', 1)
+        ->call('moveSectionTo', 0, count($types) - 1)
+        ->call('moveSectionTo', 0, 99)
+        ->call('moveSectionTo', -1, 0);
+    $moved = collect($editor->get('sections'))->pluck('type')->all();
+    expect($moved)->toBe([$types[0], ...array_slice($types, 2), $types[1]]);
+
+    $editor->call('save')->assertHasNoErrors();
+    expect(collect(app(ThemeManager::class)->config()->get('homepage.sections'))->pluck('type')->all())->toBe($moved);
 });
 
-test('trust strip actions ignore malformed client item payloads', function () {
-    seedLegacyTrustStripHomepage();
-    $staff = $this->createStaff();
-    Livewire\Livewire::actingAs($staff)->test(Customize::class)
-        ->set('tab', 'homepage')
-        ->set('sections.4.items', 'invalid')
-        ->call('addTrustItem', 4)
-        ->call('removeTrustItem', 4, 0)
-        ->assertSet('sections.4.items', 'invalid');
+test('items inside a section reorder by drag and drop', function () {
+    $editor = Livewire\Livewire::actingAs($this->createStaff())->test(Customize::class)
+        ->call('moveListItem', 0, 2, 0);
+    expect(collect($editor->get('sections.0.promises'))->pluck('preset')->all())->toBe([2, 0, 1]);
+    $editor->call('moveUspItemTo', 0, 2);
+    expect(collect($editor->get('uspItems'))->pluck('preset')->all())->toBe([1, 2, 0]);
 });
 
 test('theme customize normalizes section content and link destinations', function () {
@@ -513,7 +497,7 @@ test('bento hero picks its spotlight category and featured product from any cata
     expect($html)
         ->toContain('store-hero__tile--spotlight" href="'.route('storefront.category', 'tools').'"')
         ->toContain('store-hero__tile--product" href="'.route('storefront.product', 'rake').'"')
-        ->toContain(trans_choice('storefront.hero.categories_count', 3, ['count' => 3]))
+        ->toContain('3 categories')
         ->toContain(__('storefront.hero.default_promises.0.title'));
 });
 
@@ -557,8 +541,7 @@ test('hero promises can be customized, limited and saved from the homepage edito
     $config = app(ThemeManager::class)->config();
 
     $editor = Livewire\Livewire::actingAs($staff)->test(Customize::class)
-        ->set('tab', 'homepage')
-        ->call('customizeHeroPromises', 0)
+        ->call('selectSection', 0)
         ->assertCount('sections.0.promises', 3)
         ->assertSeeHtml('="sections.0.promises.0.title.en"')
         ->assertDontSee('wire:click="addHeroPromise(0)"', false)

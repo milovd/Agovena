@@ -65,8 +65,6 @@
                 @include('theme::sections.highlights', ['section' => $section, 'fallbackImage' => $fallbackHighlightImage])
             @elseif ($type === 'faq')
                 @include('theme::sections.faq', ['section' => $section])
-            @elseif ($type === 'trust_strip')
-                @include('theme::sections.trust-strip', ['section' => $section])
             @elseif ($type === 'rich_text')
                 @include('theme::sections.rich-text', ['section' => $section])
             @endif

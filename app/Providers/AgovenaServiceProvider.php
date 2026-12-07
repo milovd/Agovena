@@ -227,6 +227,9 @@ class AgovenaServiceProvider extends ServiceProvider
         Blade::directive('previewEdit', static fn (string $expression): string => '<?php echo app(\App\Agovena\Theme\ThemePreview::class)->editAttribute('.$expression.'); ?>');
         Blade::directive('previewText', static fn (string $expression): string => '<?php echo app(\App\Agovena\Theme\ThemePreview::class)->textAttribute('.$expression.'); ?>');
         Blade::directive('previewMenu', static fn (string $expression): string => '<?php echo app(\App\Agovena\Theme\ThemePreview::class)->menuAttribute('.$expression.'); ?>');
+        Blade::directive('previewKey', static fn (string $expression): string => '<?php echo app(\App\Agovena\Theme\ThemePreview::class)->keyAttribute('.$expression.'); ?>');
+        Blade::directive('previewCategory', static fn (string $expression): string => '<?php echo app(\App\Agovena\Theme\ThemePreview::class)->categoryAttribute('.$expression.'); ?>');
+        Blade::directive('previewPlaceholder', static fn (string $expression): string => '<?php echo app(\App\Agovena\Theme\ThemePreview::class)->placeholderAttribute('.$expression.'); ?>');
 
         Event::subscribe(WebhookEventSubscriber::class);
         Event::listen(Registered::class, SendEmailVerificationNotification::class);

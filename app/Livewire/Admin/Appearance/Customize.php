@@ -4,11 +4,16 @@ declare(strict_types=1);
 
 namespace App\Livewire\Admin\Appearance;
 
+use App\Agovena\Catalog\RenameCategory;
 use App\Agovena\Content\ManageMenuItems;
+use App\Agovena\Settings\SettingsRepository;
 use App\Agovena\Storefront\StorefrontPreferences;
+use App\Agovena\Theme\EditableTexts;
 use App\Agovena\Theme\ThemeConfig;
 use App\Agovena\Theme\ThemeManager;
 use App\Agovena\Theme\ThemePreview;
+use App\Models\Category;
+use App\Models\Menu;
 use App\Models\MenuItem;
 use Illuminate\Support\Arr;
 use Illuminate\Validation\Rule;
@@ -38,6 +43,9 @@ final class Customize extends Component
 
     /** @var array<string, string> Footer tagline per language; empty uses the theme default. */
     public array $footerTagline = [];
+
+    /** @var array<string, mixed> Fixed homepage, header and footer texts (EditableTexts), nested like the lang keys. */
+    public array $texts = [];
 
     /** The language whose copy is being edited; the preview renders in it. */
     public string $locale = 'en';
@@ -75,7 +83,6 @@ final class Customize extends Component
         'hero' => ['promises' => 'promises'],
         'highlights' => ['items' => 'highlights'],
         'faq' => ['items' => 'faq'],
-        'trust_strip' => ['items' => null],
     ];
 
     /** Longest text the preview may send (the rich text body); normalization trims each field to its own limit. */
@@ -90,17 +97,70 @@ final class Customize extends Component
         $sections = $flat['homepage.sections'] ?? [];
         $usp = $flat['header.usp_items'] ?? null;
         $tagline = $flat['footer.tagline'] ?? '';
-        // Store text overrides (key "texts") have no editor any more; they stay stored and keep rendering.
+        // Only the homepage, header and footer texts are edited here; older overrides of other keys stay stored.
+        $this->texts = EditableTexts::extract(is_array($flat['texts'] ?? null) ? $flat['texts'] : []);
         unset($flat['homepage.sections'], $flat['header.usp_items'], $flat['header.announcement_text'], $flat['header.announcement_link'], $flat['footer.tagline'], $flat['texts']);
         $this->sections = $config->normalizeSections(is_array($sections) ? array_values($sections) : []);
+        // Item lists show as editable items right away; untouched items keep following the theme defaults.
+        foreach (array_keys($this->sections) as $index) {
+            $this->materializeList($index);
+        }
         $this->uspItems = $config->normalizeUspItems(is_array($usp) ? $usp : $config->defaultUspItems());
-        $this->footerTagline = $config->normalizeText($tagline, 240);
+        $this->footerTagline = $config->normalizeFooterTagline($tagline);
+        $this->prefillTexts($config);
         $this->values = Arr::undot($flat);
         $this->locale = in_array(app()->getLocale(), ThemeConfig::locales(), true) ? app()->getLocale() : ThemeConfig::locales()[0];
 
         $this->previewToken = ThemePreview::newToken();
         $this->storeDraft($themes);
         $this->savedHash = $this->savedFingerprint($themes);
+    }
+
+    /**
+     * Fields show the text the store shows: the merchant's own text, else the default of that
+     * language. Saving drops every text equal to its default again (ThemeConfig, EditableTexts),
+     * so only real changes are stored and an edited lang file keeps flowing through.
+     */
+    private function prefillTexts(ThemeConfig $config): void
+    {
+        $fill = static function (mixed $value, \Closure $default): array {
+            $out = [];
+            foreach (ThemeConfig::locales() as $locale) {
+                $own = is_array($value) && is_string($value[$locale] ?? null) ? $value[$locale] : '';
+                $out[$locale] = $own !== '' ? $own : $default($locale);
+            }
+
+            return $out;
+        };
+        foreach ($this->sections as $index => $section) {
+            $type = (string) $section['type'];
+            foreach (array_keys(ThemeConfig::SECTION_TEXT_FIELDS[$type] ?? []) as $field) {
+                $this->sections[$index][$field] = $fill($section[$field] ?? [], static fn (string $locale): string => $config->defaultText($type, $field, $locale));
+            }
+            foreach (self::INLINE_LISTS[$type] ?? [] as $list => $defaults) {
+                foreach (is_array($section[$list] ?? null) ? $section[$list] : [] as $itemIndex => $item) {
+                    if (! is_array($item) || ! is_int($item['preset'] ?? null)) {
+                        continue;
+                    }
+                    foreach ($type === 'faq' ? ['question', 'answer'] : ['title', 'text'] as $field) {
+                        $this->sections[$index][$list][$itemIndex][$field] = $fill($item[$field] ?? [], static fn (string $locale): string => (string) ($config->defaultItems($defaults, $locale)[$item['preset']][$field] ?? ''));
+                    }
+                }
+            }
+        }
+        foreach ($this->uspItems as $index => $item) {
+            if (! is_int($item['preset'] ?? null)) {
+                continue;
+            }
+            foreach (['text', 'short', 'emphasis'] as $field) {
+                $this->uspItems[$index][$field] = $fill($item[$field] ?? [], static fn (string $locale): string => (string) ($config->defaultItems('usp', $locale)[$item['preset']][$field] ?? ''));
+            }
+        }
+        $this->footerTagline = $fill($this->footerTagline, static fn (string $locale): string => (string) trans('storefront.theme_defaults.footer_tagline', [], $locale));
+        foreach (EditableTexts::keys() as $key) {
+            $value = Arr::get($this->texts, $key);
+            Arr::set($this->texts, $key, $fill($value, static fn (string $locale): string => EditableTexts::fileText($key, $locale)));
+        }
     }
 
     /** Keeps the preview draft in step with the panel after every change. */
@@ -142,6 +202,45 @@ final class Customize extends Component
     public function closeSection(): void
     {
         $this->selectedSection = null;
+    }
+
+    /**
+     * Text focused in the preview: the panel opens the place where that text is edited, so the
+     * merchant sees its field (a section, or the Header or Footer tab).
+     */
+    public function reveal(string $path): void
+    {
+        $parts = explode('.', $path);
+        $place = match ($parts[0]) {
+            'sections' => ctype_digit($parts[1] ?? '') && isset($this->sections[(int) $parts[1]]) ? (int) $parts[1] : null,
+            'uspItems' => 'header',
+            'footerTagline' => 'footer',
+            'texts' => EditableTexts::owner(implode('.', array_slice($parts, 1, -1))),
+            'menu' => ctype_digit($parts[1] ?? '') ? $this->menuPlace((int) $parts[1]) : null,
+            default => null,
+        };
+        if (is_string($place) && ! in_array($place, ['header', 'footer'], true)) {
+            $index = array_search($place, array_column($this->sections, 'type'), true);
+            $place = is_int($index) ? $index : null;
+        }
+        if (is_int($place)) {
+            $this->tab = 'homepage';
+            $this->selectedSection = $place;
+            $this->dispatch('customizer-section-selected', index: $place);
+        } elseif ($place !== null) {
+            $this->tab = $place === 'header' ? 'header' : 'storefront';
+        }
+    }
+
+    private function menuPlace(int $id): ?string
+    {
+        $handle = Menu::query()->whereKey(MenuItem::query()->whereKey($id)->value('menu_id'))->value('handle');
+
+        return match ($handle) {
+            null => null,
+            'header' => 'header',
+            default => 'footer',
+        };
     }
 
     public function switchLocale(string $locale): void
@@ -203,7 +302,7 @@ final class Customize extends Component
                 }
             }
             foreach (self::INLINE_LISTS[$section['type'] ?? ''] ?? [] as $list => $defaults) {
-                $items = array_key_exists($list, $section) ? $section[$list] : ($defaults !== null ? $config->defaultItems($defaults, 'en') : []);
+                $items = array_key_exists($list, $section) ? $section[$list] : $config->defaultItems($defaults, 'en');
                 $sections[$i][$list] = array_map(static fn (mixed $item): string => is_array($item) ? (string) ($item['icon'] ?? '') : '', is_array($items) ? array_values($items) : []);
             }
         }
@@ -216,6 +315,7 @@ final class Customize extends Component
             }
         }
         $flat['footer.tagline'] = '*';
+        $flat['texts'] = '*';
 
         return $flat;
     }
@@ -269,11 +369,49 @@ final class Customize extends Component
         }
 
         $config = $themes->config($theme);
-        $flat['homepage.sections'] = $config->normalizeSections($this->sections);
+        $flat['homepage.sections'] = $this->storedSections($config);
         $flat['header.usp_items'] = $config->normalizeUspItems($this->uspItems);
-        $flat['footer.tagline'] = $config->normalizeText($this->footerTagline, 240);
+        $flat['footer.tagline'] = $config->normalizeFooterTagline($this->footerTagline);
+        $flat['texts'] = $this->mergedTexts($themes);
 
         return $flat;
+    }
+
+    /**
+     * Sections as stored: an item list still equal to the theme defaults is left out, so it keeps
+     * following the theme (and any default item a later version adds).
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function storedSections(ThemeConfig $config): array
+    {
+        $sections = $config->normalizeSections($this->sections);
+        foreach ($sections as $index => $section) {
+            $type = (string) $section['type'];
+            foreach (self::INLINE_LISTS[$type] ?? [] as $list => $defaults) {
+                if (! array_key_exists($list, $section)) {
+                    continue;
+                }
+                $untouched = $config->normalizeSections([['type' => $type, $list => $this->presetItems($defaults, $type === 'faq' ? ['question', 'answer'] : ['title', 'text'])]])[0][$list] ?? null;
+                if ($section[$list] === $untouched) {
+                    unset($sections[$index][$list]);
+                }
+            }
+        }
+
+        return $sections;
+    }
+
+    /**
+     * The stored "texts" setting with this editor's texts in it.
+     *
+     * @return array<string, mixed>
+     */
+    private function mergedTexts(ThemeManager $themes): array
+    {
+        $stored = app(SettingsRepository::class)->get($themes->active()->settingsGroup(), 'texts', []);
+
+        return EditableTexts::merge(is_array($stored) ? $stored : [], $this->texts);
     }
 
     /**
@@ -302,35 +440,17 @@ final class Customize extends Component
 
             return;
         }
+        if (($parts[0] ?? null) === 'category' && count($parts) === 3 && $parts[2] === 'name' && ctype_digit($parts[1])) {
+            $this->updateCategoryName((int) $parts[1], $locale, $text);
+
+            return;
+        }
 
         $target = $this->inlineTarget($parts);
         if ($target !== null) {
-            // The shown default typed back (or restored with Escape) keeps following the theme text.
-            data_set($this, $target.'.'.$locale, $text === $this->inlineFallback($target, $locale) ? '' : $text);
+            // Saving drops a text equal to the default, so it keeps following the lang files.
+            data_set($this, $target.'.'.$locale, $text);
         }
-    }
-
-    /** The text the storefront shows for a panel path when the merchant wrote nothing in that language. */
-    private function inlineFallback(string $target, string $locale): string
-    {
-        $config = app(ThemeManager::class)->config();
-        $parts = explode('.', $target);
-        if ($parts[0] === 'footerTagline') {
-            return (string) trans('storefront.theme_defaults.footer_tagline', [], $locale);
-        }
-        $item = $parts[0] === 'uspItems' ? ($this->uspItems[(int) $parts[1]] ?? []) : null;
-        $list = 'usp';
-        if ($parts[0] === 'sections') {
-            $section = $this->sections[(int) $parts[1]] ?? [];
-            if (count($parts) === 3) {
-                return $config->defaultText((string) ($section['type'] ?? ''), $parts[2], $locale);
-            }
-            $item = $section[$parts[2]][(int) $parts[3]] ?? [];
-            $list = $parts[2] === 'promises' ? 'promises' : (string) ($section['type'] ?? '');
-        }
-        $preset = is_array($item) && is_int($item['preset'] ?? null) ? ($config->defaultItems($list, $locale)[$item['preset']] ?? []) : [];
-
-        return (string) ($preset[(string) end($parts)] ?? '');
     }
 
     /**
@@ -343,6 +463,11 @@ final class Customize extends Component
     {
         if ($parts === ['footerTagline']) {
             return 'footerTagline';
+        }
+        if (($parts[0] ?? null) === 'texts') {
+            $key = implode('.', array_slice($parts, 1));
+
+            return EditableTexts::isEditable($key) ? 'texts.'.$key : null;
         }
         if (count($parts) === 3 && $parts[0] === 'uspItems' && ctype_digit($parts[1]) && in_array($parts[2], self::INLINE_USP_KEYS, true)) {
             $index = $this->uspSourceIndex((int) $parts[1]);
@@ -365,9 +490,7 @@ final class Customize extends Component
         if (! in_array($parts[4], $fields, true)) {
             return null;
         }
-        if (! array_key_exists($list, $this->sections[$index])) {
-            $list === 'promises' ? $this->customizeHeroPromises($index) : $this->customizeSectionItems($index);
-        }
+        $this->materializeList($index);
 
         return isset($this->sections[$index][$list][(int) $parts[3]]) ? 'sections.'.$index.'.'.$list.'.'.$parts[3].'.'.$parts[4] : null;
     }
@@ -416,6 +539,26 @@ final class Customize extends Component
         $this->dispatch('customizer-menu-relabeled', id: $item->id);
     }
 
+    /** A category name typed in the preview: catalog data, saved at once for the edited language. */
+    private function updateCategoryName(int $id, string $locale, string $name): void
+    {
+        $this->authorize('categories.update');
+        $category = Category::query()->find($id);
+        if ($category === null) {
+            return;
+        }
+        $base = app(StorefrontPreferences::class)->siteLocale();
+        // The base name typed into another language means "no translation".
+        if ($locale !== $base && $name === $category->name) {
+            $name = '';
+        }
+        try {
+            app(RenameCategory::class)->handle($category, $locale, $name, $base, 'customizer');
+        } catch (ValidationException) {
+            $this->dispatch('customizer-preview-refresh');
+        }
+    }
+
     public function save(ThemeManager $themes): void
     {
         $this->authorize('theme.manage');
@@ -442,9 +585,10 @@ final class Customize extends Component
             }
         }
 
-        $flat['homepage.sections'] = $themes->config()->normalizeSections($this->sections);
+        $flat['homepage.sections'] = $this->storedSections($themes->config());
         $flat['header.usp_items'] = $themes->config()->normalizeUspItems($this->uspItems);
-        $flat['footer.tagline'] = $themes->config()->normalizeText($this->footerTagline, 240);
+        $flat['footer.tagline'] = $themes->config()->normalizeFooterTagline($this->footerTagline);
+        $flat['texts'] = $this->mergedTexts($themes);
         $themes->config()->setMany($flat);
         $this->savedHash = $this->savedFingerprint($themes);
         // The page hosting the editor repaints its Admin chrome with the saved colours, no reload needed.
@@ -480,53 +624,72 @@ final class Customize extends Component
         array_splice($this->uspItems, $index, 1);
     }
 
-    public function moveUspItem(int $index, string $direction): void
+    /** Drag and drop (or the arrow keys on the handle) in the benefits list. */
+    public function moveUspItemTo(int $from, int $to): void
     {
-        $swap = $direction === 'up' ? $index - 1 : $index + 1;
-        if (! isset($this->uspItems[$index], $this->uspItems[$swap])) {
-            return;
-        }
-        [$this->uspItems[$index], $this->uspItems[$swap]] = [$this->uspItems[$swap], $this->uspItems[$index]];
+        $this->uspItems = self::moveInList($this->uspItems, $from, $to);
+        $this->dispatch('customizer-preview-refresh');
     }
 
-    public function moveSection(int $index, string $direction): void
+    /** Drag and drop (or the arrow keys on the handle) in the section list. The preview reloads in the new order. */
+    public function moveSectionTo(int $from, int $to): void
     {
-        $swap = $direction === 'up' ? $index - 1 : $index + 1;
-        if (! isset($this->sections[$index], $this->sections[$swap])) {
+        $count = count($this->sections);
+        if ($from === $to || $from < 0 || $to < 0 || $from >= $count || $to >= $count) {
             return;
         }
-        [$this->sections[$index], $this->sections[$swap]] = [$this->sections[$swap], $this->sections[$index]];
-        if ($this->selectedSection === $index) {
-            $this->selectedSection = $swap;
+        $selected = $this->selectedSection;
+        $this->sections = self::moveInList($this->sections, $from, $to);
+        // An open section stays open at its new position.
+        if ($selected !== null) {
+            $this->selectedSection = match (true) {
+                $selected === $from => $to,
+                $from < $selected && $selected <= $to => $selected - 1,
+                $to <= $selected && $selected < $from => $selected + 1,
+                default => $selected,
+            };
         }
+        $this->dispatch('customizer-preview-refresh');
+    }
+
+    /** Drag and drop within a section's item list (hero promises, highlights, questions). */
+    public function moveListItem(int $sectionIndex, int $from, int $to): void
+    {
+        $type = (string) ($this->sections[$sectionIndex]['type'] ?? '');
+        foreach (array_keys(self::INLINE_LISTS[$type] ?? []) as $list) {
+            if (is_array($this->sections[$sectionIndex][$list] ?? null)) {
+                $this->sections[$sectionIndex][$list] = self::moveInList($this->sections[$sectionIndex][$list], $from, $to);
+            }
+        }
+        // Texts are masked in the layout fingerprint, so a new order alone would not reload the preview.
+        $this->dispatch('customizer-preview-refresh');
+    }
+
+    /**
+     * @template T
+     *
+     * @param  array<int, T>  $list
+     * @return list<T>
+     */
+    private static function moveInList(array $list, int $from, int $to): array
+    {
+        $list = array_values($list);
+        if ($from === $to || ! isset($list[$from], $list[$to])) {
+            return $list;
+        }
+        $moved = array_splice($list, $from, 1);
+        array_splice($list, $to, 0, $moved);
+
+        return $list;
     }
 
     public function removeSection(int $index): void
     {
+        if (! isset($this->sections[$index])) {
+            return;
+        }
         array_splice($this->sections, $index, 1);
         $this->selectedSection = null;
-    }
-
-    public function addTrustItem(int $sectionIndex): void
-    {
-        if (($this->sections[$sectionIndex]['type'] ?? null) !== 'trust_strip'
-            || ! is_array($this->sections[$sectionIndex]['items'] ?? null)
-            || count($this->sections[$sectionIndex]['items']) >= 6) {
-            return;
-        }
-
-        $this->sections[$sectionIndex]['items'][] = ['title' => [], 'text' => []];
-    }
-
-    public function removeTrustItem(int $sectionIndex, int $itemIndex): void
-    {
-        if (($this->sections[$sectionIndex]['type'] ?? null) !== 'trust_strip'
-            || ! is_array($this->sections[$sectionIndex]['items'] ?? null)
-            || ! isset($this->sections[$sectionIndex]['items'][$itemIndex])) {
-            return;
-        }
-
-        array_splice($this->sections[$sectionIndex]['items'], $itemIndex, 1);
     }
 
     public function addHeroPromise(int $sectionIndex): void
@@ -534,9 +697,7 @@ final class Customize extends Component
         if (($this->sections[$sectionIndex]['type'] ?? null) !== 'hero') {
             return;
         }
-        if (! array_key_exists('promises', $this->sections[$sectionIndex])) {
-            $this->customizeHeroPromises($sectionIndex);
-        }
+        $this->materializeList($sectionIndex);
         $promises = is_array($this->sections[$sectionIndex]['promises'] ?? null) ? $this->sections[$sectionIndex]['promises'] : [];
         if (count($promises) >= 3) {
             return;
@@ -555,24 +716,18 @@ final class Customize extends Component
         array_splice($this->sections[$sectionIndex]['promises'], $promiseIndex, 1);
     }
 
-    /** Turns the theme default promises into editable items; their texts keep following the lang files until changed. */
-    public function customizeHeroPromises(int $sectionIndex): void
+    /**
+     * Turns a section's theme default items (hero promises, highlights, questions) into editable
+     * items that point at the defaults; their texts keep following the lang files until changed.
+     */
+    private function materializeList(int $sectionIndex): void
     {
-        if (($this->sections[$sectionIndex]['type'] ?? null) !== 'hero'
-            || array_key_exists('promises', $this->sections[$sectionIndex])) {
-            return;
+        $type = (string) ($this->sections[$sectionIndex]['type'] ?? '');
+        foreach (self::INLINE_LISTS[$type] ?? [] as $list => $defaults) {
+            if (! array_key_exists($list, $this->sections[$sectionIndex])) {
+                $this->sections[$sectionIndex][$list] = $this->presetItems($defaults, $type === 'faq' ? ['question', 'answer'] : ['title', 'text']);
+            }
         }
-        $this->sections[$sectionIndex]['promises'] = $this->presetItems('promises', ['title', 'text']);
-    }
-
-    /** Copies the theme default items into a highlights or FAQ section, so the merchant can edit them. */
-    public function customizeSectionItems(int $sectionIndex): void
-    {
-        $type = $this->sections[$sectionIndex]['type'] ?? null;
-        if (! isset(ThemeConfig::SECTION_ITEM_LIMITS[$type]) || array_key_exists('items', $this->sections[$sectionIndex])) {
-            return;
-        }
-        $this->sections[$sectionIndex]['items'] = $this->defaultSectionItems($type);
     }
 
     public function addSectionItem(int $sectionIndex): void
@@ -581,9 +736,7 @@ final class Customize extends Component
         if (! isset(ThemeConfig::SECTION_ITEM_LIMITS[$type])) {
             return;
         }
-        if (! array_key_exists('items', $this->sections[$sectionIndex])) {
-            $this->customizeSectionItems($sectionIndex);
-        }
+        $this->materializeList($sectionIndex);
         $items = is_array($this->sections[$sectionIndex]['items'] ?? null) ? array_values($this->sections[$sectionIndex]['items']) : [];
         if (count($items) >= ThemeConfig::SECTION_ITEM_LIMITS[$type]) {
             $this->sections[$sectionIndex]['items'] = $items;
@@ -608,12 +761,6 @@ final class Customize extends Component
         array_splice($this->sections[$sectionIndex]['items'], $itemIndex, 1);
     }
 
-    /** @return list<array<string, mixed>> */
-    private function defaultSectionItems(string $type): array
-    {
-        return $this->presetItems($type, $type === 'faq' ? ['question', 'answer'] : ['title', 'text']);
-    }
-
     /**
      * Editable items that point at the theme defaults, with no own text yet.
      *
@@ -632,22 +779,6 @@ final class Customize extends Component
         }
 
         return $items;
-    }
-
-    public function addSection(string $type): void
-    {
-        // New sections start with the theme copy from the lang files, in every language.
-        $this->sections[] = match ($type) {
-            'hero' => ['type' => 'hero', 'eyebrow' => [], 'title' => [], 'lede' => [], 'cta_label' => [], 'cta_href' => '#catalog'],
-            'featured_products' => ['type' => 'featured_products', 'title' => [], 'lede' => [], 'limit' => 8],
-            'featured_categories' => ['type' => 'featured_categories', 'title' => [], 'lede' => []],
-            'trust_strip' => ['type' => 'trust_strip', 'items' => [['title' => [], 'text' => []]]],
-            'highlights' => ['type' => 'highlights', 'title' => [], 'lede' => [], 'image' => ''],
-            'faq' => ['type' => 'faq', 'title' => []],
-            'promo_split' => ['type' => 'promo_split', 'title' => [], 'body' => [], 'cta_label' => [], 'cta_href' => '#catalog', 'image' => ''],
-            default => ['type' => 'rich_text', 'title' => [], 'body' => []],
-        };
-        $this->selectSection(array_key_last($this->sections));
     }
 
     public function render(ThemeManager $themes)

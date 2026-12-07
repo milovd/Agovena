@@ -24,9 +24,7 @@ function inlineSectionIndex(object $editor, string $type): int
             return $index;
         }
     }
-    $editor->call('addSection', $type)->call('closeSection');
-
-    return array_key_last($editor->get('sections'));
+    throw new RuntimeException("The default homepage has no {$type} section.");
 }
 
 test('a section text typed in the preview goes into the draft as plain text for the edited language', function (): void {
@@ -47,19 +45,23 @@ test('a section text typed in the preview goes into the draft as plain text for 
 test('typing the shown default back keeps the text following the theme default', function (): void {
     $editor = Livewire::actingAs($this->createStaff())->test(Customize::class);
     $faq = inlineSectionIndex($editor, 'faq');
-    $sections = $editor->get('sections');
-    unset($sections[$faq]['items']);
-    $editor->set('sections', $sections);
     $defaultQuestion = __('storefront.faq.defaults')[0]['question'];
     $defaultTitle = app(ThemeManager::class)->config()->defaultText('faq', 'title', 'en');
 
-    $editor->call('updateInlineText', "sections.{$faq}.title.en", 'Questions?')
+    // The field keeps showing the typed text; saving stores nothing for a text equal to its default.
+    $editor->call('updateInlineText', "sections.{$faq}.title.en", 'Questions?!')
         ->call('updateInlineText', "sections.{$faq}.title.en", $defaultTitle)
-        ->assertSet("sections.{$faq}.title.en", '')
+        ->assertSet("sections.{$faq}.title.en", $defaultTitle)
         ->call('updateInlineText', "sections.{$faq}.items.0.question.en", $defaultQuestion)
-        ->assertSet("sections.{$faq}.items.0.question.en", '')
         ->call('updateInlineText', 'footerTagline.en', __('storefront.theme_defaults.footer_tagline'))
-        ->assertSet('footerTagline.en', '');
+        ->call('save');
+
+    $config = app(ThemeManager::class)->config();
+    $stored = $config->get('homepage.sections');
+    expect($stored[$faq]['title'])->toBe([])
+        // An item list equal to the theme defaults is not stored at all.
+        ->and($stored[$faq])->not->toHaveKey('items')
+        ->and($config->get('footer.tagline'))->toBe([]);
 });
 
 test('paths in another language, unknown paths and fields a section does not have are ignored', function (): void {
@@ -165,7 +167,7 @@ test('the preview marks every merchant text as editable, the live store marks no
     expect($live)->not->toContain('data-ag-edit=')->not->toContain('data-ag-max=');
 });
 
-test('the panel keeps one field per text, inside a collapsed disclosure', function (): void {
+test('the panel shows one field per text directly, with no disclosure anywhere', function (): void {
     $editor = Livewire::actingAs($this->createStaff())->test(Customize::class);
     $hero = inlineSectionIndex($editor, 'hero');
     $html = $editor->call('selectSection', $hero)->html();
@@ -175,11 +177,18 @@ test('the panel keeps one field per text, inside a collapsed disclosure', functi
     $xpath = new DOMXPath($dom);
     $detail = '//article[@aria-labelledby="section-'.$hero.'-heading"]';
 
-    expect($xpath->query($detail.'//details[contains(@class, "theme-editor__texts")][not(@open)]')->length)->toBe(1)
-        ->and($xpath->query($detail.'//details//*[@data-preview="sections.'.$hero.'.title.en"]')->length)->toBe(1)
+    expect($xpath->query('//details')->length)->toBe(0)
         ->and($xpath->query('//*[@data-preview="sections.'.$hero.'.title.en"]')->length)->toBe(1)
-        ->and($xpath->query($detail.'//input[@id="section-'.$hero.'-cta-href"][not(ancestor::details)]')->length)->toBe(1);
+        ->and($xpath->query($detail.'//*[@data-preview="sections.'.$hero.'.promises.0.title.en"]')->length)->toBe(1)
+        ->and($xpath->query($detail.'//*[@data-preview="texts.storefront.hero.orders.en"]')->length)->toBe(1)
+        ->and($xpath->query($detail.'//input[@id="section-'.$hero.'-cta-href"]')->length)->toBe(1)
+        ->and($html)->not->toContain(__('admin.appearance.customize.sections.lede').'</label>'.'x');
 
+    foreach (['header', 'storefront'] as $tab) {
+        $tabHtml = $editor->set('tab', $tab)->html();
+        expect($tabHtml)->not->toContain('<details')
+            ->not->toContain('Edit texts here');
+    }
     $header = $editor->set('tab', 'header')->html();
     expect(substr_count($header, 'data-preview="uspItems.0.text.en"'))->toBe(1)
         ->and(app(ThemeManager::class)->config()->get('texts'))->toBeNull();

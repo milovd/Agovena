@@ -57,8 +57,8 @@
         </div>
     @else
         <div class="store-header__auth">
-            <a class="store-header__auth-link" href="{{ route('login') }}">{{ __('storefront.nav.login') }}</a>
-            <a class="store-header__auth-register" href="{{ route('register') }}">{{ __('storefront.nav.register') }}</a>
+            <a class="store-header__auth-link" href="{{ route('login') }}"><span @previewKey('storefront.nav.login')>{{ __('storefront.nav.login') }}</span></a>
+            <a class="store-header__auth-register" href="{{ route('register') }}"><span @previewKey('storefront.nav.register')>{{ __('storefront.nav.register') }}</span></a>
         </div>
     @endauth
 @endif

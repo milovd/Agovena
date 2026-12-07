@@ -56,11 +56,11 @@
         </div>
 
         <nav class="store-footer__col" aria-labelledby="store-footer-shop-heading">
-            <p id="store-footer-shop-heading" class="store-footer__heading">{{ __('storefront.footer.shop') }}</p>
+            <p id="store-footer-shop-heading" class="store-footer__heading" @previewKey('storefront.footer.shop')>{{ __('storefront.footer.shop') }}</p>
             <ul class="store-footer__list" role="list">
-                <li><a href="{{ route('storefront.home') }}#catalog">{{ __('storefront.nav.shop_products') }}</a></li>
+                <li><a href="{{ route('storefront.home') }}#catalog" @previewKey('storefront.nav.shop_products')>{{ __('storefront.nav.shop_products') }}</a></li>
                 @if ($categoriesOn)
-                    <li><a href="{{ route('storefront.categories') }}">{{ __('storefront.nav.categories') }}</a></li>
+                    <li><a href="{{ route('storefront.categories') }}" @previewKey('storefront.nav.categories')>{{ __('storefront.nav.categories') }}</a></li>
                 @endif
                 @foreach ($footerNav as $item)
                     @continue(in_array(mb_strtolower((string) $item['label']), ['cart', 'winkelwagen', 'categories', 'categorieën', 'shop', 'products', 'producten'], true))
@@ -71,31 +71,31 @@
 
         @if ($showAccount)
             <nav class="store-footer__col" aria-labelledby="store-footer-account-heading">
-                <p id="store-footer-account-heading" class="store-footer__heading">{{ __('storefront.footer.account') }}</p>
+                <p id="store-footer-account-heading" class="store-footer__heading" @previewKey('storefront.footer.account')>{{ __('storefront.footer.account') }}</p>
                 <ul class="store-footer__list" role="list">
                     @auth
-                        <li><a href="{{ route('customer.account') }}">{{ __('storefront.nav.dashboard') }}</a></li>
-                        <li><a href="{{ route('customer.orders.index') }}">{{ __('storefront.nav.orders') }}</a></li>
+                        <li><a href="{{ route('customer.account') }}" @previewKey('storefront.nav.dashboard')>{{ __('storefront.nav.dashboard') }}</a></li>
+                        <li><a href="{{ route('customer.orders.index') }}" @previewKey('storefront.nav.orders')>{{ __('storefront.nav.orders') }}</a></li>
                         @if (Route::has('customer.tickets.index'))
-                            <li><a href="{{ route('customer.tickets.index') }}">{{ __('storefront.footer.support') }}</a></li>
+                            <li><a href="{{ route('customer.tickets.index') }}" @previewKey('storefront.footer.support')>{{ __('storefront.footer.support') }}</a></li>
                         @endif
                     @else
-                        <li><a href="{{ route('login') }}">{{ __('storefront.nav.login') }}</a></li>
-                        <li><a href="{{ route('register') }}">{{ __('storefront.nav.register') }}</a></li>
+                        <li><a href="{{ route('login') }}" @previewKey('storefront.nav.login')>{{ __('storefront.nav.login') }}</a></li>
+                        <li><a href="{{ route('register') }}" @previewKey('storefront.nav.register')>{{ __('storefront.nav.register') }}</a></li>
                     @endauth
                 </ul>
             </nav>
         @endif
 
         <nav class="store-footer__col" aria-labelledby="store-footer-legal-heading">
-            <p id="store-footer-legal-heading" class="store-footer__heading">{{ __('storefront.footer.legal') }}</p>
+            <p id="store-footer-legal-heading" class="store-footer__heading" @previewKey('storefront.footer.legal')>{{ __('storefront.footer.legal') }}</p>
             <ul class="store-footer__list" role="list">
                 @foreach ($legalNav as $item)
                     <li><a href="{{ $item['url'] }}" data-ag-content @previewMenu($item['id'] ?? null)>{{ $item['label'] }}</a></li>
                 @endforeach
                 <li>
                     <button type="button" class="store-footer__inline-btn" data-cookie-open>
-                        {{ __('storefront.cookie_consent.settings_link') }}
+                        <span @previewKey('storefront.cookie_consent.settings_link')>{{ __('storefront.cookie_consent.settings_link') }}</span>
                     </button>
                 </li>
             </ul>
@@ -103,6 +103,6 @@
     </div>
 
     <div class="store-footer__bottom">
-        <p class="store-footer__copy">&copy; {{ now()->year }} {{ $sellerName !== '' ? $sellerName : $storeName }}. {{ __('storefront.footer.rights') }}</p>
+        <p class="store-footer__copy">&copy; {{ now()->year }} {{ $sellerName !== '' ? $sellerName : $storeName }}. <span @previewKey('storefront.footer.rights')>{{ __('storefront.footer.rights') }}</span></p>
     </div>
 </footer>

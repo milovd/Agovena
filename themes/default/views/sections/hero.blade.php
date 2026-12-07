@@ -34,7 +34,8 @@
     $spotlight = null;
     if ($spotlightCategory !== null) {
         $spotlight = [
-            'title' => $spotlightCategory->name,
+            'title' => $spotlightCategory->localizedName(),
+            'category' => $spotlightCategory->id,
             'image' => $categoryImage($spotlightCategory),
             'href' => route('storefront.category', $spotlightCategory->slug),
         ];
@@ -66,12 +67,12 @@
         : app(\App\Agovena\Theme\ThemeManager::class)->config()->defaultItems('promises');
 
     $accountLinks = auth()->check() ? [
-        ['label' => __('storefront.hero.orders'), 'href' => route('customer.orders.index')],
-        ['label' => __('storefront.hero.support'), 'href' => route('customer.tickets.index')],
-        ['label' => __('storefront.hero.account_settings'), 'href' => route('customer.profile')],
+        ['key' => 'storefront.hero.orders', 'href' => route('customer.orders.index')],
+        ['key' => 'storefront.hero.support', 'href' => route('customer.tickets.index')],
+        ['key' => 'storefront.hero.account_settings', 'href' => route('customer.profile')],
     ] : [
-        ['label' => __('storefront.nav.login'), 'href' => route('login')],
-        ['label' => __('storefront.nav.register'), 'href' => route('register')],
+        ['key' => 'storefront.nav.login', 'href' => route('login')],
+        ['key' => 'storefront.nav.register', 'href' => route('register')],
     ];
 
     $promiseIcons = [
@@ -110,7 +111,7 @@
                 @endif
                 {{-- Secondary action as a quiet text link, so the primary button leads. --}}
                 <a class="store-hero__link" href="{{ route('storefront.categories') }}">
-                    <span>{{ __('storefront.nav.browse_categories') }}</span>
+                    <span @previewKey('storefront.nav.browse_categories')>{{ __('storefront.nav.browse_categories') }}</span>
                     {!! $rowArrow !!}
                 </a>
             </div>
@@ -140,14 +141,18 @@
             <a class="store-hero__tile store-hero__tile--spotlight" href="{{ $spotlight['href'] }}">
                 <img class="store-hero__cover" src="{{ $spotlight['image'] }}" alt="" loading="eager" decoding="async" fetchpriority="high">
                 <span class="store-hero__tile-foot">
-                    <span class="store-hero__tile-title">{{ $spotlight['title'] }}</span>
+                    @if (isset($spotlight['category']))
+                        <span class="store-hero__tile-title" @previewCategory($spotlight['category'])>{{ $spotlight['title'] }}</span>
+                    @else
+                        <span class="store-hero__tile-title" @previewKey('storefront.hero.spotlight_fallback')>{{ $spotlight['title'] }}</span>
+                    @endif
                     <span class="store-hero__tile-link store-hero__tile-link--light">{!! $tileArrow !!}</span>
                 </span>
             </a>
         @else
             <a class="store-hero__tile store-hero__tile--spotlight store-hero__tile--plain" href="{{ ($section['cta_href'] ?? '') !== '' ? $section['cta_href'] : '#catalog' }}">
                 <span class="store-hero__tile-foot">
-                    <span class="store-hero__tile-title">{{ __('storefront.hero.spotlight_fallback') }}</span>
+                    <span class="store-hero__tile-title" @previewKey('storefront.hero.spotlight_fallback')>{{ __('storefront.hero.spotlight_fallback') }}</span>
                     <span class="store-hero__tile-link store-hero__tile-link--light">{!! $tileArrow !!}</span>
                 </span>
             </a>
@@ -175,17 +180,17 @@
         @endif
 
         <nav class="store-hero__tile store-hero__tile--account" aria-labelledby="hero-account-heading">
-            <h2 id="hero-account-heading" class="store-hero__account-title">{{ __('storefront.hero.account_heading') }}</h2>
+            <h2 id="hero-account-heading" class="store-hero__account-title" @previewKey('storefront.hero.account_heading')>{{ __('storefront.hero.account_heading') }}</h2>
             <ul class="store-hero__account-list" role="list">
                 @foreach ($accountLinks as $link)
-                    <li><a href="{{ $link['href'] }}">{{ $link['label'] }}{!! $rowArrow !!}</a></li>
+                    <li><a href="{{ $link['href'] }}"><span @previewKey($link['key'])>{{ __($link['key']) }}</span>{!! $rowArrow !!}</a></li>
                 @endforeach
             </ul>
         </nav>
 
         <a class="store-hero__tile store-hero__tile--catalog" href="{{ route('storefront.categories') }}">
             @if ($categoryTotal > 0)
-                <span class="store-hero__catalog-count">{{ trans_choice('storefront.hero.categories_count', $categoryTotal, ['count' => $categoryTotal]) }}</span>
+                <span class="store-hero__catalog-count" @previewKey(\App\Agovena\Theme\EditableTexts::countKey('storefront.hero.categories', $categoryTotal), ['count' => $categoryTotal])>{{ \App\Agovena\Theme\EditableTexts::count('storefront.hero.categories', $categoryTotal) }}</span>
             @endif
             @if ($thumbs->isNotEmpty())
                 <span class="store-hero__thumbs" aria-hidden="true">
@@ -195,7 +200,7 @@
                 </span>
             @endif
             <span class="store-hero__tile-foot">
-                <span class="store-hero__tile-title">{{ __('storefront.hero.browse_catalog') }}</span>
+                <span class="store-hero__tile-title" @previewKey('storefront.hero.browse_catalog')>{{ __('storefront.hero.browse_catalog') }}</span>
                 <span class="store-hero__tile-link store-hero__tile-link--invert">{!! $tileArrow !!}</span>
             </span>
         </a>

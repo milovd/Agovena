@@ -8,17 +8,21 @@ const SCROLL_KEY = 'agovena:customizer-preview-scroll';
 const SOURCE = 'agovena-preview';
 // Paths end with the language code, e.g. sections.0.body.en.
 const MULTILINE = /\.(body|answer|lede|text)(\.[a-z_-]+)?$/i;
-// Benefits bar texts and menu labels are single lines even where the field is called "text".
-const SINGLE_LINE = /^(uspItems|menu)\./;
+// Benefits bar texts, menu labels, fixed store texts and category names are single lines.
+const SINGLE_LINE = /^(uspItems|menu|texts|category)\./;
+// Large display text (tight line-height) gets room for the caret while it is typed in; see makeEditable.
+const CARET_RATIO = 1.35;
 
 function previewStyles() {
     const style = document.createElement('style');
     style.textContent = `
         [data-ag-preview] .store-cookie-consent { display: none !important; }
-        [data-ag-edit] { border-radius: 4px; cursor: text; transition: outline-color 120ms ease; outline: 1.5px dashed transparent; outline-offset: 3px; }
-        [data-ag-edit]:hover { outline-color: rgb(21 94 239 / 0.55); }
-        /* Outline only: a background or inset shadow would cover gradient text (background-clip: text). */
-        [data-ag-edit]:focus { outline: 2px solid #155eef; }
+        /* Outline only, nothing else: a radius, background, padding or transition here would change how
+           store elements (nav links, gradient text) look and animate compared to the live store. */
+        /* html[data-ag-preview] outranks store rules such as a nav link's outline: none. */
+        html[data-ag-preview] [data-ag-edit] { cursor: text; outline: 1.5px dashed transparent; outline-offset: 3px; }
+        html[data-ag-preview] [data-ag-edit]:hover { outline-color: rgb(21 94 239 / 0.55); }
+        html[data-ag-preview] [data-ag-edit]:focus, html[data-ag-preview] [data-ag-edit].ag-edit-linked { outline: 2px solid #155eef; }
         .ag-preview-target { outline: 2px solid transparent; outline-offset: 4px; border-radius: 12px; transition: outline-color 140ms ease; }
         .ag-preview-target.is-hovered { outline-color: rgb(21 94 239 / 0.35); }
         .ag-preview-target.is-selected { outline-color: #155eef; }
@@ -26,6 +30,48 @@ function previewStyles() {
         .ag-preview-badge.is-visible { opacity: 1; }
     `;
     document.head.append(style);
+}
+
+/** Text as stored: filled-in values (a count, a category name) become their :placeholder again. */
+export function toTemplate(text, vars) {
+    let template = String(text ?? '');
+    for (const [name, value] of Object.entries(vars || {})) {
+        if (value !== '' && template.includes(value)) {
+            template = template.replace(value, `:${name}`);
+        }
+    }
+
+    return template;
+}
+
+/** Stored text as shown: :placeholders filled with this element's values. */
+export function fromTemplate(template, vars) {
+    let text = String(template ?? '');
+    for (const [name, value] of Object.entries(vars || {})) {
+        text = text.split(`:${name}`).join(value);
+    }
+
+    return text;
+}
+
+/**
+ * Padding (and the matching negative margin, so nothing moves) that lets the outline hold the
+ * caret of large text with a tight line-height. Zero for normal text.
+ */
+export function caretRoom(fontSize, lineHeight) {
+    if (!(fontSize > 0) || !(lineHeight > 0)) {
+        return 0;
+    }
+
+    return Math.max(0, Math.ceil((fontSize * CARET_RATIO - lineHeight) / 2));
+}
+
+function readVars(element) {
+    try {
+        return element.dataset.agVars ? JSON.parse(element.dataset.agVars) : {};
+    } catch {
+        return {};
+    }
 }
 
 export function isMultiline(path) {
@@ -65,14 +111,44 @@ function makeEditable(element, send, plaintext) {
     const path = element.dataset.agEdit;
     const multiline = isMultiline(path);
     const maxLength = Number(element.dataset.agMax || 0);
-    const read = () => cleanInlineText(multiline ? element.innerText : element.textContent, multiline, maxLength);
-    // Every copy of the same text (desktop and drawer menu) follows what is typed.
-    const mirror = (value) => document.querySelectorAll('[data-ag-edit]').forEach((other) => {
+    const vars = readVars(element);
+    const read = () => toTemplate(cleanInlineText(multiline ? element.innerText : element.textContent, multiline, maxLength), vars);
+    // Every copy of the same text (desktop and drawer menu, each category's "Shop all") follows what is typed.
+    const mirror = (template) => document.querySelectorAll('[data-ag-edit]').forEach((other) => {
         if (other !== element && other.dataset.agEdit === path) {
-            other.textContent = value;
+            other.textContent = fromTemplate(template, readVars(other));
         }
     });
     let original = null;
+    let saved = null;
+    let roomed = false;
+    // Large display text: room for the caret inside the outline while typing, layout unchanged.
+    const makeCaretRoom = () => {
+        const style = window.getComputedStyle(element);
+        const room = caretRoom(parseFloat(style.fontSize), parseFloat(style.lineHeight));
+        if (room === 0) {
+            return;
+        }
+        saved = element.getAttribute('style');
+        roomed = true;
+        element.style.paddingTop = `${parseFloat(style.paddingTop) + room}px`;
+        element.style.paddingBottom = `${parseFloat(style.paddingBottom) + room}px`;
+        if (style.display !== 'inline') {
+            element.style.marginTop = `${parseFloat(style.marginTop) - room}px`;
+            element.style.marginBottom = `${parseFloat(style.marginBottom) - room}px`;
+        }
+    };
+    const dropCaretRoom = () => {
+        if (!roomed) {
+            return;
+        }
+        if (saved === null) {
+            element.removeAttribute('style');
+        } else {
+            element.setAttribute('style', saved);
+        }
+        roomed = false;
+    };
 
     element.setAttribute('contenteditable', plaintext ? 'plaintext-only' : 'true');
     element.setAttribute('spellcheck', 'false');
@@ -91,16 +167,17 @@ function makeEditable(element, send, plaintext) {
     });
     element.addEventListener('focus', () => {
         original = element.textContent;
-        const section = element.closest('[data-ag-section]');
-        if (section) {
-            send({ type: 'select', index: Number(section.dataset.agSection), quiet: true });
-        }
+        makeCaretRoom();
+        // The panel opens the field of this text and highlights it.
+        send({ type: 'editing', path });
     });
     element.addEventListener('blur', () => {
+        dropCaretRoom();
         if (original !== null && element.textContent !== original) {
             send({ type: 'commit', path, value: read() });
         }
         original = null;
+        send({ type: 'edited', path });
     });
     element.addEventListener('keydown', (event) => {
         event.stopPropagation();
@@ -109,7 +186,7 @@ function makeEditable(element, send, plaintext) {
             event.preventDefault();
             if (original !== null && element.textContent !== original) {
                 element.textContent = original;
-                mirror(original);
+                mirror(read());
                 send({ type: 'commit', path, value: read() });
             }
             original = null;
@@ -249,16 +326,35 @@ export function initThemePreview() {
         const data = event.data;
         if (data.type === 'text') {
             const targets = [...document.querySelectorAll('[data-ag-edit]')].filter((element) => element.dataset.agEdit === data.path);
-            if (targets.length === 0) {
+            const inputs = [...document.querySelectorAll('[data-ag-placeholder]')].filter((element) => element.dataset.agPlaceholder === data.path);
+            if (targets.length === 0 && inputs.length === 0) {
+                send({ type: 'missing', path: data.path });
+                return;
+            }
+            // An emptied field shows the default again, which only the server knows: reload once typing stops.
+            if (String(data.value).trim() === '') {
                 send({ type: 'missing', path: data.path });
                 return;
             }
             targets.forEach((element) => {
                 if (document.activeElement !== element) {
-                    element.textContent = data.value;
+                    element.textContent = fromTemplate(data.value, readVars(element));
                 }
             });
+            inputs.forEach((input) => input.setAttribute('placeholder', data.value));
             placeBadge(selected);
+        } else if (data.type === 'highlight') {
+            // A panel field has focus: outline its text here and bring it into view.
+            document.querySelectorAll('.ag-edit-linked').forEach((element) => element.classList.remove('ag-edit-linked'));
+            const linked = data.path ? [...document.querySelectorAll('[data-ag-edit]')].filter((element) => element.dataset.agEdit === data.path && element.getClientRects().length > 0) : [];
+            linked.forEach((element) => element.classList.add('ag-edit-linked'));
+            const first = linked[0];
+            if (first) {
+                const rect = first.getBoundingClientRect();
+                if (rect.top < 0 || rect.bottom > window.innerHeight) {
+                    first.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                }
+            }
         } else if (data.type === 'select') {
             // Never scroll away from a text that is being typed in.
             select(Number(data.index), !document.activeElement?.closest?.('[data-ag-edit]'));

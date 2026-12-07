@@ -9,7 +9,7 @@
     </div>
     <div class="store-product-card__body">
         @if ($product->category)
-            <p class="store-product-card__meta">{{ $product->category->name }}</p>
+            <p class="store-product-card__meta">{{ $product->category->localizedName() }}</p>
         @endif
         <h3 class="store-product-card__name" data-ag-content>{{ $product->localizedName() }}</h3>
         @if (($showExcerpt ?? false) && $product->localizedDescription())

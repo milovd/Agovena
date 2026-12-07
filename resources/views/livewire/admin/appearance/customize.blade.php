@@ -3,14 +3,13 @@
 
     $translate = static fn (?string $value): ?string => $value === null ? null : (Lang::has($value) ? __($value) : $value);
     $sectionIcons = [
-        'hero' => 'image',
+        'hero' => 'panel-top',
         'featured_products' => 'package',
         'featured_categories' => 'folders',
-        'promo_split' => 'gift',
+        'promo_split' => 'image',
         'rich_text' => 'file-text',
         'highlights' => 'sparkles',
         'faq' => 'help-circle',
-        'trust_strip' => 'shield',
     ];
     $sectionLabel = static function (?string $type): string {
         $key = $type ? 'admin.appearance.customize.sections.types.'.$type : null;
@@ -19,7 +18,6 @@
     };
     $tabIcons = ['homepage' => 'layout-template', 'header' => 'panel-top', 'storefront' => 'panel-bottom', 'design' => 'palette'];
     $devices = ['desktop' => 'monitor', 'tablet' => 'tablet', 'mobile' => 'smartphone'];
-    $previewAreas = ['store' => 'store', 'admin' => 'layout-dashboard'];
 @endphp
 
 <div
@@ -31,7 +29,7 @@
     data-preview-url="{{ $previewUrl }}"
     data-dirty="{{ $dirty ? '1' : '0' }}"
 >
-    <header class="theme-editor__bar">
+    <header class="theme-editor__bar theme-editor__bar--end">
         <div class="theme-editor__identity">
             <div class="theme-editor__titles">
                 {{-- Same breadcrumb as other sub pages: Overview, parent, current. --}}
@@ -58,67 +56,49 @@
             </div>
         </div>
 
-        <div class="theme-editor__center">
-        @if (count($locales) > 1)
-            <div class="ag-menu theme-editor__locales" x-data="agDisclosure" @keydown.escape.window="close(true)" @click.outside="close()" data-locale-menu>
-                <button type="button" class="ag-btn ag-btn--secondary theme-editor__locale-trigger" @click="toggle()" :aria-expanded="open.toString()" aria-controls="customizer-locale-menu" aria-haspopup="menu" title="{{ __('admin.appearance.customize.language_aria') }}">
-                    <x-ag.flag :code="$locale" :width="18" />
-                    <span>{{ $locales[$locale] ?? strtoupper($locale) }}</span>
-                    <x-ag.icon name="chevron-down" :size="14" />
-                </button>
-                <div id="customizer-locale-menu" class="ag-menu__panel theme-editor__locale-menu" x-show="open" x-cloak role="menu" aria-label="{{ __('admin.appearance.customize.language_aria') }}">
-                    @foreach ($locales as $code => $label)
-                        <button type="button" class="ag-menu__item" role="menuitemradio" aria-checked="{{ $locale === $code ? 'true' : 'false' }}" wire:click="switchLocale('{{ $code }}')" @click="close()">
-                            <x-ag.flag :code="$code" :width="18" />
-                            <span>{{ $label }}</span>
-                            @if ($locale === $code)
-                                <span class="theme-editor__locale-check"><x-ag.icon name="check" :size="14" /></span>
-                            @endif
-                        </button>
-                    @endforeach
-                </div>
-            </div>
-        @endif
-        <div class="theme-editor__areas" role="group" aria-label="{{ __('admin.appearance.customize.preview_area_aria') }}">
-            @foreach ($previewAreas as $areaKey => $areaIcon)
-                <button
-                    type="button"
-                    @class(['theme-editor__area-btn', 'is-active' => $previewArea === $areaKey])
-                    wire:click="setPreviewArea('{{ $areaKey }}')"
-                    aria-pressed="{{ $previewArea === $areaKey ? 'true' : 'false' }}"
-                    title="{{ __('admin.appearance.customize.preview_areas.'.$areaKey.'_title') }}"
-                >
-                    <x-ag.icon :name="$areaIcon" :size="16" />
-                    <span>{{ __('admin.appearance.customize.preview_areas.'.$areaKey) }}</span>
-                </button>
-            @endforeach
-        </div>
-        <div class="theme-editor__devices" role="group" aria-label="{{ __('admin.appearance.customize.device_aria') }}">
-            @foreach ($devices as $deviceKey => $deviceIcon)
-                <button
-                    type="button"
-                    @class(['theme-editor__device-btn', 'is-active' => $device === $deviceKey])
-                    wire:click="setDevice('{{ $deviceKey }}')"
-                    aria-pressed="{{ $device === $deviceKey ? 'true' : 'false' }}"
-                    title="{{ __('admin.appearance.customize.devices.'.$deviceKey) }}"
-                    aria-label="{{ __('admin.appearance.customize.devices.'.$deviceKey) }}"
-                >
-                    <x-ag.icon :name="$deviceIcon" :size="17" />
-                </button>
-            @endforeach
-        </div>
-        </div>
-
+        {{-- Right side: language and device size, then View store and Save, all one height. --}}
         <div class="theme-editor__actions">
-            <a class="ag-btn ag-btn--secondary theme-editor__view-store" href="{{ route('storefront.home') }}" target="_blank" rel="noopener" title="{{ __('admin.appearance.customize.view_store') }}">
+            @if (count($locales) > 1)
+                <div class="ag-menu theme-editor__locales" x-data="agDisclosure" @keydown.escape.window="close(true)" @click.outside="close()" data-locale-menu>
+                    <button type="button" class="ag-btn ag-btn--secondary theme-editor__locale-trigger" @click="toggle()" :aria-expanded="open.toString()" aria-controls="customizer-locale-menu" aria-haspopup="menu" title="{{ __('admin.appearance.customize.language_aria') }}">
+                        <x-ag.flag :code="$locale" :width="18" />
+                        <span>{{ $locales[$locale] ?? strtoupper($locale) }}</span>
+                        <x-ag.icon name="chevron-down" :size="14" />
+                    </button>
+                    <div id="customizer-locale-menu" class="ag-menu__panel theme-editor__locale-menu" x-show="open" x-cloak role="menu" aria-label="{{ __('admin.appearance.customize.language_aria') }}">
+                        @foreach ($locales as $code => $label)
+                            <button type="button" class="ag-menu__item" role="menuitemradio" aria-checked="{{ $locale === $code ? 'true' : 'false' }}" wire:click="switchLocale('{{ $code }}')" @click="close()">
+                                <x-ag.flag :code="$code" :width="18" />
+                                <span>{{ $label }}</span>
+                                @if ($locale === $code)
+                                    <span class="theme-editor__locale-check"><x-ag.icon name="check" :size="14" /></span>
+                                @endif
+                            </button>
+                        @endforeach
+                    </div>
+                </div>
+            @endif
+            <div class="theme-editor__devices" role="group" aria-label="{{ __('admin.appearance.customize.device_aria') }}">
+                @foreach ($devices as $deviceKey => $deviceIcon)
+                    <button
+                        type="button"
+                        @class(['theme-editor__device-btn', 'is-active' => $device === $deviceKey])
+                        wire:click="setDevice('{{ $deviceKey }}')"
+                        aria-pressed="{{ $device === $deviceKey ? 'true' : 'false' }}"
+                        title="{{ __('admin.appearance.customize.devices.'.$deviceKey) }}"
+                        aria-label="{{ __('admin.appearance.customize.devices.'.$deviceKey) }}"
+                    >
+                        <x-ag.icon :name="$deviceIcon" :size="17" />
+                    </button>
+                @endforeach
+            </div>
+            <a class="ag-btn ag-btn--secondary theme-editor__view-store" href="{{ route('storefront.home') }}" target="_blank" rel="noopener" title="{{ __('admin.appearance.customize.view_store') }}" aria-label="{{ __('admin.appearance.customize.view_store') }}">
                 <x-ag.icon name="external-link" :size="16" />
-                <span class="theme-editor__view-store-label">{{ __('admin.appearance.customize.view_store') }}</span>
             </a>
             {{-- A button, not a form submit: the panel embeds the menu editors, which must never submit or be locked by the theme save. --}}
             <button type="button" class="ag-btn ag-btn--primary" wire:click="save" wire:loading.attr="disabled" wire:target="save" data-customizer-save>
                 <x-ag.icon name="check" :size="16" />
-                <span class="theme-editor__save-long">{{ __('admin.appearance.customize.save') }}</span>
-                <span class="theme-editor__save-short">{{ __('common.save') }}</span>
+                <span>{{ __('common.save') }}</span>
             </button>
         </div>
     </header>

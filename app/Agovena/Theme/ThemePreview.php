@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Agovena\Theme;
 
 use App\Agovena\Storefront\StorefrontTexts;
+use App\Models\Category;
 use App\Models\MenuItem;
 use Illuminate\Contracts\Cache\Repository as Cache;
 use Illuminate\Support\Str;
@@ -119,6 +120,45 @@ final class ThemePreview
         }
 
         return ' data-ag-edit="menu.'.$menuItemId.'.label.'.app()->getLocale().'" data-ag-max="'.MenuItem::LABEL_MAX_LENGTH.'"';
+    }
+
+    /**
+     * A fixed storefront text (lang key) the customizer edits, e.g. "Browse categories". Values filled
+     * into the text (a count, a category name) are listed, so the preview can type around them.
+     *
+     * @param  array<string, string|int>  $replace
+     */
+    public function keyAttribute(string $key, array $replace = []): string
+    {
+        if ($this->active === null || ! EditableTexts::isEditable($key)) {
+            return '';
+        }
+        $attribute = ' data-ag-edit="texts.'.$key.'.'.app()->getLocale().'" data-ag-max="'.EditableTexts::MAX_LENGTH.'"';
+        if ($replace !== []) {
+            $attribute .= ' data-ag-vars="'.e((string) json_encode(array_map('strval', $replace))).'"';
+        }
+
+        return $attribute;
+    }
+
+    /** An input placeholder from an editable lang key; the preview updates it while the panel field is typed in. */
+    public function placeholderAttribute(string $key): string
+    {
+        if ($this->active === null || ! EditableTexts::isEditable($key)) {
+            return '';
+        }
+
+        return ' data-ag-placeholder="texts.'.$key.'.'.app()->getLocale().'"';
+    }
+
+    /** A category name typed in the preview; saved as catalog data for the edited language. */
+    public function categoryAttribute(mixed $categoryId): string
+    {
+        if ($this->active === null || ! is_int($categoryId) || $categoryId < 1) {
+            return '';
+        }
+
+        return ' data-ag-edit="category.'.$categoryId.'.name.'.app()->getLocale().'" data-ag-max="'.Category::NAME_MAX_LENGTH.'"';
     }
 
     private function key(int $userId, string $token): string

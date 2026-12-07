@@ -2,11 +2,11 @@
     <nav class="store-breadcrumbs" aria-label="{{ __('storefront.breadcrumb_aria') }}">
         <a href="{{ route('storefront.home') }}">{{ __('storefront.nav.home') }}</a>
         <span aria-hidden="true">/</span>
-        <span aria-current="page">{{ $category->name }}</span>
+        <span aria-current="page">{{ $category->localizedName() }}</span>
     </nav>
 
     <div class="store-section__header">
-        <h1 id="category-heading" class="store-section__title">{{ $category->name }}</h1>
+        <h1 id="category-heading" class="store-section__title">{{ $category->localizedName() }}</h1>
         @if ($category->description)
             <p class="store-section__lede">{{ $category->description }}</p>
         @endif

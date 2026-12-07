@@ -76,7 +76,7 @@ final class MenuEditor extends Component
         }
         $this->locale = $locale;
         $item = $this->editingId !== null ? $this->menuItem($this->editingId) : null;
-        $this->translation = $item !== null && ! $this->isBaseLocale() ? (string) $item->translation($locale) : '';
+        $this->translation = $item !== null && ! $this->isBaseLocale() ? $item->translatedLabel($locale) : '';
         $this->resetValidation();
     }
 
@@ -89,7 +89,7 @@ final class MenuEditor extends Component
             return;
         }
         $this->label = (string) $item->label;
-        $this->translation = $this->isBaseLocale() ? '' : (string) $item->translation($this->locale);
+        $this->translation = $this->isBaseLocale() ? '' : $item->translatedLabel($this->locale);
     }
 
     public function isBaseLocale(): bool
@@ -128,7 +128,7 @@ final class MenuEditor extends Component
         $this->resetValidation();
         $this->editingId = $item->id;
         $this->label = (string) $item->label;
-        $this->translation = $this->isBaseLocale() ? '' : (string) $item->translation($this->locale);
+        $this->translation = $this->isBaseLocale() ? '' : $item->translatedLabel($this->locale);
         $this->type = (string) $item->type;
         $this->url = (string) ($item->url ?? '');
         $this->page_id = $item->page_id;
@@ -165,7 +165,10 @@ final class MenuEditor extends Component
         }
         if (! $this->isBaseLocale()) {
             $stored = is_array($existing?->translations) ? $existing->translations : null;
-            $attributes['translations'] = ManageMenuItems::mergeTranslations($stored, [$this->locale => $data['translation'] ?? '']);
+            // The field shows the label visitors see; the base label left as is stores no translation.
+            $translation = trim((string) ($data['translation'] ?? ''));
+            $base = $data['label'] ?? $existing?->label;
+            $attributes['translations'] = ManageMenuItems::mergeTranslations($stored, [$this->locale => $translation === $base ? '' : $translation]);
         }
 
         if ($existing !== null) {
@@ -184,6 +187,24 @@ final class MenuEditor extends Component
     {
         $this->authorize('navigation.manage');
         app(ManageMenuItems::class)->move($this->menu(), $id, $direction);
+        $this->notice = '';
+        $this->dispatch('customizer-preview-refresh');
+    }
+
+    /** Drag and drop (or the arrow keys on the handle): positions as the list shows them. */
+    public function moveItemTo(int $from, int $to): void
+    {
+        $this->authorize('navigation.manage');
+        $menu = $this->menu();
+        $items = $menu->allItems()->get(['id', 'parent_id']);
+        $ids = $items->pluck('id')->map(static fn (mixed $id): int => (int) $id)->all();
+        if ($from === $to || ! isset($ids[$from], $ids[$to])) {
+            return;
+        }
+        $moved = array_splice($ids, $from, 1);
+        array_splice($ids, $to, 0, $moved);
+        $roots = $items->whereNull('parent_id')->pluck('id')->map(static fn (mixed $id): int => (int) $id)->all();
+        app(ManageMenuItems::class)->reorder($menu, array_values(array_filter($ids, static fn (int $id): bool => in_array($id, $roots, true))));
         $this->notice = '';
         $this->dispatch('customizer-preview-refresh');
     }

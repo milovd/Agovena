@@ -447,53 +447,6 @@
   }
 }
 
-/* ââ Trust strip ââ */
-
-.store-trust__list {
-  list-style: none;
-  margin: 0;
-  padding: var(--theme-space-4) 0;
-  display: grid;
-  gap: var(--theme-space-4);
-  grid-template-columns: 1fr;
-  border-block: 1px solid var(--theme-color-border);
-}
-
-.store-trust__item {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--theme-space-3);
-  padding: 0;
-  background: transparent;
-  border: 0;
-}
-
-.store-trust__icon {
-  flex: 0 0 auto;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 2rem;
-  height: 2rem;
-  border-radius: var(--theme-radius);
-  background: var(--theme-color-accent-soft);
-  color: var(--theme-color-accent);
-}
-
-.store-trust__title {
-  margin: 0 0 var(--theme-space-1);
-  font-weight: 700;
-  font-size: 0.9375rem;
-  color: var(--theme-color-ink);
-}
-
-.store-trust__text {
-  margin: 0;
-  color: var(--theme-color-text-muted);
-  font-size: 0.875rem;
-  line-height: 1.4;
-}
-
 /* ââ Rich text / CMS page ââ */
 
 .store-richtext__body {

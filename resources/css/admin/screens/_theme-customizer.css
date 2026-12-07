@@ -210,22 +210,6 @@
   gap: var(--ag-space-4);
 }
 
-.theme-customizer__trust-item {
-  display: grid;
-  grid-column: 1 / -1;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--ag-space-4);
-  min-width: 0;
-  margin: 0;
-  padding: var(--ag-space-3) 0 0;
-  border: 0;
-  border-top: 1px solid var(--ag-color-border);
-}
-
-.theme-customizer__trust-item .ag-btn {
-  justify-self: start;
-}
-
 .theme-customizer__repeater > .ag-switch {
   padding-top: var(--ag-space-2);
 }
@@ -237,22 +221,8 @@
   gap: var(--ag-space-4);
 }
 
-.theme-customizer__section-rail,
 .theme-customizer__section-editor {
   min-width: 0;
-}
-
-.theme-customizer__section-rail {
-  padding: var(--ag-space-4);
-  border: 1px solid var(--ag-color-border-container);
-  border-radius: var(--ag-radius-md);
-  background: var(--ag-color-surface);
-}
-
-.theme-customizer__section-rail h3 {
-  margin: 0 0 var(--ag-space-3);
-  color: var(--ag-color-text);
-  font-size: 0.95rem;
 }
 
 .theme-customizer__section-editor .theme-customizer__subpanel {
@@ -348,8 +318,7 @@
   }
 
   .theme-customizer__card--branding .theme-customizer__fields,
-  .theme-customizer__repeater-fields,
-  .theme-customizer__trust-item {
+  .theme-customizer__repeater-fields {
     grid-template-columns: 1fr;
   }
 

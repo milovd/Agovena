@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { cleanInlineText, isMultiline, previewLinkAction } from '../../resources/js/storefront/theme-preview.js';
+import { caretRoom, cleanInlineText, fromTemplate, isMultiline, previewLinkAction, toTemplate } from '../../resources/js/storefront/theme-preview.js';
 import { adminPreviewLinkAction } from '../../resources/js/admin/preview-frame.js';
-import { registerCustomizerComponents } from '../../resources/js/admin/customizer.js';
+import { clampDrag, dropIndex, registerCustomizerComponents } from '../../resources/js/admin/customizer.js';
 
 const BASE = 'http://shop.test/?theme_preview=abc';
 
@@ -79,4 +79,41 @@ test('text typed in the preview reaches the server after a pause, or at once whe
     await new Promise((resolve) => setTimeout(resolve, 400));
     assert.deepEqual(calls.at(-1), ['updateInlineText', 'sections.0.title.en', 'Hello']);
     assert.equal(calls.length, 2);
+});
+
+test('a dragged row can land first and last in every sorted list', () => {
+    // Three rows of 40px with a 4px gap: midpoints 20, 64, 108.
+    const rects = [0, 44, 88].map((top) => ({ top, bottom: top + 40, height: 40 }));
+    const mids = rects.map((rect) => rect.top + rect.height / 2);
+    // Row 2 dragged up to the first row's midpoint (the furthest the old clamp allowed) lands first.
+    assert.equal(dropIndex(mids, 1, mids[1] + clampDrag(-44, rects, 1)), 0);
+    assert.equal(dropIndex(mids, 1, mids[1] + clampDrag(-500, rects, 1)), 0);
+    assert.equal(dropIndex(mids, 2, mids[2] + clampDrag(-500, rects, 2)), 0);
+    // Row 1 dragged below the last row lands last; a small move keeps its place.
+    assert.equal(dropIndex(mids, 0, mids[0] + clampDrag(500, rects, 0)), 2);
+    assert.equal(dropIndex(mids, 1, mids[1] + clampDrag(44, rects, 1)), 2);
+    assert.equal(dropIndex(mids, 1, mids[1] + 10), 1);
+    // The drag is limited to half a row past either end.
+    assert.equal(clampDrag(-500, rects, 1), -64);
+    assert.equal(clampDrag(500, rects, 1), 64);
+});
+
+test('texts with filled-in values are stored with their placeholders', () => {
+    assert.equal(toTemplate('7 categories', { count: '7' }), ':count categories');
+    assert.equal(toTemplate('Shop all Tea now', { name: 'Tea' }), 'Shop all :name now');
+    assert.equal(toTemplate('Everything', { name: 'Tea' }), 'Everything');
+    assert.equal(fromTemplate(':count groups', { count: '3' }), '3 groups');
+    assert.equal(fromTemplate('Shop all :name', { name: 'Coffee' }), 'Shop all Coffee');
+});
+
+test('large display text gets room for the caret while edited; normal text does not', () => {
+    assert.equal(caretRoom(89.6, 85.12), 18);
+    assert.equal(caretRoom(16, 24), 0);
+    assert.equal(caretRoom(Number.NaN, 20), 0);
+});
+
+test('fixed store texts and category names are single lines', () => {
+    assert.equal(isMultiline('texts.storefront.catalog.section_empty_text.en'), false);
+    assert.equal(isMultiline('category.3.name.nl'), false);
+    assert.equal(isMultiline('sections.0.lede.en'), true);
 });

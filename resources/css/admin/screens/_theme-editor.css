@@ -72,8 +72,7 @@
   box-shadow: 0 0 0 3px var(--ag-color-warning-soft);
 }
 
-.theme-editor__devices,
-.theme-editor__areas {
+.theme-editor__devices {
   display: inline-flex;
   gap: 2px;
   padding: 3px;
@@ -81,8 +80,7 @@
   background: var(--ag-color-tabs-track, var(--ag-color-surface-muted));
 }
 
-.theme-editor__device-btn,
-.theme-editor__area-btn {
+.theme-editor__device-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -97,34 +95,19 @@
   transition: background 140ms ease, color 140ms ease;
 }
 
-/* Store / Admin: labelled, so each button fits its text. */
-.theme-editor__area-btn {
-  gap: var(--ag-space-2);
-  width: auto;
-  padding: 0 var(--ag-space-3);
-  font: inherit;
-  font-size: var(--ag-font-size-sm);
-  font-weight: 500;
-  white-space: nowrap;
-}
-
-.theme-editor__device-btn:hover,
-.theme-editor__area-btn:hover {
+.theme-editor__device-btn:hover {
   color: var(--ag-color-text);
 }
 
-.theme-editor__device-btn.is-active,
-.theme-editor__area-btn.is-active {
+.theme-editor__device-btn.is-active {
   background: var(--ag-color-tabs-active, var(--ag-color-surface));
   color: var(--ag-color-text);
   box-shadow: var(--ag-shadow-xs);
 }
 
 .theme-editor__device-btn:focus-visible,
-.theme-editor__area-btn:focus-visible,
 .theme-editor__tab:focus-visible,
-.theme-editor__row:focus-visible,
-.theme-editor__add:focus-visible {
+.theme-editor__handle:focus-visible {
   outline: 2px solid var(--ag-color-primary);
   outline-offset: 2px;
 }
@@ -133,6 +116,14 @@
   display: flex;
   justify-content: flex-end;
   gap: var(--ag-space-2);
+}
+
+/* View store: an icon button exactly as tall and wide as the controls beside it. */
+.theme-editor__view-store {
+  flex: 0 0 auto;
+  width: 2.375rem;
+  padding: 0;
+  justify-content: center;
 }
 
 .theme-editor__flash {
@@ -195,6 +186,8 @@
 }
 
 .theme-editor__scroll {
+  /* Contains visually hidden labels, which would otherwise stretch the page below the editor. */
+  position: relative;
   flex: 1;
   min-height: 0;
   overflow-y: auto;
@@ -234,33 +227,93 @@
   width: 100%;
 }
 
+/* Reorderable lists: sections, header and footer menus, store benefits share these rows. */
+.theme-editor__sort {
+  display: grid;
+  min-width: 0;
+}
+
 .theme-editor__rows {
   display: grid;
-  gap: 2px;
+  gap: var(--ag-space-1);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.theme-editor__row {
-  display: flex;
-  align-items: center;
-  gap: var(--ag-space-3);
-  width: 100%;
-  padding: 0.55rem 0.6rem;
-  border: 1px solid transparent;
-  border-radius: var(--ag-radius);
-  background: transparent;
-  color: var(--ag-color-text);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-  transition: background 120ms ease, border-color 120ms ease;
+.theme-editor__sort-item {
+  position: relative;
+  min-width: 0;
+  list-style: none;
+  transition: transform 160ms ease;
 }
 
-.theme-editor__row:hover {
+.theme-editor__sort-row {
+  display: flex;
+  align-items: center;
+  gap: var(--ag-space-2);
+  min-height: 3rem;
+  padding: 0.35rem 0.35rem 0.35rem 0.25rem;
+  border: 1px solid var(--ag-color-border);
+  border-radius: var(--ag-radius);
+  background: var(--ag-color-surface);
+  transition: border-color 120ms ease, background 120ms ease, box-shadow 120ms ease;
+}
+
+.theme-editor__sort-row:hover {
+  border-color: var(--ag-color-border-strong);
   background: var(--ag-color-surface-muted);
-  border-color: var(--ag-color-border);
+}
+
+.theme-editor__sort-row .theme-editor__row-icon {
+  width: 1.75rem;
+  height: 1.75rem;
+}
+
+.theme-editor__sort-row .ag-icon-btn {
+  flex: 0 0 auto;
+  width: 1.875rem;
+  height: 1.875rem;
+}
+
+.theme-editor__handle {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 1.5rem;
+  height: 2rem;
+  padding: 0;
+  border: 0;
+  border-radius: var(--ag-radius-sm);
+  background: transparent;
+  color: var(--ag-color-text-muted);
+  cursor: grab;
+  touch-action: none;
+}
+
+.theme-editor__handle:hover {
+  background: var(--ag-color-surface-muted);
+  color: var(--ag-color-text);
+}
+
+.theme-editor__sort.is-sorting .theme-editor__sort-item:not(.is-dragging) {
+  pointer-events: none;
+}
+
+.theme-editor__sort-item.is-dragging {
+  z-index: 2;
+  transition: none;
+}
+
+.theme-editor__sort-item.is-dragging > .theme-editor__sort-row,
+.theme-editor__sort-item.is-dragging.theme-editor__item {
+  border-color: var(--ag-color-primary);
+  box-shadow: var(--ag-shadow-md);
+}
+
+.theme-editor__sort-item.is-dragging .theme-editor__handle {
+  cursor: grabbing;
 }
 
 .theme-editor__row-icon {
@@ -282,6 +335,10 @@
 }
 
 .theme-editor__row-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ag-space-1) var(--ag-space-2);
   font-size: var(--ag-font-size-sm);
   font-weight: 600;
 }
@@ -294,85 +351,10 @@
   white-space: nowrap;
 }
 
-.theme-editor__row-chevron {
-  color: var(--ag-color-text-muted);
-  transition: transform 140ms ease;
-}
-
-.theme-editor__row:hover .theme-editor__row-chevron {
-  transform: translateX(2px);
-}
-
-/* Add section (resets the older customizer rail card) */
-.theme-editor .theme-customizer__section-rail {
-  position: relative;
-  width: auto;
-  padding: 0;
-  border: 0;
-  background: none;
-  box-shadow: none;
-}
-
-.theme-editor__add {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--ag-space-2);
-  width: 100%;
-  padding: 0.6rem;
-  border: 1px dashed var(--ag-color-border-strong);
-  border-radius: var(--ag-radius);
-  background: transparent;
-  color: var(--ag-color-primary);
-  font: inherit;
-  font-size: var(--ag-font-size-sm);
-  font-weight: 600;
-  cursor: pointer;
-  transition: background 120ms ease, border-color 120ms ease;
-}
-
-.theme-editor__add:hover {
-  border-color: var(--ag-color-primary);
-  background: var(--ag-color-primary-soft);
-}
-
-.theme-editor__add-menu {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--ag-space-1);
-  margin-top: var(--ag-space-2);
-  padding: var(--ag-space-2);
-  border: 1px solid var(--ag-color-border-container);
-  border-radius: var(--ag-radius);
-  background: var(--ag-color-surface);
-  box-shadow: var(--ag-shadow-md);
-}
-
-.theme-editor__add-option {
-  display: flex;
-  align-items: center;
-  gap: var(--ag-space-2);
-  padding: 0.45rem;
-  border: 0;
-  border-radius: var(--ag-radius-sm);
-  background: transparent;
-  color: var(--ag-color-text);
-  font: inherit;
-  font-size: var(--ag-font-size-xs);
-  font-weight: 550;
-  text-align: left;
-  cursor: pointer;
-}
-
-.theme-editor__add-option:hover,
-.theme-editor__add-option:focus-visible {
-  background: var(--ag-color-surface-muted);
-  outline: none;
-}
-
-.theme-editor__add-option .theme-editor__row-icon {
-  width: 1.75rem;
-  height: 1.75rem;
+@media (prefers-reduced-motion: reduce) {
+  .theme-editor__sort-item {
+    transition: none;
+  }
 }
 
 /* Section detail */
@@ -561,105 +543,65 @@
   background: var(--ag-color-primary-soft);
 }
 
-/* Compact item rows: structure only, their texts are typed in the preview. */
-.theme-editor__item--row {
-  padding: var(--ag-space-2) var(--ag-space-2) var(--ag-space-2) var(--ag-space-3);
+/* A panel field whose text is being typed in the preview. */
+.ag-field.is-preview-linked .ag-field__label {
+  color: var(--ag-color-primary);
 }
 
-.theme-editor__item-summary {
+.ag-field.is-preview-linked .ag-input {
+  border-color: var(--ag-color-primary);
+  box-shadow: 0 0 0 3px var(--ag-color-primary-soft);
+}
+
+/* Fixed texts of a section, the header or the footer: full rows, counters side by side. */
+.theme-editor__copy {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--ag-space-3);
+}
+
+.theme-editor__copy > .ag-field {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+.theme-editor__copy > .theme-editor__copy-field--half {
+  grid-column: auto;
+}
+
+.theme-editor__item-title {
+  font-weight: 550;
+}
+
+/* Store benefit: how the line reads in the store, bold part included. */
+.theme-editor__usp-sample {
   flex: 1;
   min-width: 0;
   overflow: hidden;
   color: var(--ag-color-text-muted);
-  font-size: var(--ag-font-size-sm);
+  font-size: var(--ag-font-size-xs);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-/* Text disclosure: every text stays editable without the preview, collapsed by default. */
-.theme-editor__texts {
-  border: 1px solid var(--ag-color-border);
-  border-radius: var(--ag-radius);
-  background: var(--ag-color-surface);
-}
-
-.theme-editor__texts-summary {
-  display: flex;
-  align-items: center;
-  gap: var(--ag-space-2);
-  padding: var(--ag-space-2) var(--ag-space-3);
-  border-radius: var(--ag-radius);
+.theme-editor__usp-sample strong {
   color: var(--ag-color-text);
-  font-size: var(--ag-font-size-sm);
-  font-weight: 600;
-  list-style: none;
-  cursor: pointer;
+  font-weight: 700;
 }
 
-.theme-editor__texts-summary::-webkit-details-marker {
+.theme-editor__fields > .theme-editor__group:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+/* A menu item open in its own view: the rest of the tab steps aside, like an opened section. */
+.theme-editor__settings:has(> .c-menu-editor.is-drilled) > :not(.c-menu-editor.is-drilled) {
   display: none;
 }
 
-.theme-editor__texts-summary:hover {
-  background: var(--ag-color-surface-muted);
-}
-
-.theme-editor__texts-summary:focus-visible {
-  outline: 2px solid var(--ag-color-primary);
-  outline-offset: 2px;
-}
-
-.theme-editor__texts-summary > .ag-icon:first-child {
-  color: var(--ag-color-text-muted);
-}
-
-.theme-editor__texts-chevron {
-  flex: 0 0 auto;
-  margin-left: auto;
-  color: var(--ag-color-text-muted);
-  transition: transform 140ms ease;
-}
-
-.theme-editor__texts[open] > .theme-editor__texts-summary .theme-editor__texts-chevron {
-  transform: rotate(180deg);
-}
-
-.theme-editor__texts[open] > .theme-editor__texts-summary {
-  border-bottom: 1px solid var(--ag-color-border);
-  border-radius: var(--ag-radius) var(--ag-radius) 0 0;
-}
-
-.theme-editor__texts-body {
-  display: grid;
-  gap: var(--ag-space-3);
-  padding: var(--ag-space-3);
-}
-
-.theme-editor__texts-body .ag-field {
-  margin: 0;
-}
-
-.theme-editor__texts-item {
-  display: grid;
-  gap: var(--ag-space-2);
-  min-width: 0;
-  margin: 0;
-  padding: var(--ag-space-3) 0 0;
-  border: 0;
-  border-top: 1px solid var(--ag-color-border);
-}
-
-.theme-editor__texts-item > legend {
-  float: left;
-  width: 100%;
-  margin-bottom: var(--ag-space-1);
-  padding: 0;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .theme-editor__texts-chevron {
-    transition: none;
-  }
+.theme-editor__settings > .c-menu-editor.is-drilled {
+  padding-top: 0;
+  border-top: 0;
 }
 
 /* Color swatches */
@@ -915,7 +857,6 @@
 
 @media (prefers-reduced-motion: reduce) {
   .theme-editor__device,
-  .theme-editor__row-chevron,
   .theme-editor__spinner {
     transition: none;
     animation: none;
@@ -959,10 +900,6 @@
   display: none;
 }
 
-.theme-editor__save-short {
-  display: none;
-}
-
 @media (max-width: 1100px) {
   .theme-editor {
     --editor-height: calc(100dvh - 64px - var(--ag-space-4) * 2);
@@ -974,7 +911,8 @@
     gap: var(--ag-space-2);
   }
 
-  .theme-editor__center .theme-editor__devices:not(.theme-editor__locales) {
+  /* The preview already uses the screen width here, so device sizes have no effect. */
+  .theme-editor__bar .theme-editor__devices {
     display: none;
   }
 
@@ -1058,16 +996,8 @@
     display: none;
   }
 
-  .theme-editor__actions .ag-btn {
-    padding-inline: 0.65rem;
-  }
-
-  .theme-editor__save-long {
-    display: none;
-  }
-
-  .theme-editor__save-short {
-    display: inline;
+  .theme-editor__actions .ag-btn:not(.theme-editor__view-store) {
+    padding-inline: 0.85rem;
   }
 
   .theme-editor__scroll {
@@ -1081,6 +1011,12 @@
   .theme-editor__device {
     border-radius: 10px;
   }
+}
+
+@media (max-width: 640px) {
+  .theme-editor__identity { grid-area: identity; }
+  .theme-editor__center { grid-area: center; justify-content: flex-start; }
+  .theme-editor__actions { grid-area: actions; }
 }
 
 /* Narrow screens: the settings pane grows with its content and the page scrolls; the preview pane fills the screen. */
@@ -1112,19 +1048,6 @@
   }
 }
 
-@media (max-width: 640px) {
-  .theme-editor__bar {
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-areas:
-      "identity actions"
-      "center center";
-    row-gap: var(--ag-space-2);
-  }
-
-  .theme-editor__identity { grid-area: identity; }
-  .theme-editor__center { grid-area: center; justify-content: flex-start; }
-  .theme-editor__actions { grid-area: actions; }
-}
 
 @media (max-width: 1100px) {
   .theme-editor[data-pane="edit"] {
@@ -1146,13 +1069,6 @@
 
   .theme-editor__titles {
     min-width: 0;
-  }
-}
-
-@media (max-width: 1100px) {
-  /* The preview already uses the screen width here, so device sizes have no effect. */
-  .theme-editor__bar > .theme-editor__devices {
-    display: none;
   }
 }
 
@@ -1207,14 +1123,6 @@
     gap: 0;
     padding: 0.4rem;
     font-size: 0;
-  }
-
-  .theme-editor__save-long {
-    display: none;
-  }
-
-  .theme-editor__save-short {
-    display: inline;
   }
 }
 
@@ -1380,9 +1288,8 @@
   min-height: var(--title-row);
 }
 
-/* Language, devices and actions are centred on the heading row, not on the whole title block.
-   The centre column is a flex row: as inline boxes the language button and the device group would
-   sit on their text baselines and land a pixel or two apart. */
+/* Centre and actions sit on the heading row, not on the whole title block. Flex rows: as inline
+   boxes a button and a segmented group would sit on their text baselines a pixel or two apart. */
 .theme-editor__bar > .theme-editor__center,
 .theme-editor__bar > .theme-editor__actions {
   display: flex;
@@ -1396,8 +1303,14 @@
   gap: var(--ag-space-3);
 }
 
+/* Customizer: language and device size join View store and Save on the right, one height and gap. */
+.theme-editor__bar--end,
+.theme-editor__bar.theme-editor__bar--end {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
 .theme-editor__bar .theme-editor__devices,
-.theme-editor__bar .theme-editor__areas,
+.theme-editor__bar .theme-editor__view-store,
 .theme-editor__bar .theme-editor__locale-trigger {
   box-sizing: border-box;
   height: 2.375rem;
@@ -1432,41 +1345,6 @@
   }
 }
 
-/* Narrower screens: View store, and on phones the Store / Admin switch, keep their icons;
-   the labels stay for screen readers and the title shows on hover. */
-@media (max-width: 1380px) {
-  .theme-editor__view-store {
-    position: relative;
-    padding-inline: 0.7rem;
-  }
-
-  .theme-editor__view-store-label {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
-    white-space: nowrap;
-  }
-}
-
-@media (max-width: 640px) {
-  .theme-editor__area-btn {
-    position: relative;
-    width: 2.25rem;
-    padding: 0;
-  }
-
-  .theme-editor__area-btn span {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
-    white-space: nowrap;
-  }
-}
-
 @media (max-width: 640px) {
   /* Phones: breadcrumb and heading get the full width, the controls go on the row below. */
   .theme-editor__bar {
@@ -1475,6 +1353,23 @@
       "identity identity"
       "center actions";
     align-items: center;
+  }
+
+  /* Customizer: one row of controls under the heading, language left, View store and Save right. */
+  .theme-editor__bar.theme-editor__bar--end {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "identity"
+      "actions";
+    row-gap: var(--ag-space-3);
+  }
+
+  .theme-editor__bar--end > .theme-editor__actions {
+    justify-content: flex-start;
+  }
+
+  .theme-editor__bar--end .theme-editor__locales {
+    margin-right: auto;
   }
 
   .theme-editor__bar .admin-page__heading {

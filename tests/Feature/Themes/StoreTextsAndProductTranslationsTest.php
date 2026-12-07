@@ -63,16 +63,18 @@ test('the customizer has no texts tab and saving keeps the stored texts', functi
         ->and(storefrontPageIn('en'))->toContain('Every category');
 });
 
-test('the preview shows the stored store texts and no longer lists texts for in-place editing', function (): void {
+test('the preview shows a stored homepage text, editable in place and prefilled in the panel', function (): void {
     storeSavedText('storefront.nav.browse_categories', ['en' => 'Every category']);
     $staff = $this->createStaff();
-    $editor = Livewire::actingAs($staff)->test(Customize::class);
+    $editor = Livewire::actingAs($staff)->test(Customize::class)
+        ->assertSet('texts.storefront.nav.browse_categories.en', 'Every category')
+        ->assertSet('texts.storefront.hero.orders.en', __('storefront.hero.orders'));
 
     $html = $this->actingAs($staff)->get('/?theme_preview='.$editor->get('previewToken'))->assertOk()->getContent();
 
     expect($html)->toContain('Every category')
-        ->not->toContain('ag-preview-texts')
-        ->not->toContain('data-ag-edit="texts.');
+        ->toContain('data-ag-edit="texts.storefront.nav.browse_categories.en"')
+        ->not->toContain('ag-preview-texts');
 });
 
 test('a product shows its translation in that language and falls back to the store language', function (): void {

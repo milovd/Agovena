@@ -341,7 +341,8 @@ return [
     ],
 
     'home' => [
-        'trust_aria' => 'Why shop here',
+        'category_products_one' => ':count product',
+        'category_products_other' => ':count products',
     ],
 
     'categories' => [
@@ -404,7 +405,8 @@ return [
 
     'hero' => [
         'spotlight_fallback' => 'Shop the catalog',
-        'categories_count' => '{1} :count category|[2,*] :count categories',
+        'categories_one' => ':count category',
+        'categories_other' => ':count categories',
         'browse_catalog' => 'Browse the full catalog',
         'account_heading' => 'My account',
         'orders' => 'Your orders',

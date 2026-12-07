@@ -76,7 +76,7 @@ test('text edits update the preview in place while layout changes ask for a relo
     $editor = Livewire::actingAs($this->createStaff())->test(Customize::class);
 
     $editor->set('sections.0.title', 'Typed live')->assertNotDispatched('customizer-preview-refresh');
-    $editor->call('moveSection', 0, 'down')->assertDispatched('customizer-preview-refresh');
+    $editor->call('moveSectionTo', 0, 1)->assertDispatched('customizer-preview-refresh');
     $editor->set('values.colors.accent', '#112233')->assertDispatched('customizer-preview-refresh');
 });
 

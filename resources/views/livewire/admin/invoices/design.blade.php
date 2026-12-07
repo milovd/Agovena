@@ -47,8 +47,7 @@
             </button>
             <button type="submit" form="invoice-design-form" class="ag-btn ag-btn--primary" wire:loading.attr="disabled" wire:target="save">
                 <x-ag.icon name="check" :size="16" />
-                <span class="theme-editor__save-long">{{ __('admin.invoice_design.save') }}</span>
-                <span class="theme-editor__save-short">{{ __('common.save') }}</span>
+                <span>{{ __('admin.invoice_design.save') }}</span>
             </button>
         </div>
     </header>
