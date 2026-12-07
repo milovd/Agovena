@@ -641,6 +641,7 @@ final class CheckoutPage extends Component
             'pricesIncludeTax' => $pricesIncludeTax,
             'creditBalance' => $creditBalance,
             'currentStep' => $currentStep,
+            'orderErrors' => $this->unattachedErrors(),
             'progressItems' => $flow->progress($requirements, $currentStep, $this->completedSteps),
             'nextStep' => $nextStep,
             'countryOptions' => CheckoutCountries::options(),
@@ -651,6 +652,30 @@ final class CheckoutPage extends Component
             'title' => __('storefront.checkout.title'),
             'theme' => $theme,
         ]);
+    }
+
+    /**
+     * Messages from the error bag that no field of the payment step renders, for example a
+     * Module refusing the order because a code pool is empty. They must still reach the
+     * customer, otherwise Place order looks like it did nothing.
+     *
+     * @return list<string>
+     */
+    private function unattachedErrors(): array
+    {
+        $shownInPlace = ['payment_method', 'renewal_mode', 'cart', 'discount_code'];
+        $messages = [];
+
+        foreach ($this->getErrorBag()->messages() as $key => $keyMessages) {
+            if (in_array($key, $shownInPlace, true)) {
+                continue;
+            }
+            foreach ($keyMessages as $message) {
+                $messages[] = (string) $message;
+            }
+        }
+
+        return array_values(array_unique($messages));
     }
 
     private function cartHasProvisioningSubscription(CartService $cart): bool

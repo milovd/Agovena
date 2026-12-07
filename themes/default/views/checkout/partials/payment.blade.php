@@ -66,4 +66,11 @@
         </label>
     @endif
     @error('cart') <p class="store-field__error" role="alert">{{ $message }}</p> @enderror
+    @if (($orderErrors ?? []) !== [])
+        <div class="store-flash store-flash--error" role="alert" data-testid="checkout-order-errors">
+            @foreach ($orderErrors as $orderError)
+                <p>{{ $orderError }}</p>
+            @endforeach
+        </div>
+    @endif
 </section>

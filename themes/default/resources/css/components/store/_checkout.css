@@ -255,6 +255,18 @@
   margin-top: var(--theme-space-2);
 }
 
+.store-checkout__section > .store-flash {
+  margin: var(--theme-space-4) 0;
+}
+
+.store-checkout__section > .store-flash p {
+  margin: 0;
+}
+
+.store-checkout__section > .store-flash p + p {
+  margin-top: var(--theme-space-2);
+}
+
 .store-choice--row {
   align-items: center;
 }
