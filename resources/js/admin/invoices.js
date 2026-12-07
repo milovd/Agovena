@@ -2,7 +2,8 @@
  * Invoice design page, laid out like the theme customizer: a settings panel with tabs beside a
  * dotted stage that shows the preview as an A4 sheet, scaled so the whole page fits.
  * The Admin runs the Alpine CSP build, so the frame is read here instead of through directives on it,
- * and Livewire replaces the frame on every change (it is keyed on its content).
+ * and Livewire morphs the frame's srcdoc on every change, so the old page stays until the new one paints.
+ * Picking a template or colour marks the card at once; the server round trip only updates the sheet.
  */
 const A4_WIDTH = 794;
 const A4_HEIGHT = 1123;
@@ -48,6 +49,21 @@ export function registerInvoiceComponents(Alpine) {
             const main = this.$root.closest('main');
             const bottom = main ? parseFloat(window.getComputedStyle(main).paddingBottom) || 0 : 0;
             this.editorHeight = Math.floor(window.innerHeight - top - bottom);
+        },
+
+        // Template and colour cards: selected on click, before Livewire answers.
+        pick(event) {
+            const card = event?.currentTarget;
+            const group = card?.closest('[role="radiogroup"]');
+            if (!group) {
+                return;
+            }
+            group.querySelectorAll('[role="radio"]').forEach((option) => {
+                const selected = option === card;
+                option.setAttribute('aria-checked', selected ? 'true' : 'false');
+                option.classList.toggle('is-selected', selected && option.classList.contains('invoice-design__template'));
+                option.classList.toggle('is-active', selected && option.classList.contains('theme-editor__look'));
+            });
         },
 
         showEdit() {

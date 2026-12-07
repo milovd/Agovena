@@ -124,7 +124,7 @@
     {{-- Menus live in the database and save at once, unlike the draft settings around them. --}}
     @can('navigation.view')
         @foreach ($tab === 'header' ? ['header'] : ($tab === 'storefront' ? ['footer', 'footer_legal'] : []) as $menuHandle)
-            <livewire:admin.content.menu-editor :handle="$menuHandle" :locale="$locale" :key="'menu-editor-'.$menuHandle" />
+            <livewire:admin.content.menu-editor :handle="$menuHandle" :locale="$locale" :reveal="$revealMenuItem" :key="'menu-editor-'.$menuHandle" />
         @endforeach
     @endcan
 

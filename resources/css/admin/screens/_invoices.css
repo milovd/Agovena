@@ -95,6 +95,8 @@
 .admin-invoice__items .ag-dl--totals {
   margin-left: auto;
   max-width: 20rem;
+  /* The amounts end where the table's Total column ends: cell padding plus the table border. */
+  padding-inline-end: calc(var(--ag-space-4) + 1px);
 }
 
 .admin-invoice__items .ag-dl--totals > div {
@@ -154,6 +156,36 @@
 
 .admin-invoice__financial-actions .ag-confirm {
   margin-top: 0;
+}
+
+/* Financial actions: each button with one muted line that says what it does. */
+.admin-invoice__actions {
+  display: grid;
+  gap: var(--ag-space-4);
+}
+
+.admin-invoice__action {
+  display: grid;
+  gap: var(--ag-space-2);
+}
+
+.admin-invoice__action .ag-btn {
+  width: 100%;
+  justify-content: center;
+}
+
+.admin-invoice__action-help {
+  margin: 0;
+  color: var(--ag-color-text-muted);
+  font-size: var(--ag-font-size-xs);
+  line-height: 1.45;
+}
+
+.admin-invoice__void-points {
+  display: grid;
+  gap: var(--ag-space-2);
+  margin: 0;
+  padding-left: 1.1rem;
 }
 
 @media (min-width: 960px) {

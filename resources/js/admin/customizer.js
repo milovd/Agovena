@@ -177,6 +177,11 @@ export function registerCustomizerComponents(Alpine) {
     // Menu item form in the customizer panel: the first field takes focus when it opens (autofocus is ignored after a morph).
     Alpine.data('agMenuItemForm', () => ({
         init() {
+            // Opened from a label clicked in the preview: the merchant keeps typing there, so no focus jump.
+            const preview = document.querySelector('.theme-editor__frame iframe');
+            if (preview && document.activeElement === preview) {
+                return;
+            }
             this.$nextTick(() => this.$root.querySelector('[data-menu-focus]')?.focus({ preventScroll: true }));
         },
     }));
@@ -406,6 +411,10 @@ export function registerCustomizerComponents(Alpine) {
             this.linkedPath = path;
             if (!this.field(path)) {
                 await this.$wire.call('reveal', path);
+                // A menu label opens its item in the menu editor, a child component that renders a moment later.
+                for (let tries = 0; tries < 20 && !this.field(path) && this.linkedPath === path; tries++) {
+                    await new Promise((resolve) => setTimeout(resolve, 100));
+                }
             }
             // Phones and tablets keep the preview pane in view; the field is ready when Edit is opened.
             this.$nextTick(() => this.markLinked(!window.matchMedia('(max-width: 1100px)').matches));

@@ -58,12 +58,24 @@ final class MenuEditor extends Component
     #[Locked]
     public string $notice = '';
 
-    public function mount(string $handle, ?string $locale = null): void
+    public function mount(string $handle, ?string $locale = null, ?int $reveal = null): void
     {
         $this->authorize('navigation.view');
         $this->handle = array_key_exists($handle, self::MENUS) ? $handle : 'header';
         $this->locale = $this->knownLocale($locale) ?? $this->baseLocale();
         $this->ensureMenus();
+        if ($reveal !== null) {
+            $this->revealItem($reveal);
+        }
+    }
+
+    /** A menu label clicked in the customizer preview: open that item when it belongs to this menu. */
+    #[On('customizer-reveal-menu-item')]
+    public function revealItem(int $id): void
+    {
+        if (auth()->user()?->can('navigation.manage') === true && $this->editingId !== $id && $this->menuItem($id) !== null) {
+            $this->editItem($id);
+        }
     }
 
     /** The customizer switched language: list and form now show that language's labels. */

@@ -119,11 +119,11 @@ test('custom navigation setting controls desktop items without an overflow menu'
     $limitedHtml = $this->get('/')->assertOk()->getContent();
     preg_match('/<nav class="store-nav"[^>]*>(.*?)<\/nav>/s', $limitedHtml, $limitedMatch);
 
-    expect($limitedMatch[1] ?? '')->toContain('>Products</a>')
-        ->toContain('>About Us</a>')
-        ->not->toContain('>Services</a>')
-        ->not->toContain('>Domains</a>')
-        ->not->toContain('>Deals</a>')
+    expect($limitedMatch[1] ?? '')->toContain('>Products</span></a>')
+        ->toContain('>About Us</span></a>')
+        ->not->toContain('>Services</span></a>')
+        ->not->toContain('>Domains</span></a>')
+        ->not->toContain('>Deals</span></a>')
         ->not->toContain('store-nav__more');
     expect($limitedHtml)->toContain('store-drawer__primary-link')->toContain('Products');
 
@@ -131,10 +131,10 @@ test('custom navigation setting controls desktop items without an overflow menu'
     $infiniteHtml = $this->get('/')->assertOk()->getContent();
     preg_match('/<nav class="store-nav"[^>]*>(.*?)<\/nav>/s', $infiniteHtml, $infiniteMatch);
 
-    expect($infiniteMatch[1] ?? '')->toContain('>About Us</a>')
-        ->not->toContain('>Services</a>')
-        ->not->toContain('>Domains</a>')
-        ->not->toContain('>Deals</a>')
+    expect($infiniteMatch[1] ?? '')->toContain('>About Us</span></a>')
+        ->not->toContain('>Services</span></a>')
+        ->not->toContain('>Domains</span></a>')
+        ->not->toContain('>Deals</span></a>')
         ->not->toContain('store-nav__more');
 });
 

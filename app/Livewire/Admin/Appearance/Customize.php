@@ -32,6 +32,9 @@ final class Customize extends Component
     #[Url(as: 'tab', except: 'homepage')]
     public string $tab = 'homepage';
 
+    /** Menu item clicked in the preview; a menu editor mounted by that tab switch opens it at once. */
+    public ?int $revealMenuItem = null;
+
     /** @var array<string, mixed> */
     public array $values = [];
 
@@ -197,6 +200,7 @@ final class Customize extends Component
         if (! in_array($this->tab, self::TABS, true)) {
             $this->tab = self::TABS[0];
         }
+        $this->revealMenuItem = null;
     }
 
     public function closeSection(): void
@@ -229,6 +233,11 @@ final class Customize extends Component
             $this->dispatch('customizer-section-selected', index: $place);
         } elseif ($place !== null) {
             $this->tab = $place === 'header' ? 'header' : 'storefront';
+        }
+        if ($parts[0] === 'menu' && $place !== null) {
+            // The menu editor of that menu opens the clicked item, like a section opens for its text.
+            $this->revealMenuItem = (int) $parts[1];
+            $this->dispatch('customizer-reveal-menu-item', id: (int) $parts[1]);
         }
     }
 

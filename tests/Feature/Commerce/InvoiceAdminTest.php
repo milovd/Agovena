@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Livewire\Admin\Invoices\Show;
 use App\Models\Invoice;
 use App\Models\InvoiceItem;
 use Tests\Support\CreatesStaff;
@@ -106,7 +107,29 @@ it('keeps the Invoices and Design tabs at the same place on both pages', functio
 it('has every new invoice page string in both languages', function (string $locale): void {
     app()->setLocale($locale);
 
-    foreach (['view_action', 'unsaved', 'discard', 'edit.billing_name', 'edit.merchant_heading', 'show_lede', 'immutable_hint'] as $key) {
+    foreach (['view_action', 'unsaved', 'discard', 'edit.billing_name', 'edit.merchant_heading', 'show_lede', 'immutable_hint', 'action_help.credit', 'action_help.debit', 'action_help.void', 'action_help.refund', 'void_points.kept', 'void_points.cancelled', 'void_points.final'] as $key) {
         expect(__('admin.invoices.'.$key))->not->toBe('admin.invoices.'.$key);
     }
 })->with(['en', 'nl']);
+
+it('explains every financial action and confirms a void in a modal', function (): void {
+    $staff = $this->createStaff([], ['invoices.view', 'invoices.void']);
+    $invoice = invoiceForAdminVisualTest();
+
+    Livewire\Livewire::actingAs($staff)->test(Show::class, ['invoice' => $invoice])
+        ->assertSee(__('admin.invoices.action_help.void'))
+        ->assertDontSee('id="void-invoice-title"', false)
+        ->call('startVoid')
+        ->assertSee(__('admin.invoices.void_confirm_title', ['number' => $invoice->number]))
+        ->assertSee(__('admin.invoices.void_points.kept'))
+        ->assertSee('id="void-invoice-title"', false);
+});
+
+it('updates the invoice design preview in place and marks a picked card at once', function (): void {
+    $staff = $this->createStaff([], ['invoices.view', 'invoices.design']);
+    $html = $this->actingAs($staff)->get(route('admin.invoices.design'))->assertOk()->getContent();
+
+    expect($html)->toContain('wire:key="invoice-preview-frame"')
+        ->and(substr_count($html, 'x-on:click="pick"'))->toBeGreaterThan(5)
+        ->and($html)->not->toContain(__('admin.invoice_design.theme_override'));
+});

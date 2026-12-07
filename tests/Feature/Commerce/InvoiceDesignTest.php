@@ -331,9 +331,13 @@ test('readable ink is chosen for light and dark brand colors', function () {
 test('a theme that ships its own invoice document still replaces the design', function () {
     $staff = $this->createStaff();
     $themes = app(ThemeManager::class);
-    $views = base_path('themes/default/views/invoices');
+    // A throwaway theme view folder, never the shipped Default theme: a file written into
+    // themes/default would make the running store show the override notice while tests run.
+    $root = storage_path('framework/testing/theme-invoice-override-'.getmypid());
+    $views = $root.'/invoices';
     File::ensureDirectoryExists($views);
     File::put($views.'/document.blade.php', '<p>Third party {{ $invoice->number }}</p>');
+    View::prependNamespace('theme', $root);
 
     try {
         View::flushFinderCache();
@@ -343,7 +347,7 @@ test('a theme that ships its own invoice document still replaces the design', fu
         Livewire::actingAs($staff)->test(Design::class)
             ->assertSee(__('admin.invoice_design.theme_override'));
     } finally {
-        File::deleteDirectory($views);
+        File::deleteDirectory($root);
         View::flushFinderCache();
     }
 

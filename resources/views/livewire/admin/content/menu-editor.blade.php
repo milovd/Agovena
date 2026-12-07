@@ -24,7 +24,7 @@
                     {{-- The base label is written in the store language; a new item always needs one. --}}
                     <div class="ag-field">
                         <label class="ag-field__label" for="menu-{{ $handle }}-label">{{ $isBaseLocale ? __('admin.content.navigation.label') : __('admin.content.navigation.label_in', ['language' => $languageNames[$baseLocale] ?? strtoupper($baseLocale)]) }}</label>
-                        <input id="menu-{{ $handle }}-label" class="ag-input" type="text" wire:model="label" wire:keydown.enter.prevent="saveItem" maxlength="{{ \App\Models\MenuItem::LABEL_MAX_LENGTH }}" data-menu-focus>
+                        <input id="menu-{{ $handle }}-label" class="ag-input" type="text" wire:model="label" wire:keydown.enter.prevent="saveItem" maxlength="{{ \App\Models\MenuItem::LABEL_MAX_LENGTH }}" data-menu-focus @if ($editingId !== null && $isBaseLocale) data-preview="menu.{{ $editingId }}.label.{{ $locale }}" @endif>
                         @error('label') <p class="ag-field__error" role="alert">{{ $message }}</p> @enderror
                     </div>
                 @endif
@@ -32,7 +32,7 @@
                     {{-- Translation for the edited language; empty falls back to the base label, shown as placeholder. --}}
                     <div class="ag-field">
                         <label class="ag-field__label" for="menu-{{ $handle }}-translation">{{ __('admin.content.navigation.label_in', ['language' => $languageNames[$locale] ?? strtoupper($locale)]) }}</label>
-                        <input id="menu-{{ $handle }}-translation" class="ag-input" type="text" wire:model="translation" wire:keydown.enter.prevent="saveItem" maxlength="{{ \App\Models\MenuItem::LABEL_MAX_LENGTH }}" placeholder="{{ $label }}" @if ($editingId !== null) data-menu-focus @endif>
+                        <input id="menu-{{ $handle }}-translation" class="ag-input" type="text" wire:model="translation" wire:keydown.enter.prevent="saveItem" maxlength="{{ \App\Models\MenuItem::LABEL_MAX_LENGTH }}" placeholder="{{ $label }}" @if ($editingId !== null) data-menu-focus data-preview="menu.{{ $editingId }}.label.{{ $locale }}" @endif>
                         @error('translation') <p class="ag-field__error" role="alert">{{ $message }}</p> @enderror
                     </div>
                 @endunless

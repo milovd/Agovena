@@ -178,3 +178,43 @@ test('switching the customizer language tells the menu editors', function (): vo
         ->assertSet('locale', 'nl')
         ->assertDispatched('customizer-locale-changed', locale: 'nl');
 });
+
+test('a menu label clicked in the preview opens that item in its menu editor', function (): void {
+    $manager = $this->createStaff([], ['navigation.view', 'navigation.manage', 'theme.manage']);
+    $header = Menu::query()->create(['handle' => 'header', 'name' => 'Header']);
+    $footer = Menu::query()->create(['handle' => 'footer', 'name' => 'Footer']);
+    $about = MenuItem::query()->create(['menu_id' => $header->id, 'label' => 'About us', 'type' => 'url', 'url' => '/about', 'sort' => 1]);
+    $guide = MenuItem::query()->create(['menu_id' => $footer->id, 'label' => 'Guide', 'type' => 'url', 'url' => '/guide', 'sort' => 1]);
+
+    Livewire::actingAs($manager)->test(Customize::class)
+        ->call('reveal', 'menu.'.$about->id.'.label.en')
+        ->assertSet('tab', 'header')
+        ->assertSet('revealMenuItem', $about->id)
+        ->assertDispatched('customizer-reveal-menu-item', id: $about->id);
+
+    // The header editor opens the item; the footer editor ignores an item of another menu.
+    Livewire::actingAs($manager)->test(MenuEditor::class, ['handle' => 'header', 'locale' => 'en', 'reveal' => $about->id])
+        ->assertSet('editingId', $about->id)
+        ->assertSeeHtml('data-preview="menu.'.$about->id.'.label.en"');
+    Livewire::actingAs($manager)->test(MenuEditor::class, ['handle' => 'footer', 'locale' => 'en'])
+        ->call('revealItem', $about->id)
+        ->assertSet('editingId', null)
+        ->call('revealItem', $guide->id)
+        ->assertSet('editingId', $guide->id);
+
+    // Staff who may only view menus get no edit form.
+    $viewer = $this->createStaff([], ['navigation.view']);
+    Livewire::actingAs($viewer)->test(MenuEditor::class, ['handle' => 'header', 'locale' => 'en', 'reveal' => $about->id])
+        ->assertSet('editingId', null);
+});
+
+test('header menu labels carry the preview edit mark on the text, not on the padded link', function (): void {
+    $menu = Menu::query()->create(['handle' => 'header', 'name' => 'Header']);
+    MenuItem::query()->create(['menu_id' => $menu->id, 'label' => 'About us', 'type' => 'url', 'url' => '/about', 'sort' => 1]);
+
+    $header = file_get_contents(base_path('themes/default/views/partials/header.blade.php'));
+    $drawer = file_get_contents(base_path('themes/default/views/partials/header/drawer.blade.php'));
+
+    expect($header)->toContain('data-ag-content><span @previewMenu(')
+        ->and($drawer)->toContain('<span @previewMenu(');
+});

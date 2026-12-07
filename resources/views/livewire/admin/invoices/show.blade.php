@@ -235,41 +235,43 @@
                         <h2 id="invoice-actions-heading" class="ag-card__title">{{ __('admin.invoices.actions') }}</h2>
                     </header>
                     <div class="ag-card__content">
-                        <div class="ag-actions ag-actions--stack">
+                        {{-- Each action says what it does; the button alone (Void, Debit note) is not self-explanatory. --}}
+                        <div class="admin-invoice__actions">
                             @if ($canCredit)
-                                <a class="ag-btn ag-btn--secondary" href="{{ route('admin.invoices.credit', $invoice) }}">
-                                    {{ __('admin.credit_notes.issue') }}
-                                </a>
+                                <div class="admin-invoice__action">
+                                    <a class="ag-btn ag-btn--secondary" href="{{ route('admin.invoices.credit', $invoice) }}">
+                                        {{ __('admin.credit_notes.issue') }}
+                                    </a>
+                                    <p class="admin-invoice__action-help">{{ __('admin.invoices.action_help.credit') }}</p>
+                                </div>
                             @endif
 
                             @if ($canDebit)
-                                <a class="ag-btn ag-btn--secondary" href="{{ route('admin.invoices.debit', $invoice) }}">
-                                    {{ __('admin.debit_notes.issue') }}
-                                </a>
+                                <div class="admin-invoice__action">
+                                    <a class="ag-btn ag-btn--secondary" href="{{ route('admin.invoices.debit', $invoice) }}">
+                                        {{ __('admin.debit_notes.issue') }}
+                                    </a>
+                                    <p class="admin-invoice__action-help">{{ __('admin.invoices.action_help.debit') }}</p>
+                                </div>
                             @endif
 
                             @if ($canVoid)
-                                @if (! $confirmingVoid)
+                                <div class="admin-invoice__action">
                                     <button type="button" class="ag-btn ag-btn--danger-outline" wire:click="startVoid">
                                         {{ __('admin.invoices.void_action') }}
                                     </button>
-                                @else
-                                    <div class="ag-confirm" role="dialog" aria-labelledby="confirm-void-title" aria-modal="true">
-                                        <h4 id="confirm-void-title">{{ __('admin.invoices.void_confirm_title') }}</h4>
-                                        <p>{{ __('admin.invoices.void_confirm_text') }}</p>
-                                        <div class="ag-confirm__actions">
-                                            <button type="button" class="ag-btn ag-btn--danger" wire:click="voidInvoice">{{ __('common.confirm') }}</button>
-                                            <button type="button" class="ag-btn ag-btn--secondary" wire:click="cancelVoid">{{ __('common.cancel') }}</button>
-                                        </div>
-                                    </div>
-                                @endif
+                                    <p class="admin-invoice__action-help">{{ __('admin.invoices.action_help.void') }}</p>
+                                </div>
                             @endif
 
                             @if ($canRefund)
                                 @if (! $confirmingRefund)
-                                    <button type="button" class="ag-btn ag-btn--secondary" wire:click="startRefund">
-                                        {{ __('admin.refunds.record') }}
-                                    </button>
+                                    <div class="admin-invoice__action">
+                                        <button type="button" class="ag-btn ag-btn--secondary" wire:click="startRefund">
+                                            {{ __('admin.refunds.record') }}
+                                        </button>
+                                        <p class="admin-invoice__action-help">{{ __('admin.invoices.action_help.refund') }}</p>
+                                    </div>
                                 @else
                                     <div class="ag-confirm" role="dialog" aria-labelledby="confirm-refund-title" aria-modal="true">
                                         <h4 id="confirm-refund-title">{{ __('admin.refunds.confirm_title') }}</h4>
@@ -322,6 +324,24 @@
     @endif
 
     @include('livewire.admin.partials.confirm-password-modal')
+
+    @if ($confirmingVoid && $canVoid)
+        <div class="ag-modal" role="dialog" aria-modal="true" aria-labelledby="void-invoice-title">
+            <div class="ag-modal__backdrop" wire:click="cancelVoid"></div>
+            <div class="ag-modal__panel">
+                <h2 id="void-invoice-title" class="ag-modal__title">{{ __('admin.invoices.void_confirm_title', ['number' => $invoice->number]) }}</h2>
+                <ul class="ag-modal__text admin-invoice__void-points">
+                    <li>{{ __('admin.invoices.void_points.kept') }}</li>
+                    <li>{{ __('admin.invoices.void_points.cancelled') }}</li>
+                    <li>{{ __('admin.invoices.void_points.final') }}</li>
+                </ul>
+                <div class="ag-modal__actions">
+                    <button type="button" class="ag-btn ag-btn--danger" wire:click="voidInvoice">{{ __('admin.invoices.void_action') }}</button>
+                    <button type="button" class="ag-btn ag-btn--secondary" wire:click="cancelVoid">{{ __('common.cancel') }}</button>
+                </div>
+            </div>
+        </div>
+    @endif
 
     @if ($confirmingDelete && $canDelete)
         <div class="ag-modal" role="dialog" aria-modal="true" aria-labelledby="delete-invoice-title">

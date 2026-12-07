@@ -87,7 +87,7 @@
                 @include('theme::partials.header.category-menu')
 
                 @foreach ($desktopNavItems as $item)
-                    <a class="store-nav__link" href="{{ $item['url'] }}" data-ag-content @previewMenu($item['id'] ?? null)>{{ $item['label'] }}</a>
+                    <a class="store-nav__link" href="{{ $item['url'] }}" data-ag-content><span @previewMenu($item['id'] ?? null)>{{ $item['label'] }}</span></a>
                 @endforeach
             </nav>
 

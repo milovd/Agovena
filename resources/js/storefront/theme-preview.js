@@ -150,6 +150,19 @@ function makeEditable(element, send, plaintext) {
         roomed = false;
     };
 
+    // Text inside a link (header menu labels): a link is draggable and takes the mouse down itself,
+    // so the label would never get focus. Not draggable here, and focused by hand if needed.
+    const link = element.parentElement?.closest('a[href]');
+    if (link) {
+        link.setAttribute('draggable', 'false');
+        element.addEventListener('mousedown', () => {
+            requestAnimationFrame(() => {
+                if (document.activeElement !== element) {
+                    element.focus();
+                }
+            });
+        });
+    }
     element.setAttribute('contenteditable', plaintext ? 'plaintext-only' : 'true');
     element.setAttribute('spellcheck', 'false');
     element.setAttribute('role', 'textbox');

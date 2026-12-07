@@ -112,6 +112,7 @@
                                 role="radio"
                                 aria-checked="{{ $selected ? 'true' : 'false' }}"
                                 class="invoice-design__template {{ $selected ? 'is-selected' : '' }}"
+                                x-on:click="pick"
                                 wire:click="selectTemplate('{{ $template }}')"
                                 style="--invoice-accent: {{ $currentDesign->color }}; --invoice-accent-soft: {{ $currentDesign->tint(0.16) }};"
                             >
@@ -149,6 +150,7 @@
                                 aria-checked="{{ $selected ? 'true' : 'false' }}"
                                 @class(['theme-editor__look invoice-design__swatch', 'is-active' => $selected])
                                 title="{{ $lookName }} ({{ $look['color'] }})"
+                                x-on:click="pick"
                                 wire:click="selectColor('{{ $look['color'] }}')"
                                 data-look="{{ $look['key'] }}"
                             >
@@ -279,7 +281,7 @@
                 </button>
                 <div class="invoice-design__paper" x-bind:style="paperStyle">
                     <iframe
-                        wire:key="invoice-preview-{{ md5($previewHtml) }}"
+                        wire:key="invoice-preview-frame"
                         class="invoice-design__frame"
                         title="{{ __('admin.invoice_design.preview_frame') }}"
                         sandbox="allow-same-origin"

@@ -1569,10 +1569,20 @@ return [
         'credited' => 'Gecrediteerd',
         'remaining_creditable' => 'Nog te crediteren',
         'immutable_hint' => 'Wil je regels of bedragen wijzigen, maak dan een creditnota of debetnota.',
-        'void_action' => 'Factuur vervallen',
-        'void_confirm_title' => 'Deze onbetaalde factuur vervallen?',
-        'void_confirm_text' => 'Het genummerde document blijft bewaard. De bijbehorende onbetaalde bestelling en openstaande betaling worden geannuleerd. Dit kan niet ongedaan worden gemaakt.',
-        'voided' => 'Factuur vervallen.',
+        'void_action' => 'Factuur ongeldig maken',
+        'void_confirm_title' => 'Factuur :number ongeldig maken?',
+        'void_points' => [
+            'kept' => 'De factuur en het nummer blijven bewaard, gemarkeerd als ongeldig. Er wordt niets verwijderd.',
+            'cancelled' => 'De onbetaalde bestelling en de openstaande betaling worden geannuleerd, zodat de klant niet meer kan betalen.',
+            'final' => 'Dit kan niet ongedaan worden gemaakt. Factureer zo nodig opnieuw met een nieuwe bestelling.',
+        ],
+        'action_help' => [
+            'credit' => 'Betaal deze factuur geheel of deels terug of corrigeer ze met een aparte creditnota.',
+            'debit' => 'Reken een extra bedrag aan bovenop deze factuur met een aparte debetnota.',
+            'void' => 'Voor een onbetaalde factuur die niet betaald moet worden. Het nummer blijft bewaard.',
+            'refund' => 'Registreer geld dat aan de klant is teruggestort.',
+        ],
+        'voided' => 'Factuur ongeldig gemaakt.',
         'cannot_void' => 'Alleen een onbetaalde uitgegeven factuur zonder creditnota’s kan vervallen.',
         'cannot_pay_void' => 'Deze factuur is vervallen en kan niet worden betaald.',
         'cannot_link' => 'Alleen een uitgegeven factuur zonder financiële historie kan aan een open bestelling met een openstaande betaling worden gekoppeld.',
@@ -1581,7 +1591,7 @@ return [
         'status' => [
             'issued' => 'Uitgegeven',
             'paid' => 'Betaald',
-            'void' => 'Vervallen',
+            'void' => 'Ongeldig',
         ],
         'empty' => [
             'title' => 'Nog geen facturen',
