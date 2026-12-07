@@ -5,6 +5,7 @@ use App\Agovena\Backups\BackupSchedule;
 use App\Agovena\Installation\ApplicationSchemaStatus;
 use App\Agovena\Theme\ThemeErrorRenderer;
 use App\Http\Middleware\ApplyThemePreview;
+use App\Http\Middleware\AuditSensitiveApiRequest;
 use App\Http\Middleware\EnforceAbusePolicy;
 use App\Http\Middleware\EnforceApiIpAllowlist;
 use App\Http\Middleware\EnforceStorefrontMaintenance;
@@ -98,6 +99,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'api.ability' => EnsureApiTokenAbility::class,
             'api.permission' => EnsureApiTokenPermission::class,
+            'api.audit-sensitive' => AuditSensitiveApiRequest::class,
             'customer.verified' => EnsureCustomerEmailIsVerified::class,
             'admin.access' => EnsureCanAccessAdmin::class,
             'admin.2fa' => EnsurePrivilegedTwoFactor::class,

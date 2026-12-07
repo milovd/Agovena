@@ -327,31 +327,28 @@ test('api token ip policy is isolated per token and an empty policy allows every
         ->assertOk();
 });
 
-test('admin token editor only offers management levels the staff user holds and refuses others', function () {
+test('admin token editor only offers management checkboxes the staff user holds and refuses others', function () {
     $staff = $this->createStaff([], ['api.tokens', 'products.view', 'products.update', 'orders.view']);
 
     $component = Livewire::actingAs($staff)
         ->test(ApiTokens::class)
-        ->call('create')
-        ->set('selectedAbilities', []);
+        ->call('create');
 
-    // The full API surface is shown, but levels the user cannot grant are locked with a reason.
+    // The full API surface is shown, but checkboxes the user cannot grant are locked with a reason.
     $xpath = apiTokenXPath($component->html());
-    $segment = static fn (string $resource, string $level): string => '//li[@data-resource="'.$resource.'"]//button[@data-level="'.$level.'"]';
-    expect($xpath->query($segment('products', 'read').'[@*[name()="wire:click"]]')->length)->toBe(1)
+    expect($xpath->query(apiTokenCheck('products', 'read').'[@*[name()="wire:click"]]')->length)->toBe(1)
         // products.create and products.delete are missing, so Write is locked.
-        ->and($xpath->query($segment('products', 'write').'[@aria-disabled="true" and not(@*[name()="wire:click"])]')->length)->toBe(1)
-        ->and($xpath->query($segment('products', 'write').'/@title')->item(0)?->nodeValue)->toBe(__('admin.api_tokens.not_grantable_title'))
-        ->and($xpath->query($segment('orders', 'read').'[not(@aria-disabled)]')->length)->toBe(1)
-        ->and($xpath->query($segment('users', 'read').'[@aria-disabled="true"]')->length)->toBe(1)
-        ->and($xpath->query($segment('users', 'none').'[not(@aria-disabled)]')->length)->toBe(1);
+        ->and($xpath->query(apiTokenCheck('products', 'write').'[@aria-disabled="true" and not(@*[name()="wire:click"])]')->length)->toBe(1)
+        ->and($xpath->query(apiTokenCheck('products', 'write').'/@title')->item(0)?->nodeValue)->toBe(__('admin.api_tokens.not_grantable_title'))
+        ->and($xpath->query(apiTokenCheck('orders', 'read').'[not(@aria-disabled)]')->length)->toBe(1)
+        ->and($xpath->query(apiTokenCheck('users', 'read').'[@aria-disabled="true"]')->length)->toBe(1);
 
-    // Levels that are not grantable are ignored server side.
-    $component->call('setResourceLevel', 'products', 'write')
-        ->call('setResourceLevel', 'users', 'read')
-        ->call('setResourceLevel', 'customers', 'write')
-        ->call('setResourceLevel', 'unknown', 'write')
-        ->call('setResourceLevel', 'products', 'admin');
+    // Toggles that are not grantable are ignored server side.
+    $component->call('toggleResource', 'products', 'write')
+        ->call('toggleResource', 'users', 'read')
+        ->call('toggleResource', 'customers', 'write')
+        ->call('toggleResource', 'unknown', 'write')
+        ->call('toggleResource', 'products', 'admin');
     expect($component->get('selectedAbilities'))->toBe([]);
 
     // Posting an ability the user does not hold is rejected server side.
@@ -417,33 +414,60 @@ function apiTokenXPath(string $html): DOMXPath
     return new DOMXPath($document);
 }
 
-test('access picker groups resources by sidebar category with one none read write control per row', function () {
+function apiTokenCheck(string $resource, string $column): string
+{
+    return '//li[@data-resource="'.$resource.'"]//button[@role="checkbox" and @data-column="'.$column.'"]';
+}
+
+function apiTokenHeaderCheck(string $groupKey, string $column): string
+{
+    return '//section[@aria-labelledby="api-access-group-'.$groupKey.'"]/header//button[@role="checkbox" and @data-column="'.$column.'"]';
+}
+
+test('new tokens start without full access and show the resource list', function () {
+    $staff = $this->createStaff([], ['api.tokens', 'products.view']);
+    $full = $staff->createToken('Everything', ['*'])->accessToken;
+
+    $component = Livewire::actingAs($staff)->test(ApiTokens::class)->call('create')->assertSet('selectedAbilities', []);
+    $xpath = apiTokenXPath($component->html());
+    expect($xpath->query('//input[@role="switch" and @value="*" and @checked]')->length)->toBe(0)
+        ->and($xpath->query('//li[contains(@class, "ag-access-row")]')->length)->toBeGreaterThan(20);
+
+    // Editing an existing full access token keeps the switch on.
+    Livewire::actingAs($staff)->test(ApiTokens::class)->call('edit', $full->id)->assertSet('selectedAbilities', ['*']);
+});
+
+test('access picker groups resources by sidebar category with read and write checkbox columns', function () {
     $staff = $this->createStaff();
 
-    $xpath = apiTokenXPath(Livewire::actingAs($staff)->test(ApiTokens::class)->call('create')->set('selectedAbilities', [])->html());
+    $xpath = apiTokenXPath(Livewire::actingAs($staff)->test(ApiTokens::class)->call('create')->html());
     $categories = array_map(
         static fn (DOMNode $node): string => trim($node->textContent),
         iterator_to_array($xpath->query('//section[contains(@class, "ag-access-group")]//h3[contains(@class, "ag-access-group__title")]')),
     );
-    $levels = static fn (string $resource): array => array_map(
-        static fn (DOMNode $node): string => $node->attributes->getNamedItem('data-level')?->nodeValue ?? '',
-        iterator_to_array($xpath->query('//li[@data-resource="'.$resource.'"]//div[@role="group"]/button')),
+    $columns = static fn (string $resource): array => array_map(
+        static fn (DOMNode $node): string => $node->attributes->getNamedItem('data-column')?->nodeValue ?? '',
+        iterator_to_array($xpath->query(apiTokenCheck($resource, 'read').' | '.apiTokenCheck($resource, 'write'))),
     );
 
     expect($xpath->query('//section[contains(@class, "ag-access")]')->length)->toBeGreaterThan(1)
-        ->and($xpath->query('//table[contains(@class, "ag-table--permission-matrix")]')->length)->toBe(0)
-        ->and($xpath->query('//section[contains(@class, "ag-access")]//input[@type="checkbox" and not(@role="switch")]')->length)->toBe(0)
+        ->and($xpath->query('//div[contains(@class, "ag-tabs")]')->length)->toBe(0)
         ->and($categories[0])->toBe(__('admin.nav_groups.commerce'))
         ->and($categories)->toContain(__('admin.nav_groups.catalog'))
         ->and(end($categories))->toBe(__('admin.api_tokens.categories.customer_account'))
-        ->and($levels('products'))->toBe(['none', 'read', 'write'])
-        ->and($levels('orders'))->toBe(['none', 'read', 'write'])
-        // No read ability: None | Write. Only a read ability: None | Read.
-        ->and($levels('payments'))->toBe(['none', 'write'])
-        ->and($levels('audit'))->toBe(['none', 'read'])
-        ->and($levels('customer:tokens'))->toBe(['none', 'write'])
-        ->and($levels('customer:invoices'))->toBe(['none', 'read'])
-        ->and($xpath->query('//li[@data-resource="products"]//button[@data-level="none" and @aria-pressed="true"]')->length)->toBe(1);
+        ->and($columns('products'))->toBe(['read', 'write'])
+        ->and($columns('orders'))->toBe(['read', 'write'])
+        // No read ability: only Write. Only a read ability: only Read. The other cell stays empty.
+        ->and($columns('payments'))->toBe(['write'])
+        ->and($columns('audit'))->toBe(['read'])
+        ->and($columns('customer:tokens'))->toBe(['write'])
+        ->and($columns('customer:invoices'))->toBe(['read'])
+        ->and($xpath->query('//li[@data-resource="payments"]/div[@data-column]')->length)->toBe(2)
+        ->and($xpath->query(apiTokenCheck('products', 'read').'[@aria-checked="false"]')->length)->toBe(1)
+        // One Read and one Write header per section, above the row columns.
+        ->and($xpath->query(apiTokenHeaderCheck('commerce', 'read'))->length)->toBe(1)
+        ->and($xpath->query(apiTokenHeaderCheck('commerce', 'write'))->length)->toBe(1)
+        ->and($xpath->query('//button[contains(@class, "ag-access-group__action")]')->length)->toBe(0);
 });
 
 function apiResourceKeys(string $resource): array
@@ -454,7 +478,7 @@ function apiResourceKeys(string $resource): array
     ), 'key'));
 }
 
-test('levels map to the exact ability keys of a resource', function () {
+test('checkboxes map to the exact ability keys and write implies read', function () {
     $staff = $this->createStaff();
     // Write covers every ability of the resource, including ones added later.
     $orders = apiResourceKeys('orders');
@@ -463,89 +487,106 @@ test('levels map to the exact ability keys of a resource', function () {
     $component = Livewire::actingAs($staff)
         ->test(ApiTokens::class)
         ->call('create')
-        ->assertSet('selectedAbilities', ['*'])
-        ->set('selectedAbilities', [])
-        ->call('setResourceLevel', 'orders', 'read');
+        ->call('toggleResource', 'orders', 'read');
     expect($component->get('selectedAbilities'))->toBe(['orders.view']);
 
-    $component->call('setResourceLevel', 'orders', 'write');
+    $component->call('toggleResource', 'orders', 'write');
     expect($component->get('selectedAbilities'))->toBe($orders);
-
-    $component->call('setResourceLevel', 'payments', 'write')
-        ->call('setResourceLevel', 'customer:tickets', 'read');
-    expect($component->get('selectedAbilities'))->toBe([...$orders, ...apiResourceKeys('payments'), 'tickets.read']);
-
-    // Read on a resource without a read ability is not offered.
-    $component->call('setResourceLevel', 'payments', 'read');
-    expect($component->get('selectedAbilities'))->toContain('payments.record', 'payments.refund');
-
-    $component->call('setResourceLevel', 'orders', 'none')
-        ->call('setResourceLevel', 'customer:tickets', 'write');
-    expect($component->get('selectedAbilities'))->toBe([...apiResourceKeys('payments'), 'tickets.read', 'tickets.create', 'tickets.reply']);
-
     $xpath = apiTokenXPath($component->html());
-    expect($xpath->query('//li[@data-resource="orders" and @data-level="none"]')->length)->toBe(1)
-        ->and($xpath->query('//li[@data-resource="payments" and @data-level="write"]//button[@data-level="write" and @aria-pressed="true"]')->length)->toBe(1)
-        ->and($xpath->query('//li[@data-resource="customer:tickets" and @data-level="write"]')->length)->toBe(1);
+    expect($xpath->query(apiTokenCheck('orders', 'read').'[@aria-checked="true"]')->length)->toBe(1)
+        ->and($xpath->query(apiTokenCheck('orders', 'write').'[@aria-checked="true"]')->length)->toBe(1);
+
+    // Unchecking Write keeps Read; unchecking Read clears Write as well.
+    $component->call('toggleResource', 'orders', 'write');
+    expect($component->get('selectedAbilities'))->toBe(['orders.view']);
+    $component->call('toggleResource', 'orders', 'write')->call('toggleResource', 'orders', 'read');
+    expect($component->get('selectedAbilities'))->toBe([]);
+
+    // Write straight from nothing also checks Read.
+    $component->call('toggleResource', 'customer:tickets', 'write');
+    expect($component->get('selectedAbilities'))->toBe(['tickets.read', 'tickets.create', 'tickets.reply']);
+
+    // A write-only resource toggles between write and nothing; Read is not offered.
+    $component->call('toggleResource', 'payments', 'read');
+    expect($component->get('selectedAbilities'))->not->toContain('payments.record');
+    $component->call('toggleResource', 'payments', 'write');
+    expect($component->get('selectedAbilities'))->toContain(...apiResourceKeys('payments'));
+    $component->call('toggleResource', 'payments', 'write');
+    expect($component->get('selectedAbilities'))->toBe(['tickets.read', 'tickets.create', 'tickets.reply']);
 });
 
-test('category helpers set read write or none on grantable rows only', function () {
+test('section header checkboxes select a column on grantable rows only', function () {
     $orders = apiResourceKeys('orders');
     $staff = $this->createStaff([], ['api.tokens', 'products.view', 'products.update', ...$orders, 'payments.record']);
 
     $component = Livewire::actingAs($staff)
         ->test(ApiTokens::class)
         ->call('create')
-        ->set('selectedAbilities', [])
-        ->call('setCategoryLevel', 'commerce', 'read');
-    expect($component->get('selectedAbilities'))->toBe(['orders.view']);
+        ->call('toggleCategory', 'commerce', 'read');
+    expect($component->get('selectedAbilities'))->toBe(['orders.view'])
+        ->and(apiTokenXPath($component->html())->query(apiTokenHeaderCheck('commerce', 'read').'[@aria-checked="true"]')->length)->toBe(1);
 
-    // Write all takes the highest level the user can grant per row.
-    $component->call('setCategoryLevel', 'commerce', 'write');
+    // Write takes every row the user can grant write on; read follows.
+    $component->call('toggleCategory', 'commerce', 'write');
     expect($component->get('selectedAbilities'))->toBe($orders);
 
-    $component->call('setCategoryLevel', 'catalog', 'write');
+    // Catalog: products write is not grantable, so only Read is set by the header.
+    $component->call('toggleCategory', 'catalog', 'read');
     expect($component->get('selectedAbilities'))->toContain('products.view')
         ->and($component->get('selectedAbilities'))->not->toContain('products.update', 'categories.view');
+    $xpath = apiTokenXPath($component->html());
+    expect($xpath->query(apiTokenHeaderCheck('catalog', 'write').'[@aria-disabled="true"]')->length)->toBe(1);
 
-    $component->call('setCategoryLevel', 'customer_account', 'read');
+    // Unchecking Write falls back to read. The customer orders row shares orders.create, so check this first.
+    $component->call('toggleCategory', 'commerce', 'write');
+    expect($component->get('selectedAbilities'))->toContain('orders.view')
+        ->and($component->get('selectedAbilities'))->not->toContain('orders.update');
+    $component->call('toggleCategory', 'customer_account', 'read');
     $customerReads = array_values(array_filter(ApiTokenAbilities::customerKeys(), static fn (string $key): bool => str_ends_with($key, '.read')));
     expect($component->get('selectedAbilities'))->toContain(...$customerReads)
         ->and($component->get('selectedAbilities'))->not->toContain('tokens.revoke');
 
-    $component->call('setCategoryLevel', 'commerce', 'none')
-        ->call('setCategoryLevel', 'catalog', 'none')
-        ->call('setCategoryLevel', 'customer_account', 'none');
+    // Partly checked sections show a mixed header.
+    $component->call('toggleResource', 'customer:account', 'read');
+    expect(apiTokenXPath($component->html())->query(apiTokenHeaderCheck('customer_account', 'read').'[@aria-checked="mixed"]')->length)->toBe(1);
+
+    // Unchecking Read clears the section.
+    $component->call('toggleCategory', 'commerce', 'read')
+        ->call('toggleCategory', 'catalog', 'read')
+        ->call('toggleCategory', 'customer_account', 'read')
+        ->call('toggleCategory', 'customer_account', 'read');
+    expect($component->get('selectedAbilities'))->toBe([]);
+
+    $component->call('toggleResource', 'orders', 'write')->call('clearAccess');
     expect($component->get('selectedAbilities'))->toBe([]);
 });
 
-test('full access hides the resource list and ignores level changes', function () {
+test('full access hides the resource list and ignores checkbox changes', function () {
     $staff = $this->createStaff([], ['api.tokens', 'products.view']);
 
-    $component = Livewire::actingAs($staff)->test(ApiTokens::class)->call('create')->assertSet('selectedAbilities', ['*']);
+    $component = Livewire::actingAs($staff)->test(ApiTokens::class)->call('create')->set('selectedAbilities', ['*']);
     $xpath = apiTokenXPath($component->html());
 
     expect($xpath->query('//input[@role="switch" and @value="*" and @*[name()="wire:model.live"]="selectedAbilities"]')->length)->toBe(1)
         ->and($xpath->query('//li[contains(@class, "ag-access-row")]')->length)->toBe(0);
 
-    $component->call('setResourceLevel', 'products', 'read')->call('setCategoryLevel', 'catalog', 'write');
+    $component->call('toggleResource', 'products', 'read')->call('toggleCategory', 'catalog', 'write');
     expect($component->get('selectedAbilities'))->toBe(['*']);
 
     $component->set('selectedAbilities', []);
     expect(apiTokenXPath($component->html())->query('//li[contains(@class, "ag-access-row")]')->length)->toBeGreaterThan(20);
 });
 
-test('saving levels stores exactly the mapped keys', function () {
+test('saving checkboxes stores exactly the mapped keys', function () {
     $staff = $this->createStaff([], ['api.tokens', ...apiResourceKeys('products'), 'orders.view']);
 
     Livewire::actingAs($staff)
         ->test(ApiTokens::class)
         ->call('create')
         ->set('tokenName', 'Level token')
-        ->set('selectedAbilities', [])
-        ->call('setResourceLevel', 'products', 'write')
-        ->call('setResourceLevel', 'orders', 'read')
-        ->call('setResourceLevel', 'customer:tickets', 'write')
+        ->call('toggleResource', 'products', 'write')
+        ->call('toggleResource', 'orders', 'read')
+        ->call('toggleResource', 'customer:tickets', 'write')
         ->call('saveToken')
         ->set('recentPassword', 'password')
         ->call('confirmRecentPassword')
@@ -561,14 +602,16 @@ test('saving levels stores exactly the mapped keys', function () {
         ->and($html)->toContain(trans_choice('admin.api_tokens.customer_count', 3, ['count' => 3]));
 });
 
-test('editing a token prefills levels and marks a partial selection as custom', function () {
+test('editing a token prefills checkboxes and marks a partial selection as custom', function () {
     $staff = $this->createStaff([], ['api.tokens', 'products.view', 'products.update']);
     $token = $staff->createToken('Prefilled', ['products.view', 'products.update', 'account.read'])->accessToken;
 
     $xpath = apiTokenXPath(Livewire::actingAs($staff)->test(ApiTokens::class)->call('edit', $token->id)->assertSet('selectedAbilities', ['account.read', 'products.view', 'products.update'])->html());
-    expect($xpath->query('//li[@data-resource="customer:account" and @data-level="read"]//button[@data-level="read" and @aria-pressed="true"]')->length)->toBe(1)
+    expect($xpath->query(apiTokenCheck('customer:account', 'read').'[@aria-checked="true"]')->length)->toBe(1)
+        ->and($xpath->query(apiTokenCheck('customer:account', 'write').'[@aria-checked="false"]')->length)->toBe(1)
         ->and($xpath->query('//li[@data-resource="products" and @data-level="custom"]//span[contains(@class, "ag-access-row__custom")]')->length)->toBe(1)
-        ->and($xpath->query('//li[@data-resource="products"]//button[@aria-pressed="true"]')->length)->toBe(0);
+        ->and($xpath->query(apiTokenCheck('products', 'read').'[@aria-checked="true"]')->length)->toBe(1)
+        ->and($xpath->query(apiTokenCheck('products', 'write').'[@aria-checked="mixed"]')->length)->toBe(1);
 });
 
 test('every picker label is translated in English and Dutch', function () {
@@ -584,8 +627,13 @@ test('every picker label is translated in English and Dutch', function () {
                     ->and($row['hint'])->not->toContain("\u{2014}");
             }
         }
-        foreach (['permissions_heading', 'read_all', 'write_all', 'clear', 'read_all_in', 'write_all_in', 'clear_in', 'levels.none', 'levels.read', 'levels.write', 'custom', 'custom_title', 'hint_read_write', 'hint_read_only', 'hint_write_only', 'and', 'actions.update', 'actions.cancel', 'not_grantable_title', 'customer_hint', 'no_permissions', 'categories.customer_account', 'categories.other', 'resources.shipping', 'resources.provisioning'] as $key) {
-            expect(__('admin.api_tokens.'.$key))->not->toBe('admin.api_tokens.'.$key);
+        foreach (['permissions_heading', 'clear_all', 'levels.read', 'levels.write', 'read_in', 'write_in', 'read_section', 'write_section', 'write_implies_read', 'custom', 'custom_title', 'sensitive', 'sensitive_title', 'sensitive_note', 'expires_help_sensitive', 'expiry_required_sensitive', 'expiry_max_sensitive', 'hint_read_write', 'hint_read_only', 'hint_write_only', 'and', 'actions.update', 'actions.cancel', 'not_grantable_title', 'customer_hint', 'no_permissions', 'categories.customer_account', 'categories.other', 'resources.shipping', 'resources.provisioning'] as $key) {
+            expect(__('admin.api_tokens.'.$key))->not->toBe('admin.api_tokens.'.$key)
+                ->and(__('admin.api_tokens.'.$key))->not->toContain("\u{2014}");
         }
+        foreach (['subject', 'line', 'access', 'expires', 'ip', 'not_you', 'action'] as $key) {
+            expect(__('notifications.sensitive_api_token.'.$key))->not->toBe('notifications.sensitive_api_token.'.$key);
+        }
+        expect(__('api.auth.sensitive_requires_admin'))->not->toBe('api.auth.sensitive_requires_admin');
     }
 });

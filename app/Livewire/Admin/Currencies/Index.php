@@ -6,6 +6,7 @@ namespace App\Livewire\Admin\Currencies;
 
 use App\Agovena\Admin\AdminRegistrar;
 use App\Agovena\Money\CurrencyCatalog;
+use App\Agovena\Money\SetBaseCurrency;
 use App\Agovena\Money\SyncCurrencyExchangeRates;
 use App\Agovena\Settings\SettingsRepository;
 use App\Models\Currency;
@@ -136,14 +137,12 @@ final class Index extends Component
         }
     }
 
-    public function setAsBase(int $currencyId, SettingsRepository $settings, CurrencyCatalog $catalog): void
+    public function setAsBase(int $currencyId, SetBaseCurrency $setBase): void
     {
         $this->authorize('settings.update');
 
         $currency = Currency::query()->whereKey($currencyId)->where('is_active', true)->firstOrFail();
-        $settings->set('general', 'base_currency', $currency->code);
-        $currency->update(['exchange_rate' => '1.00000000']);
-        $catalog->forget($currency->code);
+        $setBase->handle($currency);
         session()->flash('status', __('admin.currencies.flash.base_set', ['code' => $currency->code]));
     }
 

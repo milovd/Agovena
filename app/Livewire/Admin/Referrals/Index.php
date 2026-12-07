@@ -5,13 +5,13 @@ declare(strict_types=1);
 namespace App\Livewire\Admin\Referrals;
 
 use App\Agovena\Referrals\ReferralService;
+use App\Agovena\Referrals\SaveReferralCode;
 use App\Models\Customer;
 use App\Models\ReferralAttribution;
 use App\Models\ReferralCode;
 use App\Models\ReferralVisit;
 use Carbon\Carbon;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
-use Illuminate\Validation\Rule;
 use Livewire\Component;
 
 final class Index extends Component
@@ -99,30 +99,20 @@ final class Index extends Component
         $this->customerId = null;
     }
 
-    public function saveCode(ReferralService $referrals): void
+    public function saveCode(SaveReferralCode $codes): void
     {
         $this->authorize('referrals.manage');
-        $this->newCode = strtoupper(trim($this->newCode));
-        $codeRule = Rule::unique('referral_codes', 'code');
-        if ($this->editingCodeId !== null) {
-            $codeRule->ignore($this->editingCodeId);
-        }
+        $this->newCode = SaveReferralCode::normaliseCode($this->newCode);
 
-        $data = $this->validate([
-            'customerId' => ['required', 'integer', Rule::exists('customers', 'id')],
-            'newCode' => [
-                'required',
-                'string',
-                'min:3',
-                'max:64',
-                'regex:/^[A-Z0-9][A-Z0-9_-]{2,63}$/',
-                $codeRule,
-            ],
-            'maxUses' => ['nullable', 'integer', 'min:1'],
-            'expiresAt' => ['nullable', 'date', 'after:now'],
-            'rewardPercentage' => ['nullable', 'integer', 'min:0', 'max:100'],
-            'windowDays' => ['nullable', 'integer', 'min:1', 'max:365'],
-        ]);
+        $data = $this->validate($codes->rules(
+            $this->editingCodeId,
+            'customerId',
+            'newCode',
+            'maxUses',
+            'expiresAt',
+            'rewardPercentage',
+            'windowDays',
+        ));
 
         $expiresAt = $data['expiresAt'] !== null && $data['expiresAt'] !== ''
             ? Carbon::parse($data['expiresAt'])
@@ -130,7 +120,7 @@ final class Index extends Component
 
         if ($this->editingCodeId !== null) {
             $code = ReferralCode::query()->findOrFail($this->editingCodeId);
-            $referrals->updateCode($code, $data['maxUses'], $expiresAt, $data['rewardPercentage'], $data['windowDays']);
+            $codes->update($code, $data['maxUses'], $expiresAt, $data['rewardPercentage'], $data['windowDays']);
             session()->flash('status', __('admin.referrals.updated'));
             $this->resetCodeForm();
 
@@ -138,7 +128,7 @@ final class Index extends Component
         }
 
         $customer = Customer::query()->findOrFail($data['customerId']);
-        $referrals->createCode(
+        $codes->create(
             $customer,
             $data['newCode'],
             $data['maxUses'],
@@ -156,17 +146,17 @@ final class Index extends Component
         $this->resetCodeForm();
     }
 
-    public function deactivateCode(int $id): void
+    public function deactivateCode(int $id, SaveReferralCode $codes): void
     {
         $this->authorize('referrals.manage');
-        ReferralCode::query()->whereKey($id)->update(['is_active' => false]);
+        $codes->setActive(ReferralCode::query()->findOrFail($id), false);
         session()->flash('status', __('admin.referrals.deactivated'));
     }
 
-    public function activateCode(int $id): void
+    public function activateCode(int $id, SaveReferralCode $codes): void
     {
         $this->authorize('referrals.manage');
-        ReferralCode::query()->whereKey($id)->update(['is_active' => true]);
+        $codes->setActive(ReferralCode::query()->findOrFail($id), true);
         session()->flash('status', __('admin.referrals.activated'));
     }
 

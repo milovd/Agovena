@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace App\Livewire\Admin\PlanChanges;
 
 use App\Agovena\Admin\AdminRegistrar;
+use App\Agovena\PlanChanges\SavePlanChange;
 use App\Models\Product;
 use App\Models\ProductPlanChange;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
-use Illuminate\Validation\Rule;
 use Livewire\Component;
 
 final class Index extends Component
@@ -34,22 +34,19 @@ final class Index extends Component
         $this->authorize('plan-changes.view');
     }
 
-    public function save(): void
+    public function save(SavePlanChange $save): void
     {
         $this->authorize('plan-changes.manage');
-        $data = $this->validate([
-            'from_product_id' => ['required', 'integer', 'different:to_product_id', Rule::exists('products', 'id')],
-            'to_product_id' => ['required', 'integer', Rule::exists('products', 'id')],
-            'change_type' => ['required', Rule::in(['upgrade', 'downgrade', 'switch'])],
-            'timing' => ['required', Rule::in(['immediate', 'next_period'])],
-            'is_active' => ['boolean'],
-            'sort' => ['integer', 'min:0'],
-        ]);
+        $data = $this->validate($save->rules());
 
-        ProductPlanChange::query()->updateOrCreate([
-            'from_product_id' => $data['from_product_id'],
-            'to_product_id' => $data['to_product_id'],
-        ], $data);
+        $save->handle([
+            'from_product_id' => (int) $data['from_product_id'],
+            'to_product_id' => (int) $data['to_product_id'],
+            'change_type' => (string) $data['change_type'],
+            'timing' => (string) $data['timing'],
+            'is_active' => (bool) ($data['is_active'] ?? true),
+            'sort' => (int) ($data['sort'] ?? 0),
+        ]);
 
         session()->flash('status', __('admin.plan_changes.saved'));
         $this->reset(['to_product_id', 'sort']);

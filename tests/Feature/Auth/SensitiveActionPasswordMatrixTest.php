@@ -150,6 +150,7 @@ test('admin API token create requires a recent password', function () {
     Livewire::actingAs($staff)
         ->test(AdminApiTokens::class)
         ->set('token_name', 'ops')
+        ->set('selectedAbilities', ['account.read'])
         ->call('createToken')
         ->assertSet('showingPasswordConfirmation', false);
 

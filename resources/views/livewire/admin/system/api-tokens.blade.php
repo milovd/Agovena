@@ -61,10 +61,12 @@
                             type="date"
                             wire:model="tokenExpiresAt"
                             min="{{ now()->addDay()->format('Y-m-d') }}"
+                            :max="$sensitive ? $sensitiveMaxDate : null"
+                            :required="$sensitive"
                             autocomplete="off"
                             aria-describedby="token-expires-help"
                         />
-                        <p id="token-expires-help" class="ag-field__hint">{{ __('admin.api_tokens.expires_help') }}</p>
+                        <p id="token-expires-help" class="ag-field__hint">{{ $sensitive ? __('admin.api_tokens.expires_help_sensitive') : __('admin.api_tokens.expires_help') }}</p>
                         @error('tokenExpiresAt') <p class="ag-field__error" role="alert">{{ $message }}</p> @enderror
                     </div>
                 </div>
@@ -90,65 +92,94 @@
                         />
                     </div>
 
+                    <div class="ag-access-note">
+                        <p class="ag-access-note__text">
+                            <span class="ag-badge ag-badge--warning ag-access-sensitive">{{ __('admin.api_tokens.sensitive') }}</span>
+                            {{ __('admin.api_tokens.sensitive_note') }}
+                        </p>
+                        @unless ($fullAccess)
+                            <button type="button" class="ag-access-note__action" wire:click="clearAccess" @disabled($selectedAbilities === [])>{{ __('admin.api_tokens.clear_all') }}</button>
+                        @endunless
+                    </div>
+
                     @unless ($fullAccess)
                         @foreach ($matrix as $category)
                             @php
                                 $groupId = 'api-access-group-'.$category['key'];
-                                $canRead = collect($category['rows'])->contains(fn (array $row): bool => \App\Agovena\Api\ApiPermissionMatrix::keysFor($row, 'read') !== null);
-                                $canWrite = collect($category['rows'])->contains(fn (array $row): bool => \App\Agovena\Api\ApiPermissionMatrix::highestGrantable($row) !== 'none');
+                                $header = $columns[$category['key']] ?? ['read' => null, 'write' => null];
                             @endphp
                             <section class="ag-access-group" aria-labelledby="{{ $groupId }}" wire:key="access-group-{{ $category['key'] }}">
-                                <header class="ag-access-group__header">
+                                <header class="ag-access-grid ag-access-group__header">
                                     <div class="ag-access-group__heading">
                                         <h3 id="{{ $groupId }}" class="ag-access-group__title">{{ $category['label'] }}</h3>
                                         @if ($category['customer'])
                                             <p class="ag-access-group__hint">{{ __('admin.api_tokens.customer_hint') }}</p>
                                         @endif
                                     </div>
-                                    <div class="ag-access-group__actions">
-                                        <button type="button" class="ag-access-group__action" wire:click="setCategoryLevel('{{ $category['key'] }}', 'read')" @disabled(! $canRead) aria-label="{{ __('admin.api_tokens.read_all_in', ['group' => $category['label']]) }}">{{ __('admin.api_tokens.read_all') }}</button>
-                                        <button type="button" class="ag-access-group__action" wire:click="setCategoryLevel('{{ $category['key'] }}', 'write')" @disabled(! $canWrite) aria-label="{{ __('admin.api_tokens.write_all_in', ['group' => $category['label']]) }}">{{ __('admin.api_tokens.write_all') }}</button>
-                                        <button type="button" class="ag-access-group__action" wire:click="setCategoryLevel('{{ $category['key'] }}', 'none')" aria-label="{{ __('admin.api_tokens.clear_in', ['group' => $category['label']]) }}">{{ __('admin.api_tokens.clear') }}</button>
-                                    </div>
+                                    @foreach (['read', 'write'] as $column)
+                                        <div class="ag-access-grid__cell ag-access-group__column" data-column="{{ $column }}">
+                                            <span class="ag-access-group__label" aria-hidden="true">{{ __('admin.api_tokens.levels.'.$column) }}</span>
+                                            @if ($header[$column] !== null)
+                                                <button
+                                                    type="button"
+                                                    class="ag-access-check"
+                                                    role="checkbox"
+                                                    data-column="{{ $column }}"
+                                                    aria-checked="{{ $header[$column] === 'mixed' ? 'mixed' : ($header[$column] === 'on' ? 'true' : 'false') }}"
+                                                    aria-label="{{ __('admin.api_tokens.'.$column.'_section', ['group' => $category['label']]) }}"
+                                                    title="{{ __('admin.api_tokens.'.$column.'_section', ['group' => $category['label']]) }}"
+                                                    wire:click="toggleCategory('{{ $category['key'] }}', '{{ $column }}')"
+                                                ><span class="ag-access-check__box" aria-hidden="true"><x-ag.icon name="check" :size="12" /></span></button>
+                                            @else
+                                                <button type="button" class="ag-access-check" role="checkbox" data-column="{{ $column }}" aria-checked="false" aria-disabled="true" aria-label="{{ __('admin.api_tokens.'.$column.'_section', ['group' => $category['label']]) }}" title="{{ __('admin.api_tokens.not_grantable_title') }}"><span class="ag-access-check__box" aria-hidden="true"><x-ag.icon name="check" :size="12" /></span></button>
+                                            @endif
+                                        </div>
+                                    @endforeach
                                 </header>
                                 <ul class="ag-access-list" role="list">
                                     @foreach ($category['rows'] as $row)
                                         @php
                                             $rowId = 'api-access-'.\Illuminate\Support\Str::slug(str_replace(':', '-', $row['key']));
                                             $current = $levels[$row['key']] ?? 'none';
+                                            $check = $checks[$row['key']] ?? ['read' => null, 'write' => null];
                                         @endphp
-                                        <li class="ag-access-row" data-resource="{{ $row['key'] }}" data-level="{{ $current }}" wire:key="access-row-{{ $row['key'] }}">
+                                        <li class="ag-access-grid ag-access-row" data-resource="{{ $row['key'] }}" data-level="{{ $current }}" wire:key="access-row-{{ $row['key'] }}">
                                             <div class="ag-access-row__copy">
                                                 <p class="ag-access-row__name">
                                                     <span id="{{ $rowId }}">{{ $row['label'] }}</span>
+                                                    @if ($row['sensitive'])
+                                                        <span class="ag-badge ag-badge--warning ag-access-sensitive" title="{{ __('admin.api_tokens.sensitive_title') }}">{{ __('admin.api_tokens.sensitive') }}</span>
+                                                    @endif
                                                     @if ($current === 'custom')
                                                         <span class="ag-badge ag-access-row__custom" title="{{ __('admin.api_tokens.custom_title') }}">{{ __('admin.api_tokens.custom') }}</span>
                                                     @endif
                                                 </p>
                                                 <p class="ag-access-row__hint">{{ $row['hint'] }}</p>
                                             </div>
-                                            <div class="ag-tabs ag-access-row__levels" role="group" aria-labelledby="{{ $rowId }}">
-                                                @foreach ($row['levels'] as $level)
-                                                    @if ($row['grantable'][$level])
-                                                        <button
-                                                            type="button"
-                                                            class="ag-tabs__tab"
-                                                            data-level="{{ $level }}"
-                                                            aria-pressed="{{ $current === $level ? 'true' : 'false' }}"
-                                                            wire:click="setResourceLevel('{{ $row['key'] }}', '{{ $level }}')"
-                                                        >{{ __('admin.api_tokens.levels.'.$level) }}</button>
-                                                    @else
-                                                        <button
-                                                            type="button"
-                                                            class="ag-tabs__tab"
-                                                            data-level="{{ $level }}"
-                                                            aria-pressed="{{ $current === $level ? 'true' : 'false' }}"
-                                                            aria-disabled="true"
-                                                            title="{{ __('admin.api_tokens.not_grantable_title') }}"
-                                                        >{{ __('admin.api_tokens.levels.'.$level) }}</button>
+                                            @foreach (['read', 'write'] as $column)
+                                                <div class="ag-access-grid__cell" data-column="{{ $column }}">
+                                                    @if ($check[$column] !== null)
+                                                        @php
+                                                            $ariaChecked = match ($check[$column]) { 'on' => 'true', 'mixed' => 'mixed', default => 'false' };
+                                                            $label = __('admin.api_tokens.'.$column.'_in', ['resource' => $row['label']]);
+                                                        @endphp
+                                                        @if ($row['grantable'][$column])
+                                                            <button
+                                                                type="button"
+                                                                class="ag-access-check"
+                                                                role="checkbox"
+                                                                data-column="{{ $column }}"
+                                                                aria-checked="{{ $ariaChecked }}"
+                                                                aria-label="{{ $label }}"
+                                                                @if ($column === 'write') title="{{ __('admin.api_tokens.write_implies_read') }}" @endif
+                                                                wire:click="toggleResource('{{ $row['key'] }}', '{{ $column }}')"
+                                                            ><span class="ag-access-check__box" aria-hidden="true"><x-ag.icon name="check" :size="12" /></span></button>
+                                                        @else
+                                                            <button type="button" class="ag-access-check" role="checkbox" data-column="{{ $column }}" aria-checked="{{ $ariaChecked }}" aria-disabled="true" aria-label="{{ $label }}" title="{{ __('admin.api_tokens.not_grantable_title') }}"><span class="ag-access-check__box" aria-hidden="true"><x-ag.icon name="check" :size="12" /></span></button>
+                                                        @endif
                                                     @endif
-                                                @endforeach
-                                            </div>
+                                                </div>
+                                            @endforeach
                                         </li>
                                     @endforeach
                                 </ul>

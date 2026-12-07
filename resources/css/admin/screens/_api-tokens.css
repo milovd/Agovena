@@ -22,7 +22,13 @@
 }
 
 /* Token access picker: a full access switch, then one row per resource with a
-   None / Read / Write segmented control, grouped like the Admin sidebar. */
+   Read and a Write checkbox in fixed columns, grouped like the Admin sidebar.
+   Section headers carry the column labels and a select-all checkbox per column. */
+.ag-access {
+  --ag-access-column: 4.5rem;
+  --ag-access-inset: var(--ag-space-4);
+}
+
 .ag-access-full {
   display: flex;
   align-items: center;
@@ -51,17 +57,83 @@
   line-height: 1.45;
 }
 
+.ag-access-note {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--ag-space-4);
+  margin-top: var(--ag-space-3);
+}
+
+.ag-access-note__text {
+  margin: 0;
+  color: var(--ag-color-text-muted);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+
+.ag-access-note__text > .ag-access-sensitive {
+  margin-right: var(--ag-space-1);
+}
+
+.ag-access-note__action {
+  appearance: none;
+  flex-shrink: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--ag-radius-sm);
+  background: none;
+  color: var(--ag-color-text-muted);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1.5;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color var(--ag-transition);
+}
+
+.ag-access-note__action:hover:not(:disabled) {
+  color: var(--ag-color-text);
+}
+
+.ag-access-note__action:focus-visible {
+  outline: none;
+  box-shadow: var(--ag-focus-ring);
+}
+
+.ag-access-note__action:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.ag-access-sensitive {
+  font-size: 0.6875rem;
+  line-height: 1.3;
+}
+
+/* One grid for section headers and rows so both checkbox columns line up everywhere. */
+.ag-access-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--ag-access-column) var(--ag-access-column);
+  align-items: center;
+  column-gap: var(--ag-space-2);
+}
+
+.ag-access-grid__cell {
+  display: flex;
+  justify-content: center;
+}
+
 .ag-access-group {
   margin-top: var(--ag-space-6);
 }
 
+/* The list below has a 1px border and the same inset, so the header columns sit above the row columns. */
 .ag-access-group__header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: var(--ag-space-1) var(--ag-space-4);
+  align-items: end;
   margin-bottom: var(--ag-space-2);
+  padding-right: calc(var(--ag-access-inset) + 1px);
 }
 
 .ag-access-group__heading {
@@ -81,38 +153,45 @@
   font-size: 0.8125rem;
 }
 
-.ag-access-group__actions {
-  display: flex;
-  gap: var(--ag-space-3);
+/* Column labels sit on their own row so the select-all checkboxes centre on the section title. */
+.ag-access-group__header {
+  grid-template-rows: auto auto;
+  align-items: center;
+  row-gap: 0.125rem;
 }
 
-.ag-access-group__action {
-  appearance: none;
-  padding: 0;
-  border: 0;
-  border-radius: var(--ag-radius-sm);
-  background: none;
+.ag-access-group__heading {
+  grid-row: 2;
+  grid-column: 1;
+}
+
+.ag-access-group__column {
+  display: contents;
+}
+
+.ag-access-group__column > * {
+  grid-row: 2;
+  justify-self: center;
+}
+
+.ag-access-group__column > .ag-access-group__label {
+  grid-row: 1;
+}
+
+.ag-access-group__column[data-column="read"] > * {
+  grid-column: 2;
+}
+
+.ag-access-group__column[data-column="write"] > * {
+  grid-column: 3;
+}
+
+.ag-access-group__label {
   color: var(--ag-color-text-muted);
-  font: inherit;
-  font-size: 0.8125rem;
+  font-size: 0.75rem;
   font-weight: 500;
-  line-height: 1.35;
-  cursor: pointer;
-  transition: color var(--ag-transition);
-}
-
-.ag-access-group__action:hover:not(:disabled) {
-  color: var(--ag-color-text);
-}
-
-.ag-access-group__action:focus-visible {
-  outline: none;
-  box-shadow: var(--ag-focus-ring);
-}
-
-.ag-access-group__action:disabled {
-  cursor: not-allowed;
-  opacity: 0.45;
+  line-height: 1.2;
+  white-space: nowrap;
 }
 
 .ag-access-list {
@@ -124,11 +203,7 @@
 }
 
 .ag-access-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: var(--ag-space-4);
-  padding: 0.625rem var(--ag-space-4);
+  padding: 0.625rem var(--ag-access-inset);
 }
 
 .ag-access-row + .ag-access-row {
@@ -157,45 +232,99 @@
   line-height: 1.4;
 }
 
-/* Equal segment widths so Write lines up in every row, also rows with two levels. */
-.ag-access-row__levels {
-  justify-self: end;
+/* A checkbox drawn like the Admin checkbox, as a button so the server decides the next state
+   (write includes read) and "mixed" needs no script. The button gives a 2rem hit area. */
+.ag-access-check {
+  appearance: none;
+  display: inline-grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border: 0;
+  border-radius: var(--ag-radius-sm);
+  background: none;
+  cursor: pointer;
 }
 
-.ag-access-row__levels > .ag-tabs__tab {
-  flex: 0 0 5.25rem;
+.ag-access-check__box {
+  display: inline-grid;
+  place-items: center;
+  width: 1rem;
+  height: 1rem;
+  border: 1px solid var(--ag-color-input);
+  border-radius: 4px;
+  background: var(--ag-color-control-bg);
+  box-shadow: var(--ag-shadow-xs);
+  color: var(--ag-color-primary-foreground);
+  transition: background-color var(--ag-transition), border-color var(--ag-transition);
 }
 
-.ag-access-row__levels > .ag-tabs__tab:is([data-level="read"], [data-level="write"])[aria-pressed="true"] {
-  color: var(--ag-color-primary);
+.ag-access-check__box svg {
+  width: 0.75rem;
+  height: 0.75rem;
+  visibility: hidden;
 }
 
-.ag-access-row__levels > .ag-tabs__tab[aria-disabled="true"] {
+.ag-access-check:hover:not([aria-disabled="true"]) .ag-access-check__box {
+  border-color: var(--ag-color-border-strong);
+}
+
+.ag-access-check:is([aria-checked="true"], [aria-checked="mixed"]) .ag-access-check__box {
+  border-color: var(--ag-color-primary);
+  background: var(--ag-color-primary);
+}
+
+.ag-access-check[aria-checked="true"] .ag-access-check__box svg {
+  visibility: visible;
+}
+
+.ag-access-check[aria-checked="mixed"] .ag-access-check__box::before {
+  content: "";
+  width: 0.5rem;
+  height: 2px;
+  border-radius: 1px;
+  background: currentColor;
+}
+
+.ag-access-check[aria-checked="mixed"] .ag-access-check__box svg {
+  display: none;
+}
+
+.ag-access-check:focus-visible {
+  outline: none;
+}
+
+.ag-access-check:focus-visible .ag-access-check__box {
+  box-shadow: var(--ag-focus-ring);
+}
+
+.ag-access-check[aria-disabled="true"] {
   cursor: not-allowed;
   opacity: 0.45;
 }
 
-.ag-access-row__levels > .ag-tabs__tab[aria-disabled="true"]:hover {
-  color: var(--ag-color-text-muted);
-}
-
 @media (max-width: 640px) {
-  .ag-access-full {
+  .ag-access {
+    --ag-access-column: 3.75rem;
+    --ag-access-inset: var(--ag-space-3);
+  }
+
+  .ag-access-full,
+  .ag-access-note {
     align-items: flex-start;
   }
 
-  .ag-access-row {
-    grid-template-columns: minmax(0, 1fr);
+  .ag-access-note {
+    flex-direction: column;
     gap: var(--ag-space-2);
-    padding: var(--ag-space-3);
   }
 
-  .ag-tabs.ag-access-row__levels {
-    justify-self: stretch;
-    width: 100%;
+  .ag-access-grid {
+    column-gap: 0;
   }
 
-  .ag-tabs.ag-access-row__levels > .ag-tabs__tab {
-    flex: 1 1 0;
+  .ag-access-row {
+    padding-block: var(--ag-space-3);
   }
 }

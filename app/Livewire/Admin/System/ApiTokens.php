@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Livewire\Admin\System;
 
 use App\Agovena\Admin\AdminRegistrar;
+use App\Agovena\Api\AdminApiAbilities;
 use App\Agovena\Api\ApiIpAllowlist;
 use App\Agovena\Api\ApiPermissionMatrix;
 use App\Agovena\Api\ApiTokenAbilities;
@@ -54,6 +55,7 @@ final class ApiTokens extends Component
         } catch (\InvalidArgumentException) {
             $this->addError('tokenIpAllowlist', __('admin.api_tokens.ip_allowlist_invalid'));
         }
+        $this->applySensitiveExpiryDefault();
         $this->showTokenForm = true;
         $this->resetValidation('tokenName');
         $this->resetValidation('selectedAbilities');
@@ -86,25 +88,26 @@ final class ApiTokens extends Component
         $this->revokePersonalAccessToken($tokenId, $audit);
     }
 
-    /** Set one resource to none, read or write. Levels the user cannot grant are ignored. */
-    public function setResourceLevel(string $resource, string $level): void
+    /** Toggle a resource's Read or Write checkbox. Write includes read; clearing read clears write. */
+    public function toggleResource(string $resource, string $column): void
     {
         $this->authorize('api.tokens');
-        if ($this->hasFullAccess()) {
+        if ($this->hasFullAccess() || ! in_array($column, [ApiPermissionMatrix::READ, ApiPermissionMatrix::WRITE], true)) {
             return;
         }
 
         $row = ApiPermissionMatrix::findRow(ApiPermissionMatrix::build($this->tokenOwner()), $resource);
-        if ($row !== null) {
-            $this->applyLevel($row, $level);
+        $target = $row === null ? null : ApiPermissionMatrix::toggled($row, $this->selectedLookup(), $column);
+        if ($row !== null && $target !== null) {
+            $this->applyLevel($row, $target);
         }
     }
 
-    /** "Read all", "Write all" or "Clear" for one category; rows that cannot take the level stay as they are. */
-    public function setCategoryLevel(string $category, string $level): void
+    /** Toggle a section's Read or Write header checkbox; rows the user cannot grant stay as they are. */
+    public function toggleCategory(string $category, string $column): void
     {
         $this->authorize('api.tokens');
-        if ($this->hasFullAccess() || ! in_array($level, ApiPermissionMatrix::LEVELS, true)) {
+        if ($this->hasFullAccess() || ! in_array($column, [ApiPermissionMatrix::READ, ApiPermissionMatrix::WRITE], true)) {
             return;
         }
 
@@ -112,13 +115,25 @@ final class ApiTokens extends Component
             if ($group['key'] !== $category) {
                 continue;
             }
+            $targets = ApiPermissionMatrix::columnToggled($group['rows'], $this->selectedLookup(), $column);
             foreach ($group['rows'] as $row) {
-                $target = $level === ApiPermissionMatrix::WRITE ? ApiPermissionMatrix::highestGrantable($row) : $level;
-                if ($level === ApiPermissionMatrix::NONE || $target !== ApiPermissionMatrix::NONE) {
-                    $this->applyLevel($row, $target);
+                if (isset($targets[$row['key']])) {
+                    $this->applyLevel($row, $targets[$row['key']]);
                 }
             }
         }
+    }
+
+    public function clearAccess(): void
+    {
+        $this->authorize('api.tokens');
+        $this->selectedAbilities = [];
+        $this->resetValidation('selectedAbilities');
+    }
+
+    public function updatedSelectedAbilities(): void
+    {
+        $this->applySensitiveExpiryDefault();
     }
 
     public function confirmRecentPassword(): void
@@ -134,6 +149,7 @@ final class ApiTokens extends Component
         $allTokens = $this->tokens();
         $matrix = $this->showTokenForm ? ApiPermissionMatrix::build($this->tokenOwner()) : [];
         $fullAccess = $this->hasFullAccess();
+        $selected = $this->selectedLookup();
         $tokens = trim($this->search) === ''
             ? $allTokens
             : $allTokens->filter(fn ($token): bool => Str::contains(mb_strtolower($token->name), mb_strtolower(trim($this->search))));
@@ -144,6 +160,10 @@ final class ApiTokens extends Component
             'matrix' => $matrix,
             'fullAccess' => $fullAccess,
             'levels' => $fullAccess ? [] : $this->levels($matrix),
+            'checks' => $fullAccess ? [] : $this->checks($matrix, $selected),
+            'columns' => $fullAccess ? [] : $this->columns($matrix, $selected),
+            'sensitive' => AdminApiAbilities::includesSensitive($this->selectedAbilities),
+            'sensitiveMaxDate' => now()->addDays(AdminApiAbilities::SENSITIVE_MAX_DAYS)->format('Y-m-d'),
         ])->layout('layouts.admin', [
             'title' => __('admin.api_tokens.title'),
             'navigation' => $admin->navigationItems(),
@@ -151,14 +171,59 @@ final class ApiTokens extends Component
     }
 
     /**
+     * Read and Write checkbox state of every row, keyed by row key.
+     *
+     * @param  list<array{key: string, label: string, customer: bool, rows: list<array{key: string, label: string, hint: string, read: ?string, write: list<string>, levels: list<string>, grantable: array<string, bool>, sensitive: bool}>}>  $matrix
+     * @param  array<string, bool>  $selected
+     * @return array<string, array{read: ?string, write: ?string}>
+     */
+    private function checks(array $matrix, array $selected): array
+    {
+        $checks = [];
+        foreach ($matrix as $category) {
+            foreach ($category['rows'] as $row) {
+                $checks[$row['key']] = ApiPermissionMatrix::checkState($row, $selected);
+            }
+        }
+
+        return $checks;
+    }
+
+    /**
+     * Header checkbox state per section, keyed by section key.
+     *
+     * @param  list<array{key: string, label: string, customer: bool, rows: list<array{key: string, label: string, hint: string, read: ?string, write: list<string>, levels: list<string>, grantable: array<string, bool>, sensitive: bool}>}>  $matrix
+     * @param  array<string, bool>  $selected
+     * @return array<string, array{read: ?string, write: ?string}>
+     */
+    private function columns(array $matrix, array $selected): array
+    {
+        $columns = [];
+        foreach ($matrix as $category) {
+            $columns[$category['key']] = [
+                'read' => ApiPermissionMatrix::columnState($category['rows'], $selected, ApiPermissionMatrix::READ),
+                'write' => ApiPermissionMatrix::columnState($category['rows'], $selected, ApiPermissionMatrix::WRITE),
+            ];
+        }
+
+        return $columns;
+    }
+
+    /** @return array<string, bool> */
+    private function selectedLookup(): array
+    {
+        return array_fill_keys($this->selectedAbilities, true);
+    }
+
+    /**
      * The current level of every row, keyed by row key.
      *
-     * @param  list<array{key: string, label: string, customer: bool, rows: list<array{key: string, label: string, hint: string, read: ?string, write: list<string>, levels: list<string>, grantable: array<string, bool>}>}>  $matrix
+     * @param  list<array{key: string, label: string, customer: bool, rows: list<array{key: string, label: string, hint: string, read: ?string, write: list<string>, levels: list<string>, grantable: array<string, bool>, sensitive: bool}>}>  $matrix
      * @return array<string, string>
      */
     private function levels(array $matrix): array
     {
-        $selected = array_fill_keys($this->selectedAbilities, true);
+        $selected = $this->selectedLookup();
         $levels = [];
         foreach ($matrix as $category) {
             foreach ($category['rows'] as $row) {
@@ -172,7 +237,7 @@ final class ApiTokens extends Component
     /**
      * Replace a row's keys with the keys of the level, mapped and bounded server side.
      *
-     * @param  array{key: string, label: string, hint: string, read: ?string, write: list<string>, levels: list<string>, grantable: array<string, bool>}  $row
+     * @param  array{key: string, label: string, hint: string, read: ?string, write: list<string>, levels: list<string>, grantable: array<string, bool>, sensitive: bool}  $row
      */
     private function applyLevel(array $row, string $level): void
     {
@@ -186,6 +251,7 @@ final class ApiTokens extends Component
             ...$keys,
         ]));
         $this->resetValidation('selectedAbilities');
+        $this->applySensitiveExpiryDefault();
     }
 
     private function hasFullAccess(): bool

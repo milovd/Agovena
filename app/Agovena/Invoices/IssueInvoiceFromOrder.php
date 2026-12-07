@@ -13,6 +13,7 @@ use App\Enums\PaymentStatus;
 use App\Models\Invoice;
 use App\Models\InvoiceItem;
 use App\Models\Order;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 
 final class IssueInvoiceFromOrder
@@ -25,7 +26,7 @@ final class IssueInvoiceFromOrder
 
     public function handle(Order $order): Invoice
     {
-        $existing = Invoice::query()->where('order_id', $order->id)->first();
+        $existing = $this->currentInvoice($order->id)->first();
         if ($existing !== null) {
             return $existing->load('items');
         }
@@ -34,13 +35,27 @@ final class IssueInvoiceFromOrder
 
         return DB::transaction(function () use ($order): Invoice {
             $locked = Order::query()->whereKey($order->id)->lockForUpdate()->firstOrFail();
-            $existing = Invoice::query()->where('order_id', $locked->id)->lockForUpdate()->first();
+            $existing = $this->currentInvoice($locked->id)->lockForUpdate()->first();
             if ($existing !== null) {
                 return $existing->load('items');
             }
 
             return $this->issueFor($locked);
         });
+    }
+
+    /**
+     * The order's live invoice: after a reissue that is the replacement, never the voided original.
+     * A void invoice is only returned when nothing else exists, so callers keep refusing to pay it.
+     *
+     * @return Builder<Invoice>
+     */
+    private function currentInvoice(int $orderId): Builder
+    {
+        return Invoice::query()
+            ->where('order_id', $orderId)
+            ->orderByRaw('case when status = ? then 1 else 0 end', [InvoiceStatus::Void->value])
+            ->orderByDesc('id');
     }
 
     /**

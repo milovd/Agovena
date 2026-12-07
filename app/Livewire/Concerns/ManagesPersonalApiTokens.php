@@ -9,6 +9,7 @@ use App\Agovena\Api\ApiIpAllowlist;
 use App\Agovena\Api\ApiTokenAbilities;
 use App\Agovena\Audit\AuditLogger;
 use App\Models\User;
+use App\Notifications\SensitiveApiTokenIssued;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Validation\Rule;
@@ -19,7 +20,7 @@ trait ManagesPersonalApiTokens
     public string $tokenName = '';
 
     /** @var list<string> */
-    public array $selectedAbilities = [ApiTokenAbilities::ALL];
+    public array $selectedAbilities = [];
 
     public string $tokenIpAllowlist = '';
 
@@ -55,12 +56,20 @@ trait ManagesPersonalApiTokens
             return;
         }
 
+        // Sensitive access cannot be re-confirmed per API request, so it must expire.
+        $sensitive = AdminApiAbilities::includesSensitive($this->selectedAbilities);
+        $maxExpiry = now()->addDays(AdminApiAbilities::SENSITIVE_MAX_DAYS)->format('Y-m-d');
         $data = $this->validate([
             'tokenName' => ['required', 'string', 'max:80'],
             'selectedAbilities' => ['required', 'array', 'min:1'],
             'selectedAbilities.*' => ['string', Rule::in(ApiTokenAbilities::keys())],
             'tokenIpAllowlist' => ['nullable', 'string', 'max:5000'],
-            'tokenExpiresAt' => ['nullable', 'date', 'after:now'],
+            'tokenExpiresAt' => $sensitive
+                ? ['required', 'date', 'after:now', 'before_or_equal:'.$maxExpiry]
+                : ['nullable', 'date', 'after:now'],
+        ], [
+            'tokenExpiresAt.required' => __('admin.api_tokens.expiry_required_sensitive'),
+            'tokenExpiresAt.before_or_equal' => __('admin.api_tokens.expiry_max_sensitive'),
         ]);
         $expiresAt = filled($data['tokenExpiresAt'] ?? null)
             ? Carbon::parse((string) $data['tokenExpiresAt'], config('app.timezone'))->endOfDay()
@@ -102,10 +111,14 @@ trait ManagesPersonalApiTokens
                 'token_name' => $data['tokenName'],
                 'token_id' => $new->accessToken->id,
                 'abilities' => $abilities,
+                'sensitive' => $sensitive,
                 'expires_at' => $expiresAt?->toIso8601String(),
                 'ip_count' => count($ipAllowlist),
                 'ip_mode' => $ipAllowlist === [] ? 'allow_all' : 'allow_list',
             ]);
+            if ($sensitive) {
+                $user->notify(new SensitiveApiTokenIssued($new->accessToken, request()->ip()));
+            }
             session()->flash('status', __('admin.api_tokens.created'));
         } else {
             $token = $this->tokenOwner()->tokens()->whereKey($this->editingTokenId)->first();
@@ -113,6 +126,7 @@ trait ManagesPersonalApiTokens
                 return;
             }
 
+            $wasSensitive = AdminApiAbilities::includesSensitive(is_array($token->abilities) ? $token->abilities : []);
             $before = [
                 'token_name' => $token->name,
                 'abilities' => $token->abilities,
@@ -128,6 +142,7 @@ trait ManagesPersonalApiTokens
             $audit->log('api_token.updated', $token, [
                 'token_id' => $token->id,
                 'abilities' => $abilities,
+                'sensitive' => $sensitive,
                 'ip_count' => count($ipAllowlist),
                 'ip_mode' => $ipAllowlist === [] ? 'allow_all' : 'allow_list',
             ], $before, [
@@ -136,6 +151,9 @@ trait ManagesPersonalApiTokens
                 'ip_allowlist' => $token->ip_allowlist,
                 'expires_at' => $token->expires_at?->toIso8601String(),
             ]);
+            if ($sensitive && ! $wasSensitive) {
+                $this->tokenOwner()->notify(new SensitiveApiTokenIssued($token, request()->ip()));
+            }
             session()->flash('status', __('admin.api_tokens.updated'));
         }
 
@@ -201,11 +219,19 @@ trait ManagesPersonalApiTokens
         $this->editingTokenId = null;
         $this->tokenName = '';
         $this->token_name = '';
-        $this->selectedAbilities = [ApiTokenAbilities::ALL];
+        $this->selectedAbilities = [];
         $this->tokenIpAllowlist = '';
         $this->tokenExpiresAt = '';
         $this->showTokenForm = false;
         $this->resetValidation();
+    }
+
+    /** A token that gains sensitive access gets the default expiry unless one is already chosen. */
+    protected function applySensitiveExpiryDefault(): void
+    {
+        if ($this->tokenExpiresAt === '' && AdminApiAbilities::includesSensitive($this->selectedAbilities)) {
+            $this->tokenExpiresAt = now()->addDays(AdminApiAbilities::SENSITIVE_DEFAULT_DAYS)->format('Y-m-d');
+        }
     }
 
     private function syncLegacyTokenName(): void

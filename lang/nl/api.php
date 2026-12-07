@@ -16,6 +16,7 @@ return [
     'auth' => [
         'invalid' => 'Deze inloggegevens komen niet overeen.',
         'unavailable' => 'Dit account kan de API niet gebruiken.',
+        'sensitive_requires_admin' => 'Tokens met gevoelige toegang maak je in Admin onder API-tokens. Vraag alleen de rechten aan die je nodig hebt.',
     ],
     'http' => [
         '401' => 'Authenticatie is vereist.',
@@ -27,12 +28,19 @@ return [
     ],
     'customers' => [
         'anonymized' => 'Deze klant is geanonimiseerd en kan niet meer worden gewijzigd.',
+        'password_reset_unavailable' => 'Deze klant heeft geen account dat een e-mail voor het herstellen van het wachtwoord kan ontvangen.',
     ],
     'admin' => [
         'no_open_invoice' => 'Deze bestelling heeft geen openstaande factuur om opnieuw uit te geven.',
         'no_payment' => 'Deze bestelling heeft geen betaling om terug te betalen.',
+        'referral_not_in_review' => 'Alleen verwijzingen die op beoordeling wachten, kunnen worden goedgekeurd of afgewezen.',
         'setting_unknown' => 'Deze instelling bestaat niet in deze groep.',
         'setting_read_only' => 'Deze instelling kan alleen in Admin worden gewijzigd.',
+        'menu_reorder_mismatch' => 'Noem elk hoofditem van dit menu precies één keer.',
+        'menu_translation_locale' => 'Gebruik een winkeltaal die niet de basistaal is.',
+        'capability_requires' => 'Schakel :requires samen met :capability in.',
+        'rates_sync_failed' => 'Wisselkoersen konden niet worden opgehaald. Probeer het later opnieuw of stel de koersen handmatig in.',
+        'base_currency_inactive' => 'Alleen een actieve valuta kan de basisvaluta worden.',
     ],
     'maintenance' => 'De winkel is tijdelijk gesloten voor onderhoud. Probeer het later opnieuw.',
 ];

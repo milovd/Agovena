@@ -148,6 +148,7 @@ test('api token creation completes after recent password confirmation', function
     $component = Livewire::actingAs($staff)
         ->test(ApiTokens::class)
         ->set('token_name', 'confirmed-create')
+        ->set('selectedAbilities', ['account.read'])
         ->call('createToken')
         ->set('recentPassword', 'password')
         ->call('confirmRecentPassword')

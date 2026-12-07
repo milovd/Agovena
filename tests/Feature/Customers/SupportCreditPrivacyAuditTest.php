@@ -89,6 +89,17 @@ test('gdpr anonymization clears customer two factor material', function () {
         ->and($user?->two_factor_confirmed_at)->toBeNull();
 });
 
+test('gdpr anonymization revokes the customer api tokens', function () {
+    $customer = Customer::factory()->create();
+    $customer->user?->createToken('Personal script', ['orders.read']);
+
+    expect($customer->user?->tokens()->count())->toBe(1);
+
+    app(AnonymizeCustomer::class)->handle($customer);
+
+    expect($customer->user?->fresh()?->tokens()->count())->toBe(0);
+});
+
 test('staff credit adjustment creates an audit entry', function () {
     $customer = Customer::factory()->create();
     $staff = $this->createStaff();

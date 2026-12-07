@@ -200,14 +200,25 @@ class Order extends Model
             return false;
         }
 
-        $invoices = $this->relationLoaded('invoices')
-            ? $this->invoices
-            : $this->invoices()->get();
-        if ($invoices->contains(static fn (Invoice $invoice): bool => $invoice->status === InvoiceStatus::Void)) {
+        if ($this->hasOnlyVoidInvoices()) {
             return false;
         }
 
         return in_array($this->payment?->status, $statuses, true);
+    }
+
+    /**
+     * A reissue voids the old invoice and issues a replacement, so a void invoice only closes the
+     * order for payment once no open or paid invoice is left.
+     */
+    public function hasOnlyVoidInvoices(): bool
+    {
+        $invoices = $this->relationLoaded('invoices')
+            ? $this->invoices
+            : $this->invoices()->get();
+
+        return $invoices->isNotEmpty()
+            && $invoices->every(static fn (Invoice $invoice): bool => $invoice->status === InvoiceStatus::Void);
     }
 
     public function canCancelUnpaid(): bool

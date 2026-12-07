@@ -213,6 +213,16 @@ final class ReturnRequestService
         return $request->fresh(['items']) ?? $request;
     }
 
+    /** Internal staff notes; an empty value clears them. */
+    public function updateStaffNotes(ReturnRequest $request, ?string $notes): ReturnRequest
+    {
+        $notes = trim((string) $notes);
+        $request->staff_notes = $notes !== '' ? $notes : null;
+        $request->save();
+
+        return $request->fresh(['items']) ?? $request;
+    }
+
     public function cancel(ReturnRequest $request): ReturnRequest
     {
         $this->assertTransition($request, ReturnRequestStatus::Cancelled);

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Agovena\Api\AdminApiAbilities;
 use App\Agovena\Api\ApiError;
 use App\Agovena\Api\ApiTokenAbilities;
 use App\Agovena\Audit\AuditLogger;
@@ -50,6 +51,12 @@ final class TokenController
         }
 
         $abilities = ApiTokenAbilities::normalize($data['abilities'] ?? [ApiTokenAbilities::ALL]);
+        // A password grant skips two-factor, sudo confirmation and expiry, so it never issues a
+        // token that can act on a sensitive permission the user holds; those come from Admin.
+        if ($this->grantsSensitivePermission($user, $abilities)) {
+            return ApiError::json('sensitive_abilities_require_admin', __('api.auth.sensitive_requires_admin'), 403);
+        }
+
         $new = $user->createToken($data['name'], $abilities);
         $new->accessToken->forceFill(['ip_allowlist' => []])->save();
         $audit->log('api_token.created', $user, [
@@ -62,6 +69,20 @@ final class TokenController
             'token_type' => 'Bearer',
             'name' => $data['name'],
         ], 201);
+    }
+
+    /** @param  list<string>  $abilities */
+    private function grantsSensitivePermission(User $user, array $abilities): bool
+    {
+        $requested = in_array(ApiTokenAbilities::ALL, $abilities, true) ? AdminApiAbilities::SENSITIVE : $abilities;
+
+        foreach ($requested as $ability) {
+            if (AdminApiAbilities::isSensitive($ability) && $user->can($ability)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     public function destroy(Request $request, AuditLogger $audit): JsonResponse

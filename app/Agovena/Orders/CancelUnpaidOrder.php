@@ -127,9 +127,14 @@ final class CancelUnpaidOrder
                     ?? throw new RuntimeException('Order disappeared during cancellation recheck.');
             }
 
+            $voidedIds = [];
             foreach ($locked->invoices as $invoice) {
                 /** @var Invoice $invoice */
                 $invoice = Invoice::query()->whereKey($invoice->id)->lockForUpdate()->firstOrFail();
+                // An invoice a reissue already replaced stays void; only the live one is voided here.
+                if ($invoice->status === InvoiceStatus::Void) {
+                    continue;
+                }
                 if (! $invoice->canVoid()) {
                     throw ValidationException::withMessages([
                         'order' => __('admin.invoices.cannot_void'),
@@ -138,6 +143,7 @@ final class CancelUnpaidOrder
 
                 $invoice->status = InvoiceStatus::Void;
                 $invoice->save();
+                $voidedIds[] = $invoice->id;
             }
 
             if ($locked->status === OrderStatus::Pending) {
@@ -165,7 +171,7 @@ final class CancelUnpaidOrder
             $fresh = $locked->fresh(['items', 'invoices', 'payment'])
                 ?? throw new RuntimeException('Cancelled order disappeared.');
 
-            foreach ($fresh->invoices as $invoice) {
+            foreach ($fresh->invoices->whereIn('id', $voidedIds) as $invoice) {
                 $this->audit->log('invoice.voided', $invoice, [
                     'invoice_number' => $invoice->number,
                     'order_id' => $fresh->id,

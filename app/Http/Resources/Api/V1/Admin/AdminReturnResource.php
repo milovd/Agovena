@@ -32,6 +32,7 @@ final class AdminReturnResource extends JsonResource
             'reason' => $return->reason,
             'staff_notes' => $return->staff_notes,
             'items' => $return->items->map(static fn ($item): array => [
+                'id' => $item->id,
                 'order_item_id' => $item->order_item_id,
                 'quantity' => $item->quantity,
                 'restocked_quantity' => $item->restocked_quantity,

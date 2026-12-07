@@ -7,8 +7,10 @@ namespace App\Http\Controllers\Api\V1\Admin;
 use App\Agovena\Api\AdminListQuery;
 use App\Agovena\Invoices\DeleteInvoice;
 use App\Agovena\Invoices\RenderInvoiceDocument;
+use App\Agovena\Invoices\UpdateInvoice;
 use App\Agovena\Invoices\VoidInvoice;
 use App\Enums\InvoiceStatus;
+use App\Http\Requests\Api\V1\Admin\UpdateInvoiceRequest;
 use App\Http\Resources\Api\V1\Admin\AdminInvoiceResource;
 use App\Models\Invoice;
 use App\Models\User;
@@ -68,6 +70,14 @@ final class InvoicesController
     public function void(Request $request, Invoice $invoice, VoidInvoice $action): AdminInvoiceResource
     {
         $invoice = $action->handle($invoice, $this->staff($request));
+
+        return new AdminInvoiceResource($invoice->load(['items', 'creditNotes', 'order']));
+    }
+
+    /** Admin invoice editor fields only; UpdateInvoice writes the invoice.updated audit entry. */
+    public function update(UpdateInvoiceRequest $request, Invoice $invoice, UpdateInvoice $update): AdminInvoiceResource
+    {
+        $invoice = $update->handle($invoice, $request->invoiceAttributes());
 
         return new AdminInvoiceResource($invoice->load(['items', 'creditNotes', 'order']));
     }

@@ -26,6 +26,7 @@ final class AdminCustomerResource extends JsonResource
             'name' => $customer->name,
             'email' => $customer->email,
             'email_verified_at' => $customer->user?->email_verified_at?->toIso8601String(),
+            'two_factor_enabled' => $customer->user?->hasTwoFactorEnabled() ?? false,
             'anonymized_at' => $customer->anonymized_at?->toIso8601String(),
             'deletion_requested_at' => $customer->deletion_requested_at?->toIso8601String(),
             'orders_count' => (int) ($customer->orders_count ?? $customer->orders()->count()),

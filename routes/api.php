@@ -9,18 +9,27 @@ use App\Http\Controllers\Api\V1\Admin\ActivityController as AdminActivityControl
 use App\Http\Controllers\Api\V1\Admin\CategoriesController as AdminCategoriesController;
 use App\Http\Controllers\Api\V1\Admin\CreditNotesController as AdminCreditNotesController;
 use App\Http\Controllers\Api\V1\Admin\CurrenciesController as AdminCurrenciesController;
+use App\Http\Controllers\Api\V1\Admin\CustomerAccountController as AdminCustomerAccountController;
 use App\Http\Controllers\Api\V1\Admin\CustomersController as AdminCustomersController;
 use App\Http\Controllers\Api\V1\Admin\DebitNotesController as AdminDebitNotesController;
 use App\Http\Controllers\Api\V1\Admin\DiscountsController as AdminDiscountsController;
 use App\Http\Controllers\Api\V1\Admin\FulfilmentController as AdminFulfilmentController;
 use App\Http\Controllers\Api\V1\Admin\InvoiceDocumentsController as AdminInvoiceDocumentsController;
 use App\Http\Controllers\Api\V1\Admin\InvoicesController as AdminInvoicesController;
+use App\Http\Controllers\Api\V1\Admin\MenusController as AdminMenusController;
 use App\Http\Controllers\Api\V1\Admin\OrderInvoicesController as AdminOrderInvoicesController;
 use App\Http\Controllers\Api\V1\Admin\OrdersController as AdminOrdersController;
+use App\Http\Controllers\Api\V1\Admin\PagesController as AdminPagesController;
+use App\Http\Controllers\Api\V1\Admin\PlanChangesController as AdminPlanChangesController;
+use App\Http\Controllers\Api\V1\Admin\ProductCapabilitiesController as AdminProductCapabilitiesController;
 use App\Http\Controllers\Api\V1\Admin\ProductMediaController as AdminProductMediaController;
 use App\Http\Controllers\Api\V1\Admin\ProductsController as AdminProductsController;
+use App\Http\Controllers\Api\V1\Admin\ReferralCodesController as AdminReferralCodesController;
+use App\Http\Controllers\Api\V1\Admin\ReturnActionsController as AdminReturnActionsController;
 use App\Http\Controllers\Api\V1\Admin\RolesController as AdminRolesController;
 use App\Http\Controllers\Api\V1\Admin\SettingsController as AdminSettingsController;
+use App\Http\Controllers\Api\V1\Admin\ShipmentActionsController as AdminShipmentActionsController;
+use App\Http\Controllers\Api\V1\Admin\SubscriptionActionsController as AdminSubscriptionActionsController;
 use App\Http\Controllers\Api\V1\Admin\SubscriptionsController as AdminSubscriptionsController;
 use App\Http\Controllers\Api\V1\Admin\SupportTicketsController as AdminSupportTicketsController;
 use App\Http\Controllers\Api\V1\Admin\TaxRatesController as AdminTaxRatesController;
@@ -89,7 +98,7 @@ Route::prefix('v1')->name('v1.')->group(function (): void {
      * Management API. Every route needs a staff token whose abilities include the
      * named permission AND a staff user who holds that permission (api.permission).
      */
-    Route::prefix('admin')->name('admin.')->middleware(['auth:sanctum', 'throttle:api-admin'])->group(function (): void {
+    Route::prefix('admin')->name('admin.')->middleware(['auth:sanctum', 'throttle:api-admin', 'api.audit-sensitive'])->group(function (): void {
         Route::middleware('api.permission:products.view')->group(function (): void {
             Route::get('/products', [AdminProductsController::class, 'index'])->name('products.index');
             Route::get('/products/{product}', [AdminProductsController::class, 'show'])->name('products.show');
@@ -217,6 +226,35 @@ Route::prefix('v1')->name('v1.')->group(function (): void {
             Route::delete('/tax-rates/{taxRate}', [AdminTaxRatesController::class, 'destroy'])->name('tax-rates.destroy');
         });
 
+        /*
+         * Content and configuration: pages, navigation menus, product capabilities and
+         * currency actions. Each route reuses the Core action the Admin screen calls.
+         */
+        Route::middleware('api.permission:pages.view')->group(function (): void {
+            Route::get('/pages', [AdminPagesController::class, 'index'])->name('pages.index');
+            Route::get('/pages/{page}', [AdminPagesController::class, 'show'])->name('pages.show');
+        });
+        Route::middleware('api.permission:pages.manage')->group(function (): void {
+            Route::post('/pages', [AdminPagesController::class, 'store'])->name('pages.store');
+            Route::patch('/pages/{page}', [AdminPagesController::class, 'update'])->name('pages.update');
+            Route::delete('/pages/{page}', [AdminPagesController::class, 'destroy'])->name('pages.destroy');
+        });
+        Route::middleware('api.permission:navigation.view')->group(function (): void {
+            Route::get('/menus', [AdminMenusController::class, 'index'])->name('menus.index');
+            Route::get('/menus/{handle}', [AdminMenusController::class, 'show'])->name('menus.show');
+        });
+        Route::middleware('api.permission:navigation.manage')->group(function (): void {
+            Route::post('/menus/{handle}/items', [AdminMenusController::class, 'storeItem'])->name('menus.items.store');
+            Route::post('/menus/{handle}/items/reorder', [AdminMenusController::class, 'reorder'])->name('menus.items.reorder');
+            Route::patch('/menus/{handle}/items/{item}', [AdminMenusController::class, 'updateItem'])->whereNumber('item')->name('menus.items.update');
+            Route::delete('/menus/{handle}/items/{item}', [AdminMenusController::class, 'destroyItem'])->whereNumber('item')->name('menus.items.destroy');
+        });
+        Route::middleware('api.permission:products.view')->get('/products/{product}/capabilities', [AdminProductCapabilitiesController::class, 'show'])->name('products.capabilities.show');
+        Route::middleware('api.permission:products.update')->patch('/products/{product}/capabilities', [AdminProductCapabilitiesController::class, 'update'])->name('products.capabilities.update');
+        Route::middleware('api.permission:currencies.update')->post('/currencies/sync-rates', [AdminCurrenciesController::class, 'syncRates'])->name('currencies.sync-rates');
+        Route::middleware('api.permission:settings.update')->post('/currencies/{currency}/base', [AdminCurrenciesController::class, 'setAsBase'])->name('currencies.base');
+        /* End of content and configuration routes. */
+
         Route::middleware('api.permission:users.view')->group(function (): void {
             Route::get('/users', [AdminUsersController::class, 'index'])->name('users.index');
             Route::get('/users/{user}', [AdminUsersController::class, 'show'])->name('users.show');
@@ -253,5 +291,52 @@ Route::prefix('v1')->name('v1.')->group(function (): void {
             Route::get('/referrals', [AdminActivityController::class, 'referrals'])->name('referrals.index');
             Route::get('/referral-codes', [AdminActivityController::class, 'referralCodes'])->name('referral-codes.index');
         });
+
+        /*
+         * Commerce writes: returns, shipments, subscriptions, plan changes, referral codes,
+         * customer account actions and invoice edits. Same Core actions as Admin.
+         */
+        Route::middleware('api.permission:returns.manage')->group(function (): void {
+            Route::patch('/returns/{returnRequest}', [AdminReturnActionsController::class, 'update'])->name('returns.update');
+            Route::post('/returns/{returnRequest}/approve', [AdminReturnActionsController::class, 'approve'])->name('returns.approve');
+            Route::post('/returns/{returnRequest}/reject', [AdminReturnActionsController::class, 'reject'])->name('returns.reject');
+            Route::post('/returns/{returnRequest}/receive', [AdminReturnActionsController::class, 'receive'])->name('returns.receive');
+            Route::post('/returns/{returnRequest}/restock', [AdminReturnActionsController::class, 'restock'])->name('returns.restock');
+            Route::post('/returns/{returnRequest}/complete', [AdminReturnActionsController::class, 'complete'])->name('returns.complete');
+        });
+        Route::middleware('api.permission:shipping.manage')->group(function (): void {
+            Route::post('/shipments/{shipment}/process', [AdminShipmentActionsController::class, 'process'])->name('shipments.process');
+            Route::post('/shipments/{shipment}/ship', [AdminShipmentActionsController::class, 'ship'])->name('shipments.ship');
+            Route::post('/shipments/{shipment}/deliver', [AdminShipmentActionsController::class, 'deliver'])->name('shipments.deliver');
+            Route::post('/shipments/{shipment}/cancel', [AdminShipmentActionsController::class, 'cancel'])->name('shipments.cancel');
+            Route::patch('/shipments/{shipment}/tracking', [AdminShipmentActionsController::class, 'tracking'])->name('shipments.tracking');
+            Route::post('/shipments/{shipment}/carrier-shipment', [AdminShipmentActionsController::class, 'carrierShipment'])->name('shipments.carrier');
+            Route::post('/shipments/{shipment}/sync-tracking', [AdminShipmentActionsController::class, 'syncTracking'])->name('shipments.sync-tracking');
+        });
+        Route::middleware('api.permission:subscriptions.manage')->group(function (): void {
+            Route::post('/subscriptions/{subscription}/cancel', [AdminSubscriptionActionsController::class, 'cancel'])->name('subscriptions.cancel');
+            Route::post('/subscriptions/{subscription}/resume', [AdminSubscriptionActionsController::class, 'resume'])->name('subscriptions.resume');
+            Route::post('/subscriptions/{subscription}/past-due', [AdminSubscriptionActionsController::class, 'markPastDue'])->name('subscriptions.past-due');
+            Route::post('/subscriptions/{subscription}/renewals', [AdminSubscriptionActionsController::class, 'renew'])->name('subscriptions.renewals.store');
+        });
+        Route::middleware('api.permission:plan-changes.manage')->group(function (): void {
+            Route::post('/plan-changes', [AdminPlanChangesController::class, 'store'])->name('plan-changes.store');
+            Route::delete('/plan-changes/{planChange}', [AdminPlanChangesController::class, 'destroy'])->name('plan-changes.destroy');
+        });
+        Route::middleware('api.permission:referrals.manage')->group(function (): void {
+            Route::post('/referral-codes', [AdminReferralCodesController::class, 'store'])->name('referral-codes.store');
+            Route::patch('/referral-codes/{referralCode}', [AdminReferralCodesController::class, 'update'])->name('referral-codes.update');
+            Route::post('/referrals/{referral}/approve', [AdminReferralCodesController::class, 'approve'])->name('referrals.approve');
+            Route::post('/referrals/{referral}/reject', [AdminReferralCodesController::class, 'reject'])->name('referrals.reject');
+        });
+        Route::middleware('api.permission:customers.manage')->group(function (): void {
+            Route::post('/customers/{customer}/credit-adjustments', [AdminCustomerAccountController::class, 'adjustCredit'])->name('customers.credit-adjustments.store');
+            Route::post('/customers/{customer}/password-reset', [AdminCustomerAccountController::class, 'sendPasswordReset'])->name('customers.password-reset');
+            Route::post('/customers/{customer}/two-factor/disable', [AdminCustomerAccountController::class, 'disableTwoFactor'])->name('customers.two-factor.disable');
+            Route::post('/customers/{customer}/email-verification', [AdminCustomerAccountController::class, 'emailVerification'])->name('customers.email-verification');
+            Route::post('/customers/{customer}/anonymize', [AdminCustomerAccountController::class, 'anonymize'])->name('customers.anonymize');
+            Route::delete('/customers/{customer}', [AdminCustomerAccountController::class, 'destroy'])->name('customers.destroy');
+        });
+        Route::middleware('api.permission:invoices.update')->patch('/invoices/{invoice}', [AdminInvoicesController::class, 'update'])->name('invoices.update');
     });
 });

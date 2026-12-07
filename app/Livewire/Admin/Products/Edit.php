@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace App\Livewire\Admin\Products;
 
 use App\Agovena\Admin\AdminRegistrar;
-use App\Agovena\Catalog\Capabilities\ProductCapabilityDefinition;
-use App\Agovena\Catalog\Capabilities\ProductCapabilityManager;
 use App\Agovena\Catalog\Capabilities\ProductCapabilityRegistry;
+use App\Agovena\Catalog\Capabilities\ProductCapabilitySelection;
+use App\Agovena\Catalog\Capabilities\SaveProductCapabilities;
 use App\Agovena\Catalog\Contracts\ProductStock;
 use App\Agovena\Catalog\DeleteProduct;
 use App\Agovena\Catalog\ProductGallery;
@@ -15,7 +15,6 @@ use App\Agovena\Catalog\SyncProductCurrencyPrices;
 use App\Agovena\Catalog\UpdateProduct;
 use App\Agovena\Extensions\ExtensionConfigurationStatus;
 use App\Agovena\Extensions\ExtensionSettingDefinition;
-use App\Agovena\Provisioning\Contracts\ConfiguresProvisionedProducts;
 use App\Agovena\Provisioning\Contracts\ConfiguresProvisioningServers;
 use App\Agovena\Provisioning\ProvisionerRegistry;
 use App\Agovena\Provisioning\ProvisioningServerConfiguration;
@@ -424,181 +423,38 @@ final class Edit extends Component
         session()->flash('status', __('admin.products.flash.updated'));
     }
 
-    public function saveCapabilities(ProductCapabilityManager $capabilities, ProductCapabilityRegistry $registry): void
+    public function saveCapabilities(SaveProductCapabilities $save): void
     {
         $this->authorize('products.update');
 
-        $this->product->load('capabilities');
-
-        $existingCapabilities = $this->product->capabilities
-            ->pluck('capability')
-            ->all();
-        $desired = array_keys(array_filter($this->capabilityEnabled));
-        $available = collect($registry->available())->keyBy(static fn ($d) => $d->key);
-        $unavailableExisting = array_values(array_diff($existingCapabilities, $available->keys()->all()));
-        $desired = array_values(array_unique(array_merge($desired, $unavailableExisting)));
-
-        if (
-            in_array('provisionable', $desired, true)
-            && $available->has('provisionable')
-            && $this->providerKey !== ''
-        ) {
-            $rules = $this->providerSettingRules();
-            $rules['provisioningServerId'] = [
-                'required',
-                'integer',
-                Rule::exists(ProvisioningServer::class, 'id')->where('provider_key', $this->providerKey)->where('is_active', true),
-            ];
-            $this->validate($rules);
-        }
-
-        if (in_array('domain_registration', $desired, true) && $available->has('domain_registration')) {
-            $this->validateDomainProviderSelections();
-        }
-
-        $managedDesired = array_values(array_filter(
-            $desired,
-            static function (string $key) use ($desired, $available): bool {
-                $definition = $available->get($key);
-                if ($definition === null) {
-                    return false;
-                }
-                foreach ($definition->requires as $required) {
-                    if (! in_array($required, $desired, true)) {
-                        return false;
-                    }
-                }
-
-                return true;
-            },
+        $this->product = $save->handle($this->product, new ProductCapabilitySelection(
+            enabled: array_keys(array_filter($this->capabilityEnabled)),
+            weightGrams: $this->weightGrams,
+            subscriptionInterval: $this->subscriptionInterval,
+            subscriptionIntervalCount: $this->subscriptionIntervalCount,
+            subscriptionTrialDays: $this->subscriptionTrialDays,
+            providerKey: $this->providerKey,
+            provisioningServerId: $this->provisioningServerId,
+            providerSettings: $this->providerSettings,
+            domainRegistrarKey: $this->domainRegistrarKey,
+            domainDnsProviderKey: $this->domainDnsProviderKey,
+            domainName: $this->domainName,
+            domainAutoRenew: $this->domainAutoRenew,
+            domainYears: $this->domainYears,
+            domainAllowedTlds: $this->domainAllowedTlds,
+            digitalSecretSource: $this->digitalSecretSource,
+            stockQuantity: $this->stockQuantity,
         ));
-        $desired = array_values(array_unique(array_merge($managedDesired, $unavailableExisting)));
 
-        // Enable required dependencies first (stable order by requirement depth).
-        $ordered = $desired;
-        usort($ordered, static function (string $a, string $b) use ($available): int {
-            $defA = $available->get($a);
-            $defB = $available->get($b);
-            $ra = $defA instanceof ProductCapabilityDefinition
-                ? count($defA->requires)
-                : 0;
-            $rb = $defB instanceof ProductCapabilityDefinition
-                ? count($defB->requires)
-                : 0;
-
-            return $ra <=> $rb;
-        });
-
-        foreach ($ordered as $key) {
-            if (! $available->has($key)) {
-                continue;
-            }
-            $config = [];
-            if ($key === 'shippable') {
-                $config['weight_grams'] = max(0, $this->weightGrams);
-            }
-            if ($key === 'subscribable') {
-                $config = [
-                    'interval' => in_array($this->subscriptionInterval, ['day', 'week', 'month', 'year'], true)
-                        ? $this->subscriptionInterval
-                        : 'month',
-                    'interval_count' => max(1, $this->subscriptionIntervalCount),
-                    'trial_days' => max(0, $this->subscriptionTrialDays),
-                ];
-            }
-            if ($key === 'provisionable') {
-                $providerSettings = $this->providerSettingsForPersistence();
-                $config = [
-                    'server_id' => $this->provisioningServerId,
-                    'provider_key' => trim($this->providerKey) !== '' ? trim($this->providerKey) : null,
-                    'provider_settings' => $providerSettings,
-                ];
-            }
-            if ($key === 'domain_registration') {
-                $domainName = strtolower(rtrim(trim($this->domainName), '.'));
-                $allowedTlds = array_values(array_unique(array_filter(array_map(
-                    static fn (string $tld): ?string => preg_match('/^[a-z0-9-]{2,63}$/', strtolower(ltrim(trim($tld), '.'))) === 1
-                        ? strtolower(ltrim(trim($tld), '.'))
-                        : null,
-                    preg_split('/[\s,]+/', $this->domainAllowedTlds) ?: [],
-                ))));
-                $config = [
-                    'registrar_key' => trim($this->domainRegistrarKey) !== '' ? trim($this->domainRegistrarKey) : null,
-                    'dns_provider_key' => trim($this->domainDnsProviderKey) !== '' ? trim($this->domainDnsProviderKey) : null,
-                    'domain_name' => $domainName !== '' ? $domainName : null,
-                    'auto_renew' => $this->domainAutoRenew,
-                    'years' => max(1, min(10, $this->domainYears)),
-                    'allowed_tlds' => $allowedTlds !== [] ? $allowedTlds : ['test', 'invalid'],
-                ];
-            }
-            if ($key === 'digital_secret') {
-                $config = [
-                    'source' => in_array($this->digitalSecretSource, ['pool', 'manual', 'provider'], true)
-                        ? $this->digitalSecretSource
-                        : 'pool',
-                ];
-            }
-            if (! $this->product->hasCapability($key)) {
-                $capabilities->enable($this->product, $key, $config);
-                $this->product->unsetRelation('capabilities');
-                $this->product->load('capabilities');
-            } elseif (in_array($key, ['shippable', 'subscribable', 'provisionable', 'domain_registration', 'digital_secret'], true)) {
-                $capabilities->syncConfig($this->product, $key, $config);
-            }
-        }
-
-        foreach ($this->product->capabilities as $row) {
-            if (! in_array($row->capability, $desired, true)) {
-                $capabilities->disable($this->product, $row->capability);
-            }
-        }
-
-        $this->product->refresh()->load('capabilities');
         $provisionable = $this->product->capability('provisionable');
         $publicSettings = $provisionable?->config['provider_settings'] ?? [];
         $this->providerSettings = is_array($publicSettings) ? $publicSettings : [];
-
-        if (
-            $this->product->hasCapability('inventory')
-            && app()->bound(ProductStock::class)
-        ) {
-            app(ProductStock::class)
-                ->setQuantity($this->product, max(0, $this->stockQuantity));
-        }
 
         foreach ($this->product->capabilities as $row) {
             $this->capabilityEnabled[$row->capability] = true;
         }
 
         session()->flash('status', __('admin.products.flash.capabilities_updated'));
-    }
-
-    /** @return array<string, mixed> */
-    private function providerSettingsForPersistence(): array
-    {
-        $settings = $this->providerSettings;
-        $capability = $this->product->capability('provisionable');
-        $existing = $capability?->runtimeConfig();
-        $existingProvider = is_array($existing) ? ($existing['provider_key'] ?? null) : null;
-        $sameProvider = is_string($existingProvider) && $existingProvider === trim($this->providerKey);
-        $existingSettings = is_array($existing['provider_settings'] ?? null)
-            ? $existing['provider_settings']
-            : [];
-
-        foreach ($this->providerSettingDefinitions() as $definition) {
-            if (! $definition->secret || ! $sameProvider) {
-                continue;
-            }
-
-            $submitted = $settings[$definition->key] ?? null;
-            if (($submitted === null || $submitted === '' || $submitted === '[REDACTED]')
-                && array_key_exists($definition->key, $existingSettings)
-            ) {
-                $settings[$definition->key] = $existingSettings[$definition->key];
-            }
-        }
-
-        return $settings;
     }
 
     public function setDraft(): void
@@ -638,61 +494,6 @@ final class Edit extends Component
         }
     }
 
-    private function validateDomainProviderSelections(): void
-    {
-        $errors = [];
-        $registrarKey = trim($this->domainRegistrarKey);
-        $dnsProviderKey = trim($this->domainDnsProviderKey);
-
-        if ($registrarKey !== '') {
-            $registrar = $this->domainProviderFromRegistry(
-                'Agovena\\Modules\\Domains\\DomainRegistrarRegistry',
-                $registrarKey,
-            );
-            if ($registrar === null) {
-                $errors['domainRegistrarKey'] = __('admin.products.validation.domain_registrar_unavailable');
-            } elseif (! method_exists($registrar, 'capabilities')
-                || ! in_array('registration', $registrar->capabilities(), true)
-            ) {
-                $errors['domainRegistrarKey'] = __('admin.products.validation.domain_registrar_registration');
-            }
-        }
-
-        if ($dnsProviderKey !== '') {
-            $dnsProvider = $this->domainProviderFromRegistry(
-                'Agovena\\Modules\\Domains\\DomainDnsProviderRegistry',
-                $dnsProviderKey,
-            );
-            if ($dnsProvider === null) {
-                $errors['domainDnsProviderKey'] = __('admin.products.validation.domain_dns_provider_unavailable');
-            } elseif (! method_exists($dnsProvider, 'capabilities')
-                || ! in_array('zone_management', $dnsProvider->capabilities(), true)
-            ) {
-                $errors['domainDnsProviderKey'] = __('admin.products.validation.domain_dns_provider_zone_management');
-            }
-        }
-
-        if ($errors !== []) {
-            throw ValidationException::withMessages($errors);
-        }
-    }
-
-    private function domainProviderFromRegistry(string $registryClass, string $key): ?object
-    {
-        if (! class_exists($registryClass) || ! app()->bound($registryClass)) {
-            return null;
-        }
-
-        $registry = app($registryClass);
-        if (! method_exists($registry, 'get')) {
-            return null;
-        }
-
-        $provider = $registry->get($key);
-
-        return is_object($provider) ? $provider : null;
-    }
-
     public function updatedProviderKey(): void
     {
         $defaults = [];
@@ -719,32 +520,7 @@ final class Edit extends Component
      */
     private function providerSettingDefinitions(): array
     {
-        if ($this->providerKey === '') {
-            return [];
-        }
-
-        $provisioner = app(ProvisionerRegistry::class)->get($this->providerKey);
-        if (! $provisioner instanceof ConfiguresProvisionedProducts) {
-            return [];
-        }
-
-        return $provisioner->productSettings();
-    }
-
-    /** @return array<string, list<string>> */
-    private function providerSettingRules(): array
-    {
-        $rules = [];
-        foreach ($this->providerSettingDefinitions() as $definition) {
-            $fieldRules = [$definition->required ? 'required' : 'nullable'];
-            $fieldRules[] = $definition->type === 'boolean' ? 'boolean' : 'string';
-            if ($definition->type !== 'boolean') {
-                $fieldRules[] = 'max:10000';
-            }
-            $rules['providerSettings.'.$definition->key] = $fieldRules;
-        }
-
-        return $rules;
+        return app(SaveProductCapabilities::class)->providerSettingDefinitions($this->providerKey);
     }
 
     public function render(AdminRegistrar $admin, DeleteProduct $delete, ProductCapabilityRegistry $capabilities)

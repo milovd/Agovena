@@ -33,6 +33,7 @@ final class AdminReferralCodeResource extends JsonResource
             'reward_amount' => $code->reward_amount,
             'reward_percentage' => $code->reward_percentage,
             'reward_currency' => $code->reward_currency,
+            'window_days' => $code->window_days,
             'created_at' => $this->iso($code->getAttribute('created_at')),
         ];
     }

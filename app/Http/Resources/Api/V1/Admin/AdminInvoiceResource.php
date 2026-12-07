@@ -22,6 +22,11 @@ final class AdminInvoiceResource extends JsonResource
         $base = (new InvoiceResource($invoice))->toArray($request);
 
         return array_merge($base, [
+            'merchant' => [
+                'name' => $invoice->merchant_name,
+                'address' => $invoice->merchant_address,
+            ],
+            'due_at' => $invoice->due_at?->toDateString(),
             'can_void' => $invoice->canVoid(),
             'can_issue_credit_note' => $invoice->canIssueCreditNote(),
             'pdf_url' => route('v1.admin.invoices.pdf', $invoice),

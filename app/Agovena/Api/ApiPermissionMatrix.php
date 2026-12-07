@@ -16,7 +16,7 @@ use Illuminate\Support\Str;
  * grantable when the staff user holds the permission; customer account
  * abilities are always grantable.
  *
- * @phpstan-type Row array{key: string, label: string, hint: string, read: ?string, write: list<string>, levels: list<string>, grantable: array<string, bool>}
+ * @phpstan-type Row array{key: string, label: string, hint: string, read: ?string, write: list<string>, levels: list<string>, grantable: array<string, bool>, sensitive: bool}
  * @phpstan-type Category array{key: string, label: string, customer: bool, rows: list<Row>}
  */
 final class ApiPermissionMatrix
@@ -31,6 +31,13 @@ final class ApiPermissionMatrix
     public const CUSTOM = 'custom';
 
     public const LEVELS = [self::NONE, self::READ, self::WRITE];
+
+    /** Checkbox states for the Read and Write columns. */
+    public const ON = 'on';
+
+    public const OFF = 'off';
+
+    public const MIXED = 'mixed';
 
     public const CUSTOMER_CATEGORY = 'customer_account';
 
@@ -171,22 +178,6 @@ final class ApiPermissionMatrix
     }
 
     /**
-     * The highest level the user can grant for a row, used by "Write all".
-     *
-     * @param  Row  $row
-     */
-    public static function highestGrantable(array $row): string
-    {
-        foreach ([self::WRITE, self::READ] as $level) {
-            if (self::keysFor($row, $level) !== null) {
-                return $level;
-            }
-        }
-
-        return self::NONE;
-    }
-
-    /**
      * The level a selection represents for a row.
      *
      * @param  Row  $row
@@ -202,6 +193,125 @@ final class ApiPermissionMatrix
             $row['read'] !== null && $chosen === [$row['read']] => self::READ,
             default => self::CUSTOM,
         };
+    }
+
+    /**
+     * Checkbox state of a row's Read and Write column: on, off or mixed, or null when the row has
+     * no such level. A selection that matches no level (custom) shows as mixed.
+     *
+     * @param  Row  $row
+     * @param  array<string, bool>  $selected
+     * @return array{read: ?string, write: ?string}
+     */
+    public static function checkState(array $row, array $selected): array
+    {
+        $level = self::levelOf($row, $selected);
+        $readSelected = $row['read'] !== null && isset($selected[$row['read']]);
+
+        return [
+            'read' => in_array(self::READ, $row['levels'], true)
+                ? match ($level) {
+                    self::READ, self::WRITE => self::ON,
+                    self::CUSTOM => $readSelected ? self::ON : self::MIXED,
+                    default => self::OFF,
+                }
+                : null,
+            'write' => in_array(self::WRITE, $row['levels'], true)
+                ? match ($level) {
+                    self::WRITE => self::ON,
+                    self::CUSTOM => self::MIXED,
+                    default => self::OFF,
+                }
+                : null,
+        ];
+    }
+
+    /**
+     * The level after toggling a row's Read or Write checkbox, or null when the user cannot
+     * make that change. Write includes read; clearing read clears write as well.
+     *
+     * @param  Row  $row
+     * @param  array<string, bool>  $selected
+     */
+    public static function toggled(array $row, array $selected, string $column): ?string
+    {
+        $state = self::checkState($row, $selected)[$column === self::WRITE ? 'write' : 'read'];
+        if ($state === null) {
+            return null;
+        }
+
+        $target = match (true) {
+            $column === self::WRITE && $state === self::ON => self::readOrNone($row),
+            $column === self::WRITE => self::WRITE,
+            $state === self::ON => self::NONE,
+            default => self::READ,
+        };
+
+        return $target === self::NONE || self::keysFor($row, $target) !== null ? $target : null;
+    }
+
+    /**
+     * Header checkbox state for a column over the rows the user can grant it on, or null when
+     * no row can take it.
+     *
+     * @param  list<Row>  $rows
+     * @param  array<string, bool>  $selected
+     */
+    public static function columnState(array $rows, array $selected, string $column): ?string
+    {
+        $key = $column === self::WRITE ? 'write' : 'read';
+        $states = [];
+        foreach ($rows as $row) {
+            if (self::keysFor($row, $column) !== null) {
+                $states[] = self::checkState($row, $selected)[$key];
+            }
+        }
+
+        return match (true) {
+            $states === [] => null,
+            ! in_array(self::OFF, $states, true) && ! in_array(self::MIXED, $states, true) => self::ON,
+            ! in_array(self::ON, $states, true) && ! in_array(self::MIXED, $states, true) => self::OFF,
+            default => self::MIXED,
+        };
+    }
+
+    /**
+     * Target levels per row key after toggling a section header checkbox. Checking Read gives
+     * every unchecked row read access and leaves write rows alone; unchecking Read clears the
+     * section. Checking Write grants write wherever possible; unchecking it falls back to read.
+     *
+     * @param  list<Row>  $rows
+     * @param  array<string, bool>  $selected
+     * @return array<string, string>
+     */
+    public static function columnToggled(array $rows, array $selected, string $column): array
+    {
+        $state = self::columnState($rows, $selected, $column);
+        if ($state === null) {
+            return [];
+        }
+
+        $targets = [];
+        foreach ($rows as $row) {
+            $level = self::levelOf($row, $selected);
+            $target = match (true) {
+                $column === self::READ && $state === self::ON => self::NONE,
+                $column === self::READ => self::checkState($row, $selected)['read'] !== self::ON && self::keysFor($row, self::READ) !== null ? self::READ : null,
+                $state === self::ON => $level === self::WRITE ? self::readOrNone($row) : null,
+                default => self::keysFor($row, self::WRITE) !== null ? self::WRITE : null,
+            };
+            if ($target !== null) {
+                $targets[$row['key']] = $target;
+            }
+        }
+
+        return $targets;
+    }
+
+    /** @param  Row  $row */
+    private static function readOrNone(array $row): string
+    {
+        return self::keysFor($row, self::READ) !== null ? self::READ : self::NONE;
     }
 
     /**
@@ -245,6 +355,7 @@ final class ApiPermissionMatrix
                     self::READ => $readGrantable,
                     self::WRITE => ! in_array(false, array_column($abilities, 'grantable'), true),
                 ],
+                'sensitive' => AdminApiAbilities::includesSensitive(array_column($abilities, 'key')),
             ];
         }
 

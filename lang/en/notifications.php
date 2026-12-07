@@ -3,6 +3,15 @@
 return [
     'greeting' => 'Hello :name,',
     'total' => 'Total: :total',
+    'sensitive_api_token' => [
+        'subject' => 'New API token with sensitive access: :token',
+        'line' => 'An API token named :token was given sensitive access to your store.',
+        'access' => 'Sensitive access: :access',
+        'expires' => 'Expires: :date',
+        'ip' => 'Created from IP address :ip.',
+        'not_you' => 'Not you? Revoke the token now and change your password.',
+        'action' => 'Review API tokens',
+    ],
     'order_placed' => [
         'subject' => 'Order :number received',
         'line' => 'We received your order :number.',

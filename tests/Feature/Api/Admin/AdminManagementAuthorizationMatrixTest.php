@@ -16,11 +16,17 @@ use App\Models\AuditLog;
 use App\Models\Currency;
 use App\Models\Customer;
 use App\Models\Invoice;
+use App\Models\Menu;
+use App\Models\MenuItem;
 use App\Models\Order;
 use App\Models\OrderItem;
+use App\Models\Page;
 use App\Models\Payment;
 use App\Models\Product;
 use App\Models\ProductImage;
+use App\Models\ProductPlanChange;
+use App\Models\ReferralAttribution;
+use App\Models\ReferralCode;
 use App\Models\TaxRate;
 use App\Models\User;
 use Spatie\Permission\Models\Role;
@@ -73,6 +79,19 @@ function managementFixtures(User $owner): array
         'shipment' => Shipment::query()->create(['order_id' => $order->id, 'status' => ShipmentStatus::Pending, 'shipping_amount' => 0, 'currency' => 'EUR'])->id,
         'auditLog' => (int) AuditLog::query()->max('id'),
         'group' => 'general',
+        'page' => Page::query()->create(['title' => 'Matrix', 'slug' => 'matrix', 'status' => 'draft'])->id,
+        'handle' => 'header',
+        'item' => MenuItem::query()->create([
+            'menu_id' => Menu::query()->firstOrCreate(['handle' => 'header'], ['name' => 'Header'])->id,
+            'label' => 'Matrix', 'type' => 'url', 'url' => '/matrix', 'sort' => 1,
+        ])->id,
+        'customer' => $customer->id,
+        'planChange' => ProductPlanChange::query()->create(['from_product_id' => $product->id, 'to_product_id' => Product::factory()->create()->id, 'change_type' => 'upgrade', 'timing' => 'immediate'])->id,
+        'referralCode' => ($referralCode = ReferralCode::query()->create(['customer_id' => $customer->id, 'code' => 'MATRIX1', 'is_active' => true]))->id,
+        'referral' => ReferralAttribution::query()->create([
+            'order_id' => Order::factory()->create()->id, 'referral_code_id' => $referralCode->id, 'referrer_customer_id' => $customer->id,
+            'code_snapshot' => 'MATRIX1', 'status' => 'review', 'fraud_review_required' => true,
+        ])->id,
     ];
 }
 
@@ -132,6 +151,53 @@ dataset('management routes', [
     ['GET', '/audit-logs/{auditLog}', 'audit.view'],
     ['GET', '/referrals', 'referrals.view'],
     ['GET', '/referral-codes', 'referrals.view'],
+    // Content and configuration
+    ['GET', '/pages', 'pages.view'],
+    ['GET', '/pages/{page}', 'pages.view'],
+    ['POST', '/pages', 'pages.manage'],
+    ['PATCH', '/pages/{page}', 'pages.manage'],
+    ['DELETE', '/pages/{page}', 'pages.manage'],
+    ['GET', '/menus', 'navigation.view'],
+    ['GET', '/menus/{handle}', 'navigation.view'],
+    ['POST', '/menus/{handle}/items', 'navigation.manage'],
+    ['POST', '/menus/{handle}/items/reorder', 'navigation.manage'],
+    ['PATCH', '/menus/{handle}/items/{item}', 'navigation.manage'],
+    ['DELETE', '/menus/{handle}/items/{item}', 'navigation.manage'],
+    ['GET', '/products/{product}/capabilities', 'products.view'],
+    ['PATCH', '/products/{product}/capabilities', 'products.update'],
+    ['POST', '/currencies/sync-rates', 'currencies.update'],
+    ['POST', '/currencies/{currency}/base', 'settings.update'],
+    // Commerce writes
+    ['PATCH', '/returns/{returnRequest}', 'returns.manage'],
+    ['POST', '/returns/{returnRequest}/approve', 'returns.manage'],
+    ['POST', '/returns/{returnRequest}/reject', 'returns.manage'],
+    ['POST', '/returns/{returnRequest}/receive', 'returns.manage'],
+    ['POST', '/returns/{returnRequest}/restock', 'returns.manage'],
+    ['POST', '/returns/{returnRequest}/complete', 'returns.manage'],
+    ['POST', '/shipments/{shipment}/process', 'shipping.manage'],
+    ['POST', '/shipments/{shipment}/ship', 'shipping.manage'],
+    ['POST', '/shipments/{shipment}/deliver', 'shipping.manage'],
+    ['POST', '/shipments/{shipment}/cancel', 'shipping.manage'],
+    ['PATCH', '/shipments/{shipment}/tracking', 'shipping.manage'],
+    ['POST', '/shipments/{shipment}/carrier-shipment', 'shipping.manage'],
+    ['POST', '/shipments/{shipment}/sync-tracking', 'shipping.manage'],
+    ['POST', '/subscriptions/{subscription}/cancel', 'subscriptions.manage'],
+    ['POST', '/subscriptions/{subscription}/resume', 'subscriptions.manage'],
+    ['POST', '/subscriptions/{subscription}/past-due', 'subscriptions.manage'],
+    ['POST', '/subscriptions/{subscription}/renewals', 'subscriptions.manage'],
+    ['POST', '/plan-changes', 'plan-changes.manage'],
+    ['DELETE', '/plan-changes/{planChange}', 'plan-changes.manage'],
+    ['POST', '/referral-codes', 'referrals.manage'],
+    ['PATCH', '/referral-codes/{referralCode}', 'referrals.manage'],
+    ['POST', '/referrals/{referral}/approve', 'referrals.manage'],
+    ['POST', '/referrals/{referral}/reject', 'referrals.manage'],
+    ['POST', '/customers/{customer}/credit-adjustments', 'customers.manage'],
+    ['POST', '/customers/{customer}/password-reset', 'customers.manage'],
+    ['POST', '/customers/{customer}/two-factor/disable', 'customers.manage'],
+    ['POST', '/customers/{customer}/email-verification', 'customers.manage'],
+    ['POST', '/customers/{customer}/anonymize', 'customers.manage'],
+    ['DELETE', '/customers/{customer}', 'customers.manage'],
+    ['PATCH', '/invoices/{invoice}', 'invoices.update'],
 ]);
 
 test('a management route is refused when the token lacks the ability', function (string $method, string $template, string $permission) {

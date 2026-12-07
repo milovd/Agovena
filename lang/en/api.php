@@ -24,15 +24,23 @@ return [
     'auth' => [
         'invalid' => 'Those credentials do not match our records.',
         'unavailable' => 'This account cannot use the API.',
+        'sensitive_requires_admin' => 'Tokens with sensitive access are created in Admin under API tokens. Request only the abilities you need.',
     ],
     'customers' => [
         'anonymized' => 'This customer has been anonymized and can no longer be changed.',
+        'password_reset_unavailable' => 'This customer has no account that can receive a password reset email.',
     ],
     'admin' => [
         'no_open_invoice' => 'This order has no open invoice to reissue.',
         'no_payment' => 'This order has no payment to refund.',
+        'referral_not_in_review' => 'Only referrals held for review can be approved or rejected.',
         'setting_unknown' => 'This setting does not exist in this group.',
         'setting_read_only' => 'This setting can only be changed in Admin.',
+        'menu_reorder_mismatch' => 'List every top-level item of this menu exactly once.',
+        'menu_translation_locale' => 'Use a store language other than the base language.',
+        'capability_requires' => 'Enable :requires together with :capability.',
+        'rates_sync_failed' => 'Exchange rates could not be fetched. Try again later or set rates manually.',
+        'base_currency_inactive' => 'Only an active currency can become the base currency.',
     ],
     'maintenance' => 'The store is temporarily closed for maintenance. Try again later.',
 ];

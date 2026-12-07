@@ -27,6 +27,41 @@ final class AdminApiAbilities
     ];
 
     /**
+     * Abilities that move money, change who can do what, or destroy or expose customer data.
+     * Admin asks for the password before each of these actions; the API cannot re-prompt per
+     * request, so a token that carries one is secured when it is issued instead: password
+     * confirmation, a mandatory expiry, an owner notification, and an audit entry per write.
+     * Register module abilities here when Admin protects them with the password too.
+     */
+    public const SENSITIVE = [
+        'orders.delete',
+        'payments.record',
+        'payments.refund',
+        'invoices.delete',
+        'invoices.void',
+        'invoices.credit',
+        'invoices.debit',
+        'invoices.update',
+        'customers.manage',
+        'subscriptions.manage',
+        'referrals.manage',
+        'users.create',
+        'users.update',
+        'roles.create',
+        'roles.update',
+        'roles.delete',
+        'settings.update',
+        'modules.manage',
+        'extensions.manage',
+        'backups.manage',
+    ];
+
+    /** Default and maximum lifetime of a token with a sensitive ability. */
+    public const SENSITIVE_DEFAULT_DAYS = 30;
+
+    public const SENSITIVE_MAX_DAYS = 365;
+
+    /**
      * @return list<array{key: string, group: string, action: string, label: string}>
      */
     public static function definitions(): array
@@ -59,6 +94,28 @@ final class AdminApiAbilities
     public static function isAdminAbility(string $ability): bool
     {
         return in_array($ability, self::keys(), true);
+    }
+
+    public static function isSensitive(string $ability): bool
+    {
+        return $ability === ApiTokenAbilities::ALL || in_array($ability, self::SENSITIVE, true);
+    }
+
+    /**
+     * Whether a token with these abilities can perform a sensitive action. Full access counts,
+     * because it covers every permission the owner holds now and later.
+     *
+     * @param  array<int, mixed>  $abilities
+     */
+    public static function includesSensitive(array $abilities): bool
+    {
+        foreach ($abilities as $ability) {
+            if (is_string($ability) && self::isSensitive($ability)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

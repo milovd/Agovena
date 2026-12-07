@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Agovena\Recurring\Http\Livewire\Admin;
 
 use App\Agovena\Admin\AdminRegistrar;
+use App\Agovena\Recurring\CreateManualRenewal;
 use App\Agovena\Recurring\DescribesSubscriptionBilling;
 use App\Agovena\Recurring\Models\Subscription;
 use App\Agovena\Recurring\SubscriptionService;
@@ -51,11 +52,10 @@ final class SubscriptionShow extends Component
         session()->flash('status', __('subscriptions::admin.marked_past_due'));
     }
 
-    public function createRenewal(SubscriptionService $subscriptions): void
+    public function createRenewal(CreateManualRenewal $renewal): void
     {
         $this->authorize('subscriptions.manage');
-        $order = $subscriptions->createRenewalOrder($this->subscription);
-        $subscriptions->processRenewalCharge($this->subscription, $order, true);
+        $order = $renewal->handle($this->subscription)['order'];
         $this->subscription = $this->subscription->fresh(['product', 'order', 'renewals.order']) ?? $this->subscription;
         session()->flash('status', __('subscriptions::admin.renewal_created', ['number' => $order->number]));
     }

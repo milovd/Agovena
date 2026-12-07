@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Agovena\Api;
 
 use App\Agovena\Invoices\IssueDebitNote;
+use App\Agovena\PlanChanges\SavePlanChange;
+use App\Http\Requests\Api\V1\Admin\UpdateInvoiceRequest;
 
 /**
  * OpenAPI 3 description of the versioned REST API: the customer/storefront API
@@ -47,6 +49,7 @@ final class OpenApiDocument
                 ['name' => 'Admin: Webhooks'],
                 ['name' => 'Admin: Settings'],
                 ['name' => 'Admin: Currencies and taxes'],
+                ['name' => 'Admin: Content'],
                 ['name' => 'Admin: Staff and roles'],
                 ['name' => 'Admin: Subscriptions'],
                 ['name' => 'Admin: Fulfilment'],
@@ -214,6 +217,7 @@ final class OpenApiDocument
                         'name' => ['type' => 'string'],
                         'email' => ['type' => 'string'],
                         'email_verified_at' => ['type' => 'string', 'format' => 'date-time', 'nullable' => true],
+                        'two_factor_enabled' => ['type' => 'boolean'],
                         'anonymized_at' => ['type' => 'string', 'format' => 'date-time', 'nullable' => true],
                         'deletion_requested_at' => ['type' => 'string', 'format' => 'date-time', 'nullable' => true],
                         'orders_count' => ['type' => 'integer'],
@@ -258,6 +262,8 @@ final class OpenApiDocument
                         'order' => ['type' => 'object', 'nullable' => true],
                         'items' => ['type' => 'array', 'items' => ['type' => 'object']],
                         'credit_notes' => ['type' => 'array', 'items' => ['type' => 'object']],
+                        'merchant' => ['type' => 'object', 'properties' => ['name' => ['type' => 'string', 'nullable' => true], 'address' => ['type' => 'string', 'nullable' => true]]],
+                        'due_at' => ['type' => 'string', 'format' => 'date', 'nullable' => true],
                         'can_void' => ['type' => 'boolean'],
                         'can_issue_credit_note' => ['type' => 'boolean'],
                         'pdf_url' => ['type' => 'string', 'format' => 'uri'],
@@ -464,7 +470,13 @@ final class OpenApiDocument
                         'customer_email' => ['type' => 'string'],
                         'status' => ['type' => 'string', 'enum' => ['requested', 'approved', 'rejected', 'received', 'completed', 'cancelled']],
                         'reason' => ['type' => 'string', 'nullable' => true],
-                        'items' => ['type' => 'array', 'items' => ['type' => 'object']],
+                        'staff_notes' => ['type' => 'string', 'nullable' => true],
+                        'items' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => [
+                            'id' => ['type' => 'integer', 'description' => 'Return item id, used by restock.'],
+                            'order_item_id' => ['type' => 'integer'],
+                            'quantity' => ['type' => 'integer'],
+                            'restocked_quantity' => ['type' => 'integer'],
+                        ]]],
                         'requested_at' => ['type' => 'string', 'format' => 'date-time', 'nullable' => true],
                     ],
                 ],
@@ -1083,6 +1095,12 @@ final class OpenApiDocument
         foreach ($this->adminOperationPaths() as $path => $operations) {
             $paths[$path] = array_merge($paths[$path] ?? [], $operations);
         }
+        foreach ($this->adminCommercePaths() as $path => $operations) {
+            $paths[$path] = array_merge($paths[$path] ?? [], $operations);
+        }
+        foreach ($this->adminContentPaths() as $path => $operations) {
+            $paths[$path] = array_merge($paths[$path] ?? [], $operations);
+        }
 
         return $paths;
     }
@@ -1438,6 +1456,424 @@ final class OpenApiDocument
                 'get' => $this->adminOp('Admin: Activity', 'List referral codes', 'referrals.view', [
                     'parameters' => $this->listParameters(['customer_id' => $int, 'is_active' => $bool], ['id', 'code', 'uses_count', 'created_at'], 'Searches the code.'),
                     'responses' => ['200' => $this->paginated('Paginated referral codes')],
+                ]),
+            ],
+        ];
+    }
+
+    /**
+     * Commerce write operations: returns, shipments, subscriptions, plan changes,
+     * referral codes, customer account actions and invoice edits.
+     *
+     * @return array<string, mixed>
+     */
+    private function adminCommercePaths(): array
+    {
+        $int = ['type' => 'integer'];
+        $bool = ['type' => 'boolean'];
+        $nullableString = static fn (int $max): array => ['type' => 'string', 'maxLength' => $max, 'nullable' => true];
+        $notFound = $this->errorResponse('Not found');
+        $invalid = fn (string $description = 'Validation error'): array => $this->errorResponse($description);
+        $inline = static fn (string $description, array $properties, array $meta = []): array => [
+            'description' => $description,
+            'content' => ['application/json' => ['schema' => ['type' => 'object', 'properties' => array_filter([
+                'data' => ['type' => 'object', 'properties' => $properties],
+                'meta' => $meta === [] ? null : ['type' => 'object', 'properties' => $meta],
+            ])]]],
+        ];
+        $returnOk = $this->resource('Return request', 'AdminReturn');
+        $returnAction = fn (string $summary): array => ['post' => $this->adminOp('Admin: Fulfilment', $summary, 'returns.manage', [
+            'parameters' => [$this->pathParam('returnRequest')],
+            'responses' => ['200' => $returnOk, '404' => $notFound, '422' => $invalid('Transition not allowed from the current status (errors.status)')],
+        ])];
+        $shipmentOk = $this->resource('Shipment', 'AdminShipment');
+        $tracking = [
+            'carrier_name' => $nullableString(120),
+            'tracking_number' => $nullableString(120),
+            'tracking_url' => ['type' => 'string', 'maxLength' => 2048, 'nullable' => true, 'description' => 'http or https only.'],
+        ];
+        $shipmentAction = fn (string $summary, array $extra = []): array => ['post' => $this->adminOp('Admin: Fulfilment', $summary, 'shipping.manage', array_merge([
+            'parameters' => [$this->pathParam('shipment')],
+            'responses' => ['200' => $shipmentOk, '404' => $notFound, '422' => $invalid('Transition not allowed from the current status (errors.status)')],
+        ], $extra))];
+        $subscriptionOk = $this->resource('Subscription', 'AdminSubscription');
+        $subscriptionAction = fn (string $summary, array $extra = []): array => ['post' => $this->adminOp('Admin: Subscriptions', $summary, 'subscriptions.manage', array_merge([
+            'parameters' => [$this->pathParam('subscription')],
+            'responses' => ['200' => $subscriptionOk, '404' => $notFound, '422' => $invalid('Not allowed in the current state (errors.subscription)')],
+        ], $extra))];
+        $planChange = [
+            'id' => $int, 'from_product_id' => $int, 'to_product_id' => $int,
+            'change_type' => ['type' => 'string', 'enum' => SavePlanChange::CHANGE_TYPES],
+            'timing' => ['type' => 'string', 'enum' => SavePlanChange::TIMINGS],
+            'is_active' => $bool, 'sort' => $int,
+        ];
+        $referralCode = [
+            'id' => $int, 'customer_id' => $int, 'code' => ['type' => 'string'], 'is_active' => $bool, 'uses_count' => $int,
+            'max_uses' => ['type' => 'integer', 'nullable' => true], 'expires_at' => ['type' => 'string', 'format' => 'date-time', 'nullable' => true],
+            'reward_percentage' => ['type' => 'integer', 'nullable' => true], 'window_days' => ['type' => 'integer', 'nullable' => true],
+        ];
+        $referralCodeSettings = [
+            'max_uses' => ['type' => 'integer', 'minimum' => 1, 'nullable' => true],
+            'expires_at' => ['type' => 'string', 'format' => 'date-time', 'nullable' => true, 'description' => 'Must be in the future.'],
+            'reward_percentage' => ['type' => 'integer', 'minimum' => 0, 'maximum' => 100, 'nullable' => true, 'description' => 'Empty uses the store default.'],
+            'window_days' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 365, 'nullable' => true, 'description' => 'Empty uses the store default.'],
+        ];
+        $referral = ['id' => $int, 'order_id' => $int, 'referral_code_id' => $int, 'code' => ['type' => 'string'], 'status' => ['type' => 'string', 'enum' => ['pending', 'review', 'posted', 'no_reward', 'void']]];
+        $referralAction = fn (string $summary): array => ['post' => $this->adminOp('Admin: Activity', $summary, 'referrals.manage', [
+            'parameters' => [$this->pathParam('referral')],
+            'responses' => ['200' => $inline('Referral attribution', $referral), '404' => $notFound, '422' => $invalid('The attribution is not held for review (errors.status)')],
+        ])];
+        $customerOk = $this->resource('Customer', 'AdminCustomer');
+        $customerAction = fn (string $summary, array $responses, array $extra = []): array => ['post' => $this->adminOp('Admin: Customers', $summary, 'customers.manage', array_merge([
+            'parameters' => [$this->pathParam('customer')],
+            'responses' => array_merge(['404' => $notFound], $responses),
+        ], $extra))];
+
+        return [
+            '/admin/returns/{returnRequest}' => [
+                'patch' => $this->adminOp('Admin: Fulfilment', 'Save the internal staff notes of a return request', 'returns.manage', [
+                    'parameters' => [$this->pathParam('returnRequest')],
+                    'requestBody' => $this->jsonBody(['staff_notes' => $nullableString(5000)], ['staff_notes']),
+                    'responses' => ['200' => $returnOk, '404' => $notFound, '422' => $invalid()],
+                ]),
+            ],
+            '/admin/returns/{returnRequest}/approve' => $returnAction('Approve a requested return'),
+            '/admin/returns/{returnRequest}/reject' => ['post' => $this->adminOp('Admin: Fulfilment', 'Reject a requested return; the reason is stored as staff notes', 'returns.manage', [
+                'parameters' => [$this->pathParam('returnRequest')],
+                'requestBody' => $this->jsonBody(['reason' => ['type' => 'string', 'minLength' => 3, 'maxLength' => 2000]], ['reason']),
+                'responses' => ['200' => $returnOk, '404' => $notFound, '422' => $invalid('Missing reason or transition not allowed')],
+            ])],
+            '/admin/returns/{returnRequest}/receive' => $returnAction('Mark an approved return as received'),
+            '/admin/returns/{returnRequest}/restock' => ['post' => $this->adminOp('Admin: Fulfilment', 'Put returned units back in stock (received or completed returns only)', 'returns.manage', [
+                'parameters' => [$this->pathParam('returnRequest')],
+                'requestBody' => $this->jsonBody(['items' => ['type' => 'array', 'maxItems' => 200, 'items' => ['type' => 'object', 'required' => ['id', 'quantity'], 'properties' => [
+                    'id' => ['type' => 'integer', 'description' => 'Return item id (items[].id on the return request).'],
+                    'quantity' => ['type' => 'integer', 'minimum' => 0],
+                ]]]], ['items']),
+                'responses' => [
+                    '200' => ['description' => 'Return request with the units restocked by this call in meta.restocked_units', 'content' => ['application/json' => ['schema' => ['type' => 'object', 'properties' => [
+                        'data' => ['$ref' => '#/components/schemas/AdminReturn'],
+                        'meta' => ['type' => 'object', 'properties' => ['restocked_units' => $int]],
+                    ]]]]],
+                    '404' => $notFound,
+                    '422' => $invalid('Not received yet (errors.status) or more than returned (errors.restock)'),
+                ],
+            ])],
+            '/admin/returns/{returnRequest}/complete' => $returnAction('Complete a received return'),
+            '/admin/shipments/{shipment}/process' => $shipmentAction('Mark a pending shipment as processing'),
+            '/admin/shipments/{shipment}/ship' => $shipmentAction('Mark a shipment as shipped (emails the customer); optional tracking details', [
+                'requestBody' => $this->jsonBody($tracking),
+            ]),
+            '/admin/shipments/{shipment}/deliver' => $shipmentAction('Mark a shipped shipment as delivered'),
+            '/admin/shipments/{shipment}/cancel' => $shipmentAction('Cancel a shipment that is not delivered (also cancels a carrier shipment)'),
+            '/admin/shipments/{shipment}/tracking' => [
+                'patch' => $this->adminOp('Admin: Fulfilment', 'Update carrier name, tracking number and tracking URL', 'shipping.manage', [
+                    'parameters' => [$this->pathParam('shipment')],
+                    'requestBody' => $this->jsonBody($tracking),
+                    'responses' => ['200' => $shipmentOk, '404' => $notFound, '422' => $invalid()],
+                ]),
+            ],
+            '/admin/shipments/{shipment}/carrier-shipment' => $shipmentAction('Create the shipment at a configured carrier extension and store its label (paid orders only)', [
+                'requestBody' => $this->jsonBody(['carrier_id' => ['type' => 'string', 'maxLength' => 64]], ['carrier_id']),
+                'responses' => ['200' => $shipmentOk, '404' => $notFound, '422' => $invalid('Unknown or unconfigured carrier, order not paid or carrier refusal')],
+            ]),
+            '/admin/shipments/{shipment}/sync-tracking' => $shipmentAction('Fetch tracking and status from the carrier (no-op without a carrier shipment)'),
+            '/admin/subscriptions/{subscription}/cancel' => $subscriptionAction('Cancel a subscription at period end (default) or immediately', [
+                'requestBody' => $this->jsonBody(['at_period_end' => ['type' => 'boolean', 'default' => true]]),
+            ]),
+            '/admin/subscriptions/{subscription}/resume' => $subscriptionAction('Undo a scheduled cancellation'),
+            '/admin/subscriptions/{subscription}/past-due' => $subscriptionAction('Mark an active subscription as past due (emails the customer)'),
+            '/admin/subscriptions/{subscription}/renewals' => $subscriptionAction('Create the next renewal order and run the renewal charge', [
+                'responses' => [
+                    '201' => ['description' => 'Renewal order', 'content' => ['application/json' => ['schema' => ['type' => 'object', 'properties' => [
+                        'data' => ['$ref' => '#/components/schemas/AdminOrder'],
+                        'meta' => ['type' => 'object', 'properties' => [
+                            'subscription_id' => $int,
+                            'charge_outcome' => ['type' => 'string', 'enum' => ['charged', 'pending', 'skipped', 'failed']],
+                        ]],
+                    ]]]]],
+                    '404' => $notFound,
+                    '422' => $invalid('Not active, cancellation scheduled or a renewal is already pending'),
+                ],
+            ]),
+            '/admin/plan-changes' => [
+                'post' => $this->adminOp('Admin: Activity', 'Create or update the plan change path for a product pair', 'plan-changes.manage', [
+                    'requestBody' => $this->jsonBody([
+                        'from_product_id' => $int,
+                        'to_product_id' => $int,
+                        'change_type' => ['type' => 'string', 'enum' => SavePlanChange::CHANGE_TYPES],
+                        'timing' => ['type' => 'string', 'enum' => SavePlanChange::TIMINGS],
+                        'is_active' => ['type' => 'boolean', 'default' => true],
+                        'sort' => ['type' => 'integer', 'minimum' => 0, 'default' => 0],
+                    ], ['from_product_id', 'to_product_id', 'change_type', 'timing']),
+                    'responses' => ['201' => $inline('Created plan change', $planChange), '200' => $inline('Updated plan change (existing pair)', $planChange), '422' => $invalid()],
+                ]),
+            ],
+            '/admin/plan-changes/{planChange}' => [
+                'delete' => $this->adminOp('Admin: Activity', 'Delete a plan change path', 'plan-changes.manage', [
+                    'parameters' => [$this->pathParam('planChange')],
+                    'responses' => ['200' => $this->ok(), '404' => $notFound],
+                ]),
+            ],
+            '/admin/referral-codes' => [
+                'post' => $this->adminOp('Admin: Activity', 'Create a referral code for a customer', 'referrals.manage', [
+                    'requestBody' => $this->jsonBody(array_merge([
+                        'customer_id' => $int,
+                        'code' => ['type' => 'string', 'pattern' => '^[A-Z0-9][A-Z0-9_-]{2,63}$', 'description' => 'Upper-cased before validation; unique.'],
+                    ], $referralCodeSettings), ['customer_id', 'code']),
+                    'responses' => ['201' => $inline('Referral code', $referralCode), '422' => $invalid()],
+                ]),
+            ],
+            '/admin/referral-codes/{referralCode}' => [
+                'patch' => $this->adminOp('Admin: Activity', 'Change limits, expiry and reward of a referral code, or disable it', 'referrals.manage', [
+                    'parameters' => [$this->pathParam('referralCode')],
+                    'requestBody' => $this->jsonBody(array_merge($referralCodeSettings, ['is_active' => $bool])),
+                    'responses' => ['200' => $inline('Referral code', $referralCode), '404' => $notFound, '422' => $invalid()],
+                ]),
+            ],
+            '/admin/referrals/{referral}/approve' => $referralAction('Approve a referral held for fraud review and settle its reward'),
+            '/admin/referrals/{referral}/reject' => $referralAction('Reject a referral held for fraud review (status void)'),
+            '/admin/customers/{customer}' => [
+                'delete' => $this->adminOp('Admin: Customers', 'Delete a customer and their account completely (only without orders, invoices, credit or referral records, never a staff account)', 'customers.manage', [
+                    'parameters' => [$this->pathParam('customer')],
+                    'responses' => ['200' => $this->ok(), '404' => $notFound, '422' => $invalid('Records block full deletion (errors.customer); anonymize instead')],
+                ]),
+            ],
+            '/admin/customers/{customer}/credit-adjustments' => $customerAction('Credit or debit the customer account balance with a reason', [
+                '201' => $inline('Ledger entry', [
+                    'id' => $int, 'customer_id' => $int, 'entry_type' => ['type' => 'string', 'enum' => ['credit', 'debit']],
+                    'amount' => $int, 'balance_after' => $int, 'reason' => ['type' => 'string'], 'staff_user_id' => $int,
+                    'created_at' => ['type' => 'string', 'format' => 'date-time'],
+                ], ['currency' => ['type' => 'string'], 'balance' => $int, 'available' => $int]),
+                '422' => $invalid('Validation error or debit above the available balance'),
+            ], [
+                'requestBody' => $this->jsonBody([
+                    'type' => ['type' => 'string', 'enum' => ['credit', 'debit']],
+                    'amount' => ['type' => 'integer', 'minimum' => 1, 'description' => 'Minor units.'],
+                    'reason' => ['type' => 'string', 'maxLength' => 255],
+                ], ['type', 'amount', 'reason']),
+            ]),
+            '/admin/customers/{customer}/password-reset' => $customerAction('Email the customer a password reset link (no password is set or returned)', [
+                '200' => $this->ok(),
+                '422' => $invalid('Anonymized or no account (errors.customer), or throttled (errors.email)'),
+            ]),
+            '/admin/customers/{customer}/two-factor/disable' => $customerAction('Turn off two-factor authentication for the customer account', [
+                '200' => $customerOk,
+                '422' => $invalid('The customer has no account'),
+            ]),
+            '/admin/customers/{customer}/email-verification' => $customerAction('Mark the customer email address as verified or unverified', [
+                '200' => $customerOk,
+                '422' => $invalid(),
+            ], [
+                'requestBody' => $this->jsonBody(['verified' => $bool], ['verified']),
+            ]),
+            '/admin/customers/{customer}/anonymize' => $customerAction('Anonymize the customer (GDPR erasure); orders and invoices are kept', [
+                '200' => $customerOk,
+            ]),
+            '/admin/invoices/{invoice}' => [
+                'patch' => $this->adminOp('Admin: Invoices', 'Edit the contact, billing, merchant and due date snapshot of an invoice', 'invoices.update', [
+                    'parameters' => [$this->pathParam('invoice')],
+                    'requestBody' => $this->jsonBody([
+                        'customer_name' => ['type' => 'string', 'maxLength' => 255],
+                        'customer_email' => ['type' => 'string', 'format' => 'email'],
+                        'billing' => ['type' => 'object', 'properties' => array_fill_keys(UpdateInvoiceRequest::BILLING_FIELDS, ['type' => 'string', 'nullable' => true])],
+                        'merchant_name' => $nullableString(255),
+                        'merchant_address' => $nullableString(2000),
+                        'due_at' => ['type' => 'string', 'format' => 'date', 'nullable' => true],
+                    ]),
+                    'responses' => ['200' => $this->resource('Invoice', 'AdminInvoice'), '404' => $notFound, '422' => $invalid()],
+                ]),
+            ],
+        ];
+    }
+
+    /**
+     * Content and configuration: pages, navigation menus, product capabilities and
+     * the currency actions of the Admin currency screen.
+     *
+     * @return array<string, mixed>
+     */
+    private function adminContentPaths(): array
+    {
+        $str = ['type' => 'string'];
+        $nullableStr = ['type' => 'string', 'nullable' => true];
+        $int = ['type' => 'integer'];
+        $nullableInt = ['type' => 'integer', 'nullable' => true];
+        $notFound = $this->errorResponse('Not found');
+        $invalid = fn (string $description = 'Validation error'): array => $this->errorResponse($description);
+        $data = static fn (string $description, array $schema): array => [
+            'description' => $description,
+            'content' => ['application/json' => ['schema' => ['type' => 'object', 'properties' => ['data' => $schema]]]],
+        ];
+        $page = ['type' => 'object', 'properties' => [
+            'id' => $int,
+            'title' => $str,
+            'slug' => $str,
+            'status' => ['type' => 'string', 'enum' => ['draft', 'published']],
+            'body' => $nullableStr,
+            'body_format' => ['type' => 'string', 'enum' => ['plain', 'html']],
+            'url' => ['type' => 'string', 'nullable' => true, 'description' => 'Storefront URL while published.'],
+            'created_at' => ['type' => 'string', 'format' => 'date-time'],
+            'updated_at' => ['type' => 'string', 'format' => 'date-time'],
+        ]];
+        $pageInput = [
+            'title' => ['type' => 'string', 'maxLength' => 255],
+            'slug' => ['type' => 'string', 'maxLength' => 255, 'description' => 'Letters, digits and hyphens; reserved words such as admin or cart are refused. Defaults to the slugged title.'],
+            'body' => ['type' => 'string', 'nullable' => true, 'maxLength' => 200000, 'description' => 'HTML, cleaned by the page sanitizer (scripts and event attributes are removed).'],
+            'status' => ['type' => 'string', 'enum' => ['draft', 'published'], 'description' => 'Defaults to draft on create.'],
+        ];
+        $menuItem = ['type' => 'object', 'properties' => [
+            'id' => $int,
+            'parent_id' => $nullableInt,
+            'label' => ['type' => 'string', 'description' => 'Label in the store language.'],
+            'translations' => ['type' => 'object', 'additionalProperties' => ['type' => 'string'], 'description' => 'Label per extra store language, for example {"nl": "Over ons"}.'],
+            'type' => ['type' => 'string', 'enum' => ['url', 'page', 'category']],
+            'url' => $nullableStr,
+            'page_id' => $nullableInt,
+            'category_id' => $nullableInt,
+            'sort' => $int,
+            'resolved_url' => ['type' => 'string', 'nullable' => true, 'description' => 'Null while the target page or category is not public.'],
+        ]];
+        $menu = ['type' => 'object', 'properties' => [
+            'handle' => ['type' => 'string', 'enum' => ['header', 'footer', 'footer_legal']],
+            'name' => $str,
+            'base_locale' => $str,
+            'translation_locales' => ['type' => 'array', 'items' => $str],
+            'items' => ['type' => 'array', 'items' => $menuItem],
+        ]];
+        $menuItemInput = [
+            'label' => ['type' => 'string', 'maxLength' => 120],
+            'translations' => ['type' => 'object', 'additionalProperties' => ['type' => 'string', 'nullable' => true, 'maxLength' => 120], 'description' => 'Keys are store languages other than the base language; null or "" removes a translation.'],
+            'type' => ['type' => 'string', 'enum' => ['url', 'page', 'category']],
+            'url' => ['type' => 'string', 'maxLength' => 500, 'description' => 'Path starting with /, #anchor, http(s) URL, mailto: or tel:. Required for type url.'],
+            'page_id' => ['type' => 'integer', 'description' => 'Required for type page.'],
+            'category_id' => ['type' => 'integer', 'description' => 'Required for type category.'],
+        ];
+        $capabilities = ['type' => 'object', 'properties' => [
+            'product_id' => $int,
+            'enabled' => ['type' => 'array', 'items' => $str],
+            'unavailable' => ['type' => 'array', 'items' => $str, 'description' => 'Enabled capabilities whose Module is off; kept untouched.'],
+            'capabilities' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => [
+                'key' => $str,
+                'label' => $str,
+                'description' => $nullableStr,
+                'requires' => ['type' => 'array', 'items' => $str],
+                'module' => $nullableStr,
+                'enabled' => ['type' => 'boolean'],
+                'config' => ['type' => 'object', 'nullable' => true, 'description' => 'Secret provider settings are shown as [REDACTED].'],
+            ]]],
+            'stock_quantity' => $nullableInt,
+        ]];
+        $handle = $this->pathParam('handle', 'string');
+
+        return [
+            '/admin/pages' => [
+                'get' => $this->adminOp('Admin: Content', 'List content pages', 'pages.view', [
+                    'parameters' => $this->listParameters(['status' => ['type' => 'string', 'enum' => ['draft', 'published']]], ['id', 'title', 'slug', 'status', 'created_at', 'updated_at'], 'Searches title and slug. Default sort: title.'),
+                    'responses' => ['200' => $this->paginated('Paginated pages')],
+                ]),
+                'post' => $this->adminOp('Admin: Content', 'Create a content page', 'pages.manage', [
+                    'requestBody' => $this->jsonBody($pageInput, ['title']),
+                    'responses' => ['201' => $data('Page', $page), '422' => $invalid()],
+                ]),
+            ],
+            '/admin/pages/{page}' => [
+                'get' => $this->adminOp('Admin: Content', 'Page detail', 'pages.view', [
+                    'parameters' => [$this->pathParam('page')],
+                    'responses' => ['200' => $data('Page', $page), '404' => $notFound],
+                ]),
+                'patch' => $this->adminOp('Admin: Content', 'Update a page (partial)', 'pages.manage', [
+                    'parameters' => [$this->pathParam('page')],
+                    'requestBody' => $this->jsonBody($pageInput),
+                    'responses' => ['200' => $data('Page', $page), '404' => $notFound, '422' => $invalid()],
+                ]),
+                'delete' => $this->adminOp('Admin: Content', 'Delete a page', 'pages.manage', [
+                    'parameters' => [$this->pathParam('page')],
+                    'responses' => ['200' => $this->ok(), '404' => $notFound],
+                ]),
+            ],
+            '/admin/menus' => [
+                'get' => $this->adminOp('Admin: Content', 'The store menus (header, footer, footer legal) with their items', 'navigation.view', [
+                    'responses' => ['200' => $data('Menus', ['type' => 'array', 'items' => $menu])],
+                ]),
+            ],
+            '/admin/menus/{handle}' => [
+                'get' => $this->adminOp('Admin: Content', 'One menu with its items', 'navigation.view', [
+                    'parameters' => [$handle],
+                    'responses' => ['200' => $data('Menu', $menu), '404' => $notFound],
+                ]),
+            ],
+            '/admin/menus/{handle}/items' => [
+                'post' => $this->adminOp('Admin: Content', 'Add a menu item at the end of the menu', 'navigation.manage', [
+                    'parameters' => [$handle],
+                    'requestBody' => $this->jsonBody($menuItemInput, ['label', 'type']),
+                    'responses' => ['201' => $data('Menu item', $menuItem), '404' => $notFound, '422' => $invalid('Validation error or unsafe link')],
+                ]),
+            ],
+            '/admin/menus/{handle}/items/reorder' => [
+                'post' => $this->adminOp('Admin: Content', 'Set the order of the top-level menu items', 'navigation.manage', [
+                    'parameters' => [$handle],
+                    'requestBody' => $this->jsonBody(['items' => ['type' => 'array', 'items' => $int, 'description' => 'Every top-level item id of the menu, exactly once, in the new order.']], ['items']),
+                    'responses' => ['200' => $data('Menu', $menu), '404' => $notFound, '422' => $invalid('The list does not match the menu items')],
+                ]),
+            ],
+            '/admin/menus/{handle}/items/{item}' => [
+                'patch' => $this->adminOp('Admin: Content', 'Update a menu item (partial; translations are merged per language)', 'navigation.manage', [
+                    'parameters' => [$handle, $this->pathParam('item')],
+                    'requestBody' => $this->jsonBody($menuItemInput),
+                    'responses' => ['200' => $data('Menu item', $menuItem), '404' => $notFound, '422' => $invalid('Validation error or unsafe link')],
+                ]),
+                'delete' => $this->adminOp('Admin: Content', 'Remove a menu item', 'navigation.manage', [
+                    'parameters' => [$handle, $this->pathParam('item')],
+                    'responses' => ['200' => $this->ok(), '404' => $notFound],
+                ]),
+            ],
+            '/admin/products/{product}/capabilities' => [
+                'get' => $this->adminOp('Admin: Products', 'Capabilities the product can use (enabled Modules only) and their settings', 'products.view', [
+                    'parameters' => [$this->pathParam('product')],
+                    'responses' => ['200' => $data('Product capabilities', $capabilities), '404' => $notFound],
+                ]),
+                'patch' => $this->adminOp('Admin: Products', 'Replace the enabled capabilities and change their settings', 'products.update', [
+                    'parameters' => [$this->pathParam('product')],
+                    'requestBody' => $this->jsonBody([
+                        'capabilities' => ['type' => 'array', 'items' => $str, 'description' => 'Full set of capabilities to enable; each must be available and come with the capabilities it requires.'],
+                        'shippable' => ['type' => 'object', 'properties' => ['weight_grams' => ['type' => 'integer', 'minimum' => 0]]],
+                        'subscribable' => ['type' => 'object', 'properties' => [
+                            'interval' => ['type' => 'string', 'enum' => ['day', 'week', 'month', 'year']],
+                            'interval_count' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 365],
+                            'trial_days' => ['type' => 'integer', 'minimum' => 0, 'maximum' => 3650],
+                        ]],
+                        'provisionable' => ['type' => 'object', 'properties' => [
+                            'server_id' => $nullableInt,
+                            'provider_key' => $nullableStr,
+                            'provider_settings' => ['type' => 'object', 'description' => 'Provider product settings; send [REDACTED] or "" to keep a stored secret.'],
+                        ]],
+                        'domain_registration' => ['type' => 'object', 'properties' => [
+                            'registrar_key' => $nullableStr,
+                            'dns_provider_key' => $nullableStr,
+                            'domain_name' => $nullableStr,
+                            'auto_renew' => ['type' => 'boolean'],
+                            'years' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 10],
+                            'allowed_tlds' => ['type' => 'array', 'items' => $str],
+                        ]],
+                        'digital_secret' => ['type' => 'object', 'properties' => ['source' => ['type' => 'string', 'enum' => ['pool', 'manual', 'provider']]]],
+                        'stock_quantity' => ['type' => 'integer', 'minimum' => 0, 'description' => 'Applied when the product has inventory.'],
+                    ], ['capabilities']),
+                    'responses' => ['200' => $data('Product capabilities', $capabilities), '404' => $notFound, '422' => $invalid('Validation error, unavailable capability or missing requirement')],
+                ]),
+            ],
+            '/admin/currencies/sync-rates' => [
+                'post' => $this->adminOp('Admin: Currencies and taxes', 'Fetch exchange rates against the base currency now (synchronous)', 'currencies.update', [
+                    'responses' => [
+                        '200' => $data('Sync result', ['type' => 'object', 'properties' => ['updated' => $int, 'base' => $str]]),
+                        '502' => $this->errorResponse('The rate provider could not be reached (exchange_rates_unavailable)'),
+                    ],
+                ]),
+            ],
+            '/admin/currencies/{currency}/base' => [
+                'post' => $this->adminOp('Admin: Currencies and taxes', 'Make an active currency the base currency (its rate becomes 1)', 'settings.update', [
+                    'parameters' => [$this->pathParam('currency')],
+                    'responses' => ['200' => $this->resource('Currency', 'AdminCurrency'), '404' => $notFound, '422' => $invalid('The currency is not active')],
                 ]),
             ],
         ];

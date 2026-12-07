@@ -40,6 +40,7 @@ final class AnonymizeCustomer
             $user = $customer->user;
             if ($user !== null) {
                 $this->sessions->revokeAll($user);
+                $user->tokens()->delete();
                 $this->totp->disable($user);
                 $user->forceFill([
                     'name' => $name,

@@ -57,11 +57,10 @@ final class ReturnShow extends Component
         $this->run(fn () => $returns->complete($this->returnRequest, $this->actorId()));
     }
 
-    public function saveNotes(): void
+    public function saveNotes(ReturnRequestService $returns): void
     {
         $this->authorize('returns.manage');
-        $this->returnRequest->staff_notes = $this->staff_notes !== '' ? $this->staff_notes : null;
-        $this->returnRequest->save();
+        $returns->updateStaffNotes($this->returnRequest, $this->staff_notes);
         $this->refreshRequest();
         session()->flash('status', __('shipping::returns.saved'));
     }

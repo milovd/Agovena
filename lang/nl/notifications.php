@@ -3,6 +3,15 @@
 return [
     'greeting' => 'Hallo :name,',
     'total' => 'Totaal: :total',
+    'sensitive_api_token' => [
+        'subject' => 'Nieuw API-token met gevoelige toegang: :token',
+        'line' => 'Het API-token :token heeft gevoelige toegang tot je winkel gekregen.',
+        'access' => 'Gevoelige toegang: :access',
+        'expires' => 'Verloopt: :date',
+        'ip' => 'Aangemaakt vanaf IP-adres :ip.',
+        'not_you' => 'Was jij dit niet? Trek het token nu in en wijzig je wachtwoord.',
+        'action' => 'API-tokens bekijken',
+    ],
     'order_placed' => [
         'subject' => 'Bestelling :number ontvangen',
         'line' => 'We hebben je bestelling :number ontvangen.',

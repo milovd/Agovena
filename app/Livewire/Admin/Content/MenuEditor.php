@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Livewire\Admin\Content;
 
+use App\Agovena\Content\ManageMenuItems;
 use App\Agovena\Content\MenuLinkTarget;
 use App\Agovena\Storefront\StorefrontPreferences;
 use App\Agovena\Theme\ThemeConfig;
@@ -12,7 +13,6 @@ use App\Models\Menu;
 use App\Models\MenuItem;
 use App\Models\Page;
 use Closure;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
@@ -25,11 +25,7 @@ use Livewire\Component;
 final class MenuEditor extends Component
 {
     /** @var array<string, string> The menus every store has, in header-to-footer order. */
-    public const MENUS = [
-        'header' => 'Header',
-        'footer' => 'Footer',
-        'footer_legal' => 'Footer legal',
-    ];
+    public const MENUS = ManageMenuItems::MENUS;
 
     #[Locked]
     public string $handle = 'header';
@@ -156,19 +152,15 @@ final class MenuEditor extends Component
             $attributes['label'] = $data['label'];
         }
         if (! $this->isBaseLocale()) {
-            $translations = is_array($existing?->translations) ? $existing->translations : [];
-            $translations[$this->locale] = ['label' => $data['translation'] ?? ''];
-            $attributes['translations'] = MenuItem::normalizeTranslations($translations);
+            $stored = is_array($existing?->translations) ? $existing->translations : null;
+            $attributes['translations'] = ManageMenuItems::mergeTranslations($stored, [$this->locale => $data['translation'] ?? '']);
         }
 
         if ($existing !== null) {
-            $existing->update($attributes);
+            app(ManageMenuItems::class)->update($existing, $attributes);
             $this->notice = __('admin.content.navigation.item_updated');
         } else {
-            MenuItem::query()->create($attributes + [
-                'menu_id' => $menu->id,
-                'sort' => (int) $menu->allItems()->max('sort') + 1,
-            ]);
+            app(ManageMenuItems::class)->create($menu, $attributes);
             $this->notice = __('admin.content.navigation.item_added');
         }
 
@@ -179,23 +171,7 @@ final class MenuEditor extends Component
     public function moveItem(int $id, string $direction): void
     {
         $this->authorize('navigation.manage');
-        $items = $this->menu()->allItems()->whereNull('parent_id')->get()->values();
-        $index = $items->search(fn (MenuItem $item): bool => $item->id === $id);
-        if ($index === false) {
-            return;
-        }
-        $swap = $direction === 'up' ? $index - 1 : $index + 1;
-        if (! isset($items[$swap])) {
-            return;
-        }
-
-        $ordered = $items->all();
-        [$ordered[$index], $ordered[$swap]] = [$ordered[$swap], $ordered[$index]];
-        DB::transaction(function () use ($ordered): void {
-            foreach (array_values($ordered) as $position => $item) {
-                $item->update(['sort' => $position + 1]);
-            }
-        });
+        app(ManageMenuItems::class)->move($this->menu(), $id, $direction);
         $this->notice = '';
         $this->dispatch('customizer-preview-refresh');
     }
@@ -207,7 +183,7 @@ final class MenuEditor extends Component
         if ($item === null) {
             return;
         }
-        $item->delete();
+        app(ManageMenuItems::class)->delete($item);
         if ($this->editingId === $id) {
             $this->cancelForm();
         }
@@ -292,9 +268,7 @@ final class MenuEditor extends Component
 
     private function ensureMenus(): void
     {
-        foreach (self::MENUS as $handle => $name) {
-            Menu::query()->firstOrCreate(['handle' => $handle], ['name' => $name]);
-        }
+        app(ManageMenuItems::class)->ensureMenus();
     }
 
     private function resetItemForm(): void

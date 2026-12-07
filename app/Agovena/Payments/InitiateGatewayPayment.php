@@ -7,11 +7,9 @@ namespace App\Agovena\Payments;
 use App\Agovena\Payments\Contracts\PaymentGateway;
 use App\Agovena\Payments\Gateways\DevelopmentPaymentGateway;
 use App\Agovena\Security\SensitiveDataRedactor;
-use App\Enums\InvoiceStatus;
 use App\Enums\OrderStatus;
 use App\Enums\PaymentAttemptStatus;
 use App\Enums\PaymentStatus;
-use App\Models\Invoice;
 use App\Models\Order;
 use App\Models\Payment;
 use App\Models\PaymentAttempt;
@@ -214,7 +212,7 @@ final class InitiateGatewayPayment
             return $lockedPayment->reconciliation_status !== 'manual_review'
                 && $lockedPayment->status === PaymentStatus::Pending
                 && $lockedOrder->status === OrderStatus::Pending
-                && ! $lockedOrder->invoices->contains(static fn (Invoice $invoice): bool => $invoice->status === InvoiceStatus::Void);
+                && ! $lockedOrder->hasOnlyVoidInvoices();
         });
 
         if ($allowed) {
