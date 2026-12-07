@@ -162,6 +162,7 @@ final class AgovenaDoctorCommand extends Command
                 required: false,
                 detail: (string) $failedJobs,
             ),
+            $this->queueOutboxFallbackCheck(),
             new RequirementCheck(
                 id: 'frontend_assets',
                 label: 'installer.checks.frontend_assets',
@@ -184,6 +185,24 @@ final class AgovenaDoctorCommand extends Command
                 detail: $storage,
             ),
         ];
+    }
+
+    private function queueOutboxFallbackCheck(): RequirementCheck
+    {
+        $shared = (bool) config('queue.outbox_fallback_shared', false);
+        $disk = (string) config('queue.outbox_fallback_disk', 'local');
+
+        return new RequirementCheck(
+            id: 'queue_outbox_fallback',
+            label: 'installer.checks.queue_outbox_fallback',
+            passed: $shared,
+            required: false,
+            detail: $shared
+                ? 'shared disk: '.$disk
+                : 'QUEUE_OUTBOX_FALLBACK_SHARED is not enabled, so a job whose database journal write fails is refused instead of kept on the fallback disk. '
+                    .'Single server: set QUEUE_OUTBOX_FALLBACK_SHARED=true (QUEUE_OUTBOX_FALLBACK_DISK=local). '
+                    .'Several app servers: point QUEUE_OUTBOX_FALLBACK_DISK at a disk all of them share first.',
+        );
     }
 
     private function restoreDetail(bool $markerOnly, bool $dbWithoutMarker, bool $idMismatch): string

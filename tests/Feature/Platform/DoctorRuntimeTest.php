@@ -59,3 +59,31 @@ test('doctor fails when a required scheduler is stale', function () {
         ->expectsOutputToContain(__('installer.checks.scheduler'))
         ->assertFailed();
 });
+
+test('doctor warns when the queue outbox fallback disk is not declared shared', function () {
+    Cache::put(SchedulerHealth::HEARTBEAT_KEY, now()->toIso8601String(), now()->addMinutes(5));
+    $previous = ['app.env' => config('app.env'), 'queue.outbox_fallback_shared' => config('queue.outbox_fallback_shared')];
+    config(['app.env' => 'local', 'queue.outbox_fallback_shared' => false]);
+
+    try {
+        $this->artisan('agovena:doctor')
+            ->expectsOutputToContain(__('installer.checks.queue_outbox_fallback').' - QUEUE_OUTBOX_FALLBACK_SHARED is not enabled')
+            ->assertSuccessful();
+    } finally {
+        config($previous);
+    }
+});
+
+test('doctor passes the queue outbox fallback check once the fallback disk is declared shared', function () {
+    Cache::put(SchedulerHealth::HEARTBEAT_KEY, now()->toIso8601String(), now()->addMinutes(5));
+    $previous = ['app.env' => config('app.env'), 'queue.outbox_fallback_shared' => config('queue.outbox_fallback_shared')];
+    config(['app.env' => 'local', 'queue.outbox_fallback_shared' => true, 'queue.outbox_fallback_disk' => 'local']);
+
+    try {
+        $this->artisan('agovena:doctor')
+            ->expectsOutputToContain(__('installer.checks.queue_outbox_fallback').' - shared disk: local')
+            ->assertSuccessful();
+    } finally {
+        config($previous);
+    }
+});

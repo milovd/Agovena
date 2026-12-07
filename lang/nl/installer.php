@@ -152,6 +152,7 @@ return [
         'https' => 'HTTPS in productie',
         'install_restore' => 'Installatielock komt overeen met opslagmarker',
         'failed_jobs' => 'Mislukte jobs',
+        'queue_outbox_fallback' => 'Fallbackschijf voor de queue-outbox',
         'logs_writable' => 'Logmap schrijfbaar',
         'frontend_assets' => 'Vooraf gebouwde frontend-assets',
         'private_disk' => 'Privé-opslag wordt niet publiek geserveerd',

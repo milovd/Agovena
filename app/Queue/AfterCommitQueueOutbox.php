@@ -17,6 +17,8 @@ use Throwable;
 
 final class AfterCommitQueueOutbox
 {
+    private static bool $unsharedFallbackLogged = false;
+
     public function store(string $payload, string $queue = 'default', ?string $sourceConnection = null): int
     {
         try {
@@ -185,6 +187,16 @@ final class AfterCommitQueueOutbox
             return 0;
         }
 
+        if (! $this->fallbackAvailable()) {
+            // Nothing can have been written there: storeFallback() refuses an unshared disk too.
+            if (! self::$unsharedFallbackLogged) {
+                self::$unsharedFallbackLogged = true;
+                Log::debug('Queue outbox fallback scan skipped: QUEUE_OUTBOX_FALLBACK_SHARED is not enabled.');
+            }
+
+            return 0;
+        }
+
         $recovered = 0;
         $disk = $this->fallbackDisk();
         $leaseCutoff = now()->subSeconds($this->claimLeaseSeconds());
@@ -342,9 +354,17 @@ final class AfterCommitQueueOutbox
         return $timestamp === false ? null : max(0, $timestamp - time());
     }
 
+    /**
+     * Whether the fallback disk may be used: always in testing, otherwise only when it is declared shared.
+     */
+    public function fallbackAvailable(): bool
+    {
+        return app()->environment('testing') || (bool) config('queue.outbox_fallback_shared', false);
+    }
+
     private function fallbackDisk()
     {
-        if (! app()->environment('testing') && ! (bool) config('queue.outbox_fallback_shared', false)) {
+        if (! $this->fallbackAvailable()) {
             throw new RuntimeException('A shared queue outbox fallback disk is required outside testing.');
         }
 
