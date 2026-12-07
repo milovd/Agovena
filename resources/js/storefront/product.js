@@ -6,6 +6,20 @@ export function registerProductComponents(Alpine) {
         init() {
             this.min = Number(this.$root.dataset.min || 1);
             this.max = Number(this.$root.dataset.max || 99);
+
+            // The browser only fires `change` when the field loses focus, so a typed value such as
+            // -5 would still reach a wire:click action, or be refused by the browser's own
+            // validation without any visible message. Clamp it and carry on instead.
+            const form = this.$root.closest('form');
+            this.$root.querySelector('input')?.addEventListener('invalid', () => {
+                this.normalize();
+                window.setTimeout(() => form?.requestSubmit(), 0);
+            });
+            form?.addEventListener('click', (event) => {
+                if (event.target instanceof Element && event.target.closest('[wire\\:click]')) {
+                    this.normalize();
+                }
+            }, true);
         },
         increment() {
             this.setValue(this.readValue() + 1);
