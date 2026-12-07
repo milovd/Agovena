@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Agovena\Customer\Properties;
 
+use App\Agovena\Checkout\CheckoutCountries;
 use App\Agovena\Customer\AddressData;
 use App\Enums\CustomerPropertyType;
 use App\Models\Customer;
@@ -249,13 +250,23 @@ final class CustomerPropertyService
         }
 
         if ($definition->type === CustomerPropertyType::Country) {
-            $code = strtoupper((string) $raw);
-            $options = CountryList::options();
-
-            return $options[$code] ?? $code;
+            return CheckoutCountries::label((string) $raw);
         }
 
         return trim((string) $raw);
+    }
+
+    /**
+     * The value of a stored snapshot row as it is shown to the reader. Snapshots keep the country
+     * name of the moment they were made, so it is shown in the language the reader has now.
+     *
+     * @param  array<string, mixed>  $row
+     */
+    public static function snapshotValue(array $row): string
+    {
+        $value = (string) ($row['value'] ?? '');
+
+        return ($row['key'] ?? null) === 'country' ? CheckoutCountries::label($value) : $value;
     }
 
     public function wipe(Customer $customer): void

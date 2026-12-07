@@ -9,7 +9,7 @@
                     <p>{{ $address->line1 }}</p>
                     @if ($address->line2)<p>{{ $address->line2 }}</p>@endif
                     <p>{{ $address->postal_code }} {{ $address->city }}</p>
-                    <p>{{ $address->country }}</p>
+                    <p>{{ \App\Agovena\Checkout\CheckoutCountries::label($address->country) }}</p>
                     <p class="store-address-list__flags">
                         @if ($address->is_default_billing)
                             <span>{{ __('customer.addresses.default_billing') }}</span>

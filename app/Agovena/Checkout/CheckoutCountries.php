@@ -68,6 +68,9 @@ final class CheckoutCountries
         'ZR' => 'CD',
     ];
 
+    /** @var array<string, string>|null */
+    private static ?array $nameIndex = null;
+
     /**
      * @return list<string>
      */
@@ -99,20 +102,48 @@ final class CheckoutCountries
     }
 
     /**
-     * The country name for a stored value in the given (default: active) locale. A value that is
-     * not a country code, such as a name saved by an older version, is returned unchanged.
+     * The country name for a stored value in the given (default: active) locale.
+     *
+     * Stored values are ISO codes, but order and invoice snapshots keep the name that was shown
+     * when they were made, in the language of that moment. A name in any shipped language is
+     * therefore mapped back to its code first. Anything else is returned unchanged.
      */
     public static function label(?string $value, ?string $locale = null): string
     {
         $value = trim((string) $value);
-        if (preg_match('/^[A-Za-z]{2}$/', $value) !== 1) {
+        if ($value === '') {
+            return '';
+        }
+
+        $code = preg_match('/^[A-Za-z]{2}$/', $value) === 1
+            ? strtoupper($value)
+            : self::codeForName($value);
+        if ($code === null) {
             return $value;
         }
 
-        $code = strtoupper($value);
         $name = locale_get_display_region('-'.$code, $locale ?? app()->getLocale());
 
         return is_string($name) && $name !== '' && $name !== $code ? $name : $code;
+    }
+
+    private static function codeForName(string $name): ?string
+    {
+        if (self::$nameIndex === null) {
+            $index = [];
+            $locales = array_keys((array) config('agovena.locales', ['en' => 'English']));
+            foreach ([...self::CODES, ...array_keys(self::RETIRED)] as $code) {
+                foreach ($locales as $locale) {
+                    $label = locale_get_display_region('-'.$code, (string) $locale);
+                    if (is_string($label) && $label !== '' && $label !== $code) {
+                        $index[mb_strtolower($label)] ??= $code;
+                    }
+                }
+            }
+            self::$nameIndex = $index;
+        }
+
+        return self::$nameIndex[mb_strtolower($name)] ?? null;
     }
 
     /**

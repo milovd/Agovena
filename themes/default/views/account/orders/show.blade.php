@@ -103,7 +103,7 @@
                     @if ($order->billing_line2)<p>{{ $order->billing_line2 }}</p>@endif
                     <p>{{ $order->billing_postal_code }} {{ $order->billing_city }}</p>
                     @if ($order->billing_region)<p>{{ $order->billing_region }}</p>@endif
-                    <p>{{ $order->billing_country }}</p>
+                    <p>{{ \App\Agovena\Checkout\CheckoutCountries::label($order->billing_country) }}</p>
                 @endif
                 @if ($order->billing_phone)<p>{{ $order->billing_phone }}</p>@endif
                 <p>{{ $order->customer_email }}</p>
@@ -117,12 +117,12 @@
                     @if ($order->shipping_line2)<p>{{ $order->shipping_line2 }}</p>@endif
                     <p>{{ $order->shipping_postal_code }} {{ $order->shipping_city }}</p>
                     @if ($order->shipping_region)<p>{{ $order->shipping_region }}</p>@endif
-                    <p>{{ $order->shipping_country }}</p>
+                    <p>{{ \App\Agovena\Checkout\CheckoutCountries::label($order->shipping_country) }}</p>
                     @if ($order->shipping_phone)<p>{{ $order->shipping_phone }}</p>@endif
                 @endif
 
                 @foreach ($order->custom_properties_snapshot ?? [] as $property)
-                    <p><strong>{{ $property['label'] ?? $property['key'] }}:</strong> {{ $property['value'] ?? '' }}</p>
+                    <p><strong>{{ $property['label'] ?? $property['key'] }}:</strong> {{ \App\Agovena\Customer\Properties\CustomerPropertyService::snapshotValue($property) }}</p>
                 @endforeach
             </div>
 

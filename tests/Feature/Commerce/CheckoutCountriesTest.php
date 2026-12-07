@@ -53,7 +53,7 @@ test('a stored country code is shown as a name in the active locale and an unkno
         ->and(CheckoutCountries::label('be'))->toBe('België')
         ->and(CheckoutCountries::label('DE', 'en'))->toBe('Germany')
         ->and(CheckoutCountries::label('UK'))->toBe('Verenigd Koninkrijk')
-        ->and(CheckoutCountries::label('Belgium'))->toBe('Belgium')
+        ->and(CheckoutCountries::label('Atlantis'))->toBe('Atlantis')
         ->and(CheckoutCountries::label(''))->toBe('')
         ->and(CheckoutCountries::label(null))->toBe('');
 });
