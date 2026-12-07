@@ -9,13 +9,20 @@ use App\Agovena\Support\TicketAttachmentPolicy;
 use App\Agovena\Theme\ThemeManager;
 use App\Enums\TicketPriority;
 use App\Models\Customer;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Livewire\WithFileUploads;
 
 final class TicketCreate extends Component
 {
     use WithFileUploads;
+
+    /** Identifies this rendered form so a repeated submit cannot create a second ticket. */
+    #[Locked]
+    public string $submissionToken = '';
 
     public string $subject = '';
 
@@ -28,6 +35,11 @@ final class TicketCreate extends Component
     /** @var array<int, mixed> */
     public array $attachments = [];
 
+    public function mount(): void
+    {
+        $this->submissionToken = (string) Str::uuid();
+    }
+
     public function save(CreateTicket $createTicket): void
     {
         $data = $this->validate(array_merge([
@@ -39,18 +51,42 @@ final class TicketCreate extends Component
 
         /** @var Customer $customer */
         $customer = authenticated_customer();
-        $ticket = $createTicket->handle(
-            $customer,
-            $data['subject'],
-            $data['body'],
-            TicketPriority::from($data['priority']),
-            orderId: $data['order_id'],
-            attachments: array_values($this->attachments),
-        );
+
+        $claim = 'tickets.create.'.$customer->id.'.'.$this->submissionToken;
+        if (! Cache::add($claim, 0, now()->addMinutes(10))) {
+            $this->redirectToCreatedTicket((int) Cache::get($claim));
+
+            return;
+        }
+
+        try {
+            $ticket = $createTicket->handle(
+                $customer,
+                $data['subject'],
+                $data['body'],
+                TicketPriority::from($data['priority']),
+                orderId: $data['order_id'],
+                attachments: array_values($this->attachments),
+            );
+        } catch (\Throwable $exception) {
+            Cache::forget($claim);
+
+            throw $exception;
+        }
+
+        Cache::put($claim, $ticket->id, now()->addMinutes(10));
 
         $this->reset('attachments');
         session()->flash('status', __('customer.tickets.created'));
-        $this->redirect(route('customer.tickets.show', $ticket), navigate: true);
+        $this->redirectToCreatedTicket($ticket->id);
+    }
+
+    /** A repeated submit lands on the ticket the first one created; a request still in flight stays put. */
+    private function redirectToCreatedTicket(int $ticketId): void
+    {
+        if ($ticketId > 0) {
+            $this->redirect(route('customer.tickets.show', $ticketId), navigate: true);
+        }
     }
 
     public function removeAttachment(int $index): void
