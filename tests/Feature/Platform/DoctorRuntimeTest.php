@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Agovena\Installation\InstallationRequirements;
 use App\Agovena\Operations\SchedulerHealth;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -87,3 +88,17 @@ test('doctor passes the queue outbox fallback check once the fallback disk is de
         config($previous);
     }
 });
+
+test('doctor requires the PHP extensions that Core code calls directly', function (string $check) {
+    $requirement = collect(app(InstallationRequirements::class)->checks())->firstWhere('id', $check);
+
+    expect($requirement)->not->toBeNull()
+        ->and($requirement->required)->toBeTrue()
+        ->and($requirement->passed)->toBeTrue()
+        ->and(__($requirement->label))->not->toBe($requirement->label);
+
+    Cache::put(SchedulerHealth::HEARTBEAT_KEY, now()->toIso8601String(), now()->addMinutes(5));
+    $this->artisan('agovena:doctor')
+        ->expectsOutputToContain(__($requirement->label))
+        ->assertSuccessful();
+})->with(['ext_intl', 'ext_zip', 'ext_bcmath', 'ext_xmlwriter']);
