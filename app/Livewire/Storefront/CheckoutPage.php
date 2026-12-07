@@ -89,7 +89,7 @@ final class CheckoutPage extends Component
 
     public string $billing_postal_code = '';
 
-    public string $billing_country = 'NL';
+    public string $billing_country = '';
 
     public string $billing_phone = '';
 
@@ -109,7 +109,7 @@ final class CheckoutPage extends Component
 
     public string $shipping_postal_code = '';
 
-    public string $shipping_country = 'NL';
+    public string $shipping_country = '';
 
     public string $shipping_phone = '';
 
@@ -768,7 +768,7 @@ final class CheckoutPage extends Component
         $this->billing_city = $address->city;
         $this->billing_region = (string) ($address->region ?? '');
         $this->billing_postal_code = $address->postalCode;
-        $this->billing_country = $address->country;
+        $this->billing_country = CheckoutCountries::canonical($address->country);
         $this->billing_phone = (string) ($address->phone ?? '');
     }
 
@@ -804,7 +804,7 @@ final class CheckoutPage extends Component
         $this->shipping_city = $address->city;
         $this->shipping_region = (string) ($address->region ?? '');
         $this->shipping_postal_code = $address->postal_code;
-        $this->shipping_country = $address->country;
+        $this->shipping_country = CheckoutCountries::canonical($address->country);
         $this->shipping_phone = (string) ($address->phone ?? '');
     }
 
@@ -817,7 +817,7 @@ final class CheckoutPage extends Component
         $this->billing_city = $address->city;
         $this->billing_region = (string) ($address->region ?? '');
         $this->billing_postal_code = $address->postalCode;
-        $this->billing_country = $address->country;
+        $this->billing_country = CheckoutCountries::canonical($address->country);
     }
 
     private function fillShippingFromResolved(ResolvedAddress $address): void
@@ -830,7 +830,7 @@ final class CheckoutPage extends Component
         $this->shipping_city = $address->city;
         $this->shipping_region = (string) ($address->region ?? '');
         $this->shipping_postal_code = $address->postalCode;
-        $this->shipping_country = $address->country;
+        $this->shipping_country = CheckoutCountries::canonical($address->country);
     }
 
     private function resolvedStep(CheckoutFlow $flow, CartRequirements $requirements): CheckoutStep

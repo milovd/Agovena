@@ -47,10 +47,12 @@
         <div class="store-field">
             <label class="store-field__label" for="shipping_country">{{ __('storefront.checkout.country') }}</label>
             <select id="shipping_country" class="store-input" wire:model.live="shipping_country" required autocomplete="shipping country">
+                <option value="">{{ __('common.select_country') }}</option>
                 @foreach ($countryOptions as $code => $label)
                     <option value="{{ $code }}">{{ $label }}</option>
                 @endforeach
             </select>
+            @error('shipping_country') <p class="store-field__error" role="alert">{{ $message }}</p> @enderror
         </div>
     @endif
 
