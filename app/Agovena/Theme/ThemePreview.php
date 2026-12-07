@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Agovena\Theme;
 
 use App\Agovena\Storefront\StorefrontTexts;
-use App\Models\Category;
 use App\Models\MenuItem;
 use Illuminate\Contracts\Cache\Repository as Cache;
 use Illuminate\Support\Str;
@@ -149,16 +148,6 @@ final class ThemePreview
         }
 
         return ' data-ag-placeholder="texts.'.$key.'.'.app()->getLocale().'"';
-    }
-
-    /** A category name typed in the preview; saved as catalog data for the edited language. */
-    public function categoryAttribute(mixed $categoryId): string
-    {
-        if ($this->active === null || ! is_int($categoryId) || $categoryId < 1) {
-            return '';
-        }
-
-        return ' data-ag-edit="category.'.$categoryId.'.name.'.app()->getLocale().'" data-ag-max="'.Category::NAME_MAX_LENGTH.'"';
     }
 
     private function key(int $userId, string $token): string

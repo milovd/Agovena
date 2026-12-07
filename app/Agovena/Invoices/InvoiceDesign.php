@@ -14,12 +14,13 @@ final readonly class InvoiceDesign
 
     public const DEFAULT_TEMPLATE = 'clean';
 
-    public const DEFAULT_COLOR = '#1F3A5F';
+    /** The Default theme's brand blue, so a new store's invoices match its storefront and Admin. */
+    public const DEFAULT_COLOR = '#155EEF';
 
-    public const COLOR_PRESETS = ['#1F3A5F', '#155EEF', '#0F766E', '#4D7C0F', '#B45309', '#B91C1C', '#6D28D9', '#111827'];
+    public const COLOR_PRESETS = ['#155EEF', '#1F3A5F', '#0F766E', '#4D7C0F', '#B45309', '#B91C1C', '#6D28D9', '#111827'];
 
     /** Name of each preset (lang key under admin.invoice_design.presets), in COLOR_PRESETS order. */
-    public const COLOR_PRESET_NAMES = ['navy', 'blue', 'teal', 'olive', 'amber', 'red', 'violet', 'ink'];
+    public const COLOR_PRESET_NAMES = ['blue', 'navy', 'teal', 'olive', 'amber', 'red', 'violet', 'ink'];
 
     /**
      * The colour presets as look cards: key, name key and four swatches (brand, tint, ink, paper).

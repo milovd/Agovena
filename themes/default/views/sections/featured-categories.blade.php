@@ -17,7 +17,7 @@
             <li>
                 <a class="store-promo-tile store-promo-tile--{{ $tileTone[$index % 4] }}" href="{{ route('storefront.category', $category->slug) }}">
                     <span class="store-promo-tile__copy">
-                        <span class="store-promo-tile__name" @previewCategory($category->id)>{{ $category->localizedName() }}</span>
+                        <span class="store-promo-tile__name">{{ $category->localizedName() }}</span>
                         @php $tileCount = (int) $category->products_count; @endphp
                         <span class="store-promo-tile__meta" @previewKey(\App\Agovena\Theme\EditableTexts::countKey('storefront.home.category_products', $tileCount), ['count' => $tileCount])>{{ \App\Agovena\Theme\EditableTexts::count('storefront.home.category_products', $tileCount) }}</span>
                     </span>

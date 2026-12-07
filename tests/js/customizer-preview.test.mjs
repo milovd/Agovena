@@ -112,8 +112,8 @@ test('large display text gets room for the caret while edited; normal text does 
     assert.equal(caretRoom(Number.NaN, 20), 0);
 });
 
-test('fixed store texts and category names are single lines', () => {
+test('fixed store texts and menu labels are single lines', () => {
     assert.equal(isMultiline('texts.storefront.catalog.section_empty_text.en'), false);
-    assert.equal(isMultiline('category.3.name.nl'), false);
+    assert.equal(isMultiline('menu.3.label.nl'), false);
     assert.equal(isMultiline('sections.0.lede.en'), true);
 });

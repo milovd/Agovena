@@ -95,8 +95,11 @@
 .admin-invoice__items .ag-dl--totals {
   margin-left: auto;
   max-width: 20rem;
-  /* The amounts end where the table's Total column ends: cell padding plus the table border. */
+  /* The amounts end where the table's Total column ends: cell padding plus the table border.
+     No rule on top, it would touch the line items box. */
+  padding-top: 0;
   padding-inline-end: calc(var(--ag-space-4) + 1px);
+  border-top: 0;
 }
 
 .admin-invoice__items .ag-dl--totals > div {

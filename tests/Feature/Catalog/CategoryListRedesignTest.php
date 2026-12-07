@@ -96,5 +96,6 @@ it('keeps the searchable table, product counts, permissions and form entry point
         ->assertSee('category-active', false)
         ->set('search', 'no-category-matches-this')
         ->assertSee(__('admin.categories.empty.filtered_title'))
-        ->assertDontSee('Accessories');
+        // The open form still shows the name (as translation placeholder); the row is gone.
+        ->assertDontSee('wire:click="edit('.$category->id.')"', false);
 });

@@ -56,6 +56,24 @@
                         <textarea id="category-description" class="ag-input ag-input--area" rows="3" wire:model="description"></textarea>
                         @error('description') <p class="ag-field__error" role="alert">{{ $message }}</p> @enderror
                     </div>
+                    @if ($translationLocales !== [])
+                        <fieldset class="ag-field ag-grid__span-2 ag-category-translations">
+                            <legend class="ag-field__label">{{ __('admin.categories.translations') }}</legend>
+                            <p class="ag-field__hint">{{ __('admin.categories.translations_hint') }}</p>
+                            <div class="ag-grid ag-grid--2">
+                                @foreach ($translationLocales as $code => $label)
+                                    <div class="ag-field" wire:key="category-translation-{{ $code }}">
+                                        <label class="ag-field__label ag-category-translations__label" for="category-name-{{ $code }}">
+                                            <x-ag.flag :code="$code" :width="18" />
+                                            <span>{{ $label }}</span>
+                                        </label>
+                                        <input id="category-name-{{ $code }}" class="ag-input" type="text" maxlength="{{ \App\Models\Category::NAME_MAX_LENGTH }}" wire:model="translations.{{ $code }}.name" placeholder="{{ $name }}">
+                                        @error('translations.'.$code.'.name') <p class="ag-field__error" role="alert">{{ $message }}</p> @enderror
+                                    </div>
+                                @endforeach
+                            </div>
+                        </fieldset>
+                    @endif
                     <div class="ag-field">
                         <label class="ag-field__label" for="category-parent">{{ __('admin.categories.parent') }}</label>
                         <select id="category-parent" class="ag-select" wire:model="parent_id">

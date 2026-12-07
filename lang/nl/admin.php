@@ -1305,6 +1305,8 @@ return [
         'parent_none' => 'Geen (hoogste niveau)',
         'parent_hint' => 'Optioneel. Slechts één subcategorieniveau.',
         'image_hint' => 'JPEG, PNG, WebP of GIF. Max. 4 MB.',
+        'translations' => 'Naam in andere talen',
+        'translations_hint' => 'Laat leeg om de naam hierboven te tonen.',
         'upload_image' => 'Afbeelding uploaden',
         'replace_image' => 'Vervangen',
         'empty' => [
@@ -3222,7 +3224,7 @@ return [
         'color_description' => 'Voor titels, tabelkoppen en decoratie. Tekst op de kleur wordt automatisch donker of licht.',
         'color_picker' => 'Kies een kleur',
         'custom_color' => 'Eigen kleur',
-        'color_help' => 'Een hexkleur zoals #1F3A5F.',
+        'color_help' => 'Een hexkleur zoals #155EEF.',
         'details_title' => 'Tonen op de factuur',
         'details_description' => 'Zet gegevens aan of uit. Gegevens die niet zijn ingevuld, worden nooit afgedrukt.',
         'no_logo' => 'Er is nog geen winkellogo ingesteld.',

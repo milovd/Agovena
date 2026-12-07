@@ -36,7 +36,7 @@
                                     <img src="{{ $categoryImageUrl }}" alt="">
                                 @endif
                             </span>
-                            <span class="store-cats__label" @previewCategory($category->id)>{{ $category->localizedName() }}</span>
+                            <span class="store-cats__label">{{ $category->localizedName() }}</span>
                         </a>
                         @if ($category->children->isNotEmpty())
                             <button
@@ -68,7 +68,7 @@
                             aria-label="{{ $category->localizedName() }}"
                         >
                             @foreach ($category->children as $child)
-                                <a href="{{ route('storefront.category', $child->slug) }}" @click="closeDrawerOnNavigate" @previewCategory($child->id)>{{ $child->localizedName() }}</a>
+                                <a href="{{ route('storefront.category', $child->slug) }}" @click="closeDrawerOnNavigate">{{ $child->localizedName() }}</a>
                             @endforeach
                         </div>
                     @endif

@@ -8,8 +8,8 @@ const SCROLL_KEY = 'agovena:customizer-preview-scroll';
 const SOURCE = 'agovena-preview';
 // Paths end with the language code, e.g. sections.0.body.en.
 const MULTILINE = /\.(body|answer|lede|text)(\.[a-z_-]+)?$/i;
-// Benefits bar texts, menu labels, fixed store texts and category names are single lines.
-const SINGLE_LINE = /^(uspItems|menu|texts|category)\./;
+// Benefits bar texts, menu labels and fixed store texts are single lines.
+const SINGLE_LINE = /^(uspItems|menu|texts)\./;
 // Large display text (tight line-height) gets room for the caret while it is typed in; see makeEditable.
 const CARET_RATIO = 1.35;
 

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Livewire\Admin\Appearance;
 
-use App\Agovena\Catalog\RenameCategory;
 use App\Agovena\Content\ManageMenuItems;
 use App\Agovena\Settings\SettingsRepository;
 use App\Agovena\Storefront\StorefrontPreferences;
@@ -12,7 +11,6 @@ use App\Agovena\Theme\EditableTexts;
 use App\Agovena\Theme\ThemeConfig;
 use App\Agovena\Theme\ThemeManager;
 use App\Agovena\Theme\ThemePreview;
-use App\Models\Category;
 use App\Models\Menu;
 use App\Models\MenuItem;
 use Illuminate\Support\Arr;
@@ -449,11 +447,6 @@ final class Customize extends Component
 
             return;
         }
-        if (($parts[0] ?? null) === 'category' && count($parts) === 3 && $parts[2] === 'name' && ctype_digit($parts[1])) {
-            $this->updateCategoryName((int) $parts[1], $locale, $text);
-
-            return;
-        }
 
         $target = $this->inlineTarget($parts);
         if ($target !== null) {
@@ -546,26 +539,6 @@ final class Customize extends Component
             return;
         }
         $this->dispatch('customizer-menu-relabeled', id: $item->id);
-    }
-
-    /** A category name typed in the preview: catalog data, saved at once for the edited language. */
-    private function updateCategoryName(int $id, string $locale, string $name): void
-    {
-        $this->authorize('categories.update');
-        $category = Category::query()->find($id);
-        if ($category === null) {
-            return;
-        }
-        $base = app(StorefrontPreferences::class)->siteLocale();
-        // The base name typed into another language means "no translation".
-        if ($locale !== $base && $name === $category->name) {
-            $name = '';
-        }
-        try {
-            app(RenameCategory::class)->handle($category, $locale, $name, $base, 'customizer');
-        } catch (ValidationException) {
-            $this->dispatch('customizer-preview-refresh');
-        }
     }
 
     public function save(ThemeManager $themes): void

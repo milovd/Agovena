@@ -282,3 +282,28 @@
   gap: var(--ag-space-3);
   padding: 0 var(--ag-space-4) var(--ag-space-4);
 }
+
+/* Category name per extra store language: a plain group, not the browser's boxed fieldset. */
+.ag-category-translations {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.ag-category-translations > legend {
+  float: left;
+  width: 100%;
+  padding: 0;
+}
+
+.ag-category-translations > .ag-field__hint {
+  clear: both;
+  margin: 0 0 var(--ag-space-3);
+}
+
+.ag-category-translations__label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ag-space-2);
+}

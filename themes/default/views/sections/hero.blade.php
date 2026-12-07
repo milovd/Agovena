@@ -142,7 +142,7 @@
                 <img class="store-hero__cover" src="{{ $spotlight['image'] }}" alt="" loading="eager" decoding="async" fetchpriority="high">
                 <span class="store-hero__tile-foot">
                     @if (isset($spotlight['category']))
-                        <span class="store-hero__tile-title" @previewCategory($spotlight['category'])>{{ $spotlight['title'] }}</span>
+                        <span class="store-hero__tile-title">{{ $spotlight['title'] }}</span>
                     @else
                         <span class="store-hero__tile-title" @previewKey('storefront.hero.spotlight_fallback')>{{ $spotlight['title'] }}</span>
                     @endif

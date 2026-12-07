@@ -8,6 +8,7 @@ use App\Agovena\Admin\AdminRegistrar;
 use App\Agovena\Catalog\DeleteCategory;
 use App\Agovena\Catalog\DeleteSelectedCategories;
 use App\Agovena\Catalog\SetSelectedCategoryStatus;
+use App\Agovena\Storefront\StorefrontPreferences;
 use App\Models\Category;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -36,6 +37,9 @@ final class Index extends Component
     public string $slug = '';
 
     public string $description = '';
+
+    /** @var array<string, array{name?: string|null}> Name per extra store language. */
+    public array $translations = [];
 
     public ?int $parent_id = null;
 
@@ -122,6 +126,7 @@ final class Index extends Component
         $this->name = $category->name;
         $this->slug = $category->slug;
         $this->description = (string) $category->description;
+        $this->translations = is_array($category->translations) ? $category->translations : [];
         $this->parent_id = $category->parent_id;
         $this->is_active = $category->is_active;
         $this->existingImagePath = $category->image_path;
@@ -159,6 +164,8 @@ final class Index extends Component
             ],
             'is_active' => ['boolean'],
             'image' => ['nullable', 'image', 'mimes:jpeg,jpg,png,webp,gif', 'max:4096'],
+            'translations' => ['array'],
+            'translations.*.name' => ['nullable', 'string', 'max:'.Category::NAME_MAX_LENGTH],
         ]);
 
         if ($data['parent_id'] !== null) {
@@ -189,6 +196,8 @@ final class Index extends Component
             'name' => $data['name'],
             'slug' => $data['slug'],
             'description' => $data['description'] ?: null,
+            // Only the store's other languages are kept; an empty name falls back to the base name.
+            'translations' => Category::normalizeTranslations(array_intersect_key($data['translations'] ?? [], $this->translationLocales())),
             'parent_id' => $data['parent_id'],
             'is_active' => (bool) $data['is_active'],
             'image_path' => $imagePath,
@@ -260,6 +269,7 @@ final class Index extends Component
                 ->when($this->editingId, fn ($q) => $q->whereKeyNot($this->editingId))
                 ->orderBy('name')
                 ->get(['id', 'name']),
+            'translationLocales' => $this->translationLocales(),
             'confirmingCategory' => $this->confirmingDeleteId
                 ? Category::query()->withCount(['products', 'children'])->find($this->confirmingDeleteId)
                 : null,
@@ -309,6 +319,14 @@ final class Index extends Component
         return $query->orderBy('name')->paginate(20);
     }
 
+    /** @return array<string, string> Code => label of every store language except the base one. */
+    private function translationLocales(): array
+    {
+        $preferences = app(StorefrontPreferences::class);
+
+        return array_diff_key($preferences->availableLocales(), [$preferences->siteLocale() => true]);
+    }
+
     private function resetForm(): void
     {
         $this->showForm = false;
@@ -316,6 +334,7 @@ final class Index extends Component
         $this->name = '';
         $this->slug = '';
         $this->description = '';
+        $this->translations = [];
         $this->parent_id = null;
         $this->is_active = true;
         $this->image = null;

@@ -314,7 +314,9 @@ test('a broken stored design falls back to the defaults instead of breaking docu
 
     $design = app(InvoiceDesignRepository::class)->current();
     expect($design->template)->toBe(InvoiceDesign::DEFAULT_TEMPLATE)
-        ->and($design->color)->toBe(InvoiceDesign::DEFAULT_COLOR);
+        ->and($design->color)->toBe(InvoiceDesign::DEFAULT_COLOR)
+        ->and(InvoiceDesign::DEFAULT_COLOR)->toBe('#155EEF')
+        ->and(InvoiceDesign::COLOR_PRESETS[0])->toBe(InvoiceDesign::DEFAULT_COLOR);
 
     $html = app(RenderInvoiceDocument::class)->html(invoiceTemplateInvoice());
     expect($html)->toContain('inv--'.InvoiceDesign::DEFAULT_TEMPLATE)

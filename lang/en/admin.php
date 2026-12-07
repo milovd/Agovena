@@ -1305,6 +1305,8 @@ return [
         'parent_none' => 'None (top-level)',
         'parent_hint' => 'Optional. One subcategory level only.',
         'image_hint' => 'JPEG, PNG, WebP, or GIF. Max 4 MB.',
+        'translations' => 'Name in other languages',
+        'translations_hint' => 'Leave empty to show the name above.',
         'upload_image' => 'Upload image',
         'replace_image' => 'Replace',
         'empty' => [
@@ -3222,7 +3224,7 @@ return [
         'color_description' => 'Used for headings, table headers and decorations. Text on the color switches to dark or light automatically.',
         'color_picker' => 'Pick a color',
         'custom_color' => 'Custom color',
-        'color_help' => 'A hex color such as #1F3A5F.',
+        'color_help' => 'A hex color such as #155EEF.',
         'details_title' => 'Show on the invoice',
         'details_description' => 'Turn details on or off. Details that are not filled in are never printed.',
         'no_logo' => 'No store logo is set yet.',
