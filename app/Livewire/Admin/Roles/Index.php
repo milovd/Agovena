@@ -6,14 +6,12 @@ namespace App\Livewire\Admin\Roles;
 
 use App\Agovena\Admin\AdminRegistrar;
 use App\Agovena\Admin\AdminRoleAssignmentPolicy;
+use App\Agovena\Admin\ManageRoles;
 use App\Agovena\Permissions\SyncRegisteredPermissions;
 use App\Livewire\Concerns\RequiresRecentPassword;
 use App\Models\User;
-use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Pagination\LengthAwarePaginator;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
@@ -85,7 +83,7 @@ final class Index extends Component
         $this->resetValidation();
     }
 
-    public function save(AdminRegistrar $admin, SyncRegisteredPermissions $sync, AdminRoleAssignmentPolicy $assignment): void
+    public function save(SyncRegisteredPermissions $sync, AdminRoleAssignmentPolicy $assignment, ManageRoles $roles): void
     {
         if ($this->editingId === null) {
             $this->authorize('roles.create');
@@ -102,44 +100,16 @@ final class Index extends Component
 
         $sync();
 
-        $permissionNames = array_keys($admin->permissions());
-
-        $data = $this->validate([
-            'name' => [
-                'required',
-                'string',
-                'max:64',
-                'regex:/^[a-z0-9_\-]+$/',
-                Rule::unique('roles', 'name')
-                    ->where(fn ($query) => $query->where('guard_name', User::GUARD))
-                    ->ignore($this->editingId),
-            ],
-            'selectedPermissions' => ['array'],
-            'selectedPermissions.*' => ['string', Rule::in($permissionNames)],
-        ]);
+        $data = $this->validate($roles->rules($this->editingId, 'name', 'selectedPermissions'));
 
         $actor = auth()->user();
         abort_unless($actor instanceof User, 403);
-        DB::transaction(function () use ($actor, $assignment, $data): void {
-            [$lockedActor, $lockedRoles] = $this->lockRoleMutationContext($actor, $this->editingId);
-
-            if ($this->editingId === null) {
-                abort_unless($assignment->hasEffectivePermission($lockedActor, 'roles.create'), 403);
-                $this->assertGrantablePermissions($lockedActor, $data['selectedPermissions'] ?? [], $assignment);
-                $role = Role::query()->create([
-                    'name' => $data['name'],
-                    'guard_name' => User::GUARD,
-                ]);
-            } else {
-                $role = $lockedRoles->firstWhere('id', $this->editingId);
-                abort_unless($role instanceof Role && $assignment->hasEffectivePermission($lockedActor, 'roles.update')
-                    && $assignment->canManageRole($lockedActor, $role), 403);
-                $this->assertGrantablePermissions($lockedActor, $data['selectedPermissions'] ?? [], $assignment);
-                $role->update(['name' => $data['name']]);
-            }
-
-            $role->syncPermissions($data['selectedPermissions'] ?? []);
-        });
+        $permissions = array_values($data['selectedPermissions'] ?? []);
+        if ($this->editingId === null) {
+            $roles->create($actor, $data['name'], $permissions, 'selectedPermissions');
+        } else {
+            $roles->update($actor, $this->editingId, $data['name'], $permissions, 'selectedPermissions');
+        }
         session()->flash('status', $this->editingId === null ? __('admin.roles.created') : __('admin.roles.updated'));
 
         $this->resetForm();
@@ -164,7 +134,7 @@ final class Index extends Component
             return;
         }
 
-        $deleted = $this->deleteUnusedRole($actor, $assignment, $roleId);
+        $deleted = $this->deleteUnusedRole($actor, $roleId);
         if (! $deleted) {
             session()->flash('error', __('admin.roles.in_use'));
 
@@ -215,7 +185,7 @@ final class Index extends Component
 
                 continue;
             }
-            if (! $this->deleteUnusedRole($actor, $assignment, (int) $role->id)) {
+            if (! $this->deleteUnusedRole($actor, (int) $role->id)) {
                 $result['kept']++;
 
                 continue;
@@ -286,73 +256,9 @@ final class Index extends Component
             ->paginate(20);
     }
 
-    /** Deletes the role inside the shared locks; false when it is still assigned to a user. */
-    private function deleteUnusedRole(User $actor, AdminRoleAssignmentPolicy $assignment, int $roleId): bool
+    private function deleteUnusedRole(User $actor, int $roleId): bool
     {
-        return DB::transaction(function () use ($actor, $assignment, $roleId): bool {
-            [$lockedActor, $lockedRoles] = $this->lockRoleMutationContext($actor, $roleId);
-            $lockedRole = $lockedRoles->firstWhere('id', $roleId);
-            abort_unless($lockedRole instanceof Role && $assignment->hasEffectivePermission($lockedActor, 'roles.delete')
-                && $assignment->canManageRole($lockedActor, $lockedRole), 403);
-
-            if (DB::table(config('permission.table_names.model_has_roles'))
-                ->where('role_id', $lockedRole->getKey())
-                ->lockForUpdate()
-                ->first(['role_id']) !== null) {
-                return false;
-            }
-
-            $lockedRole->delete();
-
-            return true;
-        });
-    }
-
-    /**
-     * @return array{User, Collection<int, Role>}
-     */
-    private function lockRoleMutationContext(User $actor, ?int $targetRoleId): array
-    {
-        $lockedActor = User::query()->whereKey($actor->getKey())->lockForUpdate()->firstOrFail();
-        $assignedRoleIds = DB::table(config('permission.table_names.model_has_roles'))
-            ->where('model_type', $lockedActor->getMorphClass())
-            ->where(config('permission.column_names.model_morph_key'), $lockedActor->getKey())
-            ->orderBy('role_id')
-            ->lockForUpdate()
-            ->pluck('role_id');
-        $roleIds = clone $assignedRoleIds;
-        if ($targetRoleId !== null) {
-            $roleIds->push($targetRoleId);
-        }
-        $lockedRoles = Role::query()
-            ->where('guard_name', User::GUARD)
-            ->whereKey($roleIds->unique()->sort()->values()->all())
-            ->orderBy('id')
-            ->lockForUpdate()
-            ->get();
-
-        // Locking reads see committed grants even under repeatable-read isolation.
-        foreach ($lockedRoles as $role) {
-            $role->setRelation('permissions', $role->permissions()->lockForUpdate()->get());
-        }
-        $lockedActor->setRelation('roles', $lockedRoles
-            ->filter(fn (Role $role): bool => $assignedRoleIds->contains($role->getKey()))
-            ->values());
-        $lockedActor->setRelation('permissions', $lockedActor->permissions()->lockForUpdate()->get());
-
-        return [$lockedActor, $lockedRoles];
-    }
-
-    /** @param list<string> $permissions */
-    private function assertGrantablePermissions(User $actor, array $permissions, AdminRoleAssignmentPolicy $assignment): void
-    {
-        foreach ($permissions as $permission) {
-            if (! $assignment->hasEffectivePermission($actor, $permission)) {
-                throw ValidationException::withMessages([
-                    'selectedPermissions' => __('admin.customers.role_not_assignable'),
-                ]);
-            }
-        }
+        return app(ManageRoles::class)->deleteUnused($actor, $roleId);
     }
 
     private function resetForm(): void

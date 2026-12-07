@@ -19,6 +19,7 @@
     };
     $tabIcons = ['homepage' => 'layout-template', 'header' => 'panel-top', 'storefront' => 'panel-bottom', 'design' => 'palette', 'texts' => 'type'];
     $devices = ['desktop' => 'monitor', 'tablet' => 'tablet', 'mobile' => 'smartphone'];
+    $previewAreas = ['store' => 'store', 'admin' => 'layout-dashboard'];
 @endphp
 
 <div
@@ -26,6 +27,8 @@
     x-data="agCustomizer" x-bind:data-pane="pane"
     data-selected-section="{{ $selectedSection }}"
     data-device="{{ $device }}"
+    data-preview-area="{{ $previewArea }}"
+    data-preview-url="{{ $previewUrl }}"
     data-texts-editor
     data-dirty="{{ $dirty ? '1' : '0' }}"
 >
@@ -77,6 +80,20 @@
                 </div>
             </div>
         @endif
+        <div class="theme-editor__areas" role="group" aria-label="{{ __('admin.appearance.customize.preview_area_aria') }}">
+            @foreach ($previewAreas as $areaKey => $areaIcon)
+                <button
+                    type="button"
+                    @class(['theme-editor__area-btn', 'is-active' => $previewArea === $areaKey])
+                    wire:click="setPreviewArea('{{ $areaKey }}')"
+                    aria-pressed="{{ $previewArea === $areaKey ? 'true' : 'false' }}"
+                    title="{{ __('admin.appearance.customize.preview_areas.'.$areaKey.'_title') }}"
+                >
+                    <x-ag.icon :name="$areaIcon" :size="16" />
+                    <span>{{ __('admin.appearance.customize.preview_areas.'.$areaKey) }}</span>
+                </button>
+            @endforeach
+        </div>
         <div class="theme-editor__devices" role="group" aria-label="{{ __('admin.appearance.customize.device_aria') }}">
             @foreach ($devices as $deviceKey => $deviceIcon)
                 <button
@@ -94,9 +111,9 @@
         </div>
 
         <div class="theme-editor__actions">
-            <a class="ag-btn ag-btn--secondary" href="{{ route('storefront.home') }}" target="_blank" rel="noopener">
+            <a class="ag-btn ag-btn--secondary theme-editor__view-store" href="{{ route('storefront.home') }}" target="_blank" rel="noopener" title="{{ __('admin.appearance.customize.view_store') }}">
                 <x-ag.icon name="external-link" :size="16" />
-                <span>{{ __('admin.appearance.customize.view_store') }}</span>
+                <span class="theme-editor__view-store-label">{{ __('admin.appearance.customize.view_store') }}</span>
             </a>
             <button type="submit" form="theme-editor-form" class="ag-btn ag-btn--primary" wire:loading.attr="disabled" wire:target="save">
                 <x-ag.icon name="check" :size="16" />
@@ -178,8 +195,13 @@
                 </div>
             </div>
             <p class="theme-editor__hint">
-                <x-ag.icon name="type" :size="14" />
-                {{ __('admin.appearance.customize.preview_hint') }}
+                @if ($previewArea === 'admin')
+                    <x-ag.icon name="palette" :size="14" />
+                    {{ __('admin.appearance.customize.preview_hint_admin') }}
+                @else
+                    <x-ag.icon name="type" :size="14" />
+                    {{ __('admin.appearance.customize.preview_hint') }}
+                @endif
             </p>
         </section>
     </div>

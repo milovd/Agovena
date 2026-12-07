@@ -72,7 +72,8 @@
   box-shadow: 0 0 0 3px var(--ag-color-warning-soft);
 }
 
-.theme-editor__devices {
+.theme-editor__devices,
+.theme-editor__areas {
   display: inline-flex;
   gap: 2px;
   padding: 3px;
@@ -80,7 +81,8 @@
   background: var(--ag-color-tabs-track, var(--ag-color-surface-muted));
 }
 
-.theme-editor__device-btn {
+.theme-editor__device-btn,
+.theme-editor__area-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -95,17 +97,31 @@
   transition: background 140ms ease, color 140ms ease;
 }
 
-.theme-editor__device-btn:hover {
+/* Store / Admin: labelled, so each button fits its text. */
+.theme-editor__area-btn {
+  gap: var(--ag-space-2);
+  width: auto;
+  padding: 0 var(--ag-space-3);
+  font: inherit;
+  font-size: var(--ag-font-size-sm);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.theme-editor__device-btn:hover,
+.theme-editor__area-btn:hover {
   color: var(--ag-color-text);
 }
 
-.theme-editor__device-btn.is-active {
+.theme-editor__device-btn.is-active,
+.theme-editor__area-btn.is-active {
   background: var(--ag-color-tabs-active, var(--ag-color-surface));
   color: var(--ag-color-text);
   box-shadow: var(--ag-shadow-xs);
 }
 
 .theme-editor__device-btn:focus-visible,
+.theme-editor__area-btn:focus-visible,
 .theme-editor__tab:focus-visible,
 .theme-editor__row:focus-visible,
 .theme-editor__add:focus-visible {
@@ -1004,10 +1020,6 @@
   .theme-editor__identity { grid-area: identity; }
   .theme-editor__center { grid-area: center; justify-content: flex-start; }
   .theme-editor__actions { grid-area: actions; }
-
-  .theme-editor__center:not(:has(.theme-editor__locales)) {
-    display: none;
-  }
 }
 
 @media (max-width: 1100px) {
@@ -1324,6 +1336,7 @@
 }
 
 .theme-editor__bar .theme-editor__devices,
+.theme-editor__bar .theme-editor__areas,
 .theme-editor__bar .theme-editor__locale-trigger {
   box-sizing: border-box;
   height: 2.375rem;
@@ -1347,6 +1360,50 @@
   margin-left: 0;
   padding: 0.15rem 0.55rem;
   font-size: 0.72rem;
+}
+
+/* Laptop widths: only the dot (its title and the text stay for screen readers), so the controls keep their room. */
+@media (max-width: 1480px) {
+  .theme-editor__title-row .theme-editor__status {
+    gap: 0;
+    padding: 0.4rem;
+    font-size: 0;
+  }
+}
+
+/* Narrower screens: View store, and on phones the Store / Admin switch, keep their icons;
+   the labels stay for screen readers and the title shows on hover. */
+@media (max-width: 1380px) {
+  .theme-editor__view-store {
+    position: relative;
+    padding-inline: 0.7rem;
+  }
+
+  .theme-editor__view-store-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 640px) {
+  .theme-editor__area-btn {
+    position: relative;
+    width: 2.25rem;
+    padding: 0;
+  }
+
+  .theme-editor__area-btn span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
 }
 
 @media (max-width: 640px) {

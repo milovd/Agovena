@@ -6,6 +6,7 @@ namespace App\Livewire\Admin\Customers;
 
 use App\Agovena\Admin\AdminRegistrar;
 use App\Agovena\Admin\AdminRoleAssignmentPolicy;
+use App\Agovena\Admin\CreateStaffUser;
 use App\Agovena\Customer\DeleteSelectedCustomers;
 use App\Agovena\Permissions\SyncRegisteredPermissions;
 use App\Agovena\Privacy\AnonymizeCustomer;
@@ -16,8 +17,6 @@ use App\Models\User;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Validation\Rule;
-use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
@@ -119,7 +118,7 @@ final class Index extends Component
         $this->showUserForm = true;
     }
 
-    public function saveUser(AdminRoleAssignmentPolicy $rolePolicy, SyncRegisteredPermissions $sync): void
+    public function saveUser(CreateStaffUser $create, SyncRegisteredPermissions $sync): void
     {
         $this->authorize('users.create');
 
@@ -128,29 +127,8 @@ final class Index extends Component
         }
 
         $sync();
-        $roleNames = $rolePolicy->grantableRoles($this->actor())->pluck('name')->all();
-
-        $data = $this->validate([
-            'userName' => ['required', 'string', 'max:255'],
-            'userEmail' => ['required', 'email', 'max:255', Rule::unique('users', 'email')],
-            'userPassword' => ['required', 'string', Password::defaults()],
-            'userRole' => ['required', 'string', Rule::in($roleNames)],
-        ]);
-
-        $role = Role::query()
-            ->where('guard_name', User::GUARD)
-            ->where('name', $data['userRole'])
-            ->with('permissions')
-            ->firstOrFail();
-        $rolePolicy->assertCanGrantRole($this->actor(), $role, 'userRole');
-
-        $user = User::query()->create([
-            'name' => $data['userName'],
-            'email' => $data['userEmail'],
-            'password' => $data['userPassword'],
-            'email_verified_at' => now(),
-        ]);
-        $user->syncRoles([$data['userRole']]);
+        $data = $this->validate($create->rules($this->actor(), 'userName', 'userEmail', 'userPassword', 'userRole'));
+        $create->handle($this->actor(), $data['userName'], $data['userEmail'], $data['userPassword'], $data['userRole'], 'userRole');
 
         session()->flash('status', __('admin.customers.user_created'));
         $this->resetUserForm();

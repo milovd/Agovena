@@ -13,9 +13,13 @@ import { registerPasswordConfirm } from './admin/password-confirm.js';
 import { registerProductComponents } from './admin/products.js';
 import { registerSettingsComponents } from './admin/settings.js';
 import { preserveAdminThemeAcrossNavigation, registerShellComponents } from './admin/shell.js';
+import { listenForSavedThemeColors } from './admin/theme-colors.js';
+import { initAdminPreviewFrame } from './admin/preview-frame.js';
 import { fileUploadState } from './shared/file-upload.js';
 
 preserveAdminThemeAcrossNavigation();
+listenForSavedThemeColors();
+initAdminPreviewFrame();
 registerCalendar();
 
 document.addEventListener('alpine:init', () => {

@@ -9,20 +9,28 @@ use Illuminate\Support\Facades\Lang;
 use Illuminate\Support\Str;
 
 /**
- * The API token permission picker: one table of resources (rows) by actions
- * (columns), grouped the way the Admin sidebar groups its pages. Management
- * abilities come from AdminApiAbilities and are only grantable when the staff
- * user holds the permission; customer account abilities are always grantable.
+ * The API token permission picker: one row per resource with an access level
+ * (none, read or write), grouped the way the Admin sidebar groups its pages.
+ * Read is the resource's view/read ability; write is every ability of the
+ * resource. Management abilities come from AdminApiAbilities and are only
+ * grantable when the staff user holds the permission; customer account
+ * abilities are always grantable.
  *
- * @phpstan-type Cell array{key: string, label: string, grantable: bool}
- * @phpstan-type Row array{key: string, label: string, cells: array<string, Cell|null>, other: list<Cell>, keys: list<string>, grantable: list<string>}
+ * @phpstan-type Row array{key: string, label: string, hint: string, read: ?string, write: list<string>, levels: list<string>, grantable: array<string, bool>}
  * @phpstan-type Category array{key: string, label: string, customer: bool, rows: list<Row>}
  */
 final class ApiPermissionMatrix
 {
-    public const COLUMNS = ['view', 'create', 'update', 'delete'];
+    public const NONE = 'none';
 
-    public const OTHER = 'other';
+    public const READ = 'read';
+
+    public const WRITE = 'write';
+
+    /** A stored selection that matches no level, for example from an older token. */
+    public const CUSTOM = 'custom';
+
+    public const LEVELS = [self::NONE, self::READ, self::WRITE];
 
     public const CUSTOMER_CATEGORY = 'customer_account';
 
@@ -72,14 +80,8 @@ final class ApiPermissionMatrix
         'data' => 'system',
     ];
 
-    /** Ability action => matrix column. Anything else lands in the "other" cell. */
-    private const ACTION_COLUMNS = [
-        'view' => 'view',
-        'read' => 'view',
-        'create' => 'create',
-        'update' => 'update',
-        'delete' => 'delete',
-    ];
+    /** Actions that form the read level of a resource. */
+    private const READ_ACTIONS = ['view', 'read'];
 
     /**
      * @return list<Category>
@@ -87,112 +89,123 @@ final class ApiPermissionMatrix
     public static function build(User $user): array
     {
         $grantable = AdminApiAbilities::grantableBy($user);
-        $rowsByCategory = [];
+        $abilitiesByCategory = [];
 
         foreach (AdminApiAbilities::definitions() as $definition) {
             $category = self::RESOURCE_CATEGORIES[$definition['group']] ?? self::OTHER_CATEGORY;
-            $rowsByCategory[$category][$definition['group']][] = [
+            $abilitiesByCategory[$category][$definition['group']][] = [
                 'key' => $definition['key'],
                 'action' => $definition['action'],
-                'label' => __($definition['label']),
                 'grantable' => in_array($definition['key'], $grantable, true),
             ];
         }
 
         $categories = [];
         foreach (self::CATEGORY_ORDER as $category) {
-            if (! isset($rowsByCategory[$category])) {
+            if (! isset($abilitiesByCategory[$category])) {
                 continue;
             }
 
             $categories[] = [
                 'key' => $category,
-                'label' => $category === self::OTHER_CATEGORY
+                'label' => (string) ($category === self::OTHER_CATEGORY
                     ? __('admin.api_tokens.categories.other')
-                    : __('admin.nav_groups.'.$category),
+                    : __('admin.nav_groups.'.$category)),
                 'customer' => false,
-                'rows' => self::rows($rowsByCategory[$category], 'admin.api_tokens.resources.'),
+                'rows' => self::rows($abilitiesByCategory[$category], 'admin.api_tokens.resources.'),
             ];
         }
 
-        $customerRows = [];
+        $customerAbilities = [];
         foreach (ApiTokenAbilities::definitions() as $definition) {
-            $customerRows[$definition['group']][] = [
+            $customerAbilities[$definition['group']][] = [
                 'key' => $definition['key'],
                 'action' => $definition['action'],
-                'label' => __($definition['label']),
                 'grantable' => true,
             ];
         }
         $categories[] = [
             'key' => self::CUSTOMER_CATEGORY,
-            'label' => __('admin.api_tokens.categories.customer_account'),
+            'label' => (string) __('admin.api_tokens.categories.customer_account'),
             'customer' => true,
-            'rows' => self::rows($customerRows, 'admin.api_tokens.ability_groups.', 'customer:'),
+            'rows' => self::rows($customerAbilities, 'admin.api_tokens.ability_groups.', 'customer:'),
         ];
 
         return $categories;
     }
 
     /**
-     * Every grantable key in the matrix, in display order.
-     *
-     * @return list<string>
+     * @param  list<Category>  $categories
+     * @return Row|null
      */
-    public static function grantableKeys(User $user): array
+    public static function findRow(array $categories, string $rowKey): ?array
     {
-        $keys = [];
-        foreach (self::build($user) as $category) {
-            foreach ($category['rows'] as $row) {
-                array_push($keys, ...$row['grantable']);
-            }
-        }
-
-        return $keys;
-    }
-
-    /**
-     * Grantable keys of one row, by resource key (for example "products" or "customer:orders").
-     *
-     * @return list<string>
-     */
-    public static function grantableRowKeys(User $user, string $rowKey): array
-    {
-        foreach (self::build($user) as $category) {
+        foreach ($categories as $category) {
             foreach ($category['rows'] as $row) {
                 if ($row['key'] === $rowKey) {
-                    return $row['grantable'];
+                    return $row;
                 }
             }
         }
 
-        return [];
+        return null;
     }
 
     /**
-     * Grantable keys in one column; "other" covers every action without its own column.
+     * Ability keys for a level, or null when the row does not offer it or the user cannot grant it.
      *
-     * @return list<string>
+     * @param  Row  $row
+     * @return list<string>|null
      */
-    public static function grantableColumnKeys(User $user, string $column): array
+    public static function keysFor(array $row, string $level): ?array
     {
-        $keys = [];
-        foreach (self::build($user) as $category) {
-            foreach ($category['rows'] as $row) {
-                $cells = $column === self::OTHER ? $row['other'] : [$row['cells'][$column] ?? null];
-                foreach ($cells as $cell) {
-                    if ($cell !== null && $cell['grantable']) {
-                        $keys[] = $cell['key'];
-                    }
-                }
-            }
+        if (! in_array($level, $row['levels'], true) || ! ($row['grantable'][$level] ?? false)) {
+            return null;
         }
 
-        return $keys;
+        return match ($level) {
+            self::READ => [(string) $row['read']],
+            self::WRITE => $row['write'],
+            default => [],
+        };
     }
 
     /**
-     * @param  array<string, list<array{key: string, action: string, label: string, grantable: bool}>>  $abilitiesByResource
+     * The highest level the user can grant for a row, used by "Write all".
+     *
+     * @param  Row  $row
+     */
+    public static function highestGrantable(array $row): string
+    {
+        foreach ([self::WRITE, self::READ] as $level) {
+            if (self::keysFor($row, $level) !== null) {
+                return $level;
+            }
+        }
+
+        return self::NONE;
+    }
+
+    /**
+     * The level a selection represents for a row.
+     *
+     * @param  Row  $row
+     * @param  array<string, bool>  $selected
+     */
+    public static function levelOf(array $row, array $selected): string
+    {
+        $chosen = array_values(array_filter($row['write'], static fn (string $key): bool => isset($selected[$key])));
+
+        return match (true) {
+            $chosen === [] => self::NONE,
+            in_array(self::WRITE, $row['levels'], true) && count($chosen) === count($row['write']) => self::WRITE,
+            $row['read'] !== null && $chosen === [$row['read']] => self::READ,
+            default => self::CUSTOM,
+        };
+    }
+
+    /**
+     * @param  array<string, list<array{key: string, action: string, grantable: bool}>>  $abilitiesByResource
      * @return list<Row>
      */
     private static function rows(array $abilitiesByResource, string $labelPrefix, string $keyPrefix = ''): array
@@ -200,34 +213,65 @@ final class ApiPermissionMatrix
         $rows = [];
         foreach ($abilitiesByResource as $resource => $abilities) {
             $resource = (string) $resource;
-            $cells = array_fill_keys(self::COLUMNS, null);
-            $other = [];
-            $keys = [];
-            $grantable = [];
+            $read = null;
+            $readGrantable = false;
+            $writeActions = [];
             foreach ($abilities as $ability) {
-                $cell = ['key' => $ability['key'], 'label' => $ability['label'], 'grantable' => $ability['grantable']];
-                $column = self::ACTION_COLUMNS[$ability['action']] ?? null;
-                if ($column !== null && $cells[$column] === null) {
-                    $cells[$column] = $cell;
+                if ($read === null && in_array($ability['action'], self::READ_ACTIONS, true)) {
+                    $read = $ability['key'];
+                    $readGrantable = $ability['grantable'];
                 } else {
-                    $other[] = $cell;
+                    $writeActions[] = $ability['action'];
                 }
-                $keys[] = $ability['key'];
-                if ($ability['grantable']) {
-                    $grantable[] = $ability['key'];
-                }
+            }
+
+            $levels = [self::NONE];
+            if ($read !== null) {
+                $levels[] = self::READ;
+            }
+            if ($writeActions !== []) {
+                $levels[] = self::WRITE;
             }
 
             $rows[] = [
                 'key' => $keyPrefix.$resource,
-                'label' => Lang::has($labelPrefix.$resource) ? __($labelPrefix.$resource) : Str::headline($resource),
-                'cells' => $cells,
-                'other' => $other,
-                'keys' => $keys,
-                'grantable' => $grantable,
+                'label' => (string) (Lang::has($labelPrefix.$resource) ? __($labelPrefix.$resource) : Str::headline($resource)),
+                'hint' => self::hint($read !== null, $writeActions),
+                'read' => $read,
+                'write' => array_column($abilities, 'key'),
+                'levels' => $levels,
+                'grantable' => [
+                    self::NONE => true,
+                    self::READ => $readGrantable,
+                    self::WRITE => ! in_array(false, array_column($abilities, 'grantable'), true),
+                ],
             ];
         }
 
         return $rows;
+    }
+
+    /**
+     * One short line naming what read and write cover, built from the resource's actions so
+     * abilities added later describe themselves.
+     *
+     * @param  list<string>  $writeActions
+     */
+    private static function hint(bool $hasRead, array $writeActions): string
+    {
+        if ($writeActions === []) {
+            return (string) __('admin.api_tokens.hint_read_only');
+        }
+
+        $verbs = array_map(
+            static fn (string $action): string => Lang::has('admin.api_tokens.actions.'.$action)
+                ? (string) __('admin.api_tokens.actions.'.$action)
+                : str_replace(['_', '-'], ' ', $action),
+            array_values(array_unique($writeActions)),
+        );
+        $last = (string) array_pop($verbs);
+        $list = $verbs === [] ? $last : implode(', ', $verbs).' '.__('admin.api_tokens.and').' '.$last;
+
+        return (string) __($hasRead ? 'admin.api_tokens.hint_read_write' : 'admin.api_tokens.hint_write_only', ['actions' => $list]);
     }
 }

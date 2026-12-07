@@ -731,6 +731,7 @@ class AgovenaServiceProvider extends ServiceProvider
             'categories.update',
             'categories.delete',
             'orders.view',
+            'orders.create',
             'orders.update',
             'orders.delete',
             'orders.cancel',

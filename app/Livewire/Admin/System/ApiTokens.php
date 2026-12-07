@@ -86,31 +86,39 @@ final class ApiTokens extends Component
         $this->revokePersonalAccessToken($tokenId, $audit);
     }
 
-    /** Select every grantable permission in the matrix. */
-    public function selectAllGrantable(): void
+    /** Set one resource to none, read or write. Levels the user cannot grant are ignored. */
+    public function setResourceLevel(string $resource, string $level): void
     {
         $this->authorize('api.tokens');
-        $this->replaceSelection(ApiPermissionMatrix::grantableKeys($this->tokenOwner()));
+        if ($this->hasFullAccess()) {
+            return;
+        }
+
+        $row = ApiPermissionMatrix::findRow(ApiPermissionMatrix::build($this->tokenOwner()), $resource);
+        if ($row !== null) {
+            $this->applyLevel($row, $level);
+        }
     }
 
-    public function clearAbilities(): void
+    /** "Read all", "Write all" or "Clear" for one category; rows that cannot take the level stay as they are. */
+    public function setCategoryLevel(string $category, string $level): void
     {
         $this->authorize('api.tokens');
-        $this->replaceSelection([]);
-    }
+        if ($this->hasFullAccess() || ! in_array($level, ApiPermissionMatrix::LEVELS, true)) {
+            return;
+        }
 
-    /** Check every grantable permission in a column, or uncheck them all when they are already selected. */
-    public function toggleColumn(string $column): void
-    {
-        $this->authorize('api.tokens');
-        $this->toggleKeys(ApiPermissionMatrix::grantableColumnKeys($this->tokenOwner(), $column));
-    }
-
-    /** Check every grantable permission of a resource row, or uncheck them all when they are already selected. */
-    public function toggleRow(string $rowKey): void
-    {
-        $this->authorize('api.tokens');
-        $this->toggleKeys(ApiPermissionMatrix::grantableRowKeys($this->tokenOwner(), $rowKey));
+        foreach (ApiPermissionMatrix::build($this->tokenOwner()) as $group) {
+            if ($group['key'] !== $category) {
+                continue;
+            }
+            foreach ($group['rows'] as $row) {
+                $target = $level === ApiPermissionMatrix::WRITE ? ApiPermissionMatrix::highestGrantable($row) : $level;
+                if ($level === ApiPermissionMatrix::NONE || $target !== ApiPermissionMatrix::NONE) {
+                    $this->applyLevel($row, $target);
+                }
+            }
+        }
     }
 
     public function confirmRecentPassword(): void
@@ -125,7 +133,7 @@ final class ApiTokens extends Component
 
         $allTokens = $this->tokens();
         $matrix = $this->showTokenForm ? ApiPermissionMatrix::build($this->tokenOwner()) : [];
-        $fullAccess = in_array(ApiTokenAbilities::ALL, $this->selectedAbilities, true);
+        $fullAccess = $this->hasFullAccess();
         $tokens = trim($this->search) === ''
             ? $allTokens
             : $allTokens->filter(fn ($token): bool => Str::contains(mb_strtolower($token->name), mb_strtolower(trim($this->search))));
@@ -135,8 +143,7 @@ final class ApiTokens extends Component
             'hasTokens' => $allTokens->isNotEmpty(),
             'matrix' => $matrix,
             'fullAccess' => $fullAccess,
-            'selectedLookup' => $fullAccess ? [] : array_fill_keys($this->selectedAbilities, true),
-            'columnState' => $this->columnState($matrix, $fullAccess),
+            'levels' => $fullAccess ? [] : $this->levels($matrix),
         ])->layout('layouts.admin', [
             'title' => __('admin.api_tokens.title'),
             'navigation' => $admin->navigationItems(),
@@ -144,63 +151,46 @@ final class ApiTokens extends Component
     }
 
     /**
-     * Whether every grantable checkbox in each column (and in each row) is selected, for the
-     * "select all" controls. Keys: the column name, or "row:<row key>".
+     * The current level of every row, keyed by row key.
      *
-     * @param  list<array{key: string, label: string, customer: bool, rows: list<array{key: string, label: string, cells: array<string, array{key: string, label: string, grantable: bool}|null>, other: list<array{key: string, label: string, grantable: bool}>, keys: list<string>, grantable: list<string>}>}>  $matrix
-     * @return array<string, bool>
+     * @param  list<array{key: string, label: string, customer: bool, rows: list<array{key: string, label: string, hint: string, read: ?string, write: list<string>, levels: list<string>, grantable: array<string, bool>}>}>  $matrix
+     * @return array<string, string>
      */
-    private function columnState(array $matrix, bool $fullAccess): array
+    private function levels(array $matrix): array
     {
         $selected = array_fill_keys($this->selectedAbilities, true);
-        $allSelected = static fn (array $keys): bool => $keys !== [] && array_diff($keys, array_keys($selected)) === [];
-
-        $columns = array_fill_keys([...ApiPermissionMatrix::COLUMNS, ApiPermissionMatrix::OTHER], []);
-        $state = [];
+        $levels = [];
         foreach ($matrix as $category) {
             foreach ($category['rows'] as $row) {
-                $state['row:'.$row['key']] = $fullAccess || $allSelected($row['grantable']);
-                foreach (ApiPermissionMatrix::COLUMNS as $column) {
-                    $cell = $row['cells'][$column];
-                    if ($cell !== null && $cell['grantable']) {
-                        $columns[$column][] = $cell['key'];
-                    }
-                }
-                foreach ($row['other'] as $cell) {
-                    if ($cell['grantable']) {
-                        $columns[ApiPermissionMatrix::OTHER][] = $cell['key'];
-                    }
-                }
+                $levels[$row['key']] = ApiPermissionMatrix::levelOf($row, $selected);
             }
         }
-        foreach ($columns as $column => $keys) {
-            $state[$column] = $fullAccess || $allSelected($keys);
-        }
 
-        return $state;
+        return $levels;
     }
 
-    /** @param  list<string>  $keys */
-    private function toggleKeys(array $keys): void
+    /**
+     * Replace a row's keys with the keys of the level, mapped and bounded server side.
+     *
+     * @param  array{key: string, label: string, hint: string, read: ?string, write: list<string>, levels: list<string>, grantable: array<string, bool>}  $row
+     */
+    private function applyLevel(array $row, string $level): void
     {
-        if ($keys === [] || in_array(ApiTokenAbilities::ALL, $this->selectedAbilities, true)) {
+        $keys = ApiPermissionMatrix::keysFor($row, $level);
+        if ($keys === null) {
             return;
         }
 
-        $selected = array_diff($keys, $this->selectedAbilities) === []
-            ? array_diff($this->selectedAbilities, $keys)
-            : array_merge($this->selectedAbilities, $keys);
-        $this->replaceSelection($selected);
+        $this->selectedAbilities = array_values(array_unique([
+            ...array_diff($this->selectedAbilities, $row['write'], [ApiTokenAbilities::ALL]),
+            ...$keys,
+        ]));
+        $this->resetValidation('selectedAbilities');
     }
 
-    /** @param  array<int, mixed>  $keys */
-    private function replaceSelection(array $keys): void
+    private function hasFullAccess(): bool
     {
-        $this->selectedAbilities = array_values(array_unique(array_filter(
-            $keys,
-            static fn (mixed $key): bool => is_string($key) && $key !== ApiTokenAbilities::ALL,
-        )));
-        $this->resetValidation('selectedAbilities');
+        return in_array(ApiTokenAbilities::ALL, $this->selectedAbilities, true);
     }
 
     protected function tokenOwner(): User

@@ -28,5 +28,11 @@ return [
     'customers' => [
         'anonymized' => 'Deze klant is geanonimiseerd en kan niet meer worden gewijzigd.',
     ],
+    'admin' => [
+        'no_open_invoice' => 'Deze bestelling heeft geen openstaande factuur om opnieuw uit te geven.',
+        'no_payment' => 'Deze bestelling heeft geen betaling om terug te betalen.',
+        'setting_unknown' => 'Deze instelling bestaat niet in deze groep.',
+        'setting_read_only' => 'Deze instelling kan alleen in Admin worden gewijzigd.',
+    ],
     'maintenance' => 'De winkel is tijdelijk gesloten voor onderhoud. Probeer het later opnieuw.',
 ];

@@ -8,13 +8,12 @@ use App\Agovena\Admin\AdminRegistrar;
 use App\Agovena\Admin\SettingsField;
 use App\Agovena\Admin\SettingsGroup;
 use App\Agovena\Mail\ApplyMailSettings;
+use App\Agovena\Settings\SettingsFieldRules;
 use App\Agovena\Settings\SettingsRepository;
 use App\Models\Currency;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Validation\Rule;
-use Illuminate\Validation\Rules\In;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Url;
 use Livewire\Component;
@@ -123,16 +122,7 @@ final class Hub extends Component
                 continue;
             }
 
-            $value = $this->values[$field->key] ?? $field->default;
-            if ($field->type === 'boolean') {
-                $value = filter_var($value, FILTER_VALIDATE_BOOLEAN);
-            }
-            if ($field->type === 'integer') {
-                $value = (int) $value;
-            }
-            if ($field->type === 'currency') {
-                $value = strtoupper((string) $value);
-            }
+            $value = app(SettingsFieldRules::class)->cast($field, $this->values[$field->key] ?? $field->default);
             $settings->set($field->group, $field->key, $value);
         }
 
@@ -267,49 +257,10 @@ final class Hub extends Component
         }
     }
 
-    /** @return list<string|In> */
+    /** @return list<mixed> */
     private function rulesFor(SettingsField $field): array
     {
-        return match ($field->type) {
-            'boolean' => ['nullable', 'boolean'],
-            'select' => ['required', 'string', Rule::in($this->optionValues($field))],
-            'currency' => [
-                'required',
-                'string',
-                'size:3',
-                Rule::exists('currencies', 'code')->where(fn ($q) => $q->where('is_active', true)),
-            ],
-            'timezone' => ['required', 'timezone'],
-            'integer' => ['required', 'integer', 'min:'.($field->min ?? 0), 'max:'.($field->max ?? 365)],
-            'percentage' => ['required', 'integer', 'min:'.($field->min ?? 0), 'max:'.($field->max ?? 100)],
-            'email' => ['nullable', 'email', 'max:255'],
-            'text' => ['nullable', 'string', 'max:5000'],
-            'image' => ['nullable', 'string', 'max:255'],
-            default => ['nullable', 'string', 'max:255'],
-        };
-    }
-
-    /**
-     * @return list<string>
-     */
-    private function optionValues(SettingsField $field): array
-    {
-        $options = $field->options ?? [];
-        if ($options === []) {
-            return [];
-        }
-
-        if (array_is_list($options)) {
-            /** @var list<string> $values */
-            $values = array_map(static fn ($value): string => (string) $value, $options);
-
-            return $values;
-        }
-
-        /** @var list<string> $keys */
-        $keys = array_map(static fn ($value): string => (string) $value, array_keys($options));
-
-        return $keys;
+        return app(SettingsFieldRules::class)->rules($field);
     }
 
     private function normalizeForForm(SettingsField $field, mixed $stored): mixed

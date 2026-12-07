@@ -70,101 +70,91 @@
                 </div>
             </section>
 
-            <section class="ag-section ag-permission-matrix" aria-labelledby="api-token-permissions-title">
+            <section class="ag-section ag-access" aria-labelledby="api-token-permissions-title">
                 <header class="ag-section__header">
                     <h2 id="api-token-permissions-title" class="ag-section__title">{{ __('admin.api_tokens.permissions_heading') }}</h2>
                     <p class="ag-section__lede">{{ __('admin.api_tokens.permissions_lede') }}</p>
                 </header>
                 <div class="ag-section__body">
-                    <div class="ag-permission-matrix__top">
-                        <label class="ag-permission-matrix__full">
-                            <input type="checkbox" value="*" wire:model.live="selectedAbilities">
-                            <span class="ag-permission-matrix__full-copy">
-                                <strong>{{ __('admin.api_tokens.full_access') }}</strong>
-                                <small>{{ __('admin.api_tokens.full_access_help') }}</small>
-                            </span>
-                        </label>
-                        <div class="ag-permission-matrix__tools">
-                            <button type="button" class="ag-btn ag-btn--secondary ag-btn--sm" wire:click="selectAllGrantable" @disabled($fullAccess)>
-                                {{ __('admin.api_tokens.select_grantable') }}
-                            </button>
-                            <button type="button" class="ag-btn ag-btn--ghost ag-btn--sm" wire:click="clearAbilities" @disabled($fullAccess)>
-                                {{ __('admin.api_tokens.clear') }}
-                            </button>
+                    <div class="ag-access-full">
+                        <div class="ag-access-full__copy">
+                            <p id="api-token-full-access-title" class="ag-access-full__title">{{ __('admin.api_tokens.full_access') }}</p>
+                            <p id="api-token-full-access-help" class="ag-access-full__text">{{ __('admin.api_tokens.full_access_help') }}</p>
                         </div>
+                        <x-ag.switch
+                            id="token-full-access"
+                            value="*"
+                            wire:model.live="selectedAbilities"
+                            aria-labelledby="api-token-full-access-title"
+                            aria-describedby="api-token-full-access-help"
+                        />
                     </div>
 
-                    <div class="ag-table-wrap ag-permission-matrix__wrap" role="region" tabindex="0" aria-label="{{ __('admin.api_tokens.permissions_heading') }}">
-                        <table class="ag-table ag-table--permission-matrix" @if ($fullAccess) data-full-access="true" @endif>
-                            <thead>
-                                <tr>
-                                    <th scope="col" class="ag-permission-matrix__resource-head">{{ __('admin.api_tokens.resource') }}</th>
-                                    @foreach ([...\App\Agovena\Api\ApiPermissionMatrix::COLUMNS, \App\Agovena\Api\ApiPermissionMatrix::OTHER] as $column)
-                                        <th scope="col" class="ag-permission-matrix__col ag-permission-matrix__col--{{ $column }}">
-                                            <label class="ag-permission-matrix__col-toggle">
-                                                <input
-                                                    type="checkbox"
-                                                    wire:click="toggleColumn('{{ $column }}')"
-                                                    @checked($columnState[$column] ?? false)
-                                                    @disabled($fullAccess)
-                                                    aria-label="{{ __('admin.api_tokens.toggle_column', ['column' => __('admin.api_tokens.columns.'.$column)]) }}"
-                                                    title="{{ __('admin.api_tokens.toggle_column', ['column' => __('admin.api_tokens.columns.'.$column)]) }}"
-                                                >
-                                                <span>{{ __('admin.api_tokens.columns.'.$column) }}</span>
-                                            </label>
-                                        </th>
-                                    @endforeach
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @foreach ($matrix as $category)
-                                    <tr class="ag-permission-matrix__category" wire:key="matrix-category-{{ $category['key'] }}">
-                                        <th scope="rowgroup" colspan="6">
-                                            <span class="ag-permission-matrix__category-name">{{ $category['label'] }}</span>
-                                            @if ($category['customer'])
-                                                <span class="ag-permission-matrix__category-hint">{{ __('admin.api_tokens.customer_hint') }}</span>
-                                            @endif
-                                        </th>
-                                    </tr>
+                    @unless ($fullAccess)
+                        @foreach ($matrix as $category)
+                            @php
+                                $groupId = 'api-access-group-'.$category['key'];
+                                $canRead = collect($category['rows'])->contains(fn (array $row): bool => \App\Agovena\Api\ApiPermissionMatrix::keysFor($row, 'read') !== null);
+                                $canWrite = collect($category['rows'])->contains(fn (array $row): bool => \App\Agovena\Api\ApiPermissionMatrix::highestGrantable($row) !== 'none');
+                            @endphp
+                            <section class="ag-access-group" aria-labelledby="{{ $groupId }}" wire:key="access-group-{{ $category['key'] }}">
+                                <header class="ag-access-group__header">
+                                    <div class="ag-access-group__heading">
+                                        <h3 id="{{ $groupId }}" class="ag-access-group__title">{{ $category['label'] }}</h3>
+                                        @if ($category['customer'])
+                                            <p class="ag-access-group__hint">{{ __('admin.api_tokens.customer_hint') }}</p>
+                                        @endif
+                                    </div>
+                                    <div class="ag-access-group__actions">
+                                        <button type="button" class="ag-access-group__action" wire:click="setCategoryLevel('{{ $category['key'] }}', 'read')" @disabled(! $canRead) aria-label="{{ __('admin.api_tokens.read_all_in', ['group' => $category['label']]) }}">{{ __('admin.api_tokens.read_all') }}</button>
+                                        <button type="button" class="ag-access-group__action" wire:click="setCategoryLevel('{{ $category['key'] }}', 'write')" @disabled(! $canWrite) aria-label="{{ __('admin.api_tokens.write_all_in', ['group' => $category['label']]) }}">{{ __('admin.api_tokens.write_all') }}</button>
+                                        <button type="button" class="ag-access-group__action" wire:click="setCategoryLevel('{{ $category['key'] }}', 'none')" aria-label="{{ __('admin.api_tokens.clear_in', ['group' => $category['label']]) }}">{{ __('admin.api_tokens.clear') }}</button>
+                                    </div>
+                                </header>
+                                <ul class="ag-access-list" role="list">
                                     @foreach ($category['rows'] as $row)
-                                        <tr class="ag-permission-matrix__row" wire:key="matrix-row-{{ $row['key'] }}">
-                                            <th scope="row" class="ag-permission-matrix__resource">
-                                                <label class="ag-permission-matrix__row-toggle">
-                                                    <input
-                                                        type="checkbox"
-                                                        wire:click="toggleRow('{{ $row['key'] }}')"
-                                                        @checked($columnState['row:'.$row['key']] ?? false)
-                                                        @disabled($fullAccess || $row['grantable'] === [])
-                                                        aria-label="{{ __('admin.api_tokens.toggle_row', ['resource' => $row['label']]) }}"
-                                                        title="{{ __('admin.api_tokens.toggle_row', ['resource' => $row['label']]) }}"
-                                                    >
-                                                    <span>{{ $row['label'] }}</span>
-                                                </label>
-                                            </th>
-                                            @foreach (\App\Agovena\Api\ApiPermissionMatrix::COLUMNS as $column)
-                                                @php
-                                                    $cell = $row['cells'][$column];
-                                                @endphp
-                                                <td class="ag-permission-matrix__cell{{ $cell === null ? ' ag-permission-matrix__cell--empty' : '' }}" data-label="{{ __('admin.api_tokens.columns.'.$column) }}">
-                                                    @if ($cell !== null)
-                                                        @include('livewire.admin.system.partials.permission-checkbox', ['cell' => $cell, 'fullAccess' => $fullAccess, 'selectedLookup' => $selectedLookup])
+                                        @php
+                                            $rowId = 'api-access-'.\Illuminate\Support\Str::slug(str_replace(':', '-', $row['key']));
+                                            $current = $levels[$row['key']] ?? 'none';
+                                        @endphp
+                                        <li class="ag-access-row" data-resource="{{ $row['key'] }}" data-level="{{ $current }}" wire:key="access-row-{{ $row['key'] }}">
+                                            <div class="ag-access-row__copy">
+                                                <p class="ag-access-row__name">
+                                                    <span id="{{ $rowId }}">{{ $row['label'] }}</span>
+                                                    @if ($current === 'custom')
+                                                        <span class="ag-badge ag-access-row__custom" title="{{ __('admin.api_tokens.custom_title') }}">{{ __('admin.api_tokens.custom') }}</span>
                                                     @endif
-                                                </td>
-                                            @endforeach
-                                            <td class="ag-permission-matrix__cell ag-permission-matrix__cell--other{{ $row['other'] === [] ? ' ag-permission-matrix__cell--empty' : '' }}" data-label="{{ __('admin.api_tokens.columns.other') }}">
-                                                @foreach ($row['other'] as $cell)
-                                                    <label class="ag-permission-matrix__chip{{ $cell['grantable'] ? '' : ' is-disabled' }}">
-                                                        @include('livewire.admin.system.partials.permission-checkbox', ['cell' => $cell, 'fullAccess' => $fullAccess, 'selectedLookup' => $selectedLookup, 'labelled' => true])
-                                                        <span>{{ $cell['label'] }}</span>
-                                                    </label>
+                                                </p>
+                                                <p class="ag-access-row__hint">{{ $row['hint'] }}</p>
+                                            </div>
+                                            <div class="ag-tabs ag-access-row__levels" role="group" aria-labelledby="{{ $rowId }}">
+                                                @foreach ($row['levels'] as $level)
+                                                    @if ($row['grantable'][$level])
+                                                        <button
+                                                            type="button"
+                                                            class="ag-tabs__tab"
+                                                            data-level="{{ $level }}"
+                                                            aria-pressed="{{ $current === $level ? 'true' : 'false' }}"
+                                                            wire:click="setResourceLevel('{{ $row['key'] }}', '{{ $level }}')"
+                                                        >{{ __('admin.api_tokens.levels.'.$level) }}</button>
+                                                    @else
+                                                        <button
+                                                            type="button"
+                                                            class="ag-tabs__tab"
+                                                            data-level="{{ $level }}"
+                                                            aria-pressed="{{ $current === $level ? 'true' : 'false' }}"
+                                                            aria-disabled="true"
+                                                            title="{{ __('admin.api_tokens.not_grantable_title') }}"
+                                                        >{{ __('admin.api_tokens.levels.'.$level) }}</button>
+                                                    @endif
                                                 @endforeach
-                                            </td>
-                                        </tr>
+                                            </div>
+                                        </li>
                                     @endforeach
-                                @endforeach
-                            </tbody>
-                        </table>
-                    </div>
+                                </ul>
+                            </section>
+                        @endforeach
+                    @endunless
                     @error('selectedAbilities') <p class="ag-field__error" role="alert">{{ $message }}</p> @enderror
                     @error('selectedAbilities.*') <p class="ag-field__error" role="alert">{{ $message }}</p> @enderror
                 </div>

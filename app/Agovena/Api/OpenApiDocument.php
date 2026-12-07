@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Agovena\Api;
 
+use App\Agovena\Invoices\IssueDebitNote;
+
 /**
  * OpenAPI 3 description of the versioned REST API: the customer/storefront API
  * and the staff management API under /admin. Protected operations expose the
@@ -44,9 +46,14 @@ final class OpenApiDocument
                 ['name' => 'Admin: Support'],
                 ['name' => 'Admin: Webhooks'],
                 ['name' => 'Admin: Settings'],
+                ['name' => 'Admin: Currencies and taxes'],
+                ['name' => 'Admin: Staff and roles'],
+                ['name' => 'Admin: Subscriptions'],
+                ['name' => 'Admin: Fulfilment'],
+                ['name' => 'Admin: Activity'],
             ],
             'components' => $this->components(),
-            'paths' => array_merge($this->customerPaths(), $this->adminPaths()),
+            'paths' => array_merge($this->customerPaths(), $this->mergedAdminPaths()),
         ];
     }
 
@@ -138,6 +145,12 @@ final class OpenApiDocument
                         'currency_prices' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['currency' => ['type' => 'string'], 'amount' => ['type' => 'integer']]]],
                         'category' => ['type' => 'object', 'nullable' => true],
                         'images' => ['type' => 'array', 'items' => ['type' => 'string', 'format' => 'uri']],
+                        'gallery' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => [
+                            'id' => ['type' => 'integer'],
+                            'url' => ['type' => 'string', 'format' => 'uri', 'nullable' => true],
+                            'sort' => ['type' => 'integer'],
+                            'is_primary' => ['type' => 'boolean'],
+                        ]]],
                         'capabilities' => ['type' => 'array', 'items' => ['type' => 'string']],
                         'created_at' => ['type' => 'string', 'format' => 'date-time'],
                         'updated_at' => ['type' => 'string', 'format' => 'date-time'],
@@ -302,6 +315,190 @@ final class OpenApiDocument
                         'failure_count' => ['type' => 'integer'],
                         'last_failure_at' => ['type' => 'string', 'format' => 'date-time', 'nullable' => true],
                         'last_delivered_at' => ['type' => 'string', 'format' => 'date-time', 'nullable' => true],
+                    ],
+                ],
+                'AdminRefund' => [
+                    'type' => 'object',
+                    'properties' => [
+                        'id' => ['type' => 'integer'],
+                        'order_id' => ['type' => 'integer'],
+                        'payment_id' => ['type' => 'integer'],
+                        'invoice_id' => ['type' => 'integer', 'nullable' => true],
+                        'credit_note_id' => ['type' => 'integer', 'nullable' => true],
+                        'amount' => ['type' => 'integer'],
+                        'currency' => ['type' => 'string'],
+                        'status' => ['type' => 'string'],
+                        'reason' => ['type' => 'string', 'nullable' => true],
+                        'provider_reference' => ['type' => 'string', 'nullable' => true],
+                        'completed_at' => ['type' => 'string', 'format' => 'date-time', 'nullable' => true],
+                        'created_at' => ['type' => 'string', 'format' => 'date-time'],
+                    ],
+                ],
+                'AdminCreditNote' => [
+                    'type' => 'object',
+                    'properties' => [
+                        'id' => ['type' => 'integer'],
+                        'number' => ['type' => 'string'],
+                        'status' => ['type' => 'string'],
+                        'reason' => ['type' => 'string'],
+                        'issued_at' => ['type' => 'string', 'format' => 'date'],
+                        'invoice_id' => ['type' => 'integer'],
+                        'order_id' => ['type' => 'integer', 'nullable' => true],
+                        'currency' => ['type' => 'string'],
+                        'total_amount' => ['type' => 'integer'],
+                        'items' => ['type' => 'array', 'items' => ['type' => 'object']],
+                        'pdf_url' => ['type' => 'string', 'format' => 'uri'],
+                    ],
+                ],
+                'AdminDebitNote' => [
+                    'type' => 'object',
+                    'properties' => [
+                        'id' => ['type' => 'integer'],
+                        'number' => ['type' => 'string'],
+                        'status' => ['type' => 'string'],
+                        'reason' => ['type' => 'string'],
+                        'issued_at' => ['type' => 'string', 'format' => 'date'],
+                        'invoice_id' => ['type' => 'integer'],
+                        'order_id' => ['type' => 'integer', 'nullable' => true],
+                        'currency' => ['type' => 'string'],
+                        'customer' => ['type' => 'object'],
+                        'subtotal_amount' => ['type' => 'integer'],
+                        'tax_amount' => ['type' => 'integer'],
+                        'total_amount' => ['type' => 'integer'],
+                        'items' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => [
+                            'label' => ['type' => 'string'],
+                            'quantity' => ['type' => 'integer'],
+                            'unit_amount' => ['type' => 'integer'],
+                            'line_total_amount' => ['type' => 'integer'],
+                        ]]],
+                        'pdf_url' => ['type' => 'string', 'format' => 'uri'],
+                    ],
+                ],
+                'SettingsGroup' => [
+                    'type' => 'object',
+                    'properties' => [
+                        'id' => ['type' => 'string'],
+                        'label' => ['type' => 'string'],
+                        'fields' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => [
+                            'key' => ['type' => 'string'],
+                            'label' => ['type' => 'string'],
+                            'type' => ['type' => 'string'],
+                            'value' => ['nullable' => true],
+                            'default' => ['nullable' => true],
+                            'options' => ['type' => 'array', 'nullable' => true, 'items' => ['type' => 'string']],
+                            'writable' => ['type' => 'boolean'],
+                        ]]],
+                    ],
+                ],
+                'AdminCurrency' => [
+                    'type' => 'object',
+                    'properties' => [
+                        'id' => ['type' => 'integer'],
+                        'code' => ['type' => 'string'],
+                        'name' => ['type' => 'string'],
+                        'prefix' => ['type' => 'string'],
+                        'suffix' => ['type' => 'string'],
+                        'precision' => ['type' => 'integer'],
+                        'exchange_rate' => ['type' => 'string', 'description' => 'Decimal string with eight decimals, relative to the base currency.'],
+                        'is_active' => ['type' => 'boolean'],
+                        'is_base' => ['type' => 'boolean'],
+                    ],
+                ],
+                'AdminTaxRate' => [
+                    'type' => 'object',
+                    'properties' => [
+                        'id' => ['type' => 'integer'],
+                        'name' => ['type' => 'string'],
+                        'rate_bps' => ['type' => 'integer', 'description' => 'Basis points: 2100 is 21%.'],
+                        'country' => ['type' => 'string', 'nullable' => true],
+                        'region' => ['type' => 'string', 'nullable' => true],
+                        'is_active' => ['type' => 'boolean'],
+                        'is_disabled' => ['type' => 'boolean'],
+                        'applies_to_shipping' => ['type' => 'boolean'],
+                    ],
+                ],
+                'AdminUser' => [
+                    'type' => 'object',
+                    'properties' => [
+                        'id' => ['type' => 'integer'],
+                        'name' => ['type' => 'string'],
+                        'email' => ['type' => 'string'],
+                        'email_verified_at' => ['type' => 'string', 'format' => 'date-time', 'nullable' => true],
+                        'two_factor_enabled' => ['type' => 'boolean'],
+                        'roles' => ['type' => 'array', 'items' => ['type' => 'string']],
+                        'created_at' => ['type' => 'string', 'format' => 'date-time'],
+                    ],
+                ],
+                'AdminRole' => [
+                    'type' => 'object',
+                    'properties' => [
+                        'id' => ['type' => 'integer'],
+                        'name' => ['type' => 'string'],
+                        'is_owner' => ['type' => 'boolean'],
+                        'permissions' => ['type' => 'array', 'items' => ['type' => 'string']],
+                        'users_count' => ['type' => 'integer'],
+                    ],
+                ],
+                'AdminSubscription' => [
+                    'type' => 'object',
+                    'properties' => [
+                        'id' => ['type' => 'integer'],
+                        'number' => ['type' => 'string'],
+                        'status' => ['type' => 'string', 'enum' => ['pending', 'active', 'past_due', 'cancelled', 'ended']],
+                        'customer' => ['type' => 'object'],
+                        'product_id' => ['type' => 'integer', 'nullable' => true],
+                        'order_id' => ['type' => 'integer', 'nullable' => true],
+                        'interval' => ['type' => 'string'],
+                        'interval_count' => ['type' => 'integer'],
+                        'price_amount' => ['type' => 'integer'],
+                        'currency' => ['type' => 'string'],
+                        'next_billing_at' => ['type' => 'string', 'format' => 'date-time', 'nullable' => true],
+                        'cancel_at_period_end' => ['type' => 'boolean'],
+                    ],
+                ],
+                'AdminReturn' => [
+                    'type' => 'object',
+                    'properties' => [
+                        'id' => ['type' => 'integer'],
+                        'order_id' => ['type' => 'integer'],
+                        'customer_email' => ['type' => 'string'],
+                        'status' => ['type' => 'string', 'enum' => ['requested', 'approved', 'rejected', 'received', 'completed', 'cancelled']],
+                        'reason' => ['type' => 'string', 'nullable' => true],
+                        'items' => ['type' => 'array', 'items' => ['type' => 'object']],
+                        'requested_at' => ['type' => 'string', 'format' => 'date-time', 'nullable' => true],
+                    ],
+                ],
+                'AdminShipment' => [
+                    'type' => 'object',
+                    'properties' => [
+                        'id' => ['type' => 'integer'],
+                        'order_id' => ['type' => 'integer'],
+                        'status' => ['type' => 'string', 'enum' => ['pending', 'processing', 'shipped', 'delivered', 'cancelled']],
+                        'carrier_name' => ['type' => 'string', 'nullable' => true],
+                        'tracking_number' => ['type' => 'string', 'nullable' => true],
+                        'tracking_url' => ['type' => 'string', 'nullable' => true],
+                        'has_label' => ['type' => 'boolean'],
+                        'items' => ['type' => 'array', 'items' => ['type' => 'object']],
+                        'shipped_at' => ['type' => 'string', 'format' => 'date-time', 'nullable' => true],
+                    ],
+                ],
+                'AdminAuditLog' => [
+                    'type' => 'object',
+                    'properties' => [
+                        'id' => ['type' => 'integer'],
+                        'event_id' => ['type' => 'string'],
+                        'action' => ['type' => 'string'],
+                        'category' => ['type' => 'string', 'nullable' => true],
+                        'severity' => ['type' => 'string', 'nullable' => true],
+                        'outcome' => ['type' => 'string', 'nullable' => true],
+                        'actor_type' => ['type' => 'string', 'nullable' => true],
+                        'actor_id' => ['type' => 'integer', 'nullable' => true],
+                        'subject_type' => ['type' => 'string', 'nullable' => true],
+                        'subject_id' => ['type' => 'integer', 'nullable' => true],
+                        'properties' => ['type' => 'object', 'description' => 'Sensitive keys are redacted.'],
+                        'before' => ['type' => 'object'],
+                        'after' => ['type' => 'object'],
+                        'created_at' => ['type' => 'string', 'format' => 'date-time'],
                     ],
                 ],
             ],
@@ -872,6 +1069,414 @@ final class OpenApiDocument
                     'responses' => ['200' => ['description' => 'Settings grouped by general and store', 'content' => ['application/json' => ['schema' => ['type' => 'object', 'properties' => ['data' => ['type' => 'object', 'properties' => ['general' => ['type' => 'object'], 'store' => ['type' => 'object']]]]]]]]],
                 ]),
             ],
+        ];
+    }
+
+    /**
+     * Existing management paths plus the operation paths; methods on a shared path are combined.
+     *
+     * @return array<string, mixed>
+     */
+    private function mergedAdminPaths(): array
+    {
+        $paths = $this->adminPaths();
+        foreach ($this->adminOperationPaths() as $path => $operations) {
+            $paths[$path] = array_merge($paths[$path] ?? [], $operations);
+        }
+
+        return $paths;
+    }
+
+    /** @return array<string, mixed> */
+    private function adminOperationPaths(): array
+    {
+        $enum = static fn (array $values): array => ['type' => 'string', 'enum' => $values];
+        $int = ['type' => 'integer'];
+        $bool = ['type' => 'boolean'];
+        $str = ['type' => 'string'];
+        $date = ['type' => 'string', 'format' => 'date'];
+        $address = ['type' => 'object', 'properties' => array_fill_keys(['name', 'company', 'line1', 'line2', 'city', 'region', 'postal_code', 'country', 'phone'], ['type' => 'string', 'nullable' => true])];
+        $orderOk = fn (string $description = 'Order'): array => $this->resource($description, 'AdminOrder');
+        $notFound = $this->errorResponse('Not found');
+        $invalid = fn (string $description = 'Validation error'): array => $this->errorResponse($description);
+
+        return [
+            '/admin/orders' => [
+                'post' => $this->adminOp('Admin: Orders', 'Create an order for a customer (priced and placed by the checkout domain)', 'orders.create', [
+                    'requestBody' => $this->jsonBody([
+                        'customer_id' => $int,
+                        'items' => ['type' => 'array', 'maxItems' => 100, 'items' => ['type' => 'object', 'required' => ['product_id', 'quantity'], 'properties' => [
+                            'product_id' => $int,
+                            'quantity' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 10000],
+                            'options' => ['type' => 'object', 'description' => 'Product option selections, as on POST /cart.'],
+                        ]]],
+                        'billing' => $address,
+                        'shipping' => $address,
+                        'shipping_same_as_billing' => $bool,
+                        'shipping_method_id' => ['type' => 'integer', 'nullable' => true],
+                        'payment_method' => ['type' => 'string', 'nullable' => true],
+                        'discount_code' => ['type' => 'string', 'nullable' => true],
+                        'apply_credit' => $bool,
+                        'idempotency_key' => ['type' => 'string', 'maxLength' => 64, 'nullable' => true],
+                    ], ['customer_id', 'items', 'billing']),
+                    'responses' => ['201' => $orderOk('Created order'), '200' => $orderOk('Existing order for a replayed idempotency_key'), '422' => $invalid()],
+                ]),
+            ],
+            '/admin/orders/{order}' => [
+                'patch' => $this->adminOp('Admin: Orders', 'Edit contact details, addresses, due date and lines of an unpaid order', 'orders.update', [
+                    'parameters' => [$this->pathParam('order')],
+                    'requestBody' => $this->jsonBody([
+                        'customer_name' => $str,
+                        'customer_email' => ['type' => 'string', 'format' => 'email'],
+                        'due_at' => ['type' => 'string', 'format' => 'date-time', 'nullable' => true],
+                        'billing' => $address,
+                        'shipping' => $address,
+                        'shipping_same_as_billing' => $bool,
+                        'lines' => ['type' => 'array', 'description' => 'Full desired line list. Lines missing from the list are removed; a line without id is added.', 'items' => ['type' => 'object', 'required' => ['product_id', 'quantity', 'unit_amount'], 'properties' => [
+                            'id' => ['type' => 'integer', 'nullable' => true],
+                            'product_id' => $int,
+                            'quantity' => ['type' => 'integer', 'minimum' => 1],
+                            'unit_amount' => ['type' => 'integer', 'minimum' => 0],
+                        ]]],
+                    ]),
+                    'responses' => ['200' => $orderOk(), '404' => $notFound, '422' => $invalid('Validation error or the order is no longer editable')],
+                ]),
+            ],
+            '/admin/orders/{order}/customer' => [
+                'post' => $this->adminOp('Admin: Orders', 'Move an unpaid order to another customer', 'orders.update', [
+                    'parameters' => [$this->pathParam('order')],
+                    'requestBody' => $this->jsonBody(['customer_id' => $int], ['customer_id']),
+                    'responses' => ['200' => $orderOk(), '404' => $notFound, '422' => $invalid()],
+                ]),
+            ],
+            '/admin/orders/{order}/refunds' => [
+                'post' => $this->adminOp('Admin: Orders', 'Refund (part of) a paid order through its payment provider', 'payments.refund', [
+                    'parameters' => [$this->pathParam('order')],
+                    'requestBody' => $this->jsonBody([
+                        'amount' => ['type' => 'integer', 'minimum' => 1, 'description' => 'Minor units.'],
+                        'reason' => ['type' => 'string', 'maxLength' => 2000],
+                        'credit_note_id' => ['type' => 'integer', 'nullable' => true],
+                    ], ['amount', 'reason']),
+                    'responses' => ['201' => $this->resource('Refund', 'AdminRefund'), '404' => $notFound, '422' => $invalid('Validation error, nothing refundable or provider refusal')],
+                ]),
+            ],
+            '/admin/orders/{order}/invoice' => [
+                'post' => $this->adminOp('Admin: Orders', 'Issue the order invoice when it has none (idempotent)', 'invoices.manage', [
+                    'parameters' => [$this->pathParam('order')],
+                    'responses' => ['201' => $this->resource('Issued invoice', 'AdminInvoice'), '200' => $this->resource('Existing invoice', 'AdminInvoice'), '404' => $notFound],
+                ]),
+            ],
+            '/admin/orders/{order}/invoice/reissue' => [
+                'post' => $this->adminOp('Admin: Orders', 'Void the open invoice and issue a replacement from the current order', 'invoices.manage', [
+                    'parameters' => [$this->pathParam('order')],
+                    'requestBody' => $this->jsonBody(['reason' => ['type' => 'string', 'minLength' => 3, 'maxLength' => 2000]], ['reason']),
+                    'responses' => ['201' => $this->resource('Replacement invoice', 'AdminInvoice'), '404' => $notFound, '422' => $invalid('No open invoice or the order is not editable')],
+                ]),
+            ],
+            '/admin/orders/{order}/invoices' => [
+                'post' => $this->adminOp('Admin: Orders', 'Link a standalone invoice to an unpaid order', 'invoices.manage', [
+                    'parameters' => [$this->pathParam('order')],
+                    'requestBody' => $this->jsonBody(['invoice_id' => $int], ['invoice_id']),
+                    'responses' => ['200' => $orderOk(), '404' => $notFound, '422' => $invalid('Invoice cannot be linked')],
+                ]),
+            ],
+            '/admin/orders/{order}/invoices/{invoice}' => [
+                'delete' => $this->adminOp('Admin: Orders', 'Unlink an invoice from an unpaid order', 'invoices.manage', [
+                    'parameters' => [$this->pathParam('order'), $this->pathParam('invoice')],
+                    'responses' => ['200' => $orderOk(), '404' => $notFound, '422' => $invalid('Invoice cannot be unlinked')],
+                ]),
+            ],
+            '/admin/invoices/{invoice}/credit-notes' => [
+                'post' => $this->adminOp('Admin: Invoices', 'Issue a full or partial credit note on a paid invoice', 'invoices.credit', [
+                    'parameters' => [$this->pathParam('invoice')],
+                    'requestBody' => $this->jsonBody([
+                        'reason' => ['type' => 'string', 'minLength' => 3, 'maxLength' => 2000],
+                        'items' => ['type' => 'array', 'description' => 'Omit to credit the remaining invoice total.', 'items' => ['type' => 'object', 'required' => ['invoice_item_id', 'quantity'], 'properties' => [
+                            'invoice_item_id' => $int,
+                            'quantity' => ['type' => 'integer', 'minimum' => 1],
+                        ]]],
+                    ], ['reason']),
+                    'responses' => ['201' => $this->resource('Credit note', 'AdminCreditNote'), '404' => $notFound, '422' => $invalid('Validation error or nothing left to credit')],
+                ]),
+            ],
+            '/admin/invoices/{invoice}/debit-notes' => [
+                'post' => $this->adminOp('Admin: Invoices', 'Issue a debit note (extra charge) on a paid invoice', 'invoices.debit', [
+                    'parameters' => [$this->pathParam('invoice')],
+                    'requestBody' => $this->jsonBody([
+                        'reason' => ['type' => 'string', 'minLength' => 3, 'maxLength' => 2000],
+                        'lines' => ['type' => 'array', 'maxItems' => IssueDebitNote::MAX_LINES, 'items' => ['type' => 'object', 'required' => ['label', 'quantity', 'unit_amount'], 'properties' => [
+                            'label' => ['type' => 'string', 'maxLength' => 255],
+                            'quantity' => ['type' => 'integer', 'minimum' => 1],
+                            'unit_amount' => ['type' => 'integer', 'minimum' => 1, 'description' => 'Minor units.'],
+                        ]]],
+                    ], ['reason', 'lines']),
+                    'responses' => ['201' => $this->resource('Debit note', 'AdminDebitNote'), '404' => $notFound, '422' => $invalid('Validation error or invoice not paid')],
+                ]),
+            ],
+            '/admin/debit-notes' => [
+                'get' => $this->adminOp('Admin: Invoices', 'List debit notes', 'invoices.view', [
+                    'parameters' => $this->listParameters(['customer_id' => $int, 'invoice_id' => $int, 'order_id' => $int], ['id', 'number', 'issued_at', 'total_amount', 'created_at'], 'Searches number, customer name and customer email.'),
+                    'responses' => ['200' => $this->paginated('Paginated debit notes', 'AdminDebitNote')],
+                ]),
+            ],
+            '/admin/debit-notes/{debitNote}' => [
+                'get' => $this->adminOp('Admin: Invoices', 'Debit note detail', 'invoices.view', [
+                    'parameters' => [$this->pathParam('debitNote')],
+                    'responses' => ['200' => $this->resource('Debit note', 'AdminDebitNote'), '404' => $notFound],
+                ]),
+            ],
+            '/admin/debit-notes/{debitNote}/pdf' => [
+                'get' => $this->adminOp('Admin: Invoices', 'Download the debit note PDF', 'invoices.view', [
+                    'parameters' => [$this->pathParam('debitNote')],
+                    'responses' => ['200' => $this->pdf(), '404' => $notFound],
+                ]),
+            ],
+            '/admin/products/{product}/prices' => [
+                'patch' => $this->adminOp('Admin: Products', 'Replace the per-currency override prices', 'products.update', [
+                    'parameters' => [$this->pathParam('product')],
+                    'requestBody' => $this->jsonBody(['currency_prices' => ['type' => 'object', 'additionalProperties' => ['type' => 'integer', 'minimum' => 0], 'description' => 'Currency code keyed minor units; codes left out are removed, {} clears all.']], ['currency_prices']),
+                    'responses' => ['200' => $this->resource('Product', 'AdminProduct'), '404' => $notFound, '422' => $invalid()],
+                ]),
+            ],
+            '/admin/products/{product}/images' => [
+                'post' => $this->adminOp('Admin: Products', 'Upload gallery photos (multipart, field images[])', 'products.update', [
+                    'parameters' => [$this->pathParam('product')],
+                    'requestBody' => [
+                        'required' => true,
+                        'content' => ['multipart/form-data' => ['schema' => ['type' => 'object', 'required' => ['images'], 'properties' => [
+                            'images' => ['type' => 'array', 'maxItems' => 10, 'items' => ['type' => 'string', 'format' => 'binary'], 'description' => 'JPEG, PNG, WebP or GIF, at most 4 MB each.'],
+                        ]]]],
+                    ],
+                    'responses' => ['201' => $this->resource('Product with gallery', 'AdminProduct'), '404' => $notFound, '422' => $invalid()],
+                ]),
+            ],
+            '/admin/products/{product}/images/{image}' => [
+                'patch' => $this->adminOp('Admin: Products', 'Make a photo primary or move it up or down', 'products.update', [
+                    'parameters' => [$this->pathParam('product'), $this->pathParam('image')],
+                    'requestBody' => $this->jsonBody(['primary' => ['type' => 'boolean', 'enum' => [true]], 'move' => $enum(['up', 'down'])]),
+                    'responses' => ['200' => $this->resource('Product with gallery', 'AdminProduct'), '404' => $notFound, '422' => $invalid()],
+                ]),
+                'delete' => $this->adminOp('Admin: Products', 'Remove a gallery photo (the next photo becomes primary)', 'products.update', [
+                    'parameters' => [$this->pathParam('product'), $this->pathParam('image')],
+                    'responses' => ['200' => $this->resource('Product with gallery', 'AdminProduct'), '404' => $notFound],
+                ]),
+            ],
+            '/admin/settings/groups' => [
+                'get' => $this->adminOp('Admin: Settings', 'Settings groups the staff user can open', 'settings.view', [
+                    'responses' => ['200' => ['description' => 'Groups', 'content' => ['application/json' => ['schema' => ['type' => 'object', 'properties' => ['data' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['id' => $str, 'label' => $str, 'description' => ['type' => 'string', 'nullable' => true]]]]]]]]]],
+                ]),
+            ],
+            '/admin/settings/groups/{group}' => [
+                'get' => $this->adminOp('Admin: Settings', 'Fields and values of one settings group (secrets omitted)', 'settings.view', [
+                    'parameters' => [$this->pathParam('group', 'string')],
+                    'responses' => ['200' => $this->resource('Settings group', 'SettingsGroup'), '404' => $notFound],
+                ]),
+                'patch' => $this->adminOp('Admin: Settings', 'Change settings in one group (partial; secret and image fields stay Admin-only)', 'settings.update', [
+                    'parameters' => [$this->pathParam('group', 'string')],
+                    'requestBody' => ['required' => true, 'content' => ['application/json' => ['schema' => ['type' => 'object', 'additionalProperties' => true, 'description' => 'Field key to new value, for example {"site_name": "Lamp Shop"}.']]]],
+                    'responses' => ['200' => $this->resource('Settings group', 'SettingsGroup'), '404' => $notFound, '422' => $invalid('Validation error, unknown or Admin-only field')],
+                ]),
+            ],
+            '/admin/currencies' => [
+                'get' => $this->adminOp('Admin: Currencies and taxes', 'List currencies', 'currencies.view', [
+                    'parameters' => $this->listParameters(['is_active' => $bool], ['id', 'code', 'name', 'is_active', 'created_at'], 'Searches code and name. Default sort: code.'),
+                    'responses' => ['200' => $this->paginated('Paginated currencies', 'AdminCurrency')],
+                ]),
+                'post' => $this->adminOp('Admin: Currencies and taxes', 'Create a currency', 'currencies.create', [
+                    'requestBody' => $this->jsonBody($this->currencyInputProperties(), ['code', 'name', 'precision', 'exchange_rate']),
+                    'responses' => ['201' => $this->resource('Currency', 'AdminCurrency'), '422' => $invalid()],
+                ]),
+            ],
+            '/admin/currencies/{currency}' => [
+                'get' => $this->adminOp('Admin: Currencies and taxes', 'Currency detail', 'currencies.view', [
+                    'parameters' => [$this->pathParam('currency')],
+                    'responses' => ['200' => $this->resource('Currency', 'AdminCurrency'), '404' => $notFound],
+                ]),
+                'patch' => $this->adminOp('Admin: Currencies and taxes', 'Update a currency (partial)', 'currencies.update', [
+                    'parameters' => [$this->pathParam('currency')],
+                    'requestBody' => $this->jsonBody($this->currencyInputProperties()),
+                    'responses' => ['200' => $this->resource('Currency', 'AdminCurrency'), '404' => $notFound, '422' => $invalid()],
+                ]),
+            ],
+            '/admin/tax-rates' => [
+                'get' => $this->adminOp('Admin: Currencies and taxes', 'List merchant tax rates', 'taxes.view', [
+                    'parameters' => $this->listParameters(['country' => ['type' => 'string', 'minLength' => 2, 'maxLength' => 2]], ['id', 'name', 'country', 'rate_bps', 'created_at'], 'Searches name and country. Default sort: country.'),
+                    'responses' => ['200' => $this->paginated('Paginated tax rates', 'AdminTaxRate')],
+                ]),
+                'post' => $this->adminOp('Admin: Currencies and taxes', 'Create a tax rate', 'taxes.manage', [
+                    'requestBody' => $this->jsonBody($this->taxRateInputProperties(), ['name', 'rate_bps']),
+                    'responses' => ['201' => $this->resource('Tax rate', 'AdminTaxRate'), '422' => $invalid()],
+                ]),
+            ],
+            '/admin/tax-rates/{taxRate}' => [
+                'get' => $this->adminOp('Admin: Currencies and taxes', 'Tax rate detail', 'taxes.view', [
+                    'parameters' => [$this->pathParam('taxRate')],
+                    'responses' => ['200' => $this->resource('Tax rate', 'AdminTaxRate'), '404' => $notFound],
+                ]),
+                'patch' => $this->adminOp('Admin: Currencies and taxes', 'Update a tax rate (partial)', 'taxes.manage', [
+                    'parameters' => [$this->pathParam('taxRate')],
+                    'requestBody' => $this->jsonBody($this->taxRateInputProperties()),
+                    'responses' => ['200' => $this->resource('Tax rate', 'AdminTaxRate'), '404' => $notFound, '422' => $invalid()],
+                ]),
+                'delete' => $this->adminOp('Admin: Currencies and taxes', 'Delete a tax rate', 'taxes.manage', [
+                    'parameters' => [$this->pathParam('taxRate')],
+                    'responses' => ['200' => $this->ok(), '404' => $notFound],
+                ]),
+            ],
+            '/admin/users' => [
+                'get' => $this->adminOp('Admin: Staff and roles', 'List staff users (users with at least one role)', 'users.view', [
+                    'parameters' => $this->listParameters(['role' => $str], ['id', 'name', 'email', 'created_at'], 'Searches name and email.'),
+                    'responses' => ['200' => $this->paginated('Paginated staff users', 'AdminUser')],
+                ]),
+                'post' => $this->adminOp('Admin: Staff and roles', 'Create a staff user with one grantable role', 'users.create', [
+                    'requestBody' => $this->jsonBody([
+                        'name' => $str,
+                        'email' => ['type' => 'string', 'format' => 'email'],
+                        'password' => ['type' => 'string', 'format' => 'password', 'description' => 'Must satisfy the store password policy. Write only.'],
+                        'role' => $str,
+                    ], ['name', 'email', 'password', 'role']),
+                    'responses' => ['201' => $this->resource('Staff user', 'AdminUser'), '422' => $invalid('Validation error or role not grantable')],
+                ]),
+            ],
+            '/admin/users/{user}' => [
+                'get' => $this->adminOp('Admin: Staff and roles', 'User detail with roles', 'users.view', [
+                    'parameters' => [$this->pathParam('user')],
+                    'responses' => ['200' => $this->resource('User', 'AdminUser'), '404' => $notFound],
+                ]),
+                'patch' => $this->adminOp('Admin: Staff and roles', 'Replace the roles of a user', 'users.update', [
+                    'parameters' => [$this->pathParam('user')],
+                    'requestBody' => $this->jsonBody(['roles' => ['type' => 'array', 'items' => ['type' => 'string']]], ['roles']),
+                    'responses' => ['200' => $this->resource('User', 'AdminUser'), '404' => $notFound, '422' => $invalid('Role not grantable, own roles, owner or last owner')],
+                ]),
+            ],
+            '/admin/roles' => [
+                'get' => $this->adminOp('Admin: Staff and roles', 'List roles', 'roles.view', [
+                    'parameters' => $this->listParameters([], ['id', 'name', 'created_at'], 'Searches the name. Default sort: name.'),
+                    'responses' => ['200' => $this->paginated('Paginated roles', 'AdminRole')],
+                ]),
+                'post' => $this->adminOp('Admin: Staff and roles', 'Create a role from permissions the staff user holds', 'roles.create', [
+                    'requestBody' => $this->jsonBody($this->roleInputProperties(), ['name']),
+                    'responses' => ['201' => $this->resource('Role', 'AdminRole'), '422' => $invalid()],
+                ]),
+            ],
+            '/admin/roles/{role}' => [
+                'get' => $this->adminOp('Admin: Staff and roles', 'Role detail', 'roles.view', [
+                    'parameters' => [$this->pathParam('role')],
+                    'responses' => ['200' => $this->resource('Role', 'AdminRole'), '404' => $notFound],
+                ]),
+                'patch' => $this->adminOp('Admin: Staff and roles', 'Rename a role or replace its permissions (partial)', 'roles.update', [
+                    'parameters' => [$this->pathParam('role')],
+                    'requestBody' => $this->jsonBody($this->roleInputProperties()),
+                    'responses' => ['200' => $this->resource('Role', 'AdminRole'), '404' => $notFound, '422' => $invalid()],
+                ]),
+                'delete' => $this->adminOp('Admin: Staff and roles', 'Delete an unused role', 'roles.delete', [
+                    'parameters' => [$this->pathParam('role')],
+                    'responses' => ['200' => $this->ok(), '404' => $notFound, '422' => $invalid('Owner role or still assigned')],
+                ]),
+            ],
+            '/admin/subscriptions' => [
+                'get' => $this->adminOp('Admin: Subscriptions', 'List subscriptions', 'subscriptions.view', [
+                    'parameters' => $this->listParameters(['status' => $enum(['pending', 'active', 'past_due', 'cancelled', 'ended']), 'customer_id' => $int, 'product_id' => $int], ['id', 'number', 'status', 'next_billing_at', 'created_at'], 'Searches number, customer name and customer email.'),
+                    'responses' => ['200' => $this->paginated('Paginated subscriptions', 'AdminSubscription')],
+                ]),
+            ],
+            '/admin/subscriptions/{subscription}' => [
+                'get' => $this->adminOp('Admin: Subscriptions', 'Subscription detail', 'subscriptions.view', [
+                    'parameters' => [$this->pathParam('subscription')],
+                    'responses' => ['200' => $this->resource('Subscription', 'AdminSubscription'), '404' => $notFound],
+                ]),
+            ],
+            '/admin/returns' => [
+                'get' => $this->adminOp('Admin: Fulfilment', 'List return requests', 'returns.view', [
+                    'parameters' => $this->listParameters(['status' => $enum(['requested', 'approved', 'rejected', 'received', 'completed', 'cancelled']), 'order_id' => $int, 'customer_id' => $int], ['id', 'status', 'requested_at', 'created_at'], 'Searches customer email and reason.'),
+                    'responses' => ['200' => $this->paginated('Paginated returns', 'AdminReturn')],
+                ]),
+            ],
+            '/admin/returns/{returnRequest}' => [
+                'get' => $this->adminOp('Admin: Fulfilment', 'Return request detail', 'returns.view', [
+                    'parameters' => [$this->pathParam('returnRequest')],
+                    'responses' => ['200' => $this->resource('Return request', 'AdminReturn'), '404' => $notFound],
+                ]),
+            ],
+            '/admin/shipments' => [
+                'get' => $this->adminOp('Admin: Fulfilment', 'List shipments', 'shipping.view', [
+                    'parameters' => $this->listParameters(['status' => $enum(['pending', 'processing', 'shipped', 'delivered', 'cancelled']), 'order_id' => $int], ['id', 'status', 'shipped_at', 'delivered_at', 'created_at'], 'Searches tracking number, carrier and external reference.'),
+                    'responses' => ['200' => $this->paginated('Paginated shipments', 'AdminShipment')],
+                ]),
+            ],
+            '/admin/shipments/{shipment}' => [
+                'get' => $this->adminOp('Admin: Fulfilment', 'Shipment detail', 'shipping.view', [
+                    'parameters' => [$this->pathParam('shipment')],
+                    'responses' => ['200' => $this->resource('Shipment', 'AdminShipment'), '404' => $notFound],
+                ]),
+            ],
+            '/admin/plan-changes' => [
+                'get' => $this->adminOp('Admin: Activity', 'List configured plan changes (upgrade and downgrade paths)', 'plan-changes.view', [
+                    'parameters' => $this->listParameters(['from_product_id' => $int, 'is_active' => $bool], ['id', 'sort', 'created_at'], 'Not searchable; use the filters. Default sort: sort.'),
+                    'responses' => ['200' => $this->paginated('Paginated plan changes')],
+                ]),
+            ],
+            '/admin/audit-logs' => [
+                'get' => $this->adminOp('Admin: Activity', 'List audit log entries (newest first)', 'audit.view', [
+                    'parameters' => $this->listParameters(['category' => $str, 'severity' => $str, 'outcome' => $str, 'actor_type' => $str, 'actor_id' => $int, 'action' => $str, 'subject_type' => $str, 'subject_id' => $int, 'request_id' => $str, 'from' => $date, 'to' => $date], ['id', 'created_at'], 'Not searchable with q; use the filters (action, subject_type and request_id match partially).'),
+                    'responses' => ['200' => $this->paginated('Paginated audit log', 'AdminAuditLog')],
+                ]),
+            ],
+            '/admin/audit-logs/{auditLog}' => [
+                'get' => $this->adminOp('Admin: Activity', 'Audit log entry', 'audit.view', [
+                    'parameters' => [$this->pathParam('auditLog')],
+                    'responses' => ['200' => $this->resource('Audit log entry', 'AdminAuditLog'), '404' => $notFound],
+                ]),
+            ],
+            '/admin/referrals' => [
+                'get' => $this->adminOp('Admin: Activity', 'List referral attributions', 'referrals.view', [
+                    'parameters' => $this->listParameters(['status' => $enum(['pending', 'review', 'posted', 'no_reward', 'void']), 'referrer_customer_id' => $int], ['id', 'status', 'created_at'], 'Searches the referral code.'),
+                    'responses' => ['200' => $this->paginated('Paginated referral attributions')],
+                ]),
+            ],
+            '/admin/referral-codes' => [
+                'get' => $this->adminOp('Admin: Activity', 'List referral codes', 'referrals.view', [
+                    'parameters' => $this->listParameters(['customer_id' => $int, 'is_active' => $bool], ['id', 'code', 'uses_count', 'created_at'], 'Searches the code.'),
+                    'responses' => ['200' => $this->paginated('Paginated referral codes')],
+                ]),
+            ],
+        ];
+    }
+
+    /** @return array<string, array<string, mixed>> */
+    private function currencyInputProperties(): array
+    {
+        return [
+            'code' => ['type' => 'string', 'minLength' => 3, 'maxLength' => 3, 'description' => 'Stored upper-cased; unique.'],
+            'name' => ['type' => 'string', 'maxLength' => 255],
+            'prefix' => ['type' => 'string', 'maxLength' => 16, 'nullable' => true],
+            'suffix' => ['type' => 'string', 'maxLength' => 16, 'nullable' => true],
+            'precision' => ['type' => 'integer', 'minimum' => 0, 'maximum' => 6],
+            'exchange_rate' => ['type' => 'string', 'description' => 'Positive decimal; forced to 1 for the base currency.'],
+            'is_active' => ['type' => 'boolean'],
+        ];
+    }
+
+    /** @return array<string, array<string, mixed>> */
+    private function taxRateInputProperties(): array
+    {
+        return [
+            'name' => ['type' => 'string', 'maxLength' => 255],
+            'rate_bps' => ['type' => 'integer', 'minimum' => 0, 'maximum' => 100000],
+            'country' => ['type' => 'string', 'nullable' => true, 'description' => 'ISO 3166-1 alpha-2; one rate per country.'],
+            'region' => ['type' => 'string', 'nullable' => true],
+            'is_active' => ['type' => 'boolean'],
+            'is_disabled' => ['type' => 'boolean', 'description' => 'Turns tax off for the country (rate 0); requires a country.'],
+            'applies_to_shipping' => ['type' => 'boolean'],
+        ];
+    }
+
+    /** @return array<string, array<string, mixed>> */
+    private function roleInputProperties(): array
+    {
+        return [
+            'name' => ['type' => 'string', 'pattern' => '^[a-z0-9_\-]+$', 'maxLength' => 64],
+            'permissions' => ['type' => 'array', 'items' => ['type' => 'string'], 'description' => 'Registered permission keys the staff user holds.'],
         ];
     }
 

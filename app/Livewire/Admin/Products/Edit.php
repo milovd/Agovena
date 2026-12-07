@@ -10,6 +10,7 @@ use App\Agovena\Catalog\Capabilities\ProductCapabilityManager;
 use App\Agovena\Catalog\Capabilities\ProductCapabilityRegistry;
 use App\Agovena\Catalog\Contracts\ProductStock;
 use App\Agovena\Catalog\DeleteProduct;
+use App\Agovena\Catalog\ProductGallery;
 use App\Agovena\Catalog\SyncProductCurrencyPrices;
 use App\Agovena\Catalog\UpdateProduct;
 use App\Agovena\Extensions\ExtensionConfigurationStatus;
@@ -22,12 +23,9 @@ use App\Enums\ProductStatus;
 use App\Models\Category;
 use App\Models\Currency;
 use App\Models\Product;
-use App\Models\ProductImage;
 use App\Models\ProvisioningServer;
 use App\Support\MoneyFormatter;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Livewire\Component;
@@ -291,103 +289,48 @@ final class Edit extends Component
         }
     }
 
-    public function updatedUploads(): void
+    public function updatedUploads(ProductGallery $gallery): void
     {
         $this->authorize('products.update');
 
         $this->validate([
             'uploads' => ['required'],
-            'uploads.*' => ['image', 'mimes:jpeg,jpg,png,webp,gif', 'max:4096'],
+            'uploads.*' => ['image', 'mimes:'.ProductGallery::ALLOWED_MIMES, 'max:'.ProductGallery::MAX_KILOBYTES],
         ]);
 
         $files = is_array($this->uploads) ? $this->uploads : [$this->uploads];
-        $sort = (int) $this->product->images()->max('sort');
-
-        foreach ($files as $file) {
-            if (! $file instanceof TemporaryUploadedFile) {
-                continue;
-            }
-            $path = $file->store('products/'.$this->product->id, 'public');
-            $sort++;
-            ProductImage::query()->create([
-                'product_id' => $this->product->id,
-                'path' => $path,
-                'sort' => $sort,
-            ]);
-
-            if (blank($this->product->image_path)) {
-                $this->product->forceFill(['image_path' => $path])->save();
-            }
-        }
+        $gallery->add($this->product, array_filter(
+            $files,
+            static fn (mixed $file): bool => $file instanceof TemporaryUploadedFile,
+        ));
 
         $this->uploads = null;
         $this->product->refresh()->load('images');
         session()->flash('status', __('admin.products.flash.photos_uploaded'));
     }
 
-    public function setPrimaryImage(int $imageId): void
+    public function setPrimaryImage(int $imageId, ProductGallery $gallery): void
     {
         $this->authorize('products.update');
 
-        $image = ProductImage::query()
-            ->where('product_id', $this->product->id)
-            ->whereKey($imageId)
-            ->firstOrFail();
-
-        $this->product->forceFill(['image_path' => $image->path])->save();
+        $gallery->setPrimary($this->product, $gallery->find($this->product, $imageId));
         $this->product->refresh()->load('images');
         session()->flash('status', __('admin.products.flash.primary_updated'));
     }
 
-    public function moveImage(int $imageId, string $direction): void
+    public function moveImage(int $imageId, string $direction, ProductGallery $gallery): void
     {
         $this->authorize('products.update');
 
-        $image = ProductImage::query()
-            ->where('product_id', $this->product->id)
-            ->whereKey($imageId)
-            ->firstOrFail();
-
-        $swap = ProductImage::query()
-            ->where('product_id', $this->product->id)
-            ->when(
-                $direction === 'up',
-                fn ($q) => $q->where('sort', '<', $image->sort)->orderByDesc('sort'),
-                fn ($q) => $q->where('sort', '>', $image->sort)->orderBy('sort'),
-            )
-            ->first();
-
-        if ($swap === null) {
-            return;
-        }
-
-        DB::transaction(function () use ($image, $swap): void {
-            $current = $image->sort;
-            $image->forceFill(['sort' => $swap->sort])->save();
-            $swap->forceFill(['sort' => $current])->save();
-        });
-
+        $gallery->move($this->product, $gallery->find($this->product, $imageId), $direction);
         $this->product->refresh()->load('images');
     }
 
-    public function removeImage(int $imageId): void
+    public function removeImage(int $imageId, ProductGallery $gallery): void
     {
         $this->authorize('products.update');
 
-        $image = ProductImage::query()
-            ->where('product_id', $this->product->id)
-            ->whereKey($imageId)
-            ->firstOrFail();
-
-        Storage::disk('public')->delete($image->path);
-        $wasPrimary = $this->product->image_path === $image->path;
-        $image->delete();
-
-        if ($wasPrimary) {
-            $next = $this->product->images()->orderBy('sort')->first();
-            $this->product->forceFill(['image_path' => $next?->path])->save();
-        }
-
+        $gallery->remove($this->product, $gallery->find($this->product, $imageId));
         $this->product->refresh()->load('images');
         session()->flash('status', __('admin.products.flash.photo_removed'));
     }

@@ -52,14 +52,19 @@ export function registerCustomizerComponents(Alpine) {
                 this.resizer.observe(this.stage);
             }
             // The device buttons re-render the root's data-device; the device itself is left alone by Livewire.
-            this.modeWatcher = new MutationObserver(() => this.fit());
+            // The Store / Admin switch re-renders data-preview-url: the frame then loads that page.
+            this.modeWatcher = new MutationObserver(() => {
+                this.followPreviewUrl();
+                this.fit();
+            });
             // The device animates its size; measure again once it settled.
             this.device?.addEventListener('transitionend', (event) => {
                 if (event.target === this.device) {
                     this.fit();
                 }
             });
-            this.modeWatcher.observe(this.$root, { attributes: true, attributeFilter: ['data-device'] });
+            this.modeWatcher.observe(this.$root, { attributes: true, attributeFilter: ['data-device', 'data-preview-url'] });
+            this.previewUrl = this.$root.dataset.previewUrl;
             this.fit();
         },
 
@@ -212,6 +217,16 @@ export function registerCustomizerComponents(Alpine) {
         debounce(key, callback, wait) {
             clearTimeout(this.timers[key]);
             this.timers[key] = setTimeout(callback, wait);
+        },
+
+        followPreviewUrl() {
+            const url = this.$root.dataset.previewUrl;
+            if (!this.frame || !url || url === this.previewUrl) {
+                return;
+            }
+            this.previewUrl = url;
+            this.loading = true;
+            this.frame.src = url;
         },
 
         reloadPreview() {

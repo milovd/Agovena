@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" data-theme="light">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" data-theme="light"@if (app(\App\Agovena\Theme\ThemePreview::class)->isActive()) data-ag-admin-preview data-ag-preview-blocked="{{ route('admin.appearance.customize', absolute: false) }} {{ route('admin.appearance.navigation', absolute: false) }}" @endif>
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -40,15 +40,14 @@
     @vite($adminAssets)
     @php
         // Colours changed in the customizer carry into the Admin; the theme tokens keep their shipped values otherwise.
-        $adminColors = app(\App\Agovena\Theme\ThemeManager::class)->config()->customizedColors();
+        // Inside the customizer's Admin preview this config carries the editor's unsaved draft.
+        $adminColorVariables = app(\App\Agovena\Theme\ThemeManager::class)->config()->customizedColorVariables();
     @endphp
-    @if ($adminColors['light'] !== [] || $adminColors['dark'] !== [])
+    @if ($adminColorVariables !== [])
         <style id="ag-admin-theme-colors">
             :root {
-                @foreach ($adminColors as $mode => $colors)
-                    @foreach ($colors as $name => $color)
-                        --theme-custom-{{ $mode }}-{{ str_replace('_', '-', $name) }}: {{ $color }};
-                    @endforeach
+                @foreach ($adminColorVariables as $variable => $color)
+                    {{ $variable }}: {{ $color }};
                 @endforeach
             }
         </style>

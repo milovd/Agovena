@@ -623,6 +623,25 @@ final class ThemeConfig
         return $out;
     }
 
+    /**
+     * The customized colours as the CSS custom properties a theme's Admin tokens read, e.g.
+     * "--theme-custom-dark-accent-foreground" => "#0b1220". The Admin layout prints them and the
+     * customizer sends them to the browser after a save, so both use this one mapping.
+     *
+     * @return array<string, string>
+     */
+    public function customizedColorVariables(): array
+    {
+        $variables = [];
+        foreach ($this->customizedColors() as $mode => $colors) {
+            foreach ($colors as $name => $color) {
+                $variables['--theme-custom-'.$mode.'-'.str_replace('_', '-', $name)] = $color;
+            }
+        }
+
+        return $variables;
+    }
+
     /** White or near-black text, whichever reads on the given colour (WCAG relative luminance). */
     public static function readableOn(string $hex): string
     {

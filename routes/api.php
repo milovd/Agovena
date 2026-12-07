@@ -5,15 +5,26 @@ declare(strict_types=1);
 use App\Agovena\Api\ApiTokenAbilities;
 use App\Agovena\Api\OpenApiDocument;
 use App\Http\Controllers\Api\V1\AccountController;
+use App\Http\Controllers\Api\V1\Admin\ActivityController as AdminActivityController;
 use App\Http\Controllers\Api\V1\Admin\CategoriesController as AdminCategoriesController;
 use App\Http\Controllers\Api\V1\Admin\CreditNotesController as AdminCreditNotesController;
+use App\Http\Controllers\Api\V1\Admin\CurrenciesController as AdminCurrenciesController;
 use App\Http\Controllers\Api\V1\Admin\CustomersController as AdminCustomersController;
+use App\Http\Controllers\Api\V1\Admin\DebitNotesController as AdminDebitNotesController;
 use App\Http\Controllers\Api\V1\Admin\DiscountsController as AdminDiscountsController;
+use App\Http\Controllers\Api\V1\Admin\FulfilmentController as AdminFulfilmentController;
+use App\Http\Controllers\Api\V1\Admin\InvoiceDocumentsController as AdminInvoiceDocumentsController;
 use App\Http\Controllers\Api\V1\Admin\InvoicesController as AdminInvoicesController;
+use App\Http\Controllers\Api\V1\Admin\OrderInvoicesController as AdminOrderInvoicesController;
 use App\Http\Controllers\Api\V1\Admin\OrdersController as AdminOrdersController;
+use App\Http\Controllers\Api\V1\Admin\ProductMediaController as AdminProductMediaController;
 use App\Http\Controllers\Api\V1\Admin\ProductsController as AdminProductsController;
+use App\Http\Controllers\Api\V1\Admin\RolesController as AdminRolesController;
 use App\Http\Controllers\Api\V1\Admin\SettingsController as AdminSettingsController;
+use App\Http\Controllers\Api\V1\Admin\SubscriptionsController as AdminSubscriptionsController;
 use App\Http\Controllers\Api\V1\Admin\SupportTicketsController as AdminSupportTicketsController;
+use App\Http\Controllers\Api\V1\Admin\TaxRatesController as AdminTaxRatesController;
+use App\Http\Controllers\Api\V1\Admin\UsersController as AdminUsersController;
 use App\Http\Controllers\Api\V1\Admin\WebhooksController as AdminWebhooksController;
 use App\Http\Controllers\Api\V1\CatalogController;
 use App\Http\Controllers\Api\V1\CheckoutController;
@@ -87,6 +98,10 @@ Route::prefix('v1')->name('v1.')->group(function (): void {
         Route::middleware('api.permission:products.update')->group(function (): void {
             Route::patch('/products/{product}', [AdminProductsController::class, 'update'])->name('products.update');
             Route::patch('/products/{product}/status', [AdminProductsController::class, 'updateStatus'])->name('products.status');
+            Route::patch('/products/{product}/prices', [AdminProductMediaController::class, 'updatePrices'])->name('products.prices');
+            Route::post('/products/{product}/images', [AdminProductMediaController::class, 'storeImages'])->name('products.images.store');
+            Route::patch('/products/{product}/images/{image}', [AdminProductMediaController::class, 'updateImage'])->whereNumber('image')->name('products.images.update');
+            Route::delete('/products/{product}/images/{image}', [AdminProductMediaController::class, 'destroyImage'])->whereNumber('image')->name('products.images.destroy');
         });
         Route::middleware('api.permission:products.delete')->delete('/products/{product}', [AdminProductsController::class, 'destroy'])->name('products.destroy');
 
@@ -111,7 +126,19 @@ Route::prefix('v1')->name('v1.')->group(function (): void {
             Route::get('/orders', [AdminOrdersController::class, 'index'])->name('orders.index');
             Route::get('/orders/{order}', [AdminOrdersController::class, 'show'])->name('orders.show');
         });
+        Route::middleware('api.permission:orders.create')->post('/orders', [AdminOrdersController::class, 'store'])->name('orders.store');
+        Route::middleware('api.permission:orders.update')->group(function (): void {
+            Route::patch('/orders/{order}', [AdminOrdersController::class, 'update'])->name('orders.update');
+            Route::post('/orders/{order}/customer', [AdminOrdersController::class, 'changeCustomer'])->name('orders.customer');
+        });
         Route::middleware('api.permission:payments.record')->post('/orders/{order}/payments', [AdminOrdersController::class, 'recordPayment'])->name('orders.payments.store');
+        Route::middleware('api.permission:payments.refund')->post('/orders/{order}/refunds', [AdminOrdersController::class, 'refund'])->name('orders.refunds.store');
+        Route::middleware('api.permission:invoices.manage')->group(function (): void {
+            Route::post('/orders/{order}/invoice', [AdminOrderInvoicesController::class, 'issue'])->name('orders.invoice.issue');
+            Route::post('/orders/{order}/invoice/reissue', [AdminOrderInvoicesController::class, 'reissue'])->name('orders.invoice.reissue');
+            Route::post('/orders/{order}/invoices', [AdminOrderInvoicesController::class, 'link'])->name('orders.invoices.link');
+            Route::delete('/orders/{order}/invoices/{invoice}', [AdminOrderInvoicesController::class, 'unlink'])->name('orders.invoices.unlink');
+        });
         Route::middleware('api.permission:orders.cancel,invoices.void')->post('/orders/{order}/cancel', [AdminOrdersController::class, 'cancel'])->name('orders.cancel');
         Route::middleware('api.permission:orders.delete')->delete('/orders/{order}', [AdminOrdersController::class, 'destroy'])->name('orders.destroy');
 
@@ -127,6 +154,13 @@ Route::prefix('v1')->name('v1.')->group(function (): void {
             Route::get('/credit-notes', [AdminCreditNotesController::class, 'index'])->name('credit-notes.index');
             Route::get('/credit-notes/{creditNote}', [AdminCreditNotesController::class, 'show'])->name('credit-notes.show');
             Route::get('/credit-notes/{creditNote}/pdf', [AdminCreditNotesController::class, 'pdf'])->name('credit-notes.pdf');
+        });
+        Route::middleware('api.permission:invoices.credit')->post('/invoices/{invoice}/credit-notes', [AdminInvoiceDocumentsController::class, 'creditNote'])->name('invoices.credit-notes.store');
+        Route::middleware('api.permission:invoices.debit')->post('/invoices/{invoice}/debit-notes', [AdminInvoiceDocumentsController::class, 'debitNote'])->name('invoices.debit-notes.store');
+        Route::middleware('api.permission:invoices.view')->group(function (): void {
+            Route::get('/debit-notes', [AdminDebitNotesController::class, 'index'])->name('debit-notes.index');
+            Route::get('/debit-notes/{debitNote}', [AdminDebitNotesController::class, 'show'])->name('debit-notes.show');
+            Route::get('/debit-notes/{debitNote}/pdf', [AdminDebitNotesController::class, 'pdf'])->name('debit-notes.pdf');
         });
 
         Route::middleware('api.permission:discounts.view')->group(function (): void {
@@ -159,6 +193,65 @@ Route::prefix('v1')->name('v1.')->group(function (): void {
             Route::delete('/webhooks/{webhook}', [AdminWebhooksController::class, 'destroy'])->name('webhooks.destroy');
         });
 
-        Route::middleware('api.permission:settings.view')->get('/settings/store', [AdminSettingsController::class, 'store'])->name('settings.store');
+        Route::middleware('api.permission:settings.view')->group(function (): void {
+            Route::get('/settings/store', [AdminSettingsController::class, 'store'])->name('settings.store');
+            Route::get('/settings/groups', [AdminSettingsController::class, 'groups'])->name('settings.groups.index');
+            Route::get('/settings/groups/{group}', [AdminSettingsController::class, 'show'])->name('settings.groups.show');
+        });
+        Route::middleware('api.permission:settings.update')->patch('/settings/groups/{group}', [AdminSettingsController::class, 'update'])->name('settings.groups.update');
+
+        Route::middleware('api.permission:currencies.view')->group(function (): void {
+            Route::get('/currencies', [AdminCurrenciesController::class, 'index'])->name('currencies.index');
+            Route::get('/currencies/{currency}', [AdminCurrenciesController::class, 'show'])->name('currencies.show');
+        });
+        Route::middleware('api.permission:currencies.create')->post('/currencies', [AdminCurrenciesController::class, 'store'])->name('currencies.store');
+        Route::middleware('api.permission:currencies.update')->patch('/currencies/{currency}', [AdminCurrenciesController::class, 'update'])->name('currencies.update');
+
+        Route::middleware('api.permission:taxes.view')->group(function (): void {
+            Route::get('/tax-rates', [AdminTaxRatesController::class, 'index'])->name('tax-rates.index');
+            Route::get('/tax-rates/{taxRate}', [AdminTaxRatesController::class, 'show'])->name('tax-rates.show');
+        });
+        Route::middleware('api.permission:taxes.manage')->group(function (): void {
+            Route::post('/tax-rates', [AdminTaxRatesController::class, 'store'])->name('tax-rates.store');
+            Route::patch('/tax-rates/{taxRate}', [AdminTaxRatesController::class, 'update'])->name('tax-rates.update');
+            Route::delete('/tax-rates/{taxRate}', [AdminTaxRatesController::class, 'destroy'])->name('tax-rates.destroy');
+        });
+
+        Route::middleware('api.permission:users.view')->group(function (): void {
+            Route::get('/users', [AdminUsersController::class, 'index'])->name('users.index');
+            Route::get('/users/{user}', [AdminUsersController::class, 'show'])->name('users.show');
+        });
+        Route::middleware('api.permission:users.create')->post('/users', [AdminUsersController::class, 'store'])->name('users.store');
+        Route::middleware('api.permission:users.update')->patch('/users/{user}', [AdminUsersController::class, 'update'])->name('users.update');
+
+        Route::middleware('api.permission:roles.view')->group(function (): void {
+            Route::get('/roles', [AdminRolesController::class, 'index'])->name('roles.index');
+            Route::get('/roles/{role}', [AdminRolesController::class, 'show'])->whereNumber('role')->name('roles.show');
+        });
+        Route::middleware('api.permission:roles.create')->post('/roles', [AdminRolesController::class, 'store'])->name('roles.store');
+        Route::middleware('api.permission:roles.update')->patch('/roles/{role}', [AdminRolesController::class, 'update'])->whereNumber('role')->name('roles.update');
+        Route::middleware('api.permission:roles.delete')->delete('/roles/{role}', [AdminRolesController::class, 'destroy'])->whereNumber('role')->name('roles.destroy');
+
+        Route::middleware('api.permission:subscriptions.view')->group(function (): void {
+            Route::get('/subscriptions', [AdminSubscriptionsController::class, 'index'])->name('subscriptions.index');
+            Route::get('/subscriptions/{subscription}', [AdminSubscriptionsController::class, 'show'])->name('subscriptions.show');
+        });
+        Route::middleware('api.permission:returns.view')->group(function (): void {
+            Route::get('/returns', [AdminFulfilmentController::class, 'returns'])->name('returns.index');
+            Route::get('/returns/{returnRequest}', [AdminFulfilmentController::class, 'showReturn'])->name('returns.show');
+        });
+        Route::middleware('api.permission:shipping.view')->group(function (): void {
+            Route::get('/shipments', [AdminFulfilmentController::class, 'shipments'])->name('shipments.index');
+            Route::get('/shipments/{shipment}', [AdminFulfilmentController::class, 'showShipment'])->name('shipments.show');
+        });
+        Route::middleware('api.permission:plan-changes.view')->get('/plan-changes', [AdminActivityController::class, 'planChanges'])->name('plan-changes.index');
+        Route::middleware('api.permission:audit.view')->group(function (): void {
+            Route::get('/audit-logs', [AdminActivityController::class, 'auditLogs'])->name('audit-logs.index');
+            Route::get('/audit-logs/{auditLog}', [AdminActivityController::class, 'auditLog'])->name('audit-logs.show');
+        });
+        Route::middleware('api.permission:referrals.view')->group(function (): void {
+            Route::get('/referrals', [AdminActivityController::class, 'referrals'])->name('referrals.index');
+            Route::get('/referral-codes', [AdminActivityController::class, 'referralCodes'])->name('referral-codes.index');
+        });
     });
 });

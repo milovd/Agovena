@@ -59,6 +59,15 @@ final class AdminProductResource extends JsonResource
                 ->filter()
                 ->values()
                 ->all(),
+            'gallery' => $product->images
+                ->map(static fn ($image): array => [
+                    'id' => $image->id,
+                    'url' => PublicMedia::url($image->path),
+                    'sort' => $image->sort,
+                    'is_primary' => $image->path === $product->image_path,
+                ])
+                ->values()
+                ->all(),
             'capabilities' => $product->capabilities->pluck('capability')->values()->all(),
             'created_at' => $product->created_at?->toIso8601String(),
             'updated_at' => $product->updated_at?->toIso8601String(),

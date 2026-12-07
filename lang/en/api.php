@@ -28,5 +28,11 @@ return [
     'customers' => [
         'anonymized' => 'This customer has been anonymized and can no longer be changed.',
     ],
+    'admin' => [
+        'no_open_invoice' => 'This order has no open invoice to reissue.',
+        'no_payment' => 'This order has no payment to refund.',
+        'setting_unknown' => 'This setting does not exist in this group.',
+        'setting_read_only' => 'This setting can only be changed in Admin.',
+    ],
     'maintenance' => 'The store is temporarily closed for maintenance. Try again later.',
 ];

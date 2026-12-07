@@ -19,6 +19,8 @@ final class Customize extends Component
 {
     public const TABS = ['homepage', 'header', 'storefront', 'design', 'texts'];
 
+    public const PREVIEW_AREAS = ['store', 'admin'];
+
     /** Opened from the URL too (?tab=header), so other screens can link straight to a tab. */
     #[Url(as: 'tab', except: 'homepage')]
     public string $tab = 'homepage';
@@ -50,6 +52,9 @@ final class Customize extends Component
     public ?int $selectedSection = null;
 
     public string $device = 'desktop';
+
+    /** What the preview frame shows: the store, or an Admin page with the draft colours. */
+    public string $previewArea = 'store';
 
     /** Identifies this editing session's unsaved draft for the preview frame. */
     #[Locked]
@@ -145,6 +150,19 @@ final class Customize extends Component
     public function setDevice(string $device): void
     {
         $this->device = in_array($device, ['desktop', 'tablet', 'mobile'], true) ? $device : 'desktop';
+    }
+
+    public function setPreviewArea(string $area): void
+    {
+        $this->previewArea = in_array($area, self::PREVIEW_AREAS, true) ? $area : self::PREVIEW_AREAS[0];
+    }
+
+    /** The frame address for the chosen area; both carry this session's draft token. */
+    private function previewUrl(): string
+    {
+        $route = $this->previewArea === 'admin' ? 'admin.dashboard' : 'storefront.home';
+
+        return route($route, [ThemePreview::QUERY_KEY => $this->previewToken]);
     }
 
     private function storeDraft(ThemeManager $themes): void
@@ -280,6 +298,8 @@ final class Customize extends Component
         $flat['texts'] = $themes->config()->normalizeTexts($this->texts);
         $themes->config()->setMany($flat);
         $this->savedHash = $this->savedFingerprint($themes);
+        // The page hosting the editor repaints its Admin chrome with the saved colours, no reload needed.
+        $this->dispatch('agovena-theme-colors-saved', variables: $themes->config()->customizedColorVariables());
 
         session()->flash('status', __('admin.appearance.customize.saved'));
     }
@@ -548,7 +568,7 @@ final class Customize extends Component
             'activeLook' => $this->tab === 'design' ? $schema->activeLook(Arr::dot($this->values)) : null,
             'tabs' => array_combine(self::TABS, array_map(static fn (string $key): string => __('admin.appearance.customize.tabs.'.$key), self::TABS)),
             'textPanel' => $this->tab === 'texts' ? $this->textPanel() : null,
-            'previewUrl' => route('storefront.home', [ThemePreview::QUERY_KEY => $this->previewToken]),
+            'previewUrl' => $this->previewUrl(),
             'dirty' => $this->savedFingerprint($themes) !== $this->savedHash,
             'config' => $themes->config($theme),
             'locales' => array_intersect_key((array) config('agovena.locales', []), array_flip(ThemeConfig::locales())),
