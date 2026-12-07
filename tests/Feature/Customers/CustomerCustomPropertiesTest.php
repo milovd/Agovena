@@ -231,7 +231,7 @@ test('gdpr export includes custom properties and anonymize wipes them', function
     expect($export['custom_properties'][0]['value'] ?? null)->toBe('NL555')
         ->and($export['consent_history'][0]['choice'] ?? null)->toBe('necessary');
 
-    app(AnonymizeCustomer::class)->handle($customer);
+    app(AnonymizeCustomer::class)->handle($customer, $this->createStaff());
 
     expect(app(CustomerPropertyService::class)->valuesMap($customer->fresh()))->toBe([]);
 });

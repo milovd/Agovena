@@ -209,7 +209,7 @@
                                         ><x-ag.icon :name="auth()->user()->can('customers.manage') ? 'pencil' : 'eye'" :size="16" /></a>
                                     @endcan
                                     @can('customers.manage')
-                                        @if (! $customer->anonymized_at)
+                                        @if (! $customer->anonymized_at && ! in_array($customer->id, $protectedCustomerIds, true))
                                             <button type="button" class="ag-icon-btn ag-icon-btn--danger" wire:click="deleteCustomer({{ $customer->id }})" wire:confirm="{{ __('admin.customers.delete_confirm') }}" title="{{ __('common.delete') }}" aria-label="{{ __('common.delete') }}: {{ $customer->name }}"><x-ag.icon name="trash" :size="16" /></button>
                                         @endif
                                     @endcan

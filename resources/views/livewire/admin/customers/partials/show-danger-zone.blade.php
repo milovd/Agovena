@@ -6,7 +6,7 @@
             <h2 id="actions-heading" class="ag-card__title">{{ __('admin.customers.actions_heading') }}</h2>
             <p class="ag-card__description">{{ __('admin.customers.actions_lede') }}</p>
         </header>
-        @if (! $customer->anonymized_at)
+        @if (! $customer->anonymized_at && $accountRemovable)
             <div class="ag-card__content customer-workspace__danger-action">
                 <strong>{{ __('admin.customers.anonymize_heading') }}</strong>
                 <p>{{ __('admin.customers.anonymize_lede') }}</p>

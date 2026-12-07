@@ -7,6 +7,7 @@ namespace App\Livewire\Admin\Customers;
 use App\Agovena\Admin\AdminRegistrar;
 use App\Agovena\Admin\AdminRoleAssignmentPolicy;
 use App\Agovena\Admin\CreateStaffUser;
+use App\Agovena\Admin\StaffAccountGuard;
 use App\Agovena\Customer\DeleteSelectedCustomers;
 use App\Agovena\Permissions\SyncRegisteredPermissions;
 use App\Agovena\Privacy\AnonymizeCustomer;
@@ -14,6 +15,7 @@ use App\Enums\OrderStatus;
 use App\Livewire\Concerns\RequiresRecentPassword;
 use App\Models\Customer;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Auth;
@@ -140,31 +142,44 @@ final class Index extends Component
         $this->resetUserForm();
     }
 
-    public function deleteCustomer(int $customerId, AnonymizeCustomer $anonymize): void
+    public function deleteCustomer(int $customerId, AnonymizeCustomer $anonymize, StaffAccountGuard $accounts): void
     {
         $this->authorize('customers.manage');
-
-        if (! $this->requireRecentPassword('delete', ['customerId' => $customerId])) {
-            return;
-        }
 
         $customer = Customer::query()->findOrFail($customerId);
         if ($customer->anonymized_at !== null) {
             return;
         }
 
-        $anonymize->handle($customer);
+        $accounts->assertCanRemove($this->actor(), $customer);
+
+        if (! $this->requireRecentPassword('delete', ['customerId' => $customerId])) {
+            return;
+        }
+
+        $anonymize->handle($customer, $this->actor());
         session()->flash('status', __('admin.customers.deleted'));
         $this->resetPage();
     }
 
-    public function render(AdminRegistrar $admin, AdminRoleAssignmentPolicy $rolePolicy)
+    public function render(AdminRegistrar $admin, AdminRoleAssignmentPolicy $rolePolicy, StaffAccountGuard $accounts)
     {
         $this->authorize('customers.view');
 
+        $customers = $this->visibleCustomers();
+        $actor = $this->actor();
+        $accountUsers = $customers->getCollection()->pluck('user')->filter();
+        if ($accountUsers->isNotEmpty()) {
+            (new EloquentCollection($accountUsers->all()))->loadMissing(['roles.permissions', 'permissions']);
+        }
+
         return view('livewire.admin.customers.index', [
-            'customers' => $this->visibleCustomers(),
-            'roles' => $rolePolicy->grantableRoles($this->actor()),
+            'customers' => $customers,
+            'protectedCustomerIds' => $customers->getCollection()
+                ->reject(fn (Customer $customer): bool => $accounts->canRemove($actor, $customer))
+                ->pluck('id')
+                ->all(),
+            'roles' => $rolePolicy->grantableRoles($actor),
         ])->layout('layouts.admin', [
             'title' => __('admin.customers.title'),
             'navigation' => $admin->navigationItems(),

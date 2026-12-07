@@ -65,7 +65,7 @@ test('gdpr anonymization keeps order rows', function () {
         'customer_email' => $customer->email,
     ]);
 
-    app(AnonymizeCustomer::class)->handle($customer);
+    app(AnonymizeCustomer::class)->handle($customer, $this->createStaff());
 
     expect(Order::query()->whereKey($order->id)->exists())->toBeTrue()
         ->and($order->fresh()?->customer_id)->toBe($customer->id)
@@ -81,7 +81,7 @@ test('gdpr anonymization clears customer two factor material', function () {
         'two_factor_confirmed_at' => now(),
     ])->save();
 
-    app(AnonymizeCustomer::class)->handle($customer);
+    app(AnonymizeCustomer::class)->handle($customer, $this->createStaff());
 
     $user = $customer->user?->fresh();
     expect($user?->two_factor_secret)->toBeNull()
@@ -95,7 +95,7 @@ test('gdpr anonymization revokes the customer api tokens', function () {
 
     expect($customer->user?->tokens()->count())->toBe(1);
 
-    app(AnonymizeCustomer::class)->handle($customer);
+    app(AnonymizeCustomer::class)->handle($customer, $this->createStaff());
 
     expect($customer->user?->fresh()?->tokens()->count())->toBe(0);
 });

@@ -16,7 +16,7 @@
                     <dd><span class="ag-badge {{ $user->hasTwoFactorEnabled() ? 'ag-badge--success' : '' }}">{{ $user->hasTwoFactorEnabled() ? __('admin.customers.two_factor_on') : __('admin.customers.two_factor_off') }}</span></dd>
                 </div>
             </dl>
-            @can('customers.manage')
+            @if ($accountManageable && auth()->user()?->can('customers.manage'))
                 <div class="customer-workspace__security-actions">
                     @if ($user->hasVerifiedEmail())
                         <button class="ag-btn ag-btn--secondary ag-btn--sm" type="button" wire:click="markEmailUnverified" wire:confirm="{{ __('admin.customers.mark_email_unverified_confirm') }}">{{ __('admin.customers.mark_email_unverified') }}</button>
@@ -24,9 +24,9 @@
                         <button class="ag-btn ag-btn--secondary ag-btn--sm" type="button" wire:click="markEmailVerified" wire:confirm="{{ __('admin.customers.mark_email_verified_confirm') }}">{{ __('admin.customers.mark_email_verified') }}</button>
                     @endif
                 </div>
-            @endcan
+            @endif
         </div>
-        @can('customers.manage')
+        @if ($accountManageable && auth()->user()?->can('customers.manage'))
             @if ($user->hasTwoFactorEnabled())
                 <div class="ag-card__content customer-workspace__subsection">
                     <div class="customer-workspace__security-warning">
@@ -59,7 +59,7 @@
                     </footer>
                 </form>
             @endif
-        @endcan
+        @endif
     @else
         <div class="ag-card__content">
             <p class="customer-workspace__empty">{{ __('admin.customers.password_no_user') }}</p>

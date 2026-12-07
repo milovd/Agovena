@@ -900,7 +900,7 @@ final class OpenApiDocument
                 'patch' => $this->adminOp('Admin: Customers', 'Update name or email (an email change resets verification)', 'customers.manage', [
                     'parameters' => [$this->pathParam('customer')],
                     'requestBody' => $this->jsonBody(['name' => ['type' => 'string'], 'email' => ['type' => 'string', 'format' => 'email']]),
-                    'responses' => ['200' => $this->resource('Customer', 'AdminCustomer'), '404' => $this->errorResponse('Not found'), '422' => $this->errorResponse('Validation error or anonymized customer')],
+                    'responses' => ['200' => $this->resource('Customer', 'AdminCustomer'), '404' => $this->errorResponse('Not found'), '422' => $this->errorResponse('Validation error, anonymized customer or an Admin account the token owner may not change (errors.customer)')],
                 ]),
             ],
             '/admin/orders' => [
@@ -1636,7 +1636,7 @@ final class OpenApiDocument
             '/admin/customers/{customer}' => [
                 'delete' => $this->adminOp('Admin: Customers', 'Delete a customer and their account completely (only without orders, invoices, credit or referral records, never a staff account)', 'customers.manage', [
                     'parameters' => [$this->pathParam('customer')],
-                    'responses' => ['200' => $this->ok(), '404' => $notFound, '422' => $invalid('Records block full deletion (errors.customer); anonymize instead')],
+                    'responses' => ['200' => $this->ok(), '404' => $notFound, '422' => $invalid('Records block full deletion, or an Admin account the token owner may not remove (errors.customer); anonymize instead')],
                 ]),
             ],
             '/admin/customers/{customer}/credit-adjustments' => $customerAction('Credit or debit the customer account balance with a reason', [
@@ -1655,20 +1655,21 @@ final class OpenApiDocument
             ]),
             '/admin/customers/{customer}/password-reset' => $customerAction('Email the customer a password reset link (no password is set or returned)', [
                 '200' => $this->ok(),
-                '422' => $invalid('Anonymized or no account (errors.customer), or throttled (errors.email)'),
+                '422' => $invalid('Anonymized, no account or an Admin account the token owner may not change (errors.customer), or throttled (errors.email)'),
             ]),
             '/admin/customers/{customer}/two-factor/disable' => $customerAction('Turn off two-factor authentication for the customer account', [
                 '200' => $customerOk,
-                '422' => $invalid('The customer has no account'),
+                '422' => $invalid('No account, or an Admin account the token owner may not change (errors.customer)'),
             ]),
             '/admin/customers/{customer}/email-verification' => $customerAction('Mark the customer email address as verified or unverified', [
                 '200' => $customerOk,
-                '422' => $invalid(),
+                '422' => $invalid('Validation error, no account or an Admin account the token owner may not change (errors.customer)'),
             ], [
                 'requestBody' => $this->jsonBody(['verified' => $bool], ['verified']),
             ]),
             '/admin/customers/{customer}/anonymize' => $customerAction('Anonymize the customer (GDPR erasure); orders and invoices are kept', [
                 '200' => $customerOk,
+                '422' => $invalid('An Admin account the token owner may not remove, or the token owner\'s own account (errors.customer)'),
             ]),
             '/admin/invoices/{invoice}' => [
                 'patch' => $this->adminOp('Admin: Invoices', 'Edit the contact, billing, merchant and due date snapshot of an invoice', 'invoices.update', [

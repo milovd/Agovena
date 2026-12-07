@@ -48,7 +48,7 @@ final class DeleteSelectedCustomers
             }
 
             try {
-                $this->anonymize->handle($customer);
+                $this->anonymize->handle($customer, $staff);
                 $result['deleted']++;
             } catch (Throwable $exception) {
                 report($exception);

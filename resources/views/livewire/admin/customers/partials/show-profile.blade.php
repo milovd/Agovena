@@ -6,7 +6,7 @@
         <p class="ag-card__description">{{ __('admin.customers.profile_lede') }}</p>
     </header>
     @can('customers.manage')
-        @if (! $customer->anonymized_at)
+        @if (! $customer->anonymized_at && $accountManageable)
             <form wire:submit="saveProfile" novalidate>
                 <div class="ag-card__content">
                     <div class="customer-workspace__field-grid">
@@ -27,9 +27,17 @@
                     <button class="ag-btn ag-btn--primary" type="submit" wire:loading.attr="disabled" wire:target="saveProfile">{{ __('admin.customers.save_profile') }}</button>
                 </footer>
             </form>
-        @else
+        @elseif ($customer->anonymized_at)
             <div class="ag-card__content">
                 <p class="customer-workspace__locked">{{ __('admin.customers.anonymized_locked') }}</p>
+            </div>
+        @else
+            <div class="ag-card__content customer-workspace__stack">
+                <dl class="customer-workspace__details">
+                    <div><dt>{{ __('common.name') }}</dt><dd>{{ $customer->name }}</dd></div>
+                    <div><dt>{{ __('admin.customers.email') }}</dt><dd>{{ $customer->email }}</dd></div>
+                </dl>
+                <p class="customer-workspace__locked">{{ __('admin.customers.account_protected') }}</p>
             </div>
         @endif
     @else

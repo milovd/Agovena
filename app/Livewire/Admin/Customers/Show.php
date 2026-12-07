@@ -6,6 +6,7 @@ namespace App\Livewire\Admin\Customers;
 
 use App\Agovena\Admin\AdminRegistrar;
 use App\Agovena\Admin\AdminRoleAssignmentPolicy;
+use App\Agovena\Admin\StaffAccountGuard;
 use App\Agovena\Auth\ManageUserSessions;
 use App\Agovena\Auth\SetUserEmailVerification;
 use App\Agovena\Auth\TotpTwoFactor;
@@ -67,13 +68,15 @@ final class Show extends Component
         $this->propertyValues = $properties->emptyValues($properties->definitionsFor('staff'), $customer);
     }
 
-    public function saveProfile(UpdateCustomerProfile $update): void
+    public function saveProfile(UpdateCustomerProfile $update, StaffAccountGuard $accounts): void
     {
         $this->authorize('customers.manage');
 
         if ($this->customer->anonymized_at !== null) {
             return;
         }
+
+        $accounts->assertCanManage($this->actor(), $this->customer, 'email');
 
         $data = $this->validate([
             'name' => ['required', 'string', 'max:255'],
@@ -147,7 +150,7 @@ final class Show extends Component
         session()->flash('status', __('admin.customer_properties.values_saved'));
     }
 
-    public function changePassword(SetCustomerPassword $passwords, ManageUserSessions $sessions): void
+    public function changePassword(SetCustomerPassword $passwords, ManageUserSessions $sessions, StaffAccountGuard $accounts): void
     {
         $this->authorize('customers.manage');
 
@@ -162,6 +165,8 @@ final class Show extends Component
                 'password' => __('admin.customers.password_no_user'),
             ]);
         }
+
+        $accounts->assertCanManage($this->actor(), $user, 'password');
 
         if ($user->hasTwoFactorEnabled()) {
             throw ValidationException::withMessages([
@@ -183,9 +188,10 @@ final class Show extends Component
         session()->flash('status', __('admin.customers.password_changed'));
     }
 
-    public function disableTwoFactor(TotpTwoFactor $totp): void
+    public function disableTwoFactor(TotpTwoFactor $totp, StaffAccountGuard $accounts): void
     {
         $this->authorize('customers.manage');
+        $accounts->assertCanManage($this->actor(), $this->customer);
 
         if (! $this->requireRecentPassword('disableTwoFactor')) {
             return;
@@ -223,15 +229,16 @@ final class Show extends Component
         session()->flash('status', __('admin.customers.credit_adjusted'));
     }
 
-    public function anonymize(AnonymizeCustomer $anonymize): void
+    public function anonymize(AnonymizeCustomer $anonymize, StaffAccountGuard $accounts): void
     {
         $this->authorize('customers.manage');
+        $accounts->assertCanRemove($this->actor(), $this->customer);
 
         if (! $this->requireRecentPassword('anonymize')) {
             return;
         }
 
-        $this->customer = $anonymize->handle($this->customer);
+        $this->customer = $anonymize->handle($this->customer, $this->actor());
         $this->customer->loadMissing('user.roles', 'addresses');
         $this->name = (string) $this->customer->name;
         $this->email = (string) $this->customer->email;
@@ -239,9 +246,10 @@ final class Show extends Component
         session()->flash('status', __('admin.customers.anonymized'));
     }
 
-    public function fullDelete(DeleteCustomerAccount $deletion): void
+    public function fullDelete(DeleteCustomerAccount $deletion, StaffAccountGuard $accounts): void
     {
         $this->authorize('customers.manage');
+        $accounts->assertCanRemove($this->actor(), $this->customer);
 
         if (! $this->requireRecentPassword('fullDelete')) {
             return;
@@ -252,14 +260,14 @@ final class Show extends Component
         $this->redirect(route('admin.customers.index'), navigate: true);
     }
 
-    public function markEmailVerified(SetUserEmailVerification $verification): void
+    public function markEmailVerified(SetUserEmailVerification $verification, StaffAccountGuard $accounts): void
     {
-        $this->setEmailVerification($verification, true);
+        $this->setEmailVerification($verification, $accounts, true);
     }
 
-    public function markEmailUnverified(SetUserEmailVerification $verification): void
+    public function markEmailUnverified(SetUserEmailVerification $verification, StaffAccountGuard $accounts): void
     {
-        $this->setEmailVerification($verification, false);
+        $this->setEmailVerification($verification, $accounts, false);
     }
 
     public function render(
@@ -270,6 +278,7 @@ final class Show extends Component
         DeleteCustomerAccount $deletion,
     ) {
         $this->authorize('customers.view');
+        $accounts = app(StaffAccountGuard::class);
 
         $this->customer->loadMissing(['user.roles', 'addresses']);
         $account = CustomerCreditAccount::query()->where('customer_id', $this->customer->id)->first();
@@ -312,6 +321,8 @@ final class Show extends Component
             'fullDeleteBlockers' => $deletion->blockingReasons($this->customer),
             'actor' => 'staff',
             'propertyEditable' => auth()->user()?->can('customers.manage') ?? false,
+            'accountManageable' => $accounts->canManage($this->actor(), $user),
+            'accountRemovable' => $accounts->canRemove($this->actor(), $user),
             'fieldClass' => 'ag-field',
             'labelClass' => 'ag-field__label',
             'inputClass' => 'ag-input',
@@ -323,7 +334,7 @@ final class Show extends Component
         ]);
     }
 
-    private function setEmailVerification(SetUserEmailVerification $verification, bool $verified): void
+    private function setEmailVerification(SetUserEmailVerification $verification, StaffAccountGuard $accounts, bool $verified): void
     {
         $this->authorize('customers.manage');
 
@@ -331,6 +342,8 @@ final class Show extends Component
         if (! $this->customer->user instanceof User) {
             return;
         }
+
+        $accounts->assertCanManage($this->actor(), $this->customer->user);
 
         $verification->handle($this->customer->user, $verified);
         $this->customer->user->refresh();

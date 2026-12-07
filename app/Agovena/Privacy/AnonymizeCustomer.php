@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace App\Agovena\Privacy;
 
+use App\Agovena\Admin\StaffAccountGuard;
 use App\Agovena\Audit\AuditLogger;
 use App\Agovena\Auth\ManageUserSessions;
 use App\Agovena\Auth\TotpTwoFactor;
 use App\Enums\TicketStatus;
 use App\Models\Customer;
+use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
@@ -19,13 +21,20 @@ final class AnonymizeCustomer
         private readonly AuditLogger $audit,
         private readonly ManageUserSessions $sessions,
         private readonly TotpTwoFactor $totp,
+        private readonly StaffAccountGuard $accounts,
     ) {}
 
-    public function handle(Customer $customer): Customer
+    /**
+     * The acting staff member is required: Admin accounts may only be anonymized by staff who
+     * hold all of their permissions (owners only by an owner), never by the account itself.
+     */
+    public function handle(Customer $customer, User $actor): Customer
     {
         if ($customer->anonymized_at !== null) {
             return $customer;
         }
+
+        $this->accounts->assertCanRemove($actor, $customer);
 
         $customer = DB::transaction(function () use ($customer): Customer {
             $customer->addresses()->delete();

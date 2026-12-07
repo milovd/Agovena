@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\V1\Admin;
 
+use App\Agovena\Admin\StaffAccountGuard;
 use App\Agovena\Api\AdminListQuery;
 use App\Agovena\Audit\AuditLogger;
 use App\Agovena\Customer\UpdateCustomerProfile;
@@ -74,13 +75,17 @@ final class CustomersController
         return (new AdminCustomerResource($customer->load('user')->loadCount('orders')))->response()->setStatusCode(201);
     }
 
-    public function update(UpdateCustomerRequest $request, Customer $customer, UpdateCustomerProfile $update, AuditLogger $audit): AdminCustomerResource
+    public function update(UpdateCustomerRequest $request, Customer $customer, UpdateCustomerProfile $update, AuditLogger $audit, StaffAccountGuard $accounts): AdminCustomerResource
     {
         if ($customer->anonymized_at !== null) {
             throw ValidationException::withMessages([
                 'customer' => [__('api.customers.anonymized')],
             ]);
         }
+
+        $actor = $request->user();
+        abort_unless($actor instanceof User, 401);
+        $accounts->assertCanManage($actor, $customer);
 
         $data = $request->validated();
         $before = ['name' => $customer->name, 'email' => $customer->email];
