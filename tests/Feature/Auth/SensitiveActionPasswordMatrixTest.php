@@ -28,7 +28,11 @@ uses(CreatesStaff::class);
  * REQUIRES recent password:
  * - refund, invoice void, record manual payment, order delete
  * - credit note issue
- * - service terminate
+ * - service terminate, activate, retry provisioning, suspend and unsuspend
+ * - subscription cancel now, mark past due and manual renewal
+ * - setting the base currency
+ * - domain register and renew
+ * - revealing and revoking a delivered digital secret
  * - package purge
  * - create/update users, roles/permissions delete
  * - disable/regenerate 2FA

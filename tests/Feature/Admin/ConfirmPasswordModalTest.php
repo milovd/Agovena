@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Livewire\Admin\System\Backups;
+use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use Tests\Support\CreatesStaff;
@@ -83,4 +84,10 @@ test('confirm password dialog translations exist in English and Dutch', function
     expect(__('admin.security.confirm_password_title', [], 'en'))->toBe('Confirm it\'s you')
         ->and(trans_choice('admin.security.confirm_password_lede_hours', 3, ['count' => 3], 'en'))
         ->toBe('Enter your password to continue. We won\'t ask again for 3 hours.');
+});
+
+test('the confirm password dialog renders nothing for a component without the password concern', function () {
+    // Legacy Core copies of Module views include the dialog; Modules released before the
+    // password gate render them from components that do not define the dialog state.
+    expect(trim(Blade::render("@include('livewire.admin.partials.confirm-password-modal')")))->toBe('');
 });

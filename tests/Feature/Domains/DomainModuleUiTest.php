@@ -9,6 +9,7 @@ use Agovena\Modules\Domains\DomainRegistrarRegistry;
 use Agovena\Modules\Domains\Http\Livewire\Admin\RegistrationsIndex;
 use Agovena\Modules\Domains\Models\DomainRegistration;
 use App\Agovena\Admin\AdminRegistrar;
+use App\Agovena\Auth\ConfirmsRecentPassword;
 use App\Models\Customer;
 use App\Models\Order;
 use App\Models\Product;
@@ -133,6 +134,10 @@ it('lets authorized staff execute registrar and DNS actions from the domain scre
     app(DomainDnsProviderRegistry::class)->register($dns);
 
     $this->actingAs($staff);
+    session([
+        ConfirmsRecentPassword::SESSION_KEY => time(),
+        ConfirmsRecentPassword::SESSION_USER_KEY => $staff->id,
+    ]);
     $component = Livewire::test(RegistrationsIndex::class)
         ->call('register', $registration->id)
         ->assertHasNoErrors();

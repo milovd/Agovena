@@ -1,4 +1,4 @@
-@if ($showingPasswordConfirmation)
+@if ($showingPasswordConfirmation ?? false)
     @php
         $passwordTimeout = app(\App\Agovena\Auth\ConfirmsRecentPassword::class)->timeoutSeconds();
         $passwordTimeoutHours = intdiv($passwordTimeout, 3600);
