@@ -17,7 +17,8 @@
   color: var(--ag-color-text);
 }
 
-.ag-field:has(:disabled) > .ag-field__label {
+/* A disabled placeholder option is not a disabled field. */
+.ag-field:has(:disabled:not(option, optgroup)) > .ag-field__label {
   opacity: 0.5;
 }
 

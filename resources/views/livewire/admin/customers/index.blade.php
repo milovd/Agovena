@@ -38,6 +38,7 @@
                         <div class="ag-field">
                             <label class="ag-field__label" for="customer-user-role">{{ __('admin.customers.roles') }}</label>
                             <select id="customer-user-role" class="ag-select" wire:model="userRole" required>
+                                <option value="" disabled>{{ __('admin.customers.choose_role') }}</option>
                                 @foreach ($roles as $roleOption)
                                     <option value="{{ $roleOption->name }}">{{ $roleOption->name }}</option>
                                 @endforeach

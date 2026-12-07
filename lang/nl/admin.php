@@ -2158,6 +2158,7 @@ return [
         'new_user' => 'Nieuw klantaccount',
         'user_created' => 'Klantaccount aangemaakt.',
         'role_help' => 'Wijs hier Admin-rollen toe. De rechten per rol beheer je onder Rollen.',
+        'choose_role' => 'Kies een rol',
         'no_roles_available' => 'Er zijn nog geen Admin-rollen beschikbaar.',
         'role_not_assignable' => 'Je mag deze Admin-rol niet toewijzen.',
         'cannot_change_own_roles' => 'Je kunt je eigen Admin-rollen niet wijzigen.',

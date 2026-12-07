@@ -2158,6 +2158,7 @@ return [
         'new_user' => 'New customer account',
         'user_created' => 'Customer account created.',
         'role_help' => 'Assign Admin roles here. Role permissions are managed under Roles.',
+        'choose_role' => 'Choose a role',
         'no_roles_available' => 'No Admin roles are available yet.',
         'role_not_assignable' => 'You cannot assign this Admin role.',
         'cannot_change_own_roles' => 'You cannot change your own Admin roles.',

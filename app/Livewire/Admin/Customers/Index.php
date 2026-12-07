@@ -23,7 +23,6 @@ use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Livewire\WithPagination;
-use Spatie\Permission\Models\Role;
 
 final class Index extends Component
 {
@@ -43,7 +42,7 @@ final class Index extends Component
 
     public string $userPassword = '';
 
-    public string $userRole = 'owner';
+    public string $userRole = '';
 
     /** @var array<int, mixed> */
     public array $selectedCustomerIds = [];
@@ -111,12 +110,11 @@ final class Index extends Component
         }
     }
 
-    public function createUser(AdminRoleAssignmentPolicy $rolePolicy): void
+    public function createUser(): void
     {
         $this->authorize('users.create');
         $this->resetUserForm();
-        $firstRole = $rolePolicy->grantableRoles($this->actor())->first();
-        $this->userRole = $firstRole instanceof Role ? $firstRole->name : '';
+        // No preselected role: the merchant chooses one explicitly, never the owner by default.
         $this->showUserForm = true;
     }
 
@@ -242,7 +240,7 @@ final class Index extends Component
         $this->userName = '';
         $this->userEmail = '';
         $this->userPassword = '';
-        $this->userRole = 'owner';
+        $this->userRole = '';
         $this->resetValidation();
     }
 
