@@ -33,7 +33,6 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
-use RuntimeException;
 use Throwable;
 
 final class ImportExecutor
@@ -1026,19 +1025,13 @@ final class ImportExecutor
             'updated_at' => now(),
         ];
 
-        DB::table('import_identity_reservations')->insertOrIgnore([$values]);
-
-        $reservation = ImportIdentityReservation::query()
-            ->where('source', $run->source)
-            ->where('entity', $candidate->entity)
-            ->where('external_id', $candidate->externalId)
-            ->lockForUpdate()
-            ->first();
-        if ($reservation === null) {
-            throw new RuntimeException('Unable to reserve imported identity.');
-        }
-
-        return (int) $reservation->import_run_id === $run->id
-            && (int) $reservation->import_row_id === $row->id;
+        // The unique key on (source, entity, external_id) is the only arbiter, and the
+        // affected-row count says who won: 1 means this row owns the identity, 0 means a
+        // committed reservation already exists. A concurrent writer that still holds the
+        // key makes this insert wait until it commits or rolls back, so no separate
+        // locking read is needed. Following the insert with a SELECT ... FOR UPDATE
+        // fails on MariaDB 11.6.2 and newer (innodb_snapshot_isolation, error 1020)
+        // because the competing row was committed after this transaction's snapshot.
+        return DB::table('import_identity_reservations')->insertOrIgnore([$values]) === 1;
     }
 }

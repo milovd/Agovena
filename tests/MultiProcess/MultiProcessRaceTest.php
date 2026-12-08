@@ -257,6 +257,36 @@ test('concurrent imports reserve one source identity', function () {
         ->and(User::query()->where('email', 'import-race@example.test')->count())->toBe(1);
 });
 
+test('four concurrent imports of the same rows import each source identity once', function () {
+    try {
+        DB::connection('mysql')->getPdo();
+    } catch (Throwable) {
+        test()->markTestSkipped('MariaDB concurrency suite');
+    }
+
+    $path = tempnam(sys_get_temp_dir(), 'agovena-import-race-');
+    file_put_contents($path, implode("\n", [
+        'external_id,email,name',
+        'C-IMPORT-MANY-1,import-many-1@example.test,Import Many 1',
+        'C-IMPORT-MANY-2,import-many-2@example.test,Import Many 2',
+        'C-IMPORT-MANY-3,import-many-3@example.test,Import Many 3',
+    ])."\n");
+
+    $results = runRaceWorkers('import', [
+        'path' => $path,
+        'source' => 'csv',
+        'entity' => 'customer',
+    ], copies: 4);
+
+    unlink($path);
+
+    expect(collect($results)->where('ok', true)->count())->toBe(4, json_encode($results, JSON_THROW_ON_ERROR))
+        ->and(collect($results)->sum('imported'))->toBe(3)
+        ->and(collect($results)->sum('duplicates'))->toBe(9)
+        ->and(collect($results)->sum('errors'))->toBe(0)
+        ->and(User::query()->where('email', 'like', 'import-many-%@example.test')->count())->toBe(3);
+});
+
 test('two renewal processors create one renewal order only', function () {
     installAndEnableModule('subscriptions');
     app(SyncRegisteredPermissions::class)(force: true);
