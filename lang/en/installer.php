@@ -122,6 +122,7 @@ return [
     'errors' => [
         'requirements' => 'Fix the failed required checks before continuing.',
         'unexpected' => 'The installation could not be completed. Check the application log and try again.',
+        'branding_upload' => 'The logo or favicon could not be saved. Check that the storage folder is writable and try again.',
     ],
 
     'checks' => [

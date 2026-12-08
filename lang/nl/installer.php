@@ -122,6 +122,7 @@ return [
     'errors' => [
         'requirements' => 'Los de mislukte vereiste controles op voordat je verdergaat.',
         'unexpected' => 'De installatie kon niet worden voltooid. Controleer het applicatielogboek en probeer opnieuw.',
+        'branding_upload' => 'Het logo of de favicon kon niet worden opgeslagen. Controleer of de opslagmap schrijfbaar is en probeer opnieuw.',
     ],
 
     'checks' => [

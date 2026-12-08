@@ -134,11 +134,22 @@ final class Wizard extends Component
         $faviconPath = null;
 
         if ($this->logo instanceof TemporaryUploadedFile) {
-            $logoPath = $this->logo->store('branding', 'public');
+            $logoPath = $this->storeBrandingFile($this->logo);
+            if ($logoPath === null) {
+                $this->installError = __('installer.errors.branding_upload');
+
+                return;
+            }
         }
 
         if (! $this->useLogoAsFavicon && $this->favicon instanceof TemporaryUploadedFile) {
-            $faviconPath = $this->favicon->store('branding', 'public');
+            $faviconPath = $this->storeBrandingFile($this->favicon);
+            if ($faviconPath === null) {
+                $this->cleanupBrandingFiles($logoPath, null);
+                $this->installError = __('installer.errors.branding_upload');
+
+                return;
+            }
         } elseif ($this->useLogoAsFavicon && $logoPath !== null) {
             $faviconPath = $logoPath;
         }
@@ -175,6 +186,22 @@ final class Wizard extends Component
         $this->logo = null;
         $this->favicon = null;
         $this->step = 'complete';
+    }
+
+    /**
+     * Livewire's TemporaryUploadedFile::storeAs() returns the target path even when
+     * the disk write failed, and the parent UploadedFile::store() returns false. Treat
+     * both as a failed upload by checking that the file exists.
+     */
+    private function storeBrandingFile(TemporaryUploadedFile $file): ?string
+    {
+        $path = $file->store('branding', 'public');
+
+        if ($path === false || ! Storage::disk('public')->exists($path)) {
+            return null;
+        }
+
+        return $path;
     }
 
     private function cleanupBrandingFiles(?string $logoPath, ?string $faviconPath): void
