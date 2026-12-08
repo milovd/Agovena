@@ -39,9 +39,28 @@ final class Index extends Component
         $this->selectedPresets = $apply->selected();
         $this->customModuleIds = $apply->selectedModules();
 
-        if (! in_array($this->tab, ['installed', 'available', 'custom'], true)) {
+        if (! in_array($this->tab, $this->availableTabs(), true)) {
             $this->tab = 'installed';
         }
+    }
+
+    public function updatedTab(): void
+    {
+        if (! in_array($this->tab, $this->availableTabs(), true)) {
+            $this->tab = 'installed';
+        }
+    }
+
+    /**
+     * The custom install tab only holds the upload form, so staff who cannot manage Modules do not get it.
+     *
+     * @return list<string>
+     */
+    private function availableTabs(): array
+    {
+        return auth()->user()?->can('modules.manage')
+            ? ['installed', 'available', 'custom']
+            : ['installed', 'available'];
     }
 
     public function enable(string $moduleId, ModuleManager $modules, SyncRegisteredPermissions $sync): void
@@ -307,11 +326,11 @@ final class Index extends Component
             'customStatus' => $customStatus,
             'customModuleRows' => $customModuleRows,
             'customUninstallConfirm' => $customUninstallConfirm,
-            'tabs' => [
+            'tabs' => array_intersect_key([
                 'installed' => __('admin.modules.tabs.installed'),
                 'available' => __('admin.modules.tabs.available'),
                 'custom' => __('admin.modules.tabs.custom'),
-            ],
+            ], array_flip($this->availableTabs())),
         ])->layout('layouts.admin', [
             'title' => __('admin.modules.title'),
             'navigation' => $admin->navigationItems(),

@@ -118,3 +118,36 @@ test('a check that could not reach every package does not claim Up to date', fun
     Cache::forget('agovena:packages:update-check:module');
 });
 
+// QA-ADMIN-08
+
+test('view-only staff do not get the Install custom tab', function (string $component, string $permission, string $tabLabelKey) {
+    $viewer = $this->createStaff([], [$permission]);
+
+    Livewire::actingAs($viewer)
+        ->test($component)
+        ->assertDontSee(__($tabLabelKey))
+        ->assertSee(__('admin.modules.tabs.installed'));
+})->with([
+    'modules' => [ModulesIndex::class, 'modules.view', 'admin.modules.tabs.custom'],
+    'extensions' => [ExtensionsIndex::class, 'extensions.view', 'admin.extensions.tabs.install'],
+]);
+
+test('managers keep the Install custom tab', function (string $component, string $tabLabelKey) {
+    Livewire::actingAs($this->createStaff())
+        ->test($component)
+        ->assertSee(__($tabLabelKey));
+})->with([
+    'modules' => [ModulesIndex::class, 'admin.modules.tabs.custom'],
+    'extensions' => [ExtensionsIndex::class, 'admin.extensions.tabs.install'],
+]);
+
+test('a view-only deep link to the custom tab falls back to the installed tab', function (string $component, string $permission, string $tab) {
+    Livewire::withQueryParams(['tab' => $tab])
+        ->actingAs($this->createStaff([], [$permission]))
+        ->test($component)
+        ->assertSet('tab', 'installed');
+})->with([
+    'modules' => [ModulesIndex::class, 'modules.view', 'custom'],
+    'extensions' => [ExtensionsIndex::class, 'extensions.view', 'install'],
+]);
+

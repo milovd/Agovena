@@ -72,9 +72,28 @@ final class Index extends Component
     {
         $this->authorize('extensions.view');
 
-        if (! in_array($this->tab, ['installed', 'available', 'install'], true)) {
+        if (! in_array($this->tab, $this->availableTabs(), true)) {
             $this->tab = 'installed';
         }
+    }
+
+    public function updatedTab(): void
+    {
+        if (! in_array($this->tab, $this->availableTabs(), true)) {
+            $this->tab = 'installed';
+        }
+    }
+
+    /**
+     * The custom install tab only holds the upload form, so staff who cannot manage Extensions do not get it.
+     *
+     * @return list<string>
+     */
+    private function availableTabs(): array
+    {
+        return auth()->user()?->can('extensions.manage')
+            ? ['installed', 'available', 'install']
+            : ['installed', 'available'];
     }
 
     public function enable(string $extensionId, ExtensionManager $extensions, SyncRegisteredPermissions $sync): void
@@ -565,11 +584,11 @@ final class Index extends Component
             'availableGroups' => $this->filterGroups($groups, fn (array $row): bool => ! $row['installed']),
             'categories' => array_values(array_filter(ExtensionCategory::cases(), fn (ExtensionCategory $category): bool => in_array($category->value, $categoriesOnDisk, true))),
             'settingsExtensionId' => $this->settingsExtensionId,
-            'tabs' => [
+            'tabs' => array_intersect_key([
                 'installed' => __('admin.extensions.tabs.installed'),
                 'available' => __('admin.extensions.tabs.available'),
                 'install' => __('admin.extensions.tabs.install'),
-            ],
+            ], array_flip($this->availableTabs())),
         ])->layout('layouts.admin', [
             'title' => __('admin.extensions.title'),
             'navigation' => $admin->navigationItems(),
