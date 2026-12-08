@@ -215,9 +215,10 @@ final class Index extends Component
                         ->orWhere('email', 'like', $term);
                 });
             })
-            ->when($this->status === 'anonymized', fn ($query) => $query->whereNotNull('anonymized_at'))
-            ->when($this->status === 'deletion', fn ($query) => $query->whereNotNull('deletion_requested_at')->whereNull('anonymized_at'))
-            ->when($this->status === 'active', fn ($query) => $query->whereNull('anonymized_at')->whereNull('deletion_requested_at'))
+            // Anonymization and deletion requests live on the customer's user account.
+            ->when($this->status === 'anonymized', fn ($query) => $query->whereHas('user', fn ($user) => $user->whereNotNull('anonymized_at')))
+            ->when($this->status === 'deletion', fn ($query) => $query->whereHas('user', fn ($user) => $user->whereNotNull('deletion_requested_at')->whereNull('anonymized_at')))
+            ->when($this->status === 'active', fn ($query) => $query->whereHas('user', fn ($user) => $user->whereNull('anonymized_at')->whereNull('deletion_requested_at')))
             ->latest('id')
             ->paginate(20);
     }
