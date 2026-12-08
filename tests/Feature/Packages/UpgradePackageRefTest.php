@@ -16,9 +16,11 @@ use Tests\Support\FakeMonorepoCheckout;
 uses()->group('packages');
 
 /*
- * DI-01: Core v0.0.1 installed monorepo packages on its default ref `v0.0.1`. After a Core upgrade
- * that ref only holds releases the new Core refuses, so agovena:upgrade must move such packages to
- * the new default ref, while a ref the merchant chose stays where it is.
+ * DI-01: Core v0.0.1 installed monorepo packages on its default ref `v0.0.1`. Those releases declare
+ * "^0.0.1", which Core reads as ">=0.0.1 <0.1.0", so they keep running on later patch releases and
+ * stay on their ref. Only when Core really cannot run them (a minimum_versions entry for a broken
+ * contract) does agovena:upgrade move them to the new default ref, while a ref the merchant chose
+ * stays where it is.
  */
 
 const UPGRADE_REF_REPOSITORY = 'https://github.com/agovena/packages-fixture';
@@ -28,22 +30,26 @@ afterEach(function (): void {
     File::deleteDirectory(storage_path('framework/testing/upgrade-ref'));
 });
 
-function upgradeRefRelease(string $ref, string $version): string
+function upgradeRefRelease(string $ref, string $version, ?string $constraint = null): string
 {
     $root = storage_path('framework/testing/upgrade-ref/'.$ref);
     File::copyDirectory(base_path('tests/fixtures/packages/monorepo'), $root);
     $file = $root.'/modules/sample/module.json';
     $manifest = json_decode((string) File::get($file), true);
     $manifest['version'] = $version;
+    if ($constraint !== null) {
+        $manifest['agovena'] = $constraint;
+    }
     File::put($file, json_encode($manifest, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
 
     return $root;
 }
 
 /**
- * Install the sample Module from the monorepo on $installRef and make it unable to run on this Core.
+ * Install the sample Module from the monorepo on $installRef, with the release on that ref
+ * declaring $constraint like the v0.0.1 packages did.
  */
-function installSampleOnRef(string $installRef): FakeMonorepoCheckout
+function installSampleReleaseOnRef(string $installRef, string $constraint = '^0.0.1'): FakeMonorepoCheckout
 {
     config([
         'agovena.packages.monorepo.repository' => UPGRADE_REF_REPOSITORY,
@@ -53,7 +59,7 @@ function installSampleOnRef(string $installRef): FakeMonorepoCheckout
     ]);
 
     $fake = new FakeMonorepoCheckout(app(MonorepoPackageMap::class));
-    $fake->mapRef(UPGRADE_REF_REPOSITORY, $installRef, upgradeRefRelease('old', '1.0.0'));
+    $fake->mapRef(UPGRADE_REF_REPOSITORY, $installRef, upgradeRefRelease('old', '1.0.0', $constraint));
     $fake->mapRef(UPGRADE_REF_REPOSITORY, 'main', upgradeRefRelease('new', '1.1.0'));
     app()->forgetInstance(MonorepoCheckout::class);
     app()->instance(MonorepoCheckout::class, $fake);
@@ -67,11 +73,44 @@ function installSampleOnRef(string $installRef): FakeMonorepoCheckout
     ));
     app(ModuleManager::class)->enable('sample');
 
-    // The new Core no longer runs the release that is on the old ref.
+    return $fake;
+}
+
+/**
+ * Install the sample Module from the monorepo on $installRef and make it unable to run on this Core.
+ */
+function installSampleOnRef(string $installRef): FakeMonorepoCheckout
+{
+    $fake = installSampleReleaseOnRef($installRef);
+
+    // A broken contract: the new Core no longer runs the release that is on the old ref.
     config(['agovena.packages.minimum_versions' => ['sample' => '1.1.0']]);
 
     return $fake;
 }
+
+test('agovena:upgrade keeps a v0.0.1 package running on its ref after a Core patch release', function () {
+    config(['agovena.version' => '0.0.1']);
+    $fake = installSampleReleaseOnRef('v0.0.1', '^0.0.1');
+
+    config([
+        'agovena.version' => '0.0.2',
+        'agovena.packages.minimum_versions' => [],
+        'agovena.packages.monorepo.default_ref' => 'main',
+    ]);
+
+    $this->artisan('agovena:upgrade')
+        ->doesntExpectOutputToContain('package ref v0.0.1 to main')
+        ->doesntExpectOutputToContain('cannot run')
+        ->assertSuccessful();
+
+    $package = AgovenaPackage::query()->where('agovena_id', 'sample')->firstOrFail();
+    expect($package->version_constraint)->toBe('v0.0.1')
+        ->and($package->installed_version)->toBe('1.0.0')
+        ->and(app(ModuleManager::class)->isEnabled('sample'))->toBeTrue()
+        ->and(app(ModuleManager::class)->status('sample')['compatible'])->toBeTrue()
+        ->and(collect($fake->resolved)->pluck('ref')->unique()->values()->all())->toBe(['v0.0.1']);
+});
 
 test('agovena:upgrade moves a package from a previous Core default ref to the current default ref', function () {
     installSampleOnRef('v0.0.1');

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Agovena\Auth\ConfirmsRecentPassword;
 use App\Agovena\Catalog\Capabilities\ProductCapabilityRegistry;
+use App\Agovena\Extensions\ExtensionManager;
 use App\Agovena\Modules\ModuleManager;
 use App\Agovena\Packages\OptionalPackagesPath;
 use App\Agovena\Packages\PackageCatalog;
@@ -56,6 +57,13 @@ function setLifecycleSampleVersion(string $path, string $version): void
     File::put($path.'/module.json', json_encode($manifest, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
 }
 
+function setLifecycleSampleConstraint(string $path, string $constraint): void
+{
+    $manifest = json_decode((string) File::get($path.'/module.json'), true);
+    $manifest['agovena'] = $constraint;
+    File::put($path.'/module.json', json_encode($manifest, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
+}
+
 function installLifecycleSample(string $path): AgovenaPackage
 {
     return app(PackageInstaller::class)->install(new PackageSource(
@@ -78,11 +86,46 @@ test('the first-party constraint accepts the current Core and its patch releases
     'older release' => ['0.0.0', false],
 ]);
 
-test('the old caret constraint would have broken every package on the next patch release', function () {
-    config(['agovena.version' => '0.0.2']);
+test('a caret constraint on a 0.0.x release keeps accepting Core until the next minor release', function (string $constraint, string $platform, bool $accepted) {
+    config(['agovena.version' => $platform]);
 
-    expect(app(PackageCompatibility::class)->acceptsPlatform('^0.0.1'))->toBeFalse();
-});
+    expect(app(PackageCompatibility::class)->acceptsPlatform($constraint))->toBe($accepted);
+})->with([
+    'v0.0.1 packages on the same release' => ['^0.0.1', '0.0.1', true],
+    'v0.0.1 packages on the next patch release' => ['^0.0.1', '0.0.2', true],
+    'v0.0.1 packages on a later patch release' => ['^0.0.1', '0.0.9', true],
+    'v0.0.1 packages on the next minor release' => ['^0.0.1', '0.1.0', false],
+    'v0.0.1 packages on the next major release' => ['^0.0.1', '1.0.0', false],
+    'a later caret floor still applies' => ['^0.0.3', '0.0.2', false],
+    'a later caret floor on its own release' => ['^0.0.3', '0.0.3', true],
+    'with a v prefix' => ['^v0.0.1', '0.0.2', true],
+    'with surrounding spaces' => ['  ^0.0.1 ', '0.0.2', true],
+    'as the first alternative' => ['^0.0.1 || ^0.1', '0.0.5', true],
+    'as the second alternative' => ['^0.1||^0.0.1', '0.0.5', true],
+    'next to a minor alternative on that minor release' => ['^0.0.1 || ^0.1', '0.1.3', true],
+]);
+
+test('other constraints keep their Composer meaning', function (string $constraint, string $platform, bool $accepted) {
+    config(['agovena.version' => $platform]);
+
+    expect(app(PackageCompatibility::class)->acceptsPlatform($constraint))->toBe($accepted);
+})->with([
+    'range on a patch release' => ['>=0.0.1 <0.1.0', '0.0.2', true],
+    'range on the next minor release' => ['>=0.0.1 <0.1.0', '0.1.0', false],
+    'minor caret below that minor' => ['^0.1', '0.0.2', false],
+    'minor caret on that minor' => ['^0.1', '0.1.4', true],
+    'minor caret on the next minor' => ['^0.1', '0.2.0', false],
+    'full minor caret' => ['^0.1.0', '0.0.9', false],
+    'tilde on a patch release' => ['~0.0.1', '0.0.2', true],
+    'tilde on the next minor release' => ['~0.0.1', '0.1.0', false],
+    'major caret' => ['^1.0', '0.0.2', false],
+    'exact version' => ['0.0.1', '0.0.2', false],
+    'wildcard' => ['*', '0.0.2', true],
+    'empty' => ['', '0.0.2', true],
+    'invalid constraint' => ['not-a-constraint', '0.0.2', false],
+    'caret with a space before the version' => ['^ 0.0.1', '0.0.2', false],
+    'caret with a stability flag' => ['^0.0.1@dev', '0.0.2', false],
+]);
 
 /**
  * @return list<array<string, mixed>>
@@ -118,25 +161,60 @@ test('every first-party package keeps running on the next Core patch release', f
     config(['agovena.version' => $nextPatch]);
     $compatibility = app(PackageCompatibility::class);
 
-    $released = [];
     foreach (firstPartyManifests() as $manifest) {
         $constraint = (string) $manifest['agovena'];
-        // Releases before the range convention declared ^0.0.1, which Composer reads as
-        // >=0.0.1 <0.0.2. CI also tests Core against those released packages; the
-        // coordinated-packages job checks the current package sources strictly.
-        if (str_starts_with($constraint, '^0.0.')) {
-            $released[] = $manifest['id'];
-
-            continue;
-        }
 
         expect($compatibility->acceptsPlatform($constraint))
             ->toBeTrue("{$manifest['id']} ({$constraint}) must accept Agovena {$nextPatch}");
     }
+});
 
-    if ($released !== []) {
-        $this->markTestSkipped('Released packages still use a caret constraint: '.implode(', ', $released));
-    }
+test('a minimum package version still blocks a v0.0.1 package that Core accepts by constraint', function () {
+    config(['agovena.version' => '0.0.2', 'agovena.packages.minimum_versions' => ['sample' => '1.1.0']]);
+
+    expect(app(PackageCompatibility::class)->problem('sample', '1.0.0', '^0.0.1'))
+        ->toContain('requires version 1.1.0 or newer')
+        ->and(app(PackageCompatibility::class)->problem('sample', '1.1.0', '^0.0.1'))->toBeNull();
+});
+
+test('the Modules catalog lists an installed v0.0.1 Module as compatible on a newer Core patch release', function () {
+    $source = lifecycleSampleModule('1.0.0');
+    setLifecycleSampleConstraint($source, '^0.0.1');
+    config(['agovena.version' => '0.0.1']);
+    installLifecycleSample($source);
+    app(ModuleManager::class)->enable('sample');
+
+    config(['agovena.version' => '0.0.2']);
+    app()->forgetInstance(PackageCatalog::class);
+    $row = collect(app(PackageCatalog::class)->modules())->firstWhere('manifest.id', 'sample');
+
+    expect($row['lifecycle'])->toBe(PackageLifecycle::Enabled)
+        ->and($row['compatibility_error'] ?? null)->toBeNull()
+        ->and(app(ModuleManager::class)->status('sample')['compatible'])->toBeTrue();
+});
+
+test('the Extensions catalog lists an installed v0.0.1 Extension as compatible on a newer Core patch release', function () {
+    $path = storage_path('framework/testing/lifecycle-'.bin2hex(random_bytes(4)).'/sample-gateway');
+    File::copyDirectory(base_path('tests/fixtures/packages/extensions/sample-gateway'), $path);
+    $manifest = json_decode((string) File::get($path.'/extension.json'), true);
+    $manifest['agovena'] = '^0.0.1';
+    File::put($path.'/extension.json', json_encode($manifest, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
+    $this->lifecycleSource = dirname($path);
+    config(['agovena.packages.extra_path_prefixes' => [dirname($path)], 'agovena.version' => '0.0.1']);
+    app(PackageInstaller::class)->install(new PackageSource(
+        kind: PackageKind::Extension,
+        sourceType: PackageSourceType::Path,
+        locator: $path,
+    ));
+    app(ExtensionManager::class)->enable('sample-gateway');
+
+    config(['agovena.version' => '0.0.2']);
+    app()->forgetInstance(ExtensionManager::class);
+    app()->forgetInstance(PackageCatalog::class);
+    $row = collect(app(PackageCatalog::class)->extensions())->firstWhere('manifest.id', 'sample-gateway');
+
+    expect($row['lifecycle'])->toBe(PackageLifecycle::Enabled)
+        ->and($row['compatibility_error'])->toBeNull();
 });
 
 test('a minimum package version blocks enabling an older install', function () {

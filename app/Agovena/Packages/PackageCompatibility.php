@@ -15,12 +15,20 @@ use Composer\Semver\VersionParser;
  *  1. The package's "agovena" constraint must accept the Core version. While Core
  *     is 0.x, a minor release (0.1.0, 0.2.0) may change the package API and a patch
  *     release (0.0.2) must not, so packages declare ">=0.0.1 <0.1.0" style ranges.
+ *     A package that ran on an older Core keeps running on newer patch releases.
  *  2. Core may require a minimum version of a package it knows about
  *     (agovena.packages.minimum_versions), for example before removing something
- *     older package versions still rely on.
+ *     older package versions still rely on. That is the switch for a real contract
+ *     break; agovena:upgrade then updates the package.
  */
 final class PackageCompatibility
 {
+    /**
+     * A caret on a 0.0.x release ("^0.0.1", "^v0.0.3"), as a whole constraint or as one
+     * of several alternatives or AND terms.
+     */
+    private const PATCH_CARET = '/(?<=^|[\s|,])\^v?0\.0\.(\d+)(?=$|[\s|,])/';
+
     public function platformVersion(): string
     {
         return (string) config('agovena.version');
@@ -50,11 +58,24 @@ final class PackageCompatibility
         return null;
     }
 
+    /**
+     * Whether the package's "agovena" constraint accepts this Core version.
+     *
+     * Constraints follow Composer semver with one exception: a caret on a 0.0.x release
+     * ("^0.0.N", also with a "v" prefix or as one of several "||" alternatives) means
+     * ">=0.0.N <0.1.0". Composer reads it as exactly one patch release (>=0.0.N <0.0.N+1),
+     * which was never the intended meaning: Core patch releases keep the package
+     * contracts, and the v0.0.1 Modules and Extensions were released with "^0.0.1".
+     * Read strictly, Core 0.0.2 would refuse every one of them without any contract
+     * having changed. A real break is expressed through minimum_versions instead.
+     */
     public function acceptsPlatform(string $constraint): bool
     {
         if ($constraint === '*' || $constraint === '') {
             return true;
         }
+
+        $constraint = (string) preg_replace(self::PATCH_CARET, '>=0.0.$1 <0.1.0', $constraint);
 
         try {
             return Semver::satisfies($this->platformVersion(), $constraint);
