@@ -14,6 +14,18 @@ use Spatie\Permission\Models\Role;
 final class AdminRoleAssignmentPolicy
 {
     /**
+     * How often a role transaction is restarted after a concurrency error.
+     *
+     * These transactions rely on locking reads to see grants committed by a competing
+     * request. Under snapshot isolation (MariaDB 11.6.2 and newer) such a read fails
+     * with error 1020 instead, which Laravel treats as retryable. Restarting re-reads
+     * the committed state, so the outcome is the same as under plain REPEATABLE READ.
+     * Retries only apply to the outermost transaction; inside an outer transaction the
+     * error is rethrown for the caller to restart.
+     */
+    public const TRANSACTION_ATTEMPTS = 3;
+
+    /**
      * @return Collection<int, Role>
      */
     public function grantableRoles(User $actor, ?User $target = null): Collection
@@ -92,7 +104,7 @@ final class AdminRoleAssignmentPolicy
             $lockedTarget->syncRoles(collect($roleNames)->map(fn (string $name): Role => $rolesByName->get($name))->all());
 
             return $lockedTarget->fresh(['roles']);
-        });
+        }, self::TRANSACTION_ATTEMPTS);
     }
 
     /**

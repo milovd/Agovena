@@ -9,6 +9,7 @@ declare(strict_types=1);
 use Agovena\Modules\Events\EventService;
 use Agovena\Modules\Provisioning\Jobs\ProvisionServiceInstance;
 use App\Agovena\Admin\AdminRoleAssignmentPolicy;
+use App\Agovena\Admin\ManageRoles;
 use App\Agovena\Extensions\ExtensionManager;
 use App\Agovena\Imports\ImportAdapterRegistry;
 use App\Agovena\Imports\ImportExecutor;
@@ -89,6 +90,16 @@ try {
             $result['imported'] = $run->rows()->where('status', 'imported')->count();
             $result['duplicates'] = $run->rows()->where('status', 'duplicate')->count();
             $result['errors'] = $run->errors;
+            break;
+        case 'role-update':
+            $actor = User::query()->findOrFail((int) $payload['actor_id']);
+            app(ManageRoles::class)->update(
+                $actor,
+                (int) $payload['role_id'],
+                (string) $payload['name'],
+                array_values(array_filter($payload['permissions'] ?? [], 'is_string')),
+            );
+            $result['ok'] = true;
             break;
         case 'renewal':
             $now = CarbonImmutable::parse((string) $payload['now']);

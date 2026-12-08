@@ -31,6 +31,7 @@ use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Spatie\Permission\Models\Role;
 use Symfony\Component\Process\Process;
 use Tests\Support\CreatesStaff;
 
@@ -228,7 +229,11 @@ test('a concurrent limited role update cannot demote a promoted owner', function
         ],
     ]);
 
+    // A worker may be refused by the role rules, but never by the database.
+    $failures = collect($results)->where('ok', false)->pluck('error');
+
     expect(collect($results)->where('ok', true)->count())->toBeGreaterThanOrEqual(1)
+        ->and($failures->every(fn ($error): bool => $error === 'validation'))->toBeTrue($failures->implode(' | '))
         ->and($target->fresh()->hasRole('owner'))->toBeTrue();
 });
 
@@ -285,6 +290,41 @@ test('four concurrent imports of the same rows import each source identity once'
         ->and(collect($results)->sum('duplicates'))->toBe(9)
         ->and(collect($results)->sum('errors'))->toBe(0)
         ->and(User::query()->where('email', 'like', 'import-many-%@example.test')->count())->toBe(3);
+});
+
+test('two owners editing the same role both finish and leave one consistent result', function () {
+    $first = test()->createStaff();
+    $second = test()->createStaff();
+    $role = Role::query()->create(['name' => 'race-role', 'guard_name' => User::GUARD]);
+
+    $results = runRaceWorkerJobs([
+        [
+            'action' => 'role-update',
+            'payload' => [
+                'actor_id' => $first->id,
+                'role_id' => $role->id,
+                'name' => 'race-role-a',
+                'permissions' => ['users.view'],
+            ],
+        ],
+        [
+            'action' => 'role-update',
+            'payload' => [
+                'actor_id' => $second->id,
+                'role_id' => $role->id,
+                'name' => 'race-role-b',
+                'permissions' => ['users.update'],
+            ],
+        ],
+    ]);
+
+    $role = $role->fresh();
+
+    expect(collect($results)->where('ok', true)->count())->toBe(2, json_encode($results, JSON_THROW_ON_ERROR))
+        ->and([
+            'race-role-a' => ['users.view'],
+            'race-role-b' => ['users.update'],
+        ][$role->name] ?? null)->toBe($role->permissions()->pluck('name')->sort()->values()->all());
 });
 
 test('two renewal processors create one renewal order only', function () {
