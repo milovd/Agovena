@@ -187,26 +187,3 @@ test('Tab in the code editor inserts two spaces at the caret', () => {
     assert.equal(view.state.doc.toString(), '<p>  ab</p>');
     assert.equal(view.state.selection.main.head, 5);
 });
-
-test('a finished upload asks for the alt text and only then stages the image through Livewire', () => {
-    const state = createState('');
-    const calls = [];
-    const input = { value: 'C:\fakepath\chart.png' };
-    state.$root = { dataset: { imageInput: 'page-image', imageAltPrompt: 'Describe the image' } };
-    state.$wire = { set(key, value, live) { calls.push(['set', key, value, live]); }, uploadImage() { calls.push(['uploadImage']); } };
-    state.imageInput = () => input;
-    const previousWindow = globalThis.window;
-    try {
-        globalThis.window = { prompt: () => null };
-        state.imageUploaded();
-        globalThis.window = { prompt: () => '   ' };
-        state.imageUploaded();
-        assert.deepEqual(calls, []);
-        globalThis.window = { prompt: () => '  Sales chart ' };
-        state.imageUploaded();
-    } finally {
-        globalThis.window = previousWindow;
-    }
-    assert.equal(input.value, '');
-    assert.deepEqual(calls, [['set', 'imageAlt', 'Sales chart', false], ['uploadImage']]);
-});

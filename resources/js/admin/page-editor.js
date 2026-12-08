@@ -242,6 +242,12 @@ export function listSource(text, start, end, ordered) {
     };
 }
 
+/** Runs after the browser has applied pending display changes, so a dialog that just opened can take focus. */
+function afterRender(callback) {
+    if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => callback());
+    else callback();
+}
+
 export function registerPageEditorComponents(Alpine) {
     const raw = (value) => (typeof Alpine.raw === 'function' ? Alpine.raw(value) : value);
     let codeModule = null;
@@ -259,6 +265,15 @@ export function registerPageEditorComponents(Alpine) {
             align: 'left',
             sourceCaret: null,
             sourceSnapshot: null,
+            imageDialog: false,
+            imageUploading: false,
+            imageFailed: false,
+            imageRejected: false,
+            imageTooLarge: false,
+            imageProgress: 0,
+            imagePreview: '',
+            imageAlt: '',
+            imageAltInvalid: false,
             async init() {
                 this.content = this.$root.dataset.initialBody ?? '';
                 this.$wire.set('body', this.content, false);
@@ -440,14 +455,113 @@ export function registerPageEditorComponents(Alpine) {
                 if (this.mode === 'html') this.sourceCaret = this.sourceSelection()[0];
                 this.imageInput()?.click();
             },
-            /** Runs once Livewire holds the upload: asks for the description, then lets the server stage and dispatch the image. */
+            /** Shows the dialog with a local preview of the chosen file. */
+            openImageDialog(file) {
+                this.releaseImagePreview();
+                if (file && typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function') {
+                    this.imagePreview = URL.createObjectURL(file);
+                }
+                this.imageDialog = true;
+                this.imageFailed = false;
+                this.imageRejected = false;
+                this.imageTooLarge = false;
+                this.imageProgress = 0;
+                this.imageAlt = '';
+                this.imageAltInvalid = false;
+                this.$nextTick(() => afterRender(() => this.$refs.imageAlt?.focus()));
+            },
+            /** Capture-phase guard on the file input: an oversized file is refused here, before Livewire uploads it. */
+            imageChosen(event) {
+                const input = this.imageInput();
+                const file = event?.target?.files?.[0];
+                const max = Number(this.$root?.dataset?.imageMaxBytes ?? 0);
+                if (!file || !max || event.target !== input || file.size <= max) return;
+                event.stopPropagation();
+                this.openImageDialog(file);
+                this.imageUploading = false;
+                this.imageRejected = true;
+                this.imageTooLarge = true;
+                input.value = '';
+            },
+            /** A file was chosen: open the dialog at once with a local preview while Livewire uploads it. */
+            imageUploadStarted() {
+                this.openImageDialog(this.imageInput()?.files?.[0]);
+                this.imageUploading = true;
+            },
+            imageUploadProgress(event) {
+                this.imageProgress = Number(event?.detail?.progress ?? 0);
+            },
+            /** Livewire now holds the file; the merchant can insert it once the description is filled in. */
             imageUploaded() {
                 const input = this.imageInput();
                 if (input) input.value = '';
-                const alt = (window.prompt(this.$root.dataset.imageAltPrompt, '') ?? '').trim();
-                if (alt === '') return;
+                this.imageUploading = false;
+                this.imageProgress = 100;
+            },
+            imageUploadFailed() {
+                this.imageUploading = false;
+                this.imageFailed = true;
+            },
+            /** The server refused the file (type, size or SVG): the dialog shows why and Insert stays off. */
+            rejectImage() {
+                this.imageRejected = true;
+            },
+            altInput() {
+                this.imageAltInvalid = false;
+            },
+            /** Requires a description, then lets the server validate, stage and dispatch the image. */
+            confirmImage() {
+                if (this.imageUploading || this.imageFailed || this.imageRejected) return;
+                const alt = String(this.imageAlt ?? '').trim();
+                if (alt === '') {
+                    this.imageAltInvalid = true;
+                    this.$refs.imageAlt?.focus();
+                    return;
+                }
                 this.$wire.set('imageAlt', alt, false);
                 this.$wire.uploadImage();
+            },
+            /** Cancel, Escape: stop a running upload or discard the staged file, then hand focus back to the editor. */
+            cancelImage() {
+                if (this.imageUploading) this.$wire.cancelUpload('image');
+                else this.$wire.discardImage();
+                this.closeImageDialog();
+            },
+            releaseImagePreview() {
+                if (this.imagePreview && typeof URL !== 'undefined' && typeof URL.revokeObjectURL === 'function') URL.revokeObjectURL(this.imagePreview);
+                this.imagePreview = '';
+            },
+            closeImageDialog() {
+                this.releaseImagePreview();
+                this.imageDialog = false;
+                this.imageUploading = false;
+                this.imageFailed = false;
+                this.imageRejected = false;
+                this.imageTooLarge = false;
+                this.imageProgress = 0;
+                this.imageAlt = '';
+                this.imageAltInvalid = false;
+                this.focusEditor();
+            },
+            focusEditor() {
+                if (this.mode === 'html') codeView?.focus();
+                else raw(this.editor)?.commands?.focus?.();
+            },
+            /** Keeps Tab and Shift+Tab inside the open dialog. */
+            trapImageFocus(event) {
+                if (event.key !== 'Tab') return;
+                const focusable = Array.from(this.$refs.imageDialog?.querySelectorAll('button:not([disabled]), input:not([disabled]), [href], select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])') ?? []);
+                if (focusable.length === 0) return;
+                const first = focusable[0];
+                const last = focusable[focusable.length - 1];
+                const active = document.activeElement;
+                if (event.shiftKey && active === first) {
+                    event.preventDefault();
+                    last.focus();
+                } else if (!event.shiftKey && active === last) {
+                    event.preventDefault();
+                    first.focus();
+                }
             },
             insertImage(url, alt) {
                 const isStored = /^\/storage\/pages\/[A-Za-z0-9]{40}\.(?:jpg|jpeg|png|webp|gif)$/.test(url);
@@ -467,9 +581,11 @@ export function registerPageEditorComponents(Alpine) {
                     this.content = this.content.slice(0, caret) + image + this.content.slice(caret);
                     this.sourceCaret = caret + image.length;
                     this.$wire.set('body', this.content, false);
+                    this.closeImageDialog();
                     return;
                 }
                 raw(this.editor).chain().focus().setImage({ src: url, alt }).run();
+                this.closeImageDialog();
             },
         };
     });

@@ -73,10 +73,10 @@
                     @error('slug') <p class="ag-field__error">{{ $message }}</p> @enderror
                 </div>
 
-                <div class="ag-page-form__content" aria-labelledby="page-editor-label" x-data="agPageEditor" data-initial-body="{{ $body }}" data-image-input="page-image" x-on:page-image-uploaded.window="insertImage($event.detail.url, $event.detail.alt)" data-link-prompt="{{ __('admin.content.pages.editor.link_prompt') }}" data-link-new-tab-prompt="{{ __('admin.content.pages.editor.link_new_tab_prompt') }}" data-image-alt-prompt="{{ __('admin.content.pages.editor.image_alt_prompt') }}" data-code-label="{{ __('admin.content.pages.editor.html') }}" data-fold-line="{{ __('admin.content.pages.editor.fold_line') }}" data-unfold-line="{{ __('admin.content.pages.editor.unfold_line') }}" data-folded-code="{{ __('admin.content.pages.editor.folded_code') }}">
+                <div class="ag-page-form__content" aria-labelledby="page-editor-label" x-data="agPageEditor" data-initial-body="{{ $body }}" data-image-input="page-image" data-image-max-bytes="{{ \App\Livewire\Admin\Content\PageForm::MAX_IMAGE_KB * 1024 }}" x-on:change.capture="imageChosen($event)" x-on:page-image-uploaded.window="insertImage($event.detail.url, $event.detail.alt)" x-on:page-image-rejected.window="rejectImage()" data-link-prompt="{{ __('admin.content.pages.editor.link_prompt') }}" data-link-new-tab-prompt="{{ __('admin.content.pages.editor.link_new_tab_prompt') }}" data-code-label="{{ __('admin.content.pages.editor.html') }}" data-fold-line="{{ __('admin.content.pages.editor.fold_line') }}" data-unfold-line="{{ __('admin.content.pages.editor.unfold_line') }}" data-folded-code="{{ __('admin.content.pages.editor.folded_code') }}">
                     <span class="visually-hidden" id="page-editor-label">{{ __('admin.content.pages.body') }}</span>
-                    {{-- The toolbar image button opens this picker; Livewire uploads on change and the component asks for the alt text afterwards. --}}
-                    <input id="page-image" class="visually-hidden" type="file" accept="image/jpeg,image/png,image/webp,image/gif" wire:model="image" x-on:livewire-upload-finish="imageUploaded()" aria-label="{{ __('admin.content.pages.editor.image') }}" tabindex="-1">
+                    {{-- The toolbar image button opens this picker; Livewire uploads on change while the image dialog below collects the alt text. --}}
+                    <input id="page-image" class="visually-hidden" type="file" accept="image/jpeg,image/png,image/webp,image/gif" wire:model="image" x-on:livewire-upload-start="imageUploadStarted()" x-on:livewire-upload-progress="imageUploadProgress($event)" x-on:livewire-upload-finish="imageUploaded()" x-on:livewire-upload-error="imageUploadFailed()" aria-label="{{ __('admin.content.pages.editor.image') }}" tabindex="-1">
                     <div class="ag-page-editor">
                         <div class="ag-page-editor__toolbar" x-show="editor" x-cloak role="toolbar" aria-label="{{ __('admin.content.pages.editor.toolbar') }}">
                             <div class="ag-page-editor__tools">
@@ -109,8 +109,47 @@
                         <div class="ag-code-editor" wire:ignore x-show="mode === 'html'" x-cloak x-ref="code"></div>
                     </div>
                     @error('body') <p class="ag-field__error">{{ $message }}</p> @enderror
-                    @error('image') <p class="ag-field__error">{{ $message }}</p> @enderror
-                    @error('imageAlt') <p class="ag-field__error">{{ $message }}</p> @enderror
+
+                    {{-- Alt text dialog: opens as soon as a file is chosen, shows the local preview and the upload progress, and keeps the server errors next to the field. --}}
+                    <div class="ag-modal ag-image-dialog" role="dialog" aria-modal="true" aria-labelledby="page-image-dialog-title" aria-describedby="page-image-dialog-lede" x-ref="imageDialog" x-show="imageDialog" x-cloak x-on:keydown.escape.prevent.stop="cancelImage()" x-on:keydown.tab="trapImageFocus($event)">
+                        <div class="ag-modal__backdrop"></div>
+                        <div class="ag-modal__panel ag-image-dialog__panel">
+                            <h2 id="page-image-dialog-title" class="ag-modal__title">{{ __('admin.content.pages.editor.image_dialog.title') }}</h2>
+                            <p id="page-image-dialog-lede" class="ag-image-dialog__lede">{{ __('admin.content.pages.editor.image_dialog.lede') }}</p>
+                            <div class="ag-image-dialog__preview">
+                                <template x-if="imagePreview">
+                                    <img x-bind:src="imagePreview" alt="">
+                                </template>
+                            </div>
+                            <div class="ag-image-dialog__status" role="status" aria-live="polite" x-show="!imageFailed && !imageRejected">
+                                <div class="ag-image-dialog__progress" x-show="imageUploading" x-cloak>
+                                    <progress max="100" x-bind:value="imageProgress" aria-label="{{ __('admin.content.pages.editor.image_dialog.uploading') }}"></progress>
+                                    <span>{{ __('admin.content.pages.editor.image_dialog.uploading') }} <span x-text="imageProgress"></span>%</span>
+                                </div>
+                                <span class="ag-image-dialog__ready" x-show="!imageUploading" x-cloak>{{ __('admin.content.pages.editor.image_dialog.ready') }}</span>
+                            </div>
+                            @unless ($errors->has('image'))
+                                <p class="ag-field__error" role="alert" x-show="imageFailed" x-cloak>{{ __('admin.content.pages.editor.image_dialog.failed') }}</p>
+                            @endunless
+                            <p class="ag-field__error" role="alert" x-show="imageTooLarge" x-cloak>{{ __('admin.content.pages.editor.image_dialog.file_size') }}</p>
+                            @error('image') <p class="ag-field__error" role="alert">{{ $message }}</p> @enderror
+                            <div class="ag-field ag-image-dialog__field">
+                                <label class="ag-field__label" for="page-image-alt">{{ __('admin.content.pages.editor.image_dialog.alt_label') }} <span class="ag-field__required" aria-hidden="true">*</span></label>
+                                <input id="page-image-alt" class="ag-input" type="text" maxlength="160" autocomplete="off" x-ref="imageAlt" x-model="imageAlt" x-on:input="altInput()" x-on:keydown.enter.prevent="confirmImage()" aria-required="true" aria-invalid="false" x-bind:aria-invalid="imageAltInvalid ? 'true' : 'false'" aria-describedby="page-image-alt-hint page-image-alt-error" placeholder="{{ __('admin.content.pages.editor.image_dialog.alt_placeholder') }}">
+                                <p id="page-image-alt-hint" class="ag-field__hint">{{ __('admin.content.pages.editor.image_dialog.alt_hint') }}</p>
+                                <p id="page-image-alt-error" class="ag-field__error" role="alert" x-show="imageAltInvalid" x-cloak>{{ __('admin.content.pages.editor.image_dialog.alt_required') }}</p>
+                                @error('imageAlt') <p class="ag-field__error" role="alert">{{ $message }}</p> @enderror
+                            </div>
+                            <div class="ag-modal__actions">
+                                <button type="button" class="ag-btn ag-btn--secondary" x-on:click="cancelImage()">{{ __('admin.content.pages.editor.image_dialog.cancel') }}</button>
+                                <button type="button" class="ag-btn ag-btn--primary" x-on:click="confirmImage()" x-bind:disabled="imageUploading || imageFailed || imageRejected" wire:loading.attr="disabled" wire:target="uploadImage">
+                                    <x-ag.icon name="image" :size="16" />
+                                    <span wire:loading.remove wire:target="uploadImage">{{ __('admin.content.pages.editor.image_dialog.insert') }}</span>
+                                    <span wire:loading wire:target="uploadImage">{{ __('admin.content.pages.editor.image_dialog.inserting') }}</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </section>
         </div>

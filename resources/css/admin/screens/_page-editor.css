@@ -240,6 +240,91 @@
 .ag-code__invalid { color: var(--ag-code-invalid); text-decoration: underline wavy; }
 .ag-code__comment { color: var(--ag-code-comment); font-style: italic; }
 
+/* Alt text dialog: replaces the native prompt after an image is chosen. */
+.ag-image-dialog .ag-image-dialog__panel {
+  display: grid;
+  gap: var(--ag-space-3);
+  width: min(30rem, 100%);
+  max-height: calc(100dvh - 2 * var(--ag-space-4));
+  overflow-y: auto;
+}
+
+.ag-image-dialog .ag-modal__title {
+  margin: 0;
+}
+
+.ag-image-dialog__lede {
+  margin: 0;
+  color: var(--ag-color-text-muted);
+  font-size: var(--ag-font-size-sm);
+  line-height: 1.5;
+}
+
+.ag-image-dialog__preview {
+  display: grid;
+  place-items: center;
+  min-height: 7rem;
+  max-height: 12rem;
+  overflow: hidden;
+  border: 1px solid var(--ag-color-border);
+  border-radius: var(--ag-radius-md);
+  background: var(--ag-color-surface-muted);
+}
+
+.ag-image-dialog__preview img {
+  display: block;
+  max-width: 100%;
+  max-height: 12rem;
+  object-fit: contain;
+}
+
+.ag-image-dialog__status {
+  color: var(--ag-color-text-muted);
+  font-size: var(--ag-font-size-sm);
+}
+
+.ag-image-dialog__progress {
+  display: grid;
+  gap: var(--ag-space-1);
+}
+
+.ag-image-dialog__progress progress {
+  width: 100%;
+  height: 0.5rem;
+  border: 0;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--ag-color-surface-muted);
+  accent-color: var(--ag-color-primary);
+}
+
+.ag-image-dialog__progress progress::-webkit-progress-bar {
+  background: var(--ag-color-surface-muted);
+}
+
+.ag-image-dialog__progress progress::-webkit-progress-value {
+  background: var(--ag-color-primary);
+}
+
+.ag-image-dialog__progress progress::-moz-progress-bar {
+  background: var(--ag-color-primary);
+}
+
+.ag-image-dialog__field {
+  display: grid;
+  gap: var(--ag-space-1);
+}
+
+.ag-image-dialog .ag-modal__actions {
+  margin-top: var(--ag-space-1);
+}
+
+@media (max-width: 480px) {
+  .ag-image-dialog .ag-modal__actions > .ag-btn {
+    flex: 1 1 100%;
+  }
+}
+
 @media (max-width: 720px) {
   .ag-page-editor__toolbar {
     align-items: flex-start;

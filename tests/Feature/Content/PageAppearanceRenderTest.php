@@ -96,7 +96,14 @@ test('the page editor shows a document sheet with title, URL, editor and visibil
             ->assertSee('id="page-image" class="visually-hidden" type="file"', false)
             ->assertSee('wire:model="image"', false)
             ->assertSee('x-on:livewire-upload-finish="imageUploaded()"', false)
-            ->assertSee('data-image-alt-prompt="'.e(__('admin.content.pages.editor.image_alt_prompt')).'"', false)
+            ->assertDontSee('data-image-alt-prompt', false)
+            ->assertSee('x-on:livewire-upload-start="imageUploadStarted()"', false)
+            ->assertSee('x-on:livewire-upload-error="imageUploadFailed()"', false)
+            ->assertSee('role="dialog" aria-modal="true" aria-labelledby="page-image-dialog-title"', false)
+            ->assertSee('id="page-image-dialog-title"', false)
+            ->assertSee('x-on:click="confirmImage()"', false)
+            ->assertSee('x-on:click="cancelImage()"', false)
+            ->assertSee('x-on:keydown.escape.prevent.stop="cancelImage()"', false)
             ->assertDontSee('wire:model="imageAlt"', false)
             ->assertDontSee('wire:click="uploadImage"', false)
             ->assertSee('wire:model.live="status"', false)
@@ -113,7 +120,11 @@ test('the page editor offers one Save action, a compact status select in the bar
 
     $actions = (string) Str::of($html)->after('class="theme-editor__actions"')->before('</header>');
 
-    expect(substr_count($html, 'ag-btn--primary'))->toBe(1)
+    // The image dialog is hidden until a file is chosen; its Insert button is the only other primary action.
+    $page = (string) Str::of($html)->before('class="ag-modal ag-image-dialog"');
+
+    expect(substr_count($page, 'ag-btn--primary'))->toBe(1)
+        ->and(substr_count($html, 'ag-btn--primary'))->toBe(2)
         ->and($actions)->toContain('<label class="page-status"')
         ->and($actions)->toContain('<select class="page-status__select" wire:model.live="status"')
         ->and(substr_count($actions, '<option value="'))->toBe(2)
@@ -170,11 +181,15 @@ test('the HTML mode mounts a CodeMirror host that Livewire leaves alone, themed 
 });
 
 test('new page editor translation keys exist in English and Dutch', function (): void {
-    $keys = ['mode', 'block_format', 'paragraph', 'heading_2', 'heading_3', 'underline', 'quote', 'code', 'align_left', 'align_center', 'align_right', 'image_alt_prompt', 'fold_line', 'unfold_line', 'folded_code'];
+    $keys = ['mode', 'block_format', 'paragraph', 'heading_2', 'heading_3', 'underline', 'quote', 'code', 'align_left', 'align_center', 'align_right', 'fold_line', 'unfold_line', 'folded_code'];
 
     foreach (['en', 'nl'] as $locale) {
         foreach ($keys as $key) {
             $full = 'admin.content.pages.editor.'.$key;
+            expect(__($full, [], $locale))->not->toBe($full);
+        }
+        foreach (['title', 'lede', 'alt_label', 'alt_hint', 'uploading', 'ready', 'inserting', 'failed', 'insert', 'cancel', 'alt_required', 'alt_max', 'file_type', 'file_size'] as $key) {
+            $full = 'admin.content.pages.editor.image_dialog.'.$key;
             expect(__($full, [], $locale))->not->toBe($full);
         }
         expect(__('admin.content.pages.visibility', [], $locale))->not->toBe('admin.content.pages.visibility');
