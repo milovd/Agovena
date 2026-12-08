@@ -69,6 +69,20 @@ final class Index extends Component
         $this->showForm = true;
     }
 
+    /** The page header button opens the form, or closes it again (also while a rate is being edited). */
+    public function toggleForm(): void
+    {
+        $this->authorize('taxes.manage');
+
+        if ($this->showForm) {
+            $this->resetForm();
+
+            return;
+        }
+
+        $this->create();
+    }
+
     public function edit(int $id): void
     {
         $this->authorize('taxes.manage');

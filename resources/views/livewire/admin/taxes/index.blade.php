@@ -2,11 +2,7 @@
     <x-ag.page-header :heading="__('admin.taxes.title')" :lede="__('admin.taxes.lede')">
         <x-slot:actions>
             @can('taxes.manage')
-                @if ($showForm && $editingId === null)
-                    <button type="button" class="ag-btn ag-btn--secondary" wire:click="cancel" aria-expanded="true" aria-controls="tax-rate-form">{{ __('common.cancel') }}</button>
-                @else
-                    <button type="button" class="ag-btn ag-btn--primary" wire:click="create" aria-expanded="false" aria-controls="tax-rate-form">{{ __('admin.taxes.add_override') }}</button>
-                @endif
+                <button type="button" class="ag-btn ag-btn--primary" wire:click="toggleForm" aria-expanded="{{ $showForm ? 'true' : 'false' }}" aria-controls="tax-rate-form">{{ __('admin.taxes.add_override') }}</button>
             @endcan
         </x-slot:actions>
     </x-ag.page-header>
@@ -57,7 +53,7 @@
                     </div>
                     <div class="ag-field">
                         <label class="ag-field__label" for="tax-rate">{{ __('admin.taxes.rate_bps') }}</label>
-                        <input id="tax-rate" class="ag-input" type="number" min="0" wire:model.number="rate_bps" required @disabled($is_disabled)>
+                        <input id="tax-rate" class="ag-input" type="number" min="0" max="10000" wire:model.number="rate_bps" required @disabled($is_disabled)>
                         <p class="ag-field__help">{{ __('admin.taxes.rate_help') }}</p>
                         @error('rate_bps') <p class="ag-field__error" role="alert">{{ $message }}</p> @enderror
                     </div>
@@ -88,6 +84,7 @@
 
     <section class="ag-list-section" aria-labelledby="tax-list-heading">
         <header class="ag-list-section__header">
+            <x-ag.icon-tile name="globe" tone="cyan" :size="16" />
             <div class="ag-list-section__text">
                 <h2 id="tax-list-heading" class="ag-list-section__title">{{ __('admin.taxes.list_title') }}</h2>
                 @if ($rates->isNotEmpty())

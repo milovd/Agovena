@@ -103,6 +103,7 @@
 .ag-table--currencies tbody td,
 .ag-table--taxes tbody td { vertical-align: middle; }
 .ag-currency-identity { display: inline-flex; align-items: center; flex-wrap: wrap; gap: var(--ag-space-2); }
+.ag-currency-note { margin: 0; font-size: var(--ag-font-size-sm); }
 .ag-table--currencies .ag-row-actions { gap: var(--ag-space-1); }
 .ag-table--currencies .ag-table__rate { font-variant-numeric: tabular-nums; }
 /* Short lists: menus in the last rows open upwards so the table frame does not clip them. */

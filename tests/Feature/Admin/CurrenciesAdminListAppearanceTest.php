@@ -112,7 +112,7 @@ test('view-only staff are not told to add an unavailable currency', function (st
         ->assertSee(__('admin.currencies.empty'))
         ->assertSee(__('admin.currencies.empty_viewer_text'))
         ->assertDontSee(__('admin.currencies.empty_text'))
-        ->assertDontSee('wire:click="create"', false);
+        ->assertDontSee('wire:click="toggleForm"', false);
 })->with(['en', 'nl']);
 
 test('currency creators can open the new form but cannot edit or set the base currency', function (): void {
@@ -120,7 +120,7 @@ test('currency creators can open the new form but cannot edit or set the base cu
 
     Livewire::actingAs($creator)
         ->test(Index::class)
-        ->assertSee('wire:click="create"', false)
+        ->assertSee('wire:click="toggleForm"', false)
         ->assertDontSee('wire:click="edit(', false)
         ->assertDontSee('wire:click="setAsBase(', false)
         ->assertDontSee('data-label="'.__('common.actions').'"', false)
@@ -135,7 +135,7 @@ test('currency editors keep the edit form and sync without gaining base settings
     Livewire::actingAs($editor)
         ->test(Index::class)
         ->assertSee('wire:click="syncRates"', false)
-        ->assertDontSee('wire:click="create"', false)
+        ->assertDontSee('wire:click="toggleForm"', false)
         ->assertDontSee('wire:click="setAsBase(', false)
         ->call('edit', $usd->id)
         ->assertSee('wire:submit="save"', false);
@@ -151,7 +151,7 @@ test('base settings managers keep the confirmed base action without gaining curr
         ->assertSee('data-label="'.__('common.actions').'"', false)
         ->assertDontSee('wire:click="edit(', false)
         ->assertDontSee('wire:click="syncRates"', false)
-        ->assertDontSee('wire:click="create"', false);
+        ->assertDontSee('wire:click="toggleForm"', false);
 });
 
 test('currency status badges distinguish active and inactive rows', function (): void {
@@ -171,11 +171,11 @@ test('currency list and form use the shared Admin hierarchy without dropping edi
         ->assertSee('admin-page--currencies ag-list-page', false)
         ->assertSee('ag-table--currencies', false)
         ->assertSee('ag-currency-identity', false)
-        ->assertSee('wire:click="create" aria-expanded="false" aria-controls="currency-form"', false)
+        ->assertSee('wire:click="toggleForm" aria-expanded="false" aria-controls="currency-form"', false)
         ->call('create')
         ->assertSee('id="currency-form"', false)
         ->assertSee('class="ag-card__footer"', false)
-        ->assertSee('wire:click="cancel" aria-expanded="true" aria-controls="currency-form"', false)
+        ->assertSee('wire:click="toggleForm" aria-expanded="true" aria-controls="currency-form"', false)
         ->assertDontSee('ag-form--constrained', false)
         ->assertSee('ag-grid ag-grid--2', false)
         ->assertSee('wire:model="code"', false)

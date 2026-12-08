@@ -28,7 +28,7 @@ test('view-only tax staff keep rate facts without exposing a forged edit form', 
         ->set('editingId', $rate->id)
         ->assertSee($rate->name)
         ->assertDontSee('wire:submit="save"', false)
-        ->assertDontSee('wire:click="create"', false)
+        ->assertDontSee('wire:click="toggleForm"', false)
         ->assertDontSee('wire:click="edit(', false)
         ->assertDontSee('wire:click="deleteRate(', false);
 });
@@ -180,10 +180,10 @@ test('tax controls and overrides share the Admin section and form hierarchy', fu
         ->assertSee('class="ag-list-section"', false)
         ->assertSee('class="ag-list-section__title"', false)
         ->assertDontSee('ag-tax-list__title', false)
-        ->assertSee('wire:click="create" aria-expanded="false" aria-controls="tax-rate-form"', false)
+        ->assertSee('wire:click="toggleForm" aria-expanded="false" aria-controls="tax-rate-form"', false)
         ->call('create')
         ->assertSee('id="tax-rate-form"', false)
-        ->assertSee('wire:click="cancel" aria-expanded="true" aria-controls="tax-rate-form"', false)
+        ->assertSee('wire:click="toggleForm" aria-expanded="true" aria-controls="tax-rate-form"', false)
         ->assertSee('class="ag-card__footer"', false)
         ->assertDontSee('ag-form--constrained', false)
         ->assertSee('ag-grid ag-grid--2', false)

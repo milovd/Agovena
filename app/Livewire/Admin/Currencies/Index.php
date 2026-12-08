@@ -54,6 +54,18 @@ final class Index extends Component
         $this->showForm = true;
     }
 
+    /** The page header button opens the form, or closes it again (also while a currency is being edited). */
+    public function toggleForm(): void
+    {
+        if ($this->showForm) {
+            $this->cancel();
+
+            return;
+        }
+
+        $this->create();
+    }
+
     public function edit(int $currencyId): void
     {
         $this->authorize('currencies.update');

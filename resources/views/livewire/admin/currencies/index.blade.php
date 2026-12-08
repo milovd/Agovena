@@ -7,11 +7,7 @@
                 </button>
             @endcan
             @can('currencies.create')
-                @if ($showForm && $editingId === null)
-                    <button type="button" class="ag-btn ag-btn--secondary" wire:click="cancel" aria-expanded="true" aria-controls="currency-form">{{ __('common.cancel') }}</button>
-                @else
-                    <button type="button" class="ag-btn ag-btn--primary" wire:click="create" aria-expanded="false" aria-controls="currency-form">{{ __('admin.currencies.add') }}</button>
-                @endif
+                <button type="button" class="ag-btn ag-btn--primary" wire:click="toggleForm" aria-expanded="{{ $showForm ? 'true' : 'false' }}" aria-controls="currency-form">{{ __('admin.currencies.add') }}</button>
             @endcan
         </x-slot:actions>
     </x-ag.page-header>
@@ -45,12 +41,14 @@
                     </div>
                     <div class="ag-field">
                         <label class="ag-field__label" for="currency-prefix">{{ __('admin.currencies.prefix') }}</label>
-                        <input id="currency-prefix" class="ag-input" type="text" wire:model="prefix" placeholder="€">
+                        <input id="currency-prefix" class="ag-input" type="text" wire:model="prefix" autocomplete="off">
+                        <p class="ag-field__help">{{ __('admin.currencies.prefix_hint') }}</p>
                         @error('prefix') <p class="ag-field__error" role="alert">{{ $message }}</p> @enderror
                     </div>
                     <div class="ag-field">
                         <label class="ag-field__label" for="currency-suffix">{{ __('admin.currencies.suffix') }}</label>
-                        <input id="currency-suffix" class="ag-input" type="text" wire:model="suffix" placeholder=" kr">
+                        <input id="currency-suffix" class="ag-input" type="text" wire:model="suffix" autocomplete="off">
+                        <p class="ag-field__help">{{ __('admin.currencies.suffix_hint') }}</p>
                         @error('suffix') <p class="ag-field__error" role="alert">{{ $message }}</p> @enderror
                     </div>
                     <div class="ag-field">
@@ -138,7 +136,7 @@
                                         <button type="button" class="ag-icon-btn" wire:click="edit({{ $currency->id }})" title="{{ __('common.edit') }}" aria-label="{{ __('common.edit') }}: {{ $currency->code }}"><x-ag.icon name="pencil" :size="16" /></button>
                                     @endcan
                                     @if ($canSetBase && $currency->is_active && $currency->code !== $baseCurrency)
-                                        <button type="button" class="ag-icon-btn" wire:click="setAsBase({{ $currency->id }})" wire:confirm="{{ __('admin.currencies.set_base_confirm', ['code' => $currency->code]) }}" title="{{ __('admin.currencies.set_base') }}" aria-label="{{ __('admin.currencies.set_base') }}: {{ $currency->code }}"><x-ag.icon name="star" :size="16" /></button>
+                                        <button type="button" class="ag-icon-btn" wire:click="setAsBase({{ $currency->id }})" wire:confirm="{{ __('admin.currencies.set_base_confirm', ['code' => $currency->code]) }}" title="{{ __('admin.currencies.set_base') }}: {{ $currency->code }}" aria-label="{{ __('admin.currencies.set_base') }}: {{ $currency->code }}"><x-ag.icon name="star" :size="16" /></button>
                                     @endif
                                 </x-ag.row-actions>
                             </td>
@@ -148,6 +146,9 @@
             </tbody>
         </table>
     </div>
+    @endif
+    @if ($canSetBase && $currencies->contains(fn ($row): bool => $row->is_active && $row->code !== $baseCurrency))
+        <p class="ag-muted ag-currency-note">{{ __('admin.currencies.set_base_hint') }}</p>
     @endif
     <div class="ag-pagination">{{ $currencies->links() }}</div>
 
