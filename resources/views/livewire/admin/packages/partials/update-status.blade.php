@@ -7,6 +7,10 @@
             {{ __('admin.packages.updates.heading') }}
             @if ($updateCount > 0)
                 <span class="ag-badge ag-badge--info">{{ trans_choice('admin.packages.updates.count', $updateCount, ['count' => $updateCount]) }}</span>
+            @elseif ($lastUpdateCheck === null)
+                <span class="ag-badge ag-badge--muted">{{ __('admin.packages.updates.not_checked_badge') }}</span>
+            @elseif ($lastUpdateCheckFailed > 0)
+                <span class="ag-badge ag-badge--warning">{{ __('admin.packages.updates.incomplete_badge') }}</span>
             @else
                 <span class="ag-badge ag-badge--success">{{ __('admin.packages.updates.none') }}</span>
             @endif

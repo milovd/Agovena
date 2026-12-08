@@ -1910,6 +1910,8 @@ return [
             'heading' => 'Package updates',
             'count' => ':count update available|:count updates available',
             'none' => 'Up to date',
+            'not_checked_badge' => 'Not checked',
+            'incomplete_badge' => 'Check incomplete',
             'badge' => 'Update available v:version',
             'update_to' => 'Update to v:version',
             'confirm' => 'Update :package to v:version? The current copy is kept as a backup and restored if the update fails.',

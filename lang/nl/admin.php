@@ -1910,6 +1910,8 @@ return [
             'heading' => 'Pakketupdates',
             'count' => ':count update beschikbaar|:count updates beschikbaar',
             'none' => 'Up-to-date',
+            'not_checked_badge' => 'Niet gecontroleerd',
+            'incomplete_badge' => 'Controle onvolledig',
             'badge' => 'Update beschikbaar v:version',
             'update_to' => 'Bijwerken naar v:version',
             'confirm' => ':package bijwerken naar v:version? De huidige kopie blijft bewaard als back-up en wordt teruggezet als de update mislukt.',
