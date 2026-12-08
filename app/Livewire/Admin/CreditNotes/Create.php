@@ -25,7 +25,7 @@ final class Create extends Component
 
     public string $reason = '';
 
-    /** @var array<string, string> */
+    /** @var array<int|string, string> keyed by invoice item id */
     public array $quantities = [];
 
     public bool $confirming = false;

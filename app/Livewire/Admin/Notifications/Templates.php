@@ -143,7 +143,7 @@ final class Templates extends Component
     {
         $this->authorize('notifications.view');
         $definition = $catalog->find($this->selected);
-        $canManage = auth()->user()->can('notifications.manage');
+        $canManage = auth()->user()?->can('notifications.manage') ?? false;
 
         return view('livewire.admin.notifications.form', [
             'definition' => $definition,

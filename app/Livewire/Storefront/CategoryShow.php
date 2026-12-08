@@ -36,10 +36,10 @@ final class CategoryShow extends Component
             ->with(['children' => fn ($q) => $q->where('is_active', true)->orderBy('name')])
             ->firstOrFail();
 
-        $categoryIds = collect([$category->id])
+        $categoryIds = array_values(collect([$category->id])
             ->merge($category->children->pluck('id'))
             ->map(fn ($id): int => (int) $id)
-            ->all();
+            ->all());
 
         $products = $list->paginate(
             categoryIds: $categoryIds,

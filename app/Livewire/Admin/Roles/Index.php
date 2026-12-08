@@ -78,9 +78,11 @@ final class Index extends Component
         $role = Role::query()->where('guard_name', User::GUARD)->findOrFail($roleId);
         $actor = auth()->user();
         abort_unless($actor instanceof User && $assignment->canManageRole($actor, $role), 403);
-        $this->editingId = $role->id;
+        $this->editingId = (int) $role->id;
         $this->name = $role->name;
-        $this->selectedPermissions = $role->permissions->pluck('name')->values()->all();
+        /** @var list<string> $permissionNames */
+        $permissionNames = $role->permissions->pluck('name')->values()->all();
+        $this->selectedPermissions = $permissionNames;
         $this->showForm = true;
         $this->resetValidation();
     }

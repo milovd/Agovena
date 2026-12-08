@@ -118,8 +118,9 @@ final class Create extends Component
 
     public function removeSpecRow(int $index): void
     {
-        unset($this->specRows[$index]);
-        $this->specRows = array_values($this->specRows);
+        $specRows = $this->specRows;
+        unset($specRows[$index]);
+        $this->specRows = array_values($specRows);
         if ($this->specRows === []) {
             $this->specRows = [['label' => '', 'value' => '']];
         }

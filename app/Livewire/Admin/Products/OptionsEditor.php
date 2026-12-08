@@ -169,7 +169,7 @@ final class OptionsEditor extends Component
 
         $existingOption = $data['editingId'] === null
             ? null
-            : ProductOption::query()->where('product_id', $this->productId)->with('choices')->findOrFail($data['editingId']);
+            : ProductOption::query()->where('product_id', $this->productId)->with('choices')->findOrFail((int) $data['editingId']);
         $existingUnconfiguredField = $existingOption !== null
             && $existingOption->key === $data['key']
             && $existingOption->choices->isEmpty();

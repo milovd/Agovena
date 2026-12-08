@@ -65,7 +65,9 @@ final class Show extends Component
         $this->customer->loadMissing('user.roles');
         $this->name = (string) $customer->name;
         $this->email = (string) $customer->email;
-        $this->selectedRoles = $this->customer->user?->roles->pluck('name')->values()->all() ?? [];
+        /** @var list<string> $roleNames */
+        $roleNames = $this->customer->user?->roles->pluck('name')->values()->all() ?? [];
+        $this->selectedRoles = $roleNames;
         $this->propertyValues = $properties->emptyValues($properties->definitionsFor('staff'), $customer);
     }
 
@@ -115,7 +117,9 @@ final class Show extends Component
 
         $target = $rolePolicy->syncRoles($actor, $target, $data['selectedRoles'] ?? [], 'selectedRoles');
         $target->load('roles');
-        $this->selectedRoles = $target->roles->pluck('name')->values()->all();
+        /** @var list<string> $savedRoleNames */
+        $savedRoleNames = $target->roles->pluck('name')->values()->all();
+        $this->selectedRoles = $savedRoleNames;
         session()->flash('status', __('admin.customers.roles_saved'));
     }
 

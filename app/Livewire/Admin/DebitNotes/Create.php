@@ -55,8 +55,9 @@ final class Create extends Component
             return;
         }
 
-        unset($this->lines[$index]);
-        $this->lines = array_values($this->lines);
+        $lines = $this->lines;
+        unset($lines[$index]);
+        $this->lines = array_values($lines);
     }
 
     public function startConfirm(): void

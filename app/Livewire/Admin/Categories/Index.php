@@ -171,7 +171,7 @@ final class Index extends Component
         ]);
 
         if ($data['parent_id'] !== null) {
-            $parent = Category::query()->find($data['parent_id']);
+            $parent = Category::query()->find((int) $data['parent_id']);
             if ($parent?->parent_id !== null) {
                 $this->addError('parent_id', __('admin.categories.validation.one_level'));
 

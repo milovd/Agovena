@@ -77,7 +77,9 @@ final class Index extends Component
         $this->prefix = $currency->prefix;
         $this->suffix = $currency->suffix;
         $this->precision = $currency->normalizedPrecision();
-        $this->exchange_rate = bcadd((string) ($currency->exchange_rate ?? '1'), '0', 8);
+        /** @var numeric-string $rate the column is cast to decimal:8 */
+        $rate = (string) ($currency->exchange_rate ?? '1');
+        $this->exchange_rate = bcadd($rate, '0', 8);
         $this->is_active = $currency->is_active;
         $this->showForm = true;
     }
@@ -114,7 +116,9 @@ final class Index extends Component
 
         $data['prefix'] = $data['prefix'] ?? '';
         $data['suffix'] = $data['suffix'] ?? '';
-        $data['exchange_rate'] = bcadd((string) $data['exchange_rate'], '0', 8);
+        /** @var numeric-string $rate validated as numeric above */
+        $rate = (string) $data['exchange_rate'];
+        $data['exchange_rate'] = bcadd($rate, '0', 8);
 
         if ($this->editingId === null) {
             Currency::query()->create($data);

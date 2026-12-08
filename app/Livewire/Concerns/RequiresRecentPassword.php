@@ -61,7 +61,7 @@ trait RequiresRecentPassword
         $args = $this->pendingPasswordArgs;
         $this->cancelPasswordConfirmation();
 
-        if (is_string($action) && $action !== '' && $action !== 'confirmRecentPassword' && method_exists($this, $action)) {
+        if (is_string($action) && $action !== '' && $action !== 'confirmRecentPassword' && method_exists($this, $action) && is_callable([$this, $action])) {
             app()->call([$this, $action], $args);
         }
     }

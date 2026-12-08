@@ -173,7 +173,8 @@ final class MenuEditor extends Component
             'page_id' => $data['type'] === 'page' ? $data['page_id'] : null,
             'category_id' => $data['type'] === 'category' ? $data['category_id'] : null,
         ];
-        if ($this->editsBaseLabel()) {
+        // Validation only keeps the label when editsBaseLabel() is true and excludes it otherwise.
+        if (isset($data['label'])) {
             $attributes['label'] = $data['label'];
         }
         if (! $this->isBaseLocale()) {

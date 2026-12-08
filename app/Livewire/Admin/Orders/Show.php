@@ -129,11 +129,14 @@ final class Show extends Component
         }
 
         $product = Product::query()->findOrFail($id);
-        $this->lines[$index]['product_id'] = (int) $product->id;
-        $this->lines[$index]['label'] = (string) $product->name;
+        $line = $this->lines[$index];
+        $line['product_id'] = (int) $product->id;
+        $line['label'] = (string) $product->name;
+        $this->lines[$index] = $line;
         try {
             $price = app(ProductOptionPricer::class)->unitPrice($product, [], (string) $this->order->currency);
-            $this->lines[$index]['price'] = MoneyFormatter::majorInputFromMinor($price->amount, (string) $this->order->currency);
+            $line['price'] = MoneyFormatter::majorInputFromMinor($price->amount, (string) $this->order->currency);
+            $this->lines[$index] = $line;
         } catch (InvalidArgumentException) {
             // Not priced in this currency: staff enter the price.
         }
@@ -166,8 +169,9 @@ final class Show extends Component
     {
         $this->authorize('orders.update');
         abort_unless(isset($this->lines[$index]), 404);
-        unset($this->lines[$index]);
-        $this->lines = array_values($this->lines);
+        $lines = $this->lines;
+        unset($lines[$index]);
+        $this->lines = array_values($lines);
         $this->closePicker();
     }
 
@@ -439,14 +443,14 @@ final class Show extends Component
             ? $this->labelFor($this->order->customer)
             : (string) $this->order->customer_name.' ('.$this->order->customer_email.')';
         $currency = (string) $this->order->currency;
-        $this->lines = $this->order->items->map(static fn (OrderItem $item): array => [
+        $this->lines = array_values($this->order->items->map(static fn (OrderItem $item): array => [
             'key' => 'item-'.$item->id,
             'id' => (int) $item->id,
             'product_id' => $item->product_id === null ? null : (int) $item->product_id,
             'label' => (string) $item->label,
             'quantity' => (string) $item->quantity,
             'price' => MoneyFormatter::majorInputFromMinor((int) $item->unit_amount, $currency),
-        ])->values()->all();
+        ])->all());
         $this->closePicker();
         $this->resetValidation();
         $this->pristine = $this->formHash();
@@ -521,7 +525,7 @@ final class Show extends Component
         $like = '%'.str_replace(['%', '_'], ['\%', '\_'], $term).'%';
 
         if ($this->picker === 'customer') {
-            return Customer::query()
+            return array_values(Customer::query()
                 ->when($term !== '', static function ($query) use ($like): void {
                     $query->where(static function ($query) use ($like): void {
                         $query->where('name', 'like', $like)->orWhere('email', 'like', $like);
@@ -531,10 +535,10 @@ final class Show extends Component
                 ->limit(8)
                 ->get(['id', 'name', 'email'])
                 ->map(fn (Customer $customer): array => ['id' => (int) $customer->id, 'label' => $this->labelFor($customer), 'hint' => null])
-                ->all();
+                ->all());
         }
 
-        return Product::query()
+        return array_values(Product::query()
             ->when($term !== '', static function ($query) use ($like): void {
                 $query->where(static function ($query) use ($like): void {
                     $query->where('name', 'like', $like)->orWhere('sku', 'like', $like);
@@ -548,7 +552,7 @@ final class Show extends Component
                 'label' => (string) $product->name,
                 'hint' => MoneyFormatter::format((int) $product->price_amount, (string) $product->currency),
             ])
-            ->all();
+            ->all());
     }
 
     /**

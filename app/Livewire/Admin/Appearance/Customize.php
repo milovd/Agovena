@@ -107,7 +107,7 @@ final class Customize extends Component
         foreach (array_keys($this->sections) as $index) {
             $this->materializeList($index);
         }
-        $this->uspItems = $config->normalizeUspItems(is_array($usp) ? $usp : $config->defaultUspItems());
+        $this->uspItems = $config->normalizeUspItems(is_array($usp) ? array_values($usp) : $config->defaultUspItems());
         $this->footerTagline = $config->normalizeFooterTagline($tagline);
         $this->prefillTexts($config);
         $this->values = Arr::undot($flat);

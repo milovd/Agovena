@@ -131,7 +131,7 @@ final class TwoFactorChallenge extends Component
             }
 
             $remaining = $totp->consumeRecoveryCode(
-                is_array($lockedUser->two_factor_recovery_codes) ? $lockedUser->two_factor_recovery_codes : null,
+                is_array($lockedUser->two_factor_recovery_codes) ? array_values($lockedUser->two_factor_recovery_codes) : null,
                 $this->recovery_code,
             );
             if ($remaining === null) {

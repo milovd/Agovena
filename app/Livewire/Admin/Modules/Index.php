@@ -584,6 +584,7 @@ final class Index extends Component
     }
 
     /**
+     * @param  array<string, mixed>  $moduleRow
      * @param  list<string>  $installedPresetIds
      * @return array<string, mixed>
      */

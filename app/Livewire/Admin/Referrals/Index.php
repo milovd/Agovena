@@ -143,7 +143,7 @@ final class Index extends Component
             return;
         }
 
-        $customer = Customer::query()->findOrFail($data['customerId']);
+        $customer = Customer::query()->findOrFail((int) $data['customerId']);
         $codes->create(
             $customer,
             $data['newCode'],

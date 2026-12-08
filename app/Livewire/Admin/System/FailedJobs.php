@@ -47,7 +47,7 @@ final class FailedJobs extends Component
             ->select(['id', 'uuid', 'queue', 'failed_at', 'exception'])
             ->orderByDesc('id')
             ->paginate(20);
-        $jobs->getCollection()->transform(function (object $job): object {
+        $jobs->getCollection()->transform(function (\stdClass $job): object {
             $job->exception_preview = $this->preview((string) $job->exception);
             unset($job->exception);
 

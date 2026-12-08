@@ -234,8 +234,9 @@ class Properties extends Component
 
     public function removeOption(int $index): void
     {
-        unset($this->options[$index]);
-        $this->options = array_values($this->options);
+        $options = $this->options;
+        unset($options[$index]);
+        $this->options = array_values($options);
     }
 
     public function render(): View
