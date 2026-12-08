@@ -1,0 +1,342 @@
+# Remaining PHPStan level 8 errors, grouped by category. Each group is a known
+# limitation with a reason; do not add new entries without a named category.
+parameters:
+	ignoreErrors:
+		# Category A (38): View names built by Theme::view() ("theme::<name>") are plain strings; Larastan cannot prove they are view-string because the theme namespace and its Default Theme fallback are registered at runtime.
+		-
+			rawMessage: 'Parameter #1 $view of function view expects view-string|null, string given.'
+			identifier: argument.type
+			count: 1
+			path: app/Agovena/Physical/Http/Livewire/Customer/ReturnCreate.php
+
+		-
+			rawMessage: 'Parameter #1 $view of function view expects view-string|null, string given.'
+			identifier: argument.type
+			count: 1
+			path: app/Agovena/Physical/Http/Livewire/Customer/ReturnsIndex.php
+
+		-
+			rawMessage: 'Parameter #1 $view of function view expects view-string|null, string given.'
+			identifier: argument.type
+			count: 1
+			path: app/Agovena/Recurring/Http/Livewire/Customer/SubscriptionShow.php
+
+		-
+			rawMessage: 'Parameter #1 $view of function view expects view-string|null, string given.'
+			identifier: argument.type
+			count: 1
+			path: app/Agovena/Recurring/Http/Livewire/Customer/SubscriptionsIndex.php
+
+		-
+			rawMessage: 'Parameter #1 $view of function view expects view-string|null, string given.'
+			identifier: argument.type
+			count: 1
+			path: app/Livewire/Auth/TwoFactorChallenge.php
+
+		-
+			rawMessage: 'Parameter #1 $view of function view expects view-string|null, string given.'
+			identifier: argument.type
+			count: 2
+			path: app/Livewire/Customer/Account/Addresses.php
+
+		-
+			rawMessage: 'Parameter #1 $view of function view expects view-string|null, string given.'
+			identifier: argument.type
+			count: 1
+			path: app/Livewire/Customer/Account/CreditNoteShow.php
+
+		-
+			rawMessage: 'Parameter #1 $view of function view expects view-string|null, string given.'
+			identifier: argument.type
+			count: 1
+			path: app/Livewire/Customer/Account/Credits.php
+
+		-
+			rawMessage: 'Parameter #1 $view of function view expects view-string|null, string given.'
+			identifier: argument.type
+			count: 1
+			path: app/Livewire/Customer/Account/Dashboard.php
+
+		-
+			rawMessage: 'Parameter #1 $view of function view expects view-string|null, string given.'
+			identifier: argument.type
+			count: 1
+			path: app/Livewire/Customer/Account/InvoiceShow.php
+
+		-
+			rawMessage: 'Parameter #1 $view of function view expects view-string|null, string given.'
+			identifier: argument.type
+			count: 1
+			path: app/Livewire/Customer/Account/InvoicesIndex.php
+
+		-
+			rawMessage: 'Parameter #1 $view of function view expects view-string|null, string given.'
+			identifier: argument.type
+			count: 1
+			path: app/Livewire/Customer/Account/NotificationSettings.php
+
+		-
+			rawMessage: 'Parameter #1 $view of function view expects view-string|null, string given.'
+			identifier: argument.type
+			count: 1
+			path: app/Livewire/Customer/Account/Notifications.php
+
+		-
+			rawMessage: 'Parameter #1 $view of function view expects view-string|null, string given.'
+			identifier: argument.type
+			count: 1
+			path: app/Livewire/Customer/Account/OrderShow.php
+
+		-
+			rawMessage: 'Parameter #1 $view of function view expects view-string|null, string given.'
+			identifier: argument.type
+			count: 1
+			path: app/Livewire/Customer/Account/OrdersIndex.php
+
+		-
+			rawMessage: 'Parameter #1 $view of function view expects view-string|null, string given.'
+			identifier: argument.type
+			count: 1
+			path: app/Livewire/Customer/Account/Profile.php
+
+		-
+			rawMessage: 'Parameter #1 $view of function view expects view-string|null, string given.'
+			identifier: argument.type
+			count: 1
+			path: app/Livewire/Customer/Account/Security.php
+
+		-
+			rawMessage: 'Parameter #1 $view of function view expects view-string|null, string given.'
+			identifier: argument.type
+			count: 1
+			path: app/Livewire/Customer/Account/TicketCreate.php
+
+		-
+			rawMessage: 'Parameter #1 $view of function view expects view-string|null, string given.'
+			identifier: argument.type
+			count: 1
+			path: app/Livewire/Customer/Account/TicketShow.php
+
+		-
+			rawMessage: 'Parameter #1 $view of function view expects view-string|null, string given.'
+			identifier: argument.type
+			count: 1
+			path: app/Livewire/Customer/Account/TicketsIndex.php
+
+		-
+			rawMessage: 'Parameter #1 $view of function view expects view-string|null, string given.'
+			identifier: argument.type
+			count: 1
+			path: app/Livewire/Customer/Auth/ForgotPassword.php
+
+		-
+			rawMessage: 'Parameter #1 $view of function view expects view-string|null, string given.'
+			identifier: argument.type
+			count: 1
+			path: app/Livewire/Customer/Auth/Login.php
+
+		-
+			rawMessage: 'Parameter #1 $view of function view expects view-string|null, string given.'
+			identifier: argument.type
+			count: 1
+			path: app/Livewire/Customer/Auth/Register.php
+
+		-
+			rawMessage: 'Parameter #1 $view of function view expects view-string|null, string given.'
+			identifier: argument.type
+			count: 1
+			path: app/Livewire/Customer/Auth/ResetPassword.php
+
+		-
+			rawMessage: 'Parameter #1 $view of function view expects view-string|null, string given.'
+			identifier: argument.type
+			count: 1
+			path: app/Livewire/Customer/Auth/VerifyEmail.php
+
+		-
+			rawMessage: 'Parameter #1 $view of function view expects view-string|null, string given.'
+			identifier: argument.type
+			count: 1
+			path: app/Livewire/Customer/Referrals/Index.php
+
+		-
+			rawMessage: 'Parameter #1 $view of function view expects view-string|null, string given.'
+			identifier: argument.type
+			count: 1
+			path: app/Livewire/Storefront/CartPage.php
+
+		-
+			rawMessage: 'Parameter #1 $view of function view expects view-string|null, string given.'
+			identifier: argument.type
+			count: 1
+			path: app/Livewire/Storefront/CatalogIndex.php
+
+		-
+			rawMessage: 'Parameter #1 $view of function view expects view-string|null, string given.'
+			identifier: argument.type
+			count: 1
+			path: app/Livewire/Storefront/CategoriesIndex.php
+
+		-
+			rawMessage: 'Parameter #1 $view of function view expects view-string|null, string given.'
+			identifier: argument.type
+			count: 1
+			path: app/Livewire/Storefront/CategoryShow.php
+
+		-
+			rawMessage: 'Parameter #1 $view of function view expects view-string|null, string given.'
+			identifier: argument.type
+			count: 1
+			path: app/Livewire/Storefront/CheckoutPage.php
+
+		-
+			rawMessage: 'Parameter #1 $view of function view expects view-string|null, string given.'
+			identifier: argument.type
+			count: 1
+			path: app/Livewire/Storefront/ContentPage.php
+
+		-
+			rawMessage: 'Parameter #1 $view of function view expects view-string|null, string given.'
+			identifier: argument.type
+			count: 1
+			path: app/Livewire/Storefront/CookiePolicy.php
+
+		-
+			rawMessage: 'Parameter #1 $view of function view expects view-string|null, string given.'
+			identifier: argument.type
+			count: 1
+			path: app/Livewire/Storefront/OrderConfirmation.php
+
+		-
+			rawMessage: 'Parameter #1 $view of function view expects view-string|null, string given.'
+			identifier: argument.type
+			count: 1
+			path: app/Livewire/Storefront/PaymentStatusPage.php
+
+		-
+			rawMessage: 'Parameter #1 $view of function view expects view-string|null, string given.'
+			identifier: argument.type
+			count: 1
+			path: app/Livewire/Storefront/ProductConfigure.php
+
+		-
+			rawMessage: 'Parameter #1 $view of function view expects view-string|null, string given.'
+			identifier: argument.type
+			count: 1
+			path: app/Livewire/Storefront/ProductShow.php
+
+		# Category B (15): Nullable or false values (Model::fresh(), Customer::user on upgraded installs, UploadedFile::store(), array-shaped cookies) that today end in a TypeError or Error. A fix changes behaviour and needs its own tests.
+		-
+			rawMessage: Anonymous function should return App\Models\User but returns App\Models\User|null.
+			identifier: return.type
+			count: 1
+			path: app/Agovena/Admin/AdminRoleAssignmentPolicy.php
+
+		-
+			rawMessage: 'Method App\Agovena\Imports\ImportExecutor::run() should return App\Models\ImportRun but returns App\Models\ImportRun|null.'
+			identifier: return.type
+			count: 1
+			path: app/Agovena/Imports/ImportExecutor.php
+
+		-
+			rawMessage: 'Method App\Agovena\Imports\ImportRollback::handle() should return App\Models\ImportRun but returns App\Models\ImportRun|null.'
+			identifier: return.type
+			count: 1
+			path: app/Agovena/Imports/ImportRollback.php
+
+		-
+			rawMessage: 'Parameter #1 $product of method App\Agovena\Catalog\SyncProductCurrencyPrices::handle() expects App\Models\Product, App\Models\Product|null given.'
+			identifier: argument.type
+			count: 1
+			path: app/Livewire/Admin/Products/Edit.php
+
+		-
+			rawMessage: 'Parameter #1 $logoPath of method App\Livewire\Installer\Wizard::cleanupBrandingFiles() expects string|null, string|false|null given.'
+			identifier: argument.type
+			count: 2
+			path: app/Livewire/Installer/Wizard.php
+
+		-
+			rawMessage: 'Parameter #2 $faviconPath of method App\Livewire\Installer\Wizard::cleanupBrandingFiles() expects string|null, string|false|null given.'
+			identifier: argument.type
+			count: 2
+			path: app/Livewire/Installer/Wizard.php
+
+		-
+			rawMessage: 'Parameter $faviconPath of class App\Agovena\Installation\InstallRequest constructor expects string|null, string|false|null given.'
+			identifier: argument.type
+			count: 1
+			path: app/Livewire/Installer/Wizard.php
+
+		-
+			rawMessage: 'Parameter $logoPath of class App\Agovena\Installation\InstallRequest constructor expects string|null, string|false|null given.'
+			identifier: argument.type
+			count: 1
+			path: app/Livewire/Installer/Wizard.php
+
+		-
+			rawMessage: 'Parameter #1 $cookie of method App\Agovena\Referrals\ReferralService::visitFromCookie() expects string|null, array|string|null given.'
+			identifier: argument.type
+			count: 1
+			path: app/Livewire/Storefront/CheckoutPage.php
+
+		-
+			rawMessage: Cannot access property $anonymized_at on App\Models\User|null.
+			identifier: property.nonObject
+			count: 1
+			path: app/Models/Customer.php
+
+		-
+			rawMessage: Cannot access property $deletion_requested_at on App\Models\User|null.
+			identifier: property.nonObject
+			count: 1
+			path: app/Models/Customer.php
+
+		-
+			rawMessage: Cannot access property $email on App\Models\User|null.
+			identifier: property.nonObject
+			count: 1
+			path: app/Models/Customer.php
+
+		-
+			rawMessage: 'Cannot call method hasVerifiedEmail() on App\Models\User|null.'
+			identifier: method.nonObject
+			count: 1
+			path: app/Models/Customer.php
+		# Category C (5): Core product edit reads the optional Domains Module registries by class name and duck-types the providers. Needs a Core contract instead of a type annotation.
+		-
+			rawMessage: 'Call to an undefined method object::capabilities().'
+			identifier: method.notFound
+			count: 1
+			path: app/Livewire/Admin/Products/Edit.php
+
+		-
+			rawMessage: 'Call to an undefined method object::key().'
+			identifier: method.notFound
+			count: 1
+			path: app/Livewire/Admin/Products/Edit.php
+
+		-
+			rawMessage: 'Method App\Livewire\Admin\Products\Edit::domainProviderOptions() should return list<array{key: string, capabilities: list<string>, configured: bool}> but returns array<int, array{key: string, capabilities: list<string>, configured: bool}>.'
+			identifier: return.type
+			count: 1
+			path: app/Livewire/Admin/Products/Edit.php
+
+		-
+			rawMessage: Unable to resolve the template type TKey in call to function collect
+			identifier: argument.templateType
+			count: 1
+			path: app/Livewire/Admin/Products/Edit.php
+
+		-
+			rawMessage: Unable to resolve the template type TValue in call to function collect
+			identifier: argument.templateType
+			count: 1
+			path: app/Livewire/Admin/Products/Edit.php
+
+		# Category D (1): selectRaw() with the session table name from config. Needs a decision on how config-derived identifiers are quoted.
+		-
+			rawMessage: 'Parameter #1 $expression of method Illuminate\Database\Query\Builder::selectRaw() expects literal-string, non-falsy-string given.'
+			identifier: argument.type
+			count: 1
+			path: app/Agovena/Admin/DashboardMetrics.php
