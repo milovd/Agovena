@@ -48,8 +48,8 @@
                     <x-ag.icon name="download" :size="16" /> {{ __('admin.extensions.actions.install') }}
                 </button>
             @elseif ($row['enabled'])
-                <button type="button" class="ag-package-card__icon-action" wire:click="disable('{{ $manifest->id }}')" wire:key="ext-disable-{{ $manifest->id }}" aria-label="{{ __('admin.extensions.actions.disable') }}" title="{{ __('admin.extensions.actions.disable') }}">
-                    <x-ag.icon name="circle" :size="17" />
+                <button type="button" class="ag-package-card__icon-action ag-package-card__icon-action--on" wire:click="disable('{{ $manifest->id }}')" wire:key="ext-disable-{{ $manifest->id }}" aria-label="{{ __('admin.extensions.actions.disable') }}" title="{{ __('admin.extensions.actions.disable') }}">
+                    <x-ag.icon name="power" :size="17" />
                 </button>
                 @if ($manifest->settings !== [])
                     <button type="button" class="ag-package-card__icon-action" wire:click.prevent.stop="openSettings('{{ $manifest->id }}')" wire:key="ext-settings-{{ $manifest->id }}" aria-label="{{ __('admin.extensions.actions.settings') }}" title="{{ __('admin.extensions.actions.settings') }}">

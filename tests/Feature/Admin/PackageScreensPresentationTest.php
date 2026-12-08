@@ -207,3 +207,22 @@ test('the Available tab leads with its heading and no eyebrow line', function ()
         ->toContain(__('admin.modules.setup_title'));
 });
 
+// EXT-02
+
+test('the enabled extension card shows a power button that states what it does', function () {
+    app(ExtensionManager::class)->discover();
+    installAndEnableExtension('paddle');
+
+    $html = Livewire::actingAs($this->createStaff())->test(ExtensionsIndex::class)->html();
+    $label = e(__('admin.extensions.actions.disable'));
+
+    expect(preg_match('/<button[^>]*wire:click="disable\(\'paddle\'\)"[^>]*>.*?<\/button>/s', $html, $button))->toBe(1);
+
+    expect($button[0])
+        ->toContain('aria-label="'.$label.'"')
+        ->toContain('title="'.$label.'"')
+        ->toContain('ag-package-card__icon-action--on')
+        ->toMatch('/M18\.4 6\.6a9 9 0 1 1-12\.77\.04/')
+        ->not->toContain('<circle');
+});
+
