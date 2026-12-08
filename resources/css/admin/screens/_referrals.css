@@ -38,3 +38,10 @@
     font-size: var(--ag-font-size-xs);
   }
 }
+
+/* Codes stay on one line on the table layout; on phone cards they may wrap. */
+@media (min-width: 721px) {
+  .ag-referrals__code {
+    white-space: nowrap;
+  }
+}

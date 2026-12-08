@@ -14,6 +14,15 @@
         </div>
     @endif
 
+    <section class="ag-metrics ag-referrals__metrics" role="list" aria-label="{{ __('admin.referrals.stats_label') }}">
+        <x-ag.metric-card icon="ticket" tone="blue" :label="__('admin.referrals.active_codes')" :value="$activeCodeCount" :hint="__('admin.referrals.active_codes_hint')" />
+        <x-ag.metric-card icon="circle-alert" tone="amber" :label="__('admin.referrals.needs_review')" :value="$reviewCount" :hint="__('admin.referrals.needs_review_hint')" />
+        <x-ag.metric-card icon="gift" tone="emerald" :label="__('admin.referrals.posted_rewards')" :value="$postedRewardCount" :hint="__('admin.referrals.posted_rewards_hint')" />
+        <x-ag.metric-card icon="external-link" tone="indigo" :label="__('admin.referrals.link_clicks')" :value="$linkClicks" :hint="__('admin.referrals.link_clicks_hint')" />
+        <x-ag.metric-card icon="users" tone="violet" :label="__('admin.referrals.unique_visitors')" :value="$uniqueVisitors" :hint="__('admin.referrals.unique_visitors_hint')" />
+        <x-ag.metric-card icon="shopping-bag" tone="cyan" :label="__('admin.referrals.paid_purchases')" :value="$paidPurchases" :hint="__('admin.referrals.paid_purchases_hint')" />
+    </section>
+
     @can('referrals.manage')
         @if ($showCodeForm)
             <form wire:submit="saveCode" class="ag-card ag-form" id="referral-code-form" aria-labelledby="new-referral-code-heading" novalidate>
@@ -94,15 +103,6 @@
         @endif
     @endcan
 
-    <section class="ag-metrics ag-referrals__metrics" role="list" aria-label="{{ __('admin.referrals.stats_label') }}">
-        <x-ag.metric-card icon="ticket" tone="blue" :label="__('admin.referrals.active_codes')" :value="$activeCodeCount" :hint="__('admin.referrals.active_codes_hint')" />
-        <x-ag.metric-card icon="circle-alert" tone="amber" :label="__('admin.referrals.needs_review')" :value="$reviewCount" :hint="__('admin.referrals.needs_review_hint')" />
-        <x-ag.metric-card icon="gift" tone="emerald" :label="__('admin.referrals.posted_rewards')" :value="$postedRewardCount" :hint="__('admin.referrals.posted_rewards_hint')" />
-        <x-ag.metric-card icon="external-link" tone="indigo" :label="__('admin.referrals.link_clicks')" :value="$linkClicks" :hint="__('admin.referrals.link_clicks_hint')" />
-        <x-ag.metric-card icon="users" tone="violet" :label="__('admin.referrals.unique_visitors')" :value="$uniqueVisitors" :hint="__('admin.referrals.unique_visitors_hint')" />
-        <x-ag.metric-card icon="shopping-bag" tone="cyan" :label="__('admin.referrals.paid_purchases')" :value="$paidPurchases" :hint="__('admin.referrals.paid_purchases_hint')" />
-    </section>
-
     <section class="ag-list-section" aria-labelledby="referral-codes-heading">
         <header class="ag-list-section__header">
             <x-ag.icon-tile name="ticket" tone="blue" :size="16" />
@@ -142,7 +142,7 @@
                         <th scope="col">{{ __('admin.referrals.link_clicks') }}</th>
                         <th scope="col">{{ __('admin.referrals.unique_visitors') }}</th>
                         <th scope="col">{{ __('admin.referrals.paid_purchases') }}</th>
-                        <th scope="col">{{ __('admin.referrals.reward_percentage') }}</th>
+                        <th scope="col">{{ __('admin.referrals.reward') }}</th>
                         <th scope="col">{{ __('admin.referrals.window_days') }}</th>
                         <th scope="col">{{ __('admin.referrals.status') }}</th>
                         <th scope="col">{{ __('admin.referrals.actions') }}</th>
@@ -153,7 +153,7 @@
                         <tr>
                             <td data-label="{{ __('admin.referrals.code') }}">
                                 <div class="ag-table__primary">
-                                    <strong>{{ $code->code }}</strong>
+                                    <strong class="ag-referrals__code">{{ $code->code }}</strong>
                                     <a href="{{ route('referrals.visit', ['code' => $code->code]) }}" target="_blank" rel="noreferrer" class="ag-muted">{{ __('admin.referrals.share_link') }}</a>
                                     <span class="ag-muted">{{ $code->uses_count }}{{ $code->max_uses ? ' / '.$code->max_uses : '' }} {{ __('admin.referrals.uses') }}</span>
                                 </div>
@@ -162,7 +162,7 @@
                             <td data-label="{{ __('admin.referrals.link_clicks') }}">{{ $code->visits_sum_clicks_count ?? 0 }}</td>
                             <td data-label="{{ __('admin.referrals.unique_visitors') }}">{{ $code->visits_count }}</td>
                             <td data-label="{{ __('admin.referrals.paid_purchases') }}">{{ $code->paid_purchases_count }}</td>
-                            <td data-label="{{ __('admin.referrals.reward_percentage') }}">
+                            <td data-label="{{ __('admin.referrals.reward') }}">
                                 @if ($code->reward_percentage !== null)
                                     {{ $code->reward_percentage }}%
                                 @elseif ((int) $code->reward_amount > 0)
