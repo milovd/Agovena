@@ -68,8 +68,16 @@ return [
          * Extension id. Raise an entry when Core removes something older versions
          * of that package still use; agovena:upgrade then updates the package, and
          * an older installed copy is not booted until it is updated.
+         *
+         * Downloads, Digital Delivery and Events 1.0.0 render Admin lists through
+         * legacy Core views that now need a search property those releases lack;
+         * 1.1.0 renders its own views.
          */
-        'minimum_versions' => [],
+        'minimum_versions' => [
+            'digital-delivery' => '1.1.0',
+            'downloads' => '1.1.0',
+            'events' => '1.1.0',
+        ],
         /*
          * GitHub monorepo distribution (option B). Core installs individual packages
          * from subdirectories into storage/app/packages/{modules|extensions}/{id}.

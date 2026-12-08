@@ -46,6 +46,11 @@ test('legacy core module views stay identical to the views the Modules now ship'
 
     $compared = 0;
     foreach (legacyModuleAdminViews() as $legacy => [$module, $namespace, $view]) {
+        if (coreRequiresModuleWithOwnViews($module)) {
+            // No Module release that renders this legacy name can boot, so the copy is gone.
+            continue;
+        }
+
         $packaged = $root.'/'.$module.'/resources/views/'.str_replace('.', '/', $view).'.blade.php';
         if (! is_file($packaged)) {
             // This optional-packages revision predates package-owned views and renders the legacy name.
@@ -115,13 +120,18 @@ test('every view an optional package renders by name resolves against this core'
  */
 const FIRST_MODULE_VERSION_WITH_OWN_VIEWS = '1.1.0';
 
-test('legacy core module views are removed exactly when Core requires Modules that ship their own views', function () {
-    $modules = array_values(array_unique(array_column(legacyModuleAdminViews(), 0)));
-    $required = array_filter($modules, fn (string $module): bool => version_compare(
+function coreRequiresModuleWithOwnViews(string $module): bool
+{
+    return version_compare(
         (string) config('agovena.packages.minimum_versions.'.$module, '0.0.0'),
         FIRST_MODULE_VERSION_WITH_OWN_VIEWS,
         '>=',
-    ));
+    );
+}
+
+test('legacy core module views are removed exactly when Core requires Modules that ship their own views', function () {
+    $modules = array_values(array_unique(array_column(legacyModuleAdminViews(), 0)));
+    $required = array_filter($modules, coreRequiresModuleWithOwnViews(...));
 
     foreach (legacyModuleAdminViews() as $legacy => [$module]) {
         if (in_array($module, $required, true)) {

@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Agovena\Packages\OptionalPackagesPath;
 use Illuminate\Support\Facades\Blade;
 use Tests\Support\CreatesStaff;
 
@@ -14,8 +15,14 @@ const ADMIN_DATE_INPUT_VIEWS = [
     'orders/partials/show-details',
     'referrals/index',
     'system/maintenance',
-    'events/product-tab',
-    'events/show',
+];
+
+/*
+ * Events renders these from its own views (events::admin.*); Core no longer keeps copies.
+ */
+const MODULE_DATE_INPUT_VIEWS = [
+    'events/resources/views/admin/product-tab',
+    'events/resources/views/admin/show',
 ];
 
 test('the date input component renders the native input with every passed attribute and a translated trigger', function (string $locale, string $label) {
@@ -70,6 +77,18 @@ test('every listed Admin view uses the date input component instead of a raw dat
     expect($source)->toContain('<x-ag.date-input')
         ->and(preg_match('/<input[^>]*type="(date|datetime-local)"/s', $source))->toBe(0);
 })->with(ADMIN_DATE_INPUT_VIEWS);
+
+test('every listed Module Admin view uses the date input component instead of a raw date input', function (string $view) {
+    $root = OptionalPackagesPath::modulesRoot();
+    if ($root === null) {
+        $this->markTestSkipped('AGOVENA_OPTIONAL_PACKAGES_PATH is not configured.');
+    }
+
+    $source = file_get_contents($root.'/'.$view.'.blade.php');
+
+    expect($source)->toContain('<x-ag.date-input')
+        ->and(preg_match('/<input[^>]*type="(date|datetime-local)"/s', $source))->toBe(0);
+})->with(MODULE_DATE_INPUT_VIEWS);
 
 test('no raw date or datetime-local input remains in the Admin Livewire views', function () {
     $offenders = [];
