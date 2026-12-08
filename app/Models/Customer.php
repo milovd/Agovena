@@ -19,7 +19,7 @@ use Illuminate\Support\Carbon;
  * Commerce profile for a User. Not an authentication identity.
  *
  * @property int $id
- * @property int $user_id
+ * @property int|null $user_id Null only on installs upgraded from the separate customer login table, until the profile is linked to a user.
  * @property string $name
  * @property string $email
  * @property Carbon|null $anonymized_at
@@ -39,26 +39,31 @@ class Customer extends Model
         return $this->belongsTo(User::class);
     }
 
+    /**
+     * Mail goes to the login identity when there is one. A profile without a user
+     * (possible on upgraded installs) falls back to its own contact address.
+     */
     public function routeNotificationForMail(): string
     {
-        return $this->user->email;
+        return $this->user->email ?? $this->email;
     }
 
+    /** A profile without a user has no login identity, so no address counts as verified. */
     public function hasVerifiedEmail(): bool
     {
-        return $this->user->hasVerifiedEmail();
+        return $this->user?->hasVerifiedEmail() ?? false;
     }
 
     /** @return Attribute<Carbon|null, mixed> */
     protected function anonymizedAt(): Attribute
     {
-        return Attribute::get(fn (): ?Carbon => $this->user->anonymized_at);
+        return Attribute::get(fn (): ?Carbon => $this->user?->anonymized_at);
     }
 
     /** @return Attribute<Carbon|null, mixed> */
     protected function deletionRequestedAt(): Attribute
     {
-        return Attribute::get(fn (): ?Carbon => $this->user->deletion_requested_at);
+        return Attribute::get(fn (): ?Carbon => $this->user?->deletion_requested_at);
     }
 
     /** @return HasMany<Order, $this> */
