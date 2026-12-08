@@ -12,6 +12,7 @@ use Agovena\Modules\Provisioning\Http\Livewire\Admin\InstancesIndex;
 use Agovena\Modules\Provisioning\Http\Livewire\Admin\Servers;
 use Agovena\Modules\Provisioning\Models\ServiceInstance;
 use App\Agovena\Extensions\ExtensionSettingDefinition;
+use App\Agovena\Modules\ModuleManager;
 use App\Agovena\Permissions\SyncRegisteredPermissions;
 use App\Agovena\Provisioning\Contracts\Provisioner;
 use App\Agovena\Provisioning\Contracts\ProvisionerLifecycle;
@@ -95,9 +96,30 @@ function r8Provisioning(array $overrides = []): ServiceInstance
     ]);
 }
 
+/*
+ * These Admin view changes ship in the Modules: Provisioning, Domains and Digital Delivery
+ * 1.1.4 and Downloads 1.1.3. CI also runs Core against the released optional-packages,
+ * whose older Modules render the previous views; those tests are skipped there and the
+ * Core lists keep their assertions.
+ */
+const R8_MODULE_VERSIONS = [
+    'provisioning' => '1.1.4',
+    'domains' => '1.1.4',
+    'digital-delivery' => '1.1.4',
+    'downloads' => '1.1.3',
+];
+
+function r8ModuleHasAdminViews(string $module): bool
+{
+    $version = app(ModuleManager::class)->manifest($module)?->version;
+
+    return $version !== null && version_compare($version, R8_MODULE_VERSIONS[$module], '>=');
+}
+
 /* PROV-02, DOM-01, DDEL-01: every empty state has a title and a short explanation. */
 
 it('explains the empty services list and keeps the clear filter action when filtered', function (string $locale): void {
+    skipWhenModuleOlderThan('provisioning', R8_MODULE_VERSIONS['provisioning'], 'the explained services empty state');
     app()->setLocale($locale);
     installAndEnableModule('provisioning');
     app(SyncRegisteredPermissions::class)(force: true);
@@ -115,6 +137,7 @@ it('explains the empty services list and keeps the clear filter action when filt
 })->with(['en', 'nl']);
 
 it('explains the empty servers list and offers an add server action', function (string $locale): void {
+    skipWhenModuleOlderThan('provisioning', R8_MODULE_VERSIONS['provisioning'], 'the explained servers empty state');
     app()->setLocale($locale);
     installAndEnableModule('provisioning');
     app(SyncRegisteredPermissions::class)(force: true);
@@ -133,6 +156,7 @@ it('explains the empty servers list and offers an add server action', function (
 })->with(['en', 'nl']);
 
 it('explains the empty downloads list', function (string $locale): void {
+    skipWhenModuleOlderThan('downloads', R8_MODULE_VERSIONS['downloads'], 'the explained downloads empty state');
     app()->setLocale($locale);
     installAndEnableModule('downloads');
     app(SyncRegisteredPermissions::class)(force: true);
@@ -145,6 +169,7 @@ it('explains the empty downloads list', function (string $locale): void {
 })->with(['en', 'nl']);
 
 it('explains the empty domains list and keeps the clear filter action when filtered', function (string $locale): void {
+    skipWhenModuleOlderThan('domains', R8_MODULE_VERSIONS['domains'], 'the explained domains empty state');
     app()->setLocale($locale);
     installAndEnableModules(['domains']);
     app(SyncRegisteredPermissions::class)(force: true);
@@ -162,6 +187,7 @@ it('explains the empty domains list and keeps the clear filter action when filte
 })->with(['en', 'nl']);
 
 it('explains the empty pools and deliveries lists of digital delivery', function (string $locale): void {
+    skipWhenModuleOlderThan('digital-delivery', R8_MODULE_VERSIONS['digital-delivery'], 'the explained pools and deliveries empty states');
     app()->setLocale($locale);
     installAndEnableModule('digital-delivery');
     app(SyncRegisteredPermissions::class)(force: true);
@@ -179,6 +205,7 @@ it('explains the empty pools and deliveries lists of digital delivery', function
 /* PROV-03, PROV-04: service detail follows the order and invoice detail pattern. */
 
 it('shows the status in the header, three metric cards and icon actions with their confirmations', function (): void {
+    skipWhenModuleOlderThan('provisioning', R8_MODULE_VERSIONS['provisioning'], 'the service detail header and metric cards');
     installAndEnableModule('provisioning');
     app(SyncRegisteredPermissions::class)(force: true);
     $instance = r8Provisioning();
@@ -207,6 +234,7 @@ it('shows the status in the header, three metric cards and icon actions with the
 });
 
 it('lists the unsuspend action for a suspended service and the workflow actions for a failed one', function (): void {
+    skipWhenModuleOlderThan('provisioning', R8_MODULE_VERSIONS['provisioning'], 'the service detail icon actions');
     installAndEnableModule('provisioning');
     app(SyncRegisteredPermissions::class)(force: true);
     $manager = $this->createStaff();
@@ -232,6 +260,7 @@ it('lists the unsuspend action for a suspended service and the workflow actions 
 });
 
 it('mentions the external reference once for managers and keeps it visible for view-only staff', function (): void {
+    skipWhenModuleOlderThan('provisioning', R8_MODULE_VERSIONS['provisioning'], 'the service detail tracking card');
     installAndEnableModule('provisioning');
     app(SyncRegisteredPermissions::class)(force: true);
     $instance = r8Provisioning();
@@ -255,6 +284,7 @@ it('mentions the external reference once for managers and keeps it visible for v
 /* PROV-05: server form with switches on their own row and a consistent footer. */
 
 it('keeps switches out of the input grid and uses two button styles in the server footer', function (): void {
+    skipWhenModuleOlderThan('provisioning', R8_MODULE_VERSIONS['provisioning'], 'the grouped server form switches');
     installAndEnableModule('provisioning');
     app(SyncRegisteredPermissions::class)(force: true);
     $definitions = [
@@ -289,6 +319,8 @@ it('keeps switches out of the input grid and uses two button styles in the serve
 /* DOWN-01, DDEL-01: page titles follow the navigation names. */
 
 it('names the downloads and digital delivery pages like their navigation entries', function (string $locale): void {
+    skipWhenModuleOlderThan('downloads', R8_MODULE_VERSIONS['downloads'], 'the page title named like its navigation entry');
+    skipWhenModuleOlderThan('digital-delivery', R8_MODULE_VERSIONS['digital-delivery'], 'the page title named like its navigation entry');
     app()->setLocale($locale);
     installAndEnableModules(['downloads', 'digital-delivery']);
     app(SyncRegisteredPermissions::class)(force: true);
@@ -299,6 +331,7 @@ it('names the downloads and digital delivery pages like their navigation entries
 })->with(['en', 'nl']);
 
 it('gives the pools list the same section header with a description as recent deliveries', function (string $locale): void {
+    skipWhenModuleOlderThan('digital-delivery', R8_MODULE_VERSIONS['digital-delivery'], 'the described pools section header');
     app()->setLocale($locale);
     installAndEnableModule('digital-delivery');
     app(SyncRegisteredPermissions::class)(force: true);
@@ -316,6 +349,7 @@ it('gives the pools list the same section header with a description as recent de
 /* DOM-01, DOM-02: domain rows. */
 
 it('hides the actions column title and renews with a calendar icon labelled Renew', function (string $locale): void {
+    skipWhenModuleOlderThan('domains', R8_MODULE_VERSIONS['domains'], 'the hidden actions heading and calendar renew icon');
     app()->setLocale($locale);
     installAndEnableModules(['domains']);
     app(SyncRegisteredPermissions::class)(force: true);
@@ -364,9 +398,15 @@ it('writes search placeholders in sentence case on every list that uses the shar
     $pages = [
         Livewire::actingAs($manager)->test(AdminWebhooks::class)->set('endpointSearch', 'zz')->set('deliverySearch', 'zz')->html(),
         Livewire::actingAs($manager)->test(AdminReferrals::class)->set('codeSearch', 'zz')->set('attributionSearch', 'zz')->html(),
-        Livewire::actingAs($manager)->test(AssetsIndex::class)->html(),
-        Livewire::actingAs($manager)->test(SecretsIndex::class)->html(),
     ];
+    // Webhooks (2) and Referrals (2) are Core; Downloads (1) and Digital delivery (1) follow once their Module ships X-03.
+    $expected = 4;
+    foreach (['downloads' => AssetsIndex::class, 'digital-delivery' => SecretsIndex::class] as $module => $component) {
+        if (r8ModuleHasAdminViews($module)) {
+            $pages[] = Livewire::actingAs($manager)->test($component)->html();
+            $expected++;
+        }
+    }
 
     $placeholders = [];
     foreach ($pages as $html) {
@@ -374,8 +414,7 @@ it('writes search placeholders in sentence case on every list that uses the shar
         $placeholders = array_merge($placeholders, $matches[1]);
     }
 
-    // Webhooks (2), Referrals (2), Downloads (1), Digital delivery (1).
-    expect($placeholders)->toHaveCount(6);
+    expect($placeholders)->toHaveCount($expected);
 
     foreach ($placeholders as $placeholder) {
         $placeholder = html_entity_decode($placeholder);

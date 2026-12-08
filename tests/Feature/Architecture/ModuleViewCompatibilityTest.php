@@ -38,6 +38,17 @@ function legacyModuleAdminViews(): array
     ];
 }
 
+/*
+ * The copies mirror the Module views from this Module release onwards. CI also runs Core
+ * against the released optional-packages (main), whose older Module views legitimately
+ * differ; there the comparison is skipped for that Module. Raise a version only when the
+ * copies are synced to a newer Module release.
+ */
+const LEGACY_COPIES_MIRROR_MODULE_VERSION = [
+    'domains' => '1.1.4',
+    'provisioning' => '1.1.4',
+];
+
 test('legacy core module views stay identical to the views the Modules now ship', function () {
     $root = OptionalPackagesPath::modulesRoot();
     if ($root === null) {
@@ -45,9 +56,21 @@ test('legacy core module views stay identical to the views the Modules now ship'
     }
 
     $compared = 0;
+    $older = [];
     foreach (legacyModuleAdminViews() as $legacy => [$module, $namespace, $view]) {
         if (coreRequiresModuleWithOwnViews($module)) {
             // No Module release that renders this legacy name can boot, so the copy is gone.
+            continue;
+        }
+
+        $manifest = $root.'/'.$module.'/module.json';
+        $version = is_file($manifest) ? (string) (json_decode((string) file_get_contents($manifest), true)['version'] ?? '0.0.0') : '0.0.0';
+        $mirrors = LEGACY_COPIES_MIRROR_MODULE_VERSION[$module] ?? null;
+        expect($mirrors)->not->toBeNull("{$legacy} needs the {$module} version its copy mirrors in LEGACY_COPIES_MIRROR_MODULE_VERSION");
+        if (version_compare($version, (string) $mirrors, '<')) {
+            // A released Module older than the views the copy mirrors.
+            $older[$module] = "{$module} {$version}";
+
             continue;
         }
 
@@ -60,6 +83,10 @@ test('legacy core module views stay identical to the views the Modules now ship'
         expect(file_get_contents(resource_path('views/'.str_replace('.', '/', $legacy).'.blade.php')))
             ->toBe(file_get_contents($packaged), "{$legacy} drifted from {$namespace}::{$view}");
         $compared++;
+    }
+
+    if ($compared === 0 && $older !== []) {
+        $this->markTestSkipped('The copies mirror newer Module views than '.implode(', ', $older).'.');
     }
 
     if ($compared === 0) {
