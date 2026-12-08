@@ -4,6 +4,7 @@
             @include('theme::components.product-card', [
                 'product' => $product,
                 'showExcerpt' => $showExcerpt ?? true,
+                'priorityImage' => ($priorityFirst ?? false) && $loop->first,
             ])
         </li>
     @endforeach

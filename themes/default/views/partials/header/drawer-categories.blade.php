@@ -33,7 +33,7 @@
                             <span class="store-cats__thumb" aria-hidden="true">
                                 @php $categoryImageUrl = \App\Agovena\Media\PublicMedia::url($category->image_path); @endphp
                                 @if ($categoryImageUrl)
-                                    <img src="{{ $categoryImageUrl }}" alt="">
+                                    <img src="{{ $categoryImageUrl }}" alt="" width="36" height="36" loading="lazy" decoding="async">
                                 @endif
                             </span>
                             <span class="store-cats__label">{{ $category->localizedName() }}</span>

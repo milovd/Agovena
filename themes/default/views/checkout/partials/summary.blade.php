@@ -27,7 +27,7 @@
                     <li class="store-summary-line">
                         <span class="store-summary-line__media" aria-hidden="true">
                             @if ($line->imageUrl)
-                                <img src="{{ $line->imageUrl }}" alt="">
+                                <img src="{{ $line->imageUrl }}" alt="" loading="lazy" decoding="async">
                             @else
                                 <span class="store-product-card__placeholder"></span>
                             @endif

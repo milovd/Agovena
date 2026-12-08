@@ -2,7 +2,14 @@
     <div class="store-product-card__media">
         @php $imageUrl = \App\Agovena\Media\ProductMedia::primaryUrl($product); @endphp
         @if ($imageUrl)
-            <img src="{{ $imageUrl }}" alt="" loading="lazy">
+            {{-- $priorityImage marks the first card of a page that opens with the grid: it is the LCP image. --}}
+            <img
+                src="{{ $imageUrl }}"
+                alt=""
+                loading="{{ ($priorityImage ?? false) ? 'eager' : 'lazy' }}"
+                decoding="async"
+                fetchpriority="{{ ($priorityImage ?? false) ? 'high' : 'auto' }}"
+            >
         @else
             <span class="store-product-card__placeholder" aria-hidden="true"></span>
         @endif

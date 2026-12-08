@@ -25,7 +25,7 @@
                     <p class="store-empty__text">{!! __('storefront.search.try_different', ['url' => route('storefront.home')]) !!}</p>
                 </div>
             @else
-                @include('theme::partials.product-grid', ['products' => $products, 'showExcerpt' => $showExcerpt])
+                @include('theme::partials.product-grid', ['products' => $products, 'showExcerpt' => $showExcerpt, 'priorityFirst' => true])
             @endif
         </section>
     @else

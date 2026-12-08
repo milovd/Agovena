@@ -37,6 +37,7 @@
         @include('theme::partials.product-grid', [
             'products' => $products,
             'showExcerpt' => $themeConfig?->bool('catalog.show_excerpt', true) ?? true,
+            'priorityFirst' => true,
         ])
         @include('theme::partials.pagination', ['paginator' => $products])
     @endif

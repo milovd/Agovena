@@ -6,7 +6,7 @@
             <li class="store-checkout__config-item">
                 <div class="store-checkout__config-media" aria-hidden="true">
                     @if ($line->imageUrl)
-                        <img src="{{ $line->imageUrl }}" alt="">
+                        <img src="{{ $line->imageUrl }}" alt="" loading="lazy" decoding="async">
                     @else
                         <span class="store-product-card__placeholder"></span>
                     @endif

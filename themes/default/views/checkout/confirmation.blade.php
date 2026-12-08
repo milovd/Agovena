@@ -47,7 +47,7 @@
                             <li class="store-summary-line">
                                 <span class="store-summary-line__media" aria-hidden="true">
                                     @if (! empty($lineImages[$item->id]))
-                                        <img src="{{ $lineImages[$item->id] }}" alt="">
+                                        <img src="{{ $lineImages[$item->id] }}" alt="" loading="lazy" decoding="async">
                                     @else
                                         <span class="store-product-card__placeholder"></span>
                                     @endif

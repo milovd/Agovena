@@ -58,7 +58,7 @@
             <a class="store-search-suggest__item" :href="item.url" role="option">
                 <span class="store-search-suggest__media" aria-hidden="true">
                     <template x-if="item.image">
-                        <img :src="item.image" alt="">
+                        <img :src="item.image" alt="" loading="lazy" decoding="async">
                     </template>
                 </span>
                 <span class="store-search-suggest__copy">

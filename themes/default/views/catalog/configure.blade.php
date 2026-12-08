@@ -49,7 +49,7 @@
         <aside class="store-product-configure__summary" aria-labelledby="configuration-summary-heading">
             <div class="store-product-configure__media">
                 @if ($imageUrl)
-                    <img src="{{ $imageUrl }}" alt="{{ $product->localizedName() }}">
+                    <img src="{{ $imageUrl }}" alt="{{ $product->localizedName() }}" loading="eager" decoding="async" fetchpriority="high">
                 @else
                     <span class="store-product-card__placeholder store-product-card__placeholder--lg"></span>
                 @endif
