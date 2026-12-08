@@ -49,6 +49,10 @@ final class ProductOptionValidator
      */
     public function activeOptions(Product $product): Collection
     {
+        if ($product->relationLoaded('activePurchaseOptions')) {
+            return $product->activePurchaseOptions->values();
+        }
+
         if ($product->relationLoaded('purchaseOptions')) {
             return $product->purchaseOptions
                 ->where('is_active', true)

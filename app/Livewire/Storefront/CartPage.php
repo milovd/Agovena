@@ -64,7 +64,7 @@ final class CartPage extends Component
     {
         $theme = $themes->active();
         $lines = $cart->pricedLines();
-        $subtotal = $cart->subtotal();
+        $subtotal = $cart->subtotalOf($lines);
 
         return view($theme->view('cart.index'), [
             'lines' => $lines,

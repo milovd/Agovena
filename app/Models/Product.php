@@ -193,6 +193,23 @@ class Product extends Model
         return $this->hasMany(ProductOption::class)->orderBy('sort')->orderBy('id');
     }
 
+    /**
+     * Active purchase options with only their active choices, in display order: the set a cart
+     * line is validated and priced against. Eager load it where many products are priced at once.
+     *
+     * @return HasMany<ProductOption, $this>
+     */
+    public function activePurchaseOptions(): HasMany
+    {
+        return $this->hasMany(ProductOption::class)
+            ->where('is_active', true)
+            ->orderBy('sort')
+            ->orderBy('id')
+            ->with(['choices' => function ($query): void {
+                $query->where('is_active', true)->orderBy('sort')->orderBy('id');
+            }]);
+    }
+
     /** @return HasMany<ProductCurrencyPrice, $this> */
     public function currencyPrices(): HasMany
     {

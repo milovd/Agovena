@@ -16,6 +16,9 @@ use InvalidArgumentException;
 
 final class CartService
 {
+    /** Relations pricing a line reads; loaded for all lines at once. */
+    private const PRICING_RELATIONS = ['images', 'currencyPrices', 'capabilities', 'activePurchaseOptions'];
+
     public function __construct(
         private readonly CartRepository $cart,
         private readonly ProductCapabilityRegistry $capabilities,
@@ -68,29 +71,33 @@ final class CartService
     }
 
     /**
+     * The products of the cart lines that are still purchasable, keyed by id, after dropping
+     * the lines that are not. Capabilities and currency prices are always loaded.
+     *
+     * @param  list<string>  $with  Extra relations to eager load
+     * @return array<int, Product>
+     */
+    public function products(array $with = []): array
+    {
+        $products = $this->pruneUnavailable(array_values(array_unique(['currencyPrices', 'capabilities', ...$with])))['products'];
+        $kept = [];
+        foreach ($this->cart->lines() as $line) {
+            if (isset($products[$line->productId])) {
+                $kept[$line->productId] = $products[$line->productId];
+            }
+        }
+
+        return $kept;
+    }
+
+    /**
      * Drop lines whose products were deleted or are no longer purchasable.
      *
      * @return list<int> Removed product ids
      */
     public function removeUnavailable(): array
     {
-        $removed = [];
-
-        foreach ($this->cart->lines() as $line) {
-            $product = Product::query()->with(['currencyPrices', 'capabilities'])->find($line->productId);
-
-            if (
-                $product === null
-                || ! $product->isPurchasable()
-                || ! $this->capabilities->productIsAvailable($product)
-                || ! $this->resolveProductPrice->isAvailable($product)
-            ) {
-                $this->cart->remove($line->lineKey);
-                $removed[] = $line->productId;
-            }
-        }
-
-        return $removed;
+        return $this->pruneUnavailable(['currencyPrices', 'capabilities'])['removed'];
     }
 
     /**
@@ -100,12 +107,12 @@ final class CartService
      */
     public function pricedLines(): array
     {
-        $this->removeUnavailable();
+        $products = $this->pruneUnavailable(self::PRICING_RELATIONS)['products'];
 
         $priced = [];
 
         foreach ($this->cart->lines() as $line) {
-            $product = Product::query()->with(['images', 'currencyPrices', 'capabilities'])->find($line->productId);
+            $product = $products[$line->productId] ?? null;
 
             if (
                 $product === null
@@ -153,8 +160,16 @@ final class CartService
 
     public function subtotal(): ?Money
     {
-        $lines = $this->pricedLines();
+        return $this->subtotalOf($this->pricedLines());
+    }
 
+    /**
+     * The subtotal of lines a caller already priced, so one render does not price the cart twice.
+     *
+     * @param  list<PricedCartLine>  $lines
+     */
+    public function subtotalOf(array $lines): ?Money
+    {
         if ($lines === []) {
             return null;
         }
@@ -198,10 +213,10 @@ final class CartService
             return false;
         }
 
-        $this->removeUnavailable();
+        $products = $this->pruneUnavailable(['currencyPrices', 'capabilities'])['products'];
 
         foreach ($this->cart->lines() as $line) {
-            $product = Product::query()->with('capabilities')->find($line->productId);
+            $product = $products[$line->productId] ?? null;
             if ($product !== null && $product->hasCapability('shippable')) {
                 return true;
             }
@@ -221,9 +236,12 @@ final class CartService
             return [];
         }
 
+        $lines = $this->pricedLines();
+        $products = $this->loadProducts(array_map(static fn (PricedCartLine $line): int => $line->productId, $lines), ['capabilities']);
+
         $shippable = [];
-        foreach ($this->pricedLines() as $line) {
-            $product = Product::query()->with('capabilities')->find($line->productId);
+        foreach ($lines as $line) {
+            $product = $products[$line->productId] ?? null;
             if ($product !== null && $product->hasCapability('shippable')) {
                 $shippable[] = $line;
             }
@@ -234,8 +252,11 @@ final class CartService
 
     public function assertConfigured(): void
     {
-        foreach ($this->cart->lines() as $line) {
-            $product = Product::query()->find($line->productId);
+        $lines = $this->cart->lines();
+        $products = $this->loadProducts(array_map(static fn (CartLine $line): int => $line->productId, $lines), ['activePurchaseOptions']);
+
+        foreach ($lines as $line) {
+            $product = $products[$line->productId] ?? null;
             if ($product === null) {
                 continue;
             }
@@ -252,6 +273,55 @@ final class CartService
         }
 
         return null;
+    }
+
+    /**
+     * Loads every cart line's product in one query per relation and drops the lines whose
+     * product was deleted or is no longer purchasable, in cart order.
+     *
+     * @param  list<string>  $with
+     * @return array{removed: list<int>, products: array<int, Product>}
+     */
+    private function pruneUnavailable(array $with): array
+    {
+        $lines = $this->cart->lines();
+        $products = $this->loadProducts(array_map(static fn (CartLine $line): int => $line->productId, $lines), $with);
+        $removed = [];
+
+        foreach ($lines as $line) {
+            $product = $products[$line->productId] ?? null;
+
+            if (
+                $product === null
+                || ! $product->isPurchasable()
+                || ! $this->capabilities->productIsAvailable($product)
+                || ! $this->resolveProductPrice->isAvailable($product)
+            ) {
+                $this->cart->remove($line->lineKey);
+                $removed[] = $line->productId;
+            }
+        }
+
+        return ['removed' => $removed, 'products' => $products];
+    }
+
+    /**
+     * @param  list<int>  $productIds
+     * @param  list<string>  $with
+     * @return array<int, Product>
+     */
+    private function loadProducts(array $productIds, array $with): array
+    {
+        if ($productIds === []) {
+            return [];
+        }
+
+        return Product::query()
+            ->with($with)
+            ->whereKey(array_values(array_unique($productIds)))
+            ->get()
+            ->keyBy('id')
+            ->all();
     }
 
     private function requirePurchasable(int $productId): Product

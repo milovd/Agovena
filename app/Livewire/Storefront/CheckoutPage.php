@@ -42,7 +42,6 @@ use App\Enums\PaymentStatus;
 use App\Livewire\Concerns\SuggestsAddresses;
 use App\Models\Customer;
 use App\Models\CustomerAddress;
-use App\Models\Product;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Auth;
@@ -577,7 +576,7 @@ final class CheckoutPage extends Component
     ) {
         $theme = $themes->active();
         $lines = $cart->pricedLines();
-        $subtotal = $cart->subtotal();
+        $subtotal = $cart->subtotalOf($lines);
         $requirements = $composer->compose($cart);
         $requiresShipping = $requirements->requiresShipping();
         /** @var Customer|null $customer */
@@ -734,9 +733,8 @@ final class CheckoutPage extends Component
 
     private function cartHasProvisioningSubscription(CartService $cart): bool
     {
-        foreach ($cart->lines() as $line) {
-            $product = Product::query()->with('capabilities')->find($line->productId);
-            if ($product?->hasCapability('provisionable') && $product->hasCapability('subscribable')) {
+        foreach ($cart->products() as $product) {
+            if ($product->hasCapability('provisionable') && $product->hasCapability('subscribable')) {
                 return true;
             }
         }
