@@ -1714,7 +1714,6 @@ return [
     'modules' => [
         'title' => 'Modules',
         'lede' => 'Bouw je winkel uit Core-capabilities en compatibele Modules. Presets zijn setupbundels, geen apart winkeltype.',
-        'setup_eyebrow' => 'Winkelinrichting',
         'setup_title' => 'Kies capabilities voor deze winkel',
         'setup_lede' => 'Selecteer één of meer winkelpresets. Klap een preset open om te zien welke optionele Modules daarbij horen.',
         'setup_lede_available' => 'Installeer een winkelsetup om optionele Modules toe te voegen. Core-capabilities zijn zonder Module beschikbaar.',
@@ -1910,6 +1909,8 @@ return [
             'heading' => 'Pakketupdates',
             'count' => ':count update beschikbaar|:count updates beschikbaar',
             'none' => 'Up-to-date',
+            'not_checked_badge' => 'Niet gecontroleerd',
+            'incomplete_badge' => 'Controle onvolledig',
             'not_checked_badge' => 'Niet gecontroleerd',
             'incomplete_badge' => 'Controle onvolledig',
             'not_checked_badge' => 'Niet gecontroleerd',

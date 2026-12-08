@@ -1,8 +1,6 @@
 <div class="admin-page">
     <x-ag.package-hero icon="package">
-        <x-ag.page-header :heading="__('admin.modules.title')" :lede="__('admin.modules.lede')">
-            <p class="admin-page__note">{{ __('admin.modules.disable_preserves_data') }}</p>
-        </x-ag.page-header>
+        <x-ag.page-header :heading="__('admin.modules.title')" :lede="__('admin.modules.lede')" />
     </x-ag.package-hero>
 
     @if (session('status'))
@@ -37,6 +35,7 @@
                     'customModuleRows' => $customModuleRows,
                     'customUninstallConfirm' => $customUninstallConfirm ?? null,
                 ])
+                <p class="ag-muted">{{ __('admin.modules.disable_preserves_data') }}</p>
             @endif
         </section>
     @elseif ($tab === 'available')

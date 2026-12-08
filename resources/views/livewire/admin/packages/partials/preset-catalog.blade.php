@@ -1,7 +1,6 @@
 <section class="admin-panel">
     <div class="admin-panel__header">
         <div>
-            <p class="ag-eyebrow">{{ __('admin.modules.setup_eyebrow') }}</p>
             <h2 class="admin-panel__title">{{ __('admin.modules.setup_title') }}</h2>
             <p class="ag-muted">{{ __('admin.modules.setup_lede_available') }}</p>
         </div>
@@ -106,12 +105,16 @@
                                 @if ($showCustomRemove && $customUninstallConfirm)
                                     <button
                                         type="button"
-                                        class="ag-btn ag-btn--ghost ag-btn--sm"
+                                        class="ag-package-card__icon-action ag-package-card__icon-action--danger"
                                         wire:confirm="{{ $customUninstallConfirm }}"
                                         wire:click="uninstallPreset('custom')"
                                         wire:loading.attr="disabled"
                                         wire:target="uninstallPreset"
-                                    >{{ __('admin.modules.uninstall_setup') }}</button>
+                                        aria-label="{{ __('admin.modules.uninstall_setup') }}"
+                                        title="{{ __('admin.modules.uninstall_setup') }}"
+                                    >
+                                        <x-ag.icon name="trash" :size="17" />
+                                    </button>
                                 @endif
                             @endcan
                             @if ($customModuleCount > 0)

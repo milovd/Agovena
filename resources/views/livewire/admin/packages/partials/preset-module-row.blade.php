@@ -27,21 +27,31 @@
             @elseif (! $row['installed'] && $row['compatible'] && $row['on_disk'])
                 <button type="button" class="ag-btn ag-btn--primary ag-btn--sm" wire:click="install('{{ $manifest->id }}')">{{ __('admin.modules.actions.install') }}</button>
             @elseif ($row['enabled'])
-                <button type="button" class="ag-btn ag-btn--secondary ag-btn--sm" wire:click="disable('{{ $manifest->id }}')">{{ __('admin.modules.actions.disable') }}</button>
+                <button type="button" class="ag-package-card__icon-action ag-package-card__icon-action--on" wire:click="disable('{{ $manifest->id }}')" aria-label="{{ __('admin.modules.actions.disable') }}" title="{{ __('admin.modules.actions.disable') }}">
+                    <x-ag.icon name="power" :size="17" />
+                </button>
                 <button
                     type="button"
-                    class="ag-btn ag-btn--ghost ag-btn--sm"
+                    class="ag-package-card__icon-action ag-package-card__icon-action--danger"
                     wire:confirm="{{ $uninstallConfirm }}"
                     wire:click="uninstallPackage('{{ $manifest->id }}')"
-                >{{ __('admin.packages.actions.uninstall') }}</button>
+                    aria-label="{{ __('admin.packages.actions.uninstall') }}"
+                    title="{{ __('admin.packages.actions.uninstall') }}"
+                >
+                    <x-ag.icon name="trash" :size="17" />
+                </button>
             @elseif ($row['installed'] && $row['compatible'])
                 <button type="button" class="ag-btn ag-btn--primary ag-btn--sm" wire:click="enable('{{ $manifest->id }}')">{{ __('admin.modules.actions.enable') }}</button>
                 <button
                     type="button"
-                    class="ag-btn ag-btn--ghost ag-btn--sm"
+                    class="ag-package-card__icon-action ag-package-card__icon-action--danger"
                     wire:confirm="{{ $uninstallConfirm }}"
                     wire:click="uninstallPackage('{{ $manifest->id }}')"
-                >{{ __('admin.packages.actions.uninstall') }}</button>
+                    aria-label="{{ __('admin.packages.actions.uninstall') }}"
+                    title="{{ __('admin.packages.actions.uninstall') }}"
+                >
+                    <x-ag.icon name="trash" :size="17" />
+                </button>
             @endif
             @if ($row['lifecycle']->value === 'update_available')
                 <button

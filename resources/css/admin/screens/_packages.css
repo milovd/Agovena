@@ -40,8 +40,10 @@
 .ag-package-hero__tile--extension { top: 16%; right: 7%; width: 4rem; height: 4rem; color: #fff; background: color-mix(in srgb, var(--ag-color-primary) 75%, var(--ag-color-success)); transform: rotate(12deg); }
 .ag-package-hero__tile--small { bottom: 9%; right: 9%; width: 2.5rem; height: 2.5rem; color: #fff; background: var(--ag-color-warning); transform: rotate(-12deg); }
 @media (max-width: 700px) {
-  .ag-package-hero__copy { width: 100%; padding: var(--ag-space-5); }
-  .ag-package-hero__art { opacity: .12; width: 55%; }
+  /* Keep the artwork at full scale and give it its own band below the copy, so it never sits behind text. */
+  .ag-package-hero { flex-direction: column; align-items: stretch; }
+  .ag-package-hero__copy { width: 100%; padding: var(--ag-space-5) var(--ag-space-5) var(--ag-space-3); }
+  .ag-package-hero__art { position: relative; inset: auto; width: 100%; height: 7.5rem; }
 }
 
 .ag-package-filters { display: flex; align-items: center; flex-wrap: wrap; gap: var(--ag-space-3); margin: 0 0 var(--ag-space-5); }
@@ -225,6 +227,12 @@
 .ag-package-card__icon-action:hover { background: var(--ag-color-surface-muted); color: var(--ag-color-primary); }
 .ag-package-card__icon-action:focus-visible { outline: none; box-shadow: var(--ag-focus-ring); }
 .ag-package-card__icon-action--danger:hover { color: var(--ag-color-danger); }
+.ag-package-card__icon-action--on {
+  border-color: color-mix(in srgb, var(--ag-color-success) 45%, var(--ag-color-border));
+  background: var(--ag-color-success-soft);
+  color: var(--ag-color-success);
+}
+.ag-package-card__icon-action--on:hover { background: var(--ag-color-success-soft); color: var(--ag-color-success); }
 
 
 @media (max-width: 520px) {
@@ -590,6 +598,8 @@
 .ag-setup-board--installed {
   margin: 0;
 }
+
+.ag-setup-board--installed + .ag-muted { margin: var(--ag-space-3) 0 0; }
 
 .ag-setup-board__header-actions,
 .ag-setup-board__installed-actions {

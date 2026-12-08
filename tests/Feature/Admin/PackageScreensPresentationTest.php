@@ -151,3 +151,59 @@ test('a view-only deep link to the custom tab falls back to the installed tab', 
     'extensions' => [ExtensionsIndex::class, 'extensions.view', 'install'],
 ]);
 
+// MOD-01
+
+test('module and setup rows use labelled icon buttons instead of text buttons', function () {
+    app(ModuleManager::class)->discover();
+    installAndEnableModule('downloads');
+
+    $html = Livewire::actingAs($this->createStaff())->test(ModulesIndex::class)->html();
+
+    expect($html)->toContain('ag-preset-module-row')->toContain('ag-setup-board__item--installed');
+
+    foreach ([__('admin.modules.actions.disable'), __('admin.packages.actions.uninstall'), __('admin.modules.uninstall_setup')] as $label) {
+        expect($html)->toMatch('/<button[^>]*class="[^"]*ag-package-card__icon-action[^"]*"[^>]*aria-label="'.preg_quote(e($label), '/').'"[^>]*title="'.preg_quote(e($label), '/').'"/s');
+    }
+
+    // Text buttons for these row actions are gone.
+    expect($html)
+        ->not->toMatch('/<button[^>]*class="[^"]*ag-btn[^"]*"[^>]*>\s*'.preg_quote(__('admin.modules.actions.disable'), '/').'\s*<\/button>/s')
+        ->not->toMatch('/<button[^>]*class="[^"]*ag-btn[^"]*"[^>]*>\s*'.preg_quote(__('admin.packages.actions.uninstall'), '/').'\s*<\/button>/s')
+        ->not->toMatch('/<button[^>]*class="[^"]*ag-btn[^"]*"[^>]*>\s*'.preg_quote(__('admin.modules.uninstall_setup'), '/').'\s*<\/button>/s');
+});
+
+test('module row actions keep their confirmation text', function () {
+    app(ModuleManager::class)->discover();
+    installAndEnableModule('downloads');
+
+    $html = Livewire::actingAs($this->createStaff())->test(ModulesIndex::class)->html();
+
+    expect($html)
+        ->toContain('wire:confirm="'.e(__('admin.packages.uninstall_confirm')).'"')
+        ->toContain('wire:click="uninstallPackage(');
+});
+
+test('the Modules hero does not repeat the disable explanation in a note box', function () {
+    app(ModuleManager::class)->discover();
+    installAndEnableModule('downloads');
+
+    $html = Livewire::actingAs($this->createStaff())->test(ModulesIndex::class)->html();
+
+    expect($html)->not->toContain('admin-page__note');
+
+    $text = packageHtmlText($html);
+    expect(substr_count($text, __('admin.modules.disable_preserves_data')))->toBe(1);
+
+    // The explanation sits below the setups, as muted text, like on the Extensions screen.
+    expect(strpos($text, __('admin.modules.disable_preserves_data')))->toBeGreaterThan(strpos($text, __('admin.modules.installed_setups_title')));
+    expect($html)->toMatch('/<p class="ag-muted[^"]*">\s*'.preg_quote(__('admin.modules.disable_preserves_data'), '/').'\s*<\/p>/s');
+});
+
+test('the Available tab leads with its heading and no eyebrow line', function () {
+    $html = Livewire::actingAs($this->createStaff())->test(ModulesIndex::class)->set('tab', 'available')->html();
+
+    expect($html)
+        ->not->toContain('ag-eyebrow')
+        ->toContain(__('admin.modules.setup_title'));
+});
+

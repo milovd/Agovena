@@ -53,12 +53,16 @@
                         @endif
                         <button
                             type="button"
-                            class="ag-btn ag-btn--ghost ag-btn--sm"
+                            class="ag-package-card__icon-action ag-package-card__icon-action--danger"
                             wire:confirm="{{ $row['uninstallConfirm'] }}"
                             wire:click="uninstallPreset('{{ $preset->id }}')"
                             wire:loading.attr="disabled"
                             wire:target="uninstallPreset"
-                        >{{ __('admin.modules.uninstall_setup') }}</button>
+                            aria-label="{{ __('admin.modules.uninstall_setup') }}"
+                            title="{{ __('admin.modules.uninstall_setup') }}"
+                        >
+                            <x-ag.icon name="trash" :size="17" />
+                        </button>
                     @endcan
                 </div>
             </div>
@@ -100,12 +104,16 @@
                         <div class="ag-setup-board__installed-actions">
                             <button
                                 type="button"
-                                class="ag-btn ag-btn--ghost ag-btn--sm"
+                                class="ag-package-card__icon-action ag-package-card__icon-action--danger"
                                 wire:confirm="{{ $customUninstallConfirm }}"
                                 wire:click="uninstallPreset('custom')"
                                 wire:loading.attr="disabled"
                                 wire:target="uninstallPreset"
-                            >{{ __('admin.modules.uninstall_setup') }}</button>
+                                aria-label="{{ __('admin.modules.uninstall_setup') }}"
+                                title="{{ __('admin.modules.uninstall_setup') }}"
+                            >
+                                <x-ag.icon name="trash" :size="17" />
+                            </button>
                         </div>
                     @endif
                 @endcan

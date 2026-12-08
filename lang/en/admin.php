@@ -1714,7 +1714,6 @@ return [
     'modules' => [
         'title' => 'Modules',
         'lede' => 'Compose your store from Core capabilities and compatible Modules. Presets are setup bundles, not a separate store type.',
-        'setup_eyebrow' => 'Store setup',
         'setup_title' => 'Choose capabilities for this store',
         'setup_lede' => 'Select one or more store presets. Expand a preset to see which optional Modules it includes.',
         'setup_lede_available' => 'Install a store setup to add its optional Modules. Core capabilities are available without a Module.',
@@ -1910,6 +1909,8 @@ return [
             'heading' => 'Package updates',
             'count' => ':count update available|:count updates available',
             'none' => 'Up to date',
+            'not_checked_badge' => 'Not checked',
+            'incomplete_badge' => 'Check incomplete',
             'not_checked_badge' => 'Not checked',
             'incomplete_badge' => 'Check incomplete',
             'not_checked_badge' => 'Not checked',
