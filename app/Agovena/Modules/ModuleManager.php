@@ -32,6 +32,8 @@ final class ModuleManager
     /** @var array<string, true> */
     private array $booted = [];
 
+    private bool $modulesTableKnown = false;
+
     public function __construct(
         private readonly Application $app,
         private readonly AdminRegistrar $admin,
@@ -497,10 +499,19 @@ final class ModuleManager
         return $ns !== '' ? [$ns => $src] : [];
     }
 
+    /**
+     * The table check runs on every Module question, up to dozens of times per page (an
+     * information_schema lookup on MariaDB). Only a positive answer is remembered: once the table
+     * exists it stays for the life of the process, while "not yet" is asked again after install.
+     */
     private function modulesTableReady(): bool
     {
+        if ($this->modulesTableKnown) {
+            return true;
+        }
+
         try {
-            return Schema::hasTable('agovena_modules');
+            return $this->modulesTableKnown = Schema::hasTable('agovena_modules');
         } catch (\Throwable) {
             return false;
         }

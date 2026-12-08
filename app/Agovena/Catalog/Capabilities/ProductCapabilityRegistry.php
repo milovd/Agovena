@@ -48,9 +48,20 @@ final class ProductCapabilityRegistry
      */
     public function available(): array
     {
+        // One read of the enabled Modules instead of one lookup per capability.
+        $enabledModules = null;
+        $needsModules = array_filter(
+            $this->definitions,
+            static fn (ProductCapabilityDefinition $definition): bool => $definition->providedByModule !== null,
+        ) !== [];
+        if ($needsModules) {
+            $enabledModules = array_flip(app(ModuleManager::class)->enabledIds());
+        }
+
         return array_values(array_filter(
             $this->definitions,
-            fn (ProductCapabilityDefinition $definition): bool => $this->isModuleAvailable($definition),
+            static fn (ProductCapabilityDefinition $definition): bool => $definition->providedByModule === null
+                || isset($enabledModules[$definition->providedByModule]),
         ));
     }
 

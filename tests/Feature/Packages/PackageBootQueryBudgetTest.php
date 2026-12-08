@@ -124,3 +124,22 @@ test('booting discovers packages even when none are enabled, so their classes st
     'modules' => ModuleManager::class,
     'extensions' => ExtensionManager::class,
 ]);
+
+test('asking about many extensions in one request checks that the extensions table exists once', function (): void {
+    $extensions = app(ExtensionManager::class);
+    $ids = array_map(fn ($manifest) => $manifest->id, $extensions->discover());
+    expect(count($ids))->toBeGreaterThan(3);
+
+    $tableChecks = 0;
+    DB::listen(function ($query) use (&$tableChecks): void {
+        if (preg_match('/sqlite_master|information_schema/', $query->sql) === 1) {
+            $tableChecks++;
+        }
+    });
+
+    foreach ($ids as $id) {
+        $extensions->isEnabled($id);
+    }
+
+    expect($tableChecks)->toBeLessThanOrEqual(1);
+});

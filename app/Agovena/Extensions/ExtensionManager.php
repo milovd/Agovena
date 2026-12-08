@@ -32,6 +32,8 @@ final class ExtensionManager
     /** @var array<string, true> */
     private array $booted = [];
 
+    private bool $extensionsTableKnown = false;
+
     /** @var array<string, ExtensionContext> */
     private array $contexts = [];
 
@@ -683,10 +685,19 @@ final class ExtensionManager
         return $ns !== '' ? [$ns => $src] : [];
     }
 
+    /**
+     * Asked on every Extension question, up to dozens of times per page. Only a positive answer is
+     * remembered: once the table exists it stays for the life of the process, while "not yet" is
+     * asked again after install.
+     */
     private function extensionsTableReady(): bool
     {
+        if ($this->extensionsTableKnown) {
+            return true;
+        }
+
         try {
-            return Schema::hasTable('agovena_extensions');
+            return $this->extensionsTableKnown = Schema::hasTable('agovena_extensions');
         } catch (\Throwable) {
             return false;
         }
