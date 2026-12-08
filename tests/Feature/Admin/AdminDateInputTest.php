@@ -101,3 +101,18 @@ test('the exports and maintenance screens render the enhanced date fields', func
         ->assertSee('type="datetime-local"', false)
         ->assertSee('data-ag-calendar-trigger', false);
 });
+
+test('the calendar trigger sits inside the input without changing the width of its column', function () {
+    $css = (string) file_get_contents(resource_path('css/admin/components/_calendar.css'));
+    preg_match('/\.ag-calendar-ready \.ag-date-input__trigger \{(?<body>[^}]*)\}/', $css, $rule);
+    preg_match('/\bwidth:\s*(var\(--ag-space-\d+\));/', $rule['body'], $width);
+    preg_match('/margin-left:\s*calc\(-1 \* \((var\(--ag-space-\d+\)) \+ (var\(--ag-space-\d+\))\)\);/', $rule['body'], $left);
+    preg_match('/margin-right:\s*(var\(--ag-space-\d+\));/', $rule['body'], $right);
+
+    // The margins of the trigger add up to minus its own width. Any other sum makes the flex row, and
+    // so the input, wider or narrower than the field next to it.
+    expect($width)->toHaveCount(2)
+        ->and($left)->toHaveCount(3)
+        ->and($left[1])->toBe($width[1])
+        ->and($right[1] ?? null)->toBe($left[2]);
+});
