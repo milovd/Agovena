@@ -197,9 +197,7 @@ final class Hub extends Component
             'canUpdate' => auth()->user()?->can('settings.update') ?? false,
             'currencyOptions' => $currencyOptions,
         ])->layout('layouts.admin', [
-            'title' => $active !== null
-                ? __('admin.settings.group_title', ['group' => __($active->label)])
-                : __('admin.settings.title'),
+            'title' => __('admin.nav.store_settings'),
             'navigation' => $admin->navigationItems(),
         ]);
     }

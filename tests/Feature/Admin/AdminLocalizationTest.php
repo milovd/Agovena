@@ -126,7 +126,7 @@ test('admin settings and dashboard follow the site locale', function () {
     $this->actingAs($staff)
         ->get('/admin/settings')
         ->assertOk()
-        ->assertSee(__('admin.settings.title', [], 'nl'), false)
+        ->assertSee(__('admin.nav.store_settings', [], 'nl'), false)
         ->assertSee(__('admin.settings.groups.general', [], 'nl'), false)
         ->assertSee(__('admin.settings.group_help.general', [], 'nl'), false)
         ->assertSee(__('admin.settings.fields.site_name', [], 'nl'), false)

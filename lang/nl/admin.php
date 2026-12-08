@@ -356,13 +356,11 @@ return [
 
     'settings' => [
         'locale_help' => 'Taal van Admin en de webshop.',
-        'title' => 'Instellingen',
         'lede' => 'Configureer je winkel. Groepen worden geregistreerd door Core en extensies via de Agovena-contracten.',
         'tabs_aria' => 'Instellingengroepen',
         'empty_title' => 'Geen instellingen beschikbaar',
         'empty_text' => 'Je hebt geen rechten om instellingengroepen te bekijken.',
         'breadcrumb_aria' => 'Kruimelpad',
-        'group_title' => 'Instellingen: :group',
         'saved' => 'Instellingen voor :group opgeslagen.',
         'secret_configured' => 'Er is een waarde opgeslagen. Laat dit veld leeg om ze te behouden.',
         'secret_clear' => 'Opgeslagen waarde verwijderen',

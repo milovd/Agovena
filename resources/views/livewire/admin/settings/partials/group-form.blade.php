@@ -14,7 +14,7 @@
 @endif
     <header class="ag-card__header">
         <x-ag.icon-tile :name="$groupIcon" tone="blue" />
-        <h2 id="settings-group-{{ $groupDefinition->id }}-heading" class="ag-card__title">{{ __('admin.settings.group_title', ['group' => __($groupDefinition->label)]) }}</h2>
+        <h2 id="settings-group-{{ $groupDefinition->id }}-heading" class="ag-card__title">{{ __($groupDefinition->label) }}</h2>
     </header>
     <div class="ag-card__content">
     <div class="ag-settings-form__fields">

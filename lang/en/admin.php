@@ -356,13 +356,11 @@ return [
 
     'settings' => [
         'locale_help' => 'Language for Admin and the storefront.',
-        'title' => 'Settings',
         'lede' => 'Configure your store. Groups are registered by Core and extensions through Agovena contracts.',
         'tabs_aria' => 'Settings groups',
         'empty_title' => 'No settings available',
         'empty_text' => 'You do not have permission to view any settings groups.',
         'breadcrumb_aria' => 'Breadcrumb',
-        'group_title' => ':group settings',
         'saved' => ':group settings saved.',
         'secret_configured' => 'A value is saved. Leave this field empty to keep it.',
         'secret_clear' => 'Remove the saved value',

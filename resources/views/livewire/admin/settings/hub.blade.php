@@ -1,6 +1,6 @@
 <div class="admin-page admin-page--settings">
     <x-ag.page-header
-        :heading="__('admin.settings.title')"
+        :heading="__('admin.nav.store_settings')"
         :lede="$groupDefinition?->description ? __($groupDefinition->description) : __('admin.settings.lede')"
     />
 
