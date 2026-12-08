@@ -90,7 +90,7 @@ test('the audit log separates no data from no matches and offers a working clear
         ->assertSee('payment.captured');
 });
 
-test('updates show database and package state as rows and style provider links as buttons', function (): void {
+test('updates show database and package state as rows and style provider links as icon buttons', function (): void {
     installAndEnableExtension('mollie');
 
     $html = Livewire::actingAs($this->createStaff())->test(Updates::class)->html();
@@ -100,13 +100,13 @@ test('updates show database and package state as rows and style provider links a
         ->toContain(e(__('admin.updates.database')))
         ->toContain(e(__('admin.updates.current_title')))
         ->not->toContain('<div class="ag-empty" role="status">')
-        ->toContain('class="ag-btn ag-btn--ghost ag-btn--sm" href="'.route('admin.extensions.index').'"');
+        ->toContain('class="ag-icon-btn" href="'.route('admin.extensions.index').'"');
 });
 
 test('backups keep the schedule action in a card footer and give every card an icon tile', function (): void {
     $html = $this->actingAs($this->createStaff())->get(route('admin.backups'))->assertOk()->getContent();
 
-    expect($html)->toMatch('/<footer class="ag-card__footer">\s*<button type="submit" class="ag-btn ag-btn--secondary"/')
+    expect($html)->toMatch('/<footer class="ag-card__footer">\s*<button type="submit" class="ag-btn ag-btn--primary"/')
         ->toMatch('/<header class="ag-card__header">\s*<span[^>]*ag-icon-tile[^>]*>.*?<\/span>\s*<h2 id="backup-storage-heading"/s');
 });
 

@@ -47,48 +47,39 @@
             <x-ag.icon-tile name="calendar" tone="amber" :size="16" />
             <h2 id="backup-schedule-heading" class="ag-card__title">{{ __('admin.backups.schedule_title') }}</h2>
             <p class="ag-card__description">{{ __('admin.backups.schedule_description') }}</p>
+            @if ($backupInterval === 'disabled')
+                <x-ag.badge variant="muted" class="ag-card__action ag-backup-schedule__badge">{{ __('admin.backups.cron_disabled') }}</x-ag.badge>
+            @elseif ($schedulerHealthy)
+                <x-ag.badge variant="success" class="ag-card__action ag-backup-schedule__badge">{{ __('admin.backups.cron_active') }}</x-ag.badge>
+            @else
+                <x-ag.badge variant="warning" class="ag-card__action ag-backup-schedule__badge">{{ __('admin.backups.cron_attention') }}</x-ag.badge>
+            @endif
         </header>
-        <form class="ag-form ag-backup-schedule" wire:submit="saveSchedule">
+        <form class="ag-form" wire:submit="saveSchedule">
             <div class="ag-card__content">
-                <div class="ag-backup-schedule__grid">
-                    <div class="ag-field ag-backup-schedule__interval">
-                        <label class="ag-field__label" for="backup-interval">{{ __('admin.backups.interval_label') }}</label>
-                        <select id="backup-interval" class="ag-input" wire:model="backupInterval" @cannot('backups.manage') disabled @endcannot>
-                            @foreach ($intervalOptions as $value => $label)
-                                <option value="{{ $value }}">{{ $label }}</option>
-                            @endforeach
-                        </select>
-                        @error('backupInterval')
-                            <p class="ag-field__error">{{ $message }}</p>
-                        @enderror
-                    </div>
-
-                    <div class="ag-field ag-backup-schedule__status">
-                        <div class="ag-backup-schedule__status-head">
-                            <span class="ag-field__label">{{ __('admin.backups.cron_status') }}</span>
-                            @if ($backupInterval === 'disabled')
-                                <span class="ag-badge ag-badge--muted">{{ __('admin.backups.cron_disabled') }}</span>
-                            @elseif ($schedulerHealthy)
-                                <span class="ag-badge ag-badge--success">{{ __('admin.backups.cron_active') }}</span>
-                            @else
-                                <span class="ag-badge ag-badge--warning">{{ __('admin.backups.cron_attention') }}</span>
-                            @endif
-                        </div>
-                        <p class="ag-field__help">
-                            @if ($schedulerLastHeartbeat)
-                                {{ __('admin.backups.cron_last_run', ['time' => $schedulerLastHeartbeat->format('Y-m-d H:i')]) }}
-                            @else
-                                {{ __('admin.backups.cron_not_seen') }}
-                            @endif
-                        </p>
-                    </div>
+                <div class="ag-field">
+                    <label class="ag-field__label" for="backup-interval">{{ __('admin.backups.interval_label') }}</label>
+                    <select id="backup-interval" class="ag-input ag-backup-schedule__select" wire:model="backupInterval" aria-describedby="backup-interval-help" @cannot('backups.manage') disabled @endcannot>
+                        @foreach ($intervalOptions as $value => $label)
+                            <option value="{{ $value }}">{{ $label }}</option>
+                        @endforeach
+                    </select>
+                    <p id="backup-interval-help" class="ag-field__help">
+                        {{ __('admin.backups.cron_hint') }}
+                        @if ($schedulerLastHeartbeat)
+                            {{ __('admin.backups.cron_last_run', ['time' => $schedulerLastHeartbeat->format('Y-m-d H:i')]) }}
+                        @else
+                            {{ __('admin.backups.cron_not_seen') }}
+                        @endif
+                    </p>
+                    @error('backupInterval')
+                        <p class="ag-field__error">{{ $message }}</p>
+                    @enderror
                 </div>
-
-                <p class="ag-backup-schedule__hint">{{ __('admin.backups.cron_hint') }}</p>
             </div>
             @can('backups.manage')
                 <footer class="ag-card__footer">
-                    <button type="submit" class="ag-btn ag-btn--secondary" wire:loading.attr="disabled" wire:target="saveSchedule">{{ __('admin.backups.save_schedule') }}</button>
+                    <button type="submit" class="ag-btn ag-btn--primary" wire:loading.attr="disabled" wire:target="saveSchedule">{{ __('admin.backups.save_schedule') }}</button>
                 </footer>
             @endcan
         </form>
@@ -102,26 +93,17 @@
         </header>
         <div class="ag-card__content">
             <dl class="ag-backup-storage">
-                <div class="ag-backup-storage__item">
-                    <span class="ag-backup-storage__icon" aria-hidden="true"><x-ag.icon name="server" :size="17" /></span>
-                    <div class="ag-backup-storage__copy">
-                        <dt>{{ __('admin.backups.storage_label') }}</dt>
-                        <dd>{{ $diskName }}</dd>
-                    </div>
+                <div>
+                    <dt>{{ __('admin.backups.storage_label') }}</dt>
+                    <dd>{{ $diskName }}</dd>
                 </div>
-                <div class="ag-backup-storage__item">
-                    <span class="ag-backup-storage__icon" aria-hidden="true"><x-ag.icon name="folders" :size="17" /></span>
-                    <div class="ag-backup-storage__copy">
-                        <dt>{{ __('admin.backups.directory_label') }}</dt>
-                        <dd>{{ $directory !== '' ? $directory : '/' }}</dd>
-                    </div>
+                <div>
+                    <dt>{{ __('admin.backups.directory_label') }}</dt>
+                    <dd><code>{{ $directory !== '' ? $directory : '/' }}</code></dd>
                 </div>
-                <div class="ag-backup-storage__item ag-backup-storage__item--protected">
-                    <span class="ag-backup-storage__icon" aria-hidden="true"><x-ag.icon name="shield" :size="17" /></span>
-                    <div class="ag-backup-storage__copy">
-                        <dt>{{ __('admin.backups.encryption_label') }}</dt>
-                        <dd><span class="ag-badge ag-badge--success">{{ __('admin.backups.encrypted') }}</span></dd>
-                    </div>
+                <div>
+                    <dt>{{ __('admin.backups.encryption_label') }}</dt>
+                    <dd><x-ag.badge variant="success">{{ __('admin.backups.encrypted') }}</x-ag.badge></dd>
                 </div>
             </dl>
         </div>

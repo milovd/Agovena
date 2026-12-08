@@ -35,9 +35,12 @@
             ]) }}"
     >
         <header class="ag-chart-card__header">
-            <div>
-                <h2 id="cron-chart-title" class="ag-chart-card__title">{{ __('admin.cron_statistics.chart_title') }}</h2>
-                <p class="ag-chart-card__lede">{{ __('admin.cron_statistics.chart_lede') }}</p>
+            <div class="c-cron__chart-heading">
+                <x-ag.icon-tile name="refresh-cw" tone="emerald" :size="16" />
+                <div>
+                    <h2 id="cron-chart-title" class="ag-chart-card__title">{{ __('admin.cron_statistics.chart_title') }}</h2>
+                    <p class="ag-chart-card__lede">{{ __('admin.cron_statistics.chart_lede') }}</p>
+                </div>
             </div>
             <div class="ag-field ag-field--inline">
                 <label class="visually-hidden" for="cron-range">{{ __('admin.cron_statistics.range_label') }}</label>
@@ -50,11 +53,17 @@
         <div class="ag-chart-card__canvas ag-chart-card__canvas--legend">
             <canvas x-ref="canvas" role="img" aria-label="{{ __('admin.cron_statistics.chart_title') }}"></canvas>
         </div>
+        @if ($chartEmpty)
+            <p class="ag-muted c-cron__chart-empty">{{ __('admin.cron_statistics.chart_empty') }}</p>
+        @endif
     </section>
 
     <section class="ag-list-section c-cron__today" aria-labelledby="cron-today-heading">
         <header class="ag-list-section__header">
-            <h2 id="cron-today-heading" class="ag-list-section__title">{{ __('admin.cron_statistics.today_heading') }}</h2>
+            <x-ag.icon-tile name="calendar" tone="amber" :size="16" />
+            <div class="ag-list-section__text">
+                <h2 id="cron-today-heading" class="ag-list-section__title">{{ __('admin.cron_statistics.today_heading') }}</h2>
+            </div>
         </header>
         <div class="ag-metrics" role="list">
             @foreach ($metricCards as $metric)

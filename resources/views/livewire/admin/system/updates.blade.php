@@ -66,7 +66,7 @@
                         @empty
                             <span class="ag-muted">{{ __('admin.updates.packages_current') }}</span>
                         @endforelse
-                        <span class="ag-muted">
+                        <span class="ag-muted c-updates__checked">
                             {{ $packageUpdatesCheckedAt !== null
                                 ? __('admin.packages.updates.last_checked', ['time' => $packageUpdatesCheckedAt])
                                 : __('admin.packages.updates.never_checked') }}
@@ -102,7 +102,11 @@
                                     @if ($provider['missing'] !== [])
                                         <span class="ag-muted">{{ __('admin.provider_status.missing', ['fields' => implode(', ', $provider['missing'])]) }}</span>
                                     @endif
-                                    <a class="ag-btn ag-btn--ghost ag-btn--sm" href="{{ route('admin.extensions.index') }}">{{ __('admin.provider_status.open_extension_settings') }}</a>
+                                    @can('extensions.manage')
+                                        <a class="ag-icon-btn" href="{{ route('admin.extensions.index') }}" title="{{ __('admin.provider_status.open_extension_settings') }}" aria-label="{{ __('admin.provider_status.open_extension_settings') }}">
+                                            <x-ag.icon name="settings" :size="16" />
+                                        </a>
+                                    @endcan
                                 @endif
                             </dd>
                         </div>

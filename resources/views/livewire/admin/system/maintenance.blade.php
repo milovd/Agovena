@@ -91,7 +91,7 @@
         </form>
     </section>
 
-    <p class="ag-field__help c-maintenance__recovery">
+    <p class="ag-muted c-maintenance__recovery">
         {{ __('admin.maintenance.recovery_text') }}
         <code>php artisan agovena:maintenance off</code>
     </p>

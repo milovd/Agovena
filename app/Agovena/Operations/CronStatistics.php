@@ -32,7 +32,10 @@ final class CronStatistics
         return [
             'range' => $range,
             'statusCards' => $this->statusCards(),
-            'chart' => $this->chartSeries($days),
+            'chart' => $chart = $this->chartSeries($days),
+            'chartEmpty' => collect($chart['datasets'])->every(
+                static fn (array $set): bool => array_sum($set['data']) === 0,
+            ),
             'metricCards' => $this->metricCards($today),
             'tasks' => $this->scheduledTasks(),
             'cronCommand' => '* * * * * cd '.base_path().' && php artisan schedule:run >> /dev/null 2>&1',
@@ -67,9 +70,15 @@ final class CronStatistics
             [
                 'key' => 'next_cron_run',
                 'label' => __('admin.cron_statistics.next_cron_run'),
-                'value' => $nextRun ? $nextRun->diffForHumans() : __('admin.cron_statistics.next_unknown'),
-                'tone' => 'default',
-                'hint' => $nextRun?->timezone(config('app.timezone'))->isoFormat('LLL'),
+                // Without a heartbeat the schedule has never been driven, so a countdown to the next
+                // minute boundary would say nothing about when anything actually runs.
+                'value' => match (true) {
+                    $lastScheduler === null => __('admin.cron_statistics.next_waiting'),
+                    $nextRun !== null => $nextRun->diffForHumans(),
+                    default => __('admin.cron_statistics.next_unknown'),
+                },
+                'tone' => $lastScheduler === null ? 'muted' : 'default',
+                'hint' => $lastScheduler === null ? null : $nextRun?->timezone(config('app.timezone'))->isoFormat('LLL'),
             ],
         ];
     }
@@ -234,11 +243,13 @@ final class CronStatistics
 
     private function schedulerTone(?Carbon $last): string
     {
-        if ($this->scheduler->isStale()) {
-            return 'danger';
-        }
+        // Never having run is a neutral fact (the page warns about a required scheduler separately);
+        // a heartbeat that went quiet is the real alarm.
         if ($last === null) {
             return 'muted';
+        }
+        if ($this->scheduler->isStale()) {
+            return 'danger';
         }
 
         return 'ok';
@@ -247,7 +258,7 @@ final class CronStatistics
     private function cronTone(?Carbon $last): string
     {
         if ($last === null) {
-            return $this->scheduler->isRequired() ? 'danger' : 'muted';
+            return 'muted';
         }
         if ($this->scheduler->isRequired() && $last->lt(now()->subMinutes(15))) {
             return 'danger';

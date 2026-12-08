@@ -107,6 +107,8 @@
 }
 
 .c-cron__today { margin-block: var(--ag-space-6); }
+.c-cron__chart-heading { display: flex; align-items: center; gap: var(--ag-space-3); min-width: 0; }
+.c-cron__chart-empty { margin: 0; font-size: var(--ag-font-size-sm); }
 
 /* Updates: label/value rows that keep badges, muted detail and actions on one baseline. */
 .c-updates__rows { display: grid; margin: 0; }
@@ -121,6 +123,7 @@
 .c-updates__rows > div:first-child { border-top: 0; padding-top: 0; }
 .c-updates__rows dt { color: var(--ag-color-text-muted); font-size: var(--ag-font-size-sm); }
 .c-updates__rows dd { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ag-space-2); margin: 0; min-width: 0; font-size: var(--ag-font-size-sm); overflow-wrap: anywhere; }
+.c-updates__checked { flex-basis: 100%; }
 @media (max-width: 640px) {
   .c-updates__rows > div { grid-template-columns: minmax(0, 1fr); gap: var(--ag-space-1); }
 }
