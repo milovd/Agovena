@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Support\RequestMemo;
 use Database\Factories\CurrencyFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -25,6 +26,17 @@ class Currency extends Model
 {
     /** @use HasFactory<CurrencyFactory> */
     use HasFactory;
+
+    /** Request memo key prefix for currency lookups (active flags, active list). */
+    public const MEMO_PREFIX = 'currency.';
+
+    protected static function booted(): void
+    {
+        $flush = static fn () => app(RequestMemo::class)->forgetPrefix(self::MEMO_PREFIX);
+
+        static::saved($flush);
+        static::deleted($flush);
+    }
 
     protected function casts(): array
     {

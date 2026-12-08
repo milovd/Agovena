@@ -6,6 +6,7 @@ namespace App\Agovena\Storefront;
 
 use App\Agovena\Settings\SettingsRepository;
 use App\Models\Currency;
+use App\Support\RequestMemo;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Session;
 
@@ -76,10 +77,14 @@ final class StorefrontPreferences
     public function availableCurrencies(): Collection
     {
         try {
-            return Currency::query()
-                ->where('is_active', true)
-                ->orderBy('code')
-                ->get();
+            /** @var Collection<int, Currency> */
+            return app(RequestMemo::class)->remember(
+                Currency::MEMO_PREFIX.'active',
+                fn (): Collection => Currency::query()
+                    ->where('is_active', true)
+                    ->orderBy('code')
+                    ->get(),
+            );
         } catch (\Throwable) {
             return collect();
         }
@@ -140,10 +145,14 @@ final class StorefrontPreferences
         }
 
         try {
-            return Currency::query()
-                ->where('code', $code)
-                ->where('is_active', true)
-                ->exists();
+            // Every price on a page resolves the display currency: ask the database once per code.
+            return app(RequestMemo::class)->remember(
+                Currency::MEMO_PREFIX.'is_active.'.$code,
+                fn (): bool => Currency::query()
+                    ->where('code', $code)
+                    ->where('is_active', true)
+                    ->exists(),
+            );
         } catch (\Throwable) {
             return false;
         }
