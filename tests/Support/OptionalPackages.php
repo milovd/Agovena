@@ -2,7 +2,28 @@
 
 declare(strict_types=1);
 
+use App\Agovena\Extensions\ExtensionManager;
+use App\Agovena\Modules\ModuleManager;
 use App\Agovena\Packages\OptionalPackagesPath;
+
+/**
+ * CI runs Core against optional-packages main, the released packages operators install,
+ * as well as against dev. A test for behaviour that a package only gained in a later
+ * release is skipped with the reason on older packages instead of failing; operators get
+ * that behaviour by updating the package. Never use this for Core behaviour.
+ */
+function skipWhenPackageOlderThan(ExtensionManager|ModuleManager $manager, string $id, string $fixedIn, string $feature = 'this guard'): void
+{
+    $version = $manager->manifest($id)?->version;
+    if ($version === null || version_compare($version, $fixedIn, '<')) {
+        test()->markTestSkipped("{$id} ".($version ?? 'missing')." predates {$feature} ({$fixedIn}).");
+    }
+}
+
+function skipWhenModuleOlderThan(string $id, string $fixedIn, string $feature): void
+{
+    skipWhenPackageOlderThan(app(ModuleManager::class), $id, $fixedIn, $feature);
+}
 
 function optionalPackagesRoot(): string
 {

@@ -45,7 +45,15 @@ function passwordGateRegistrar(string $operation, int $times): void
     app(DomainRegistrarRegistry::class)->register($registrar);
 }
 
+/*
+ * Domains 1.1.3 asks for the password before register and renew. Released Modules before
+ * 1.1.3 call the registrar without the prompt and are skipped here; operators get the
+ * gate by updating the Module.
+ */
+const DOMAINS_PASSWORD_GATE_VERSION = '1.1.3';
+
 test('registrar actions ask for the password and do not call the registrar without it', function (string $action, string $status): void {
+    skipWhenModuleOlderThan('domains', DOMAINS_PASSWORD_GATE_VERSION, 'the recent password on registrar actions');
     passwordGateRegistrar($action, 0);
     $registration = passwordGateDomain($status);
 
@@ -64,6 +72,7 @@ test('registrar actions ask for the password and do not call the registrar witho
 ]);
 
 test('confirming the password resumes the registrar action once', function (string $action, string $status, string $flash): void {
+    skipWhenModuleOlderThan('domains', DOMAINS_PASSWORD_GATE_VERSION, 'the recent password on registrar actions');
     passwordGateRegistrar($action, 1);
     $registration = passwordGateDomain($status);
 

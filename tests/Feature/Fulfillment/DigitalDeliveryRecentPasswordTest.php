@@ -36,7 +36,15 @@ function passwordGateSecret(Customer $customer, string $plain): DigitalSecretDel
     return $delivery;
 }
 
+/*
+ * Digital Delivery 1.1.3 asks for the password before revealing or revoking a secret and
+ * locks the revealed id. Released Modules before 1.1.3 do neither and are skipped here;
+ * operators get the gate by updating the Module.
+ */
+const DIGITAL_DELIVERY_PASSWORD_GATE_VERSION = '1.1.3';
+
 test('revealing a delivered secret asks for the password and keeps the value hidden without it', function (): void {
+    skipWhenModuleOlderThan('digital-delivery', DIGITAL_DELIVERY_PASSWORD_GATE_VERSION, 'the recent password on secret reveal and revoke');
     $customer = Customer::factory()->create();
     $delivery = passwordGateSecret($customer, 'SECRET-PW-GATE-0001');
 
@@ -51,6 +59,7 @@ test('revealing a delivered secret asks for the password and keeps the value hid
 });
 
 test('confirming the password reveals the secret', function (): void {
+    skipWhenModuleOlderThan('digital-delivery', DIGITAL_DELIVERY_PASSWORD_GATE_VERSION, 'the recent password on secret reveal and revoke');
     $customer = Customer::factory()->create();
     $delivery = passwordGateSecret($customer, 'SECRET-PW-GATE-0002');
 
@@ -67,6 +76,7 @@ test('confirming the password reveals the secret', function (): void {
 });
 
 test('the revealed secret cannot be chosen by changing Livewire state', function (): void {
+    skipWhenModuleOlderThan('digital-delivery', DIGITAL_DELIVERY_PASSWORD_GATE_VERSION, 'the recent password on secret reveal and revoke');
     $customer = Customer::factory()->create();
     $delivery = passwordGateSecret($customer, 'SECRET-PW-GATE-0003');
 
@@ -76,6 +86,7 @@ test('the revealed secret cannot be chosen by changing Livewire state', function
 })->throws(CannotUpdateLockedPropertyException::class);
 
 test('revoking a delivered secret asks for the password and keeps customer access without it', function (): void {
+    skipWhenModuleOlderThan('digital-delivery', DIGITAL_DELIVERY_PASSWORD_GATE_VERSION, 'the recent password on secret reveal and revoke');
     $customer = Customer::factory()->create();
     $delivery = passwordGateSecret($customer, 'SECRET-PW-GATE-0004');
 
@@ -91,6 +102,7 @@ test('revoking a delivered secret asks for the password and keeps customer acces
 });
 
 test('confirming the password resumes revoking the secret', function (): void {
+    skipWhenModuleOlderThan('digital-delivery', DIGITAL_DELIVERY_PASSWORD_GATE_VERSION, 'the recent password on secret reveal and revoke');
     $customer = Customer::factory()->create();
     $delivery = passwordGateSecret($customer, 'SECRET-PW-GATE-0005');
 

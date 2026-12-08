@@ -101,8 +101,16 @@ function passwordGateInstance(ServiceInstanceStatus $status, ?string $providerKe
     ]);
 }
 
+/*
+ * Provisioning 1.1.3 asks for the password before these lifecycle actions; terminate was
+ * already protected. Released Modules before 1.1.3 run them without the prompt and are
+ * skipped here; operators get the gate by updating the Module.
+ */
+const PROVISIONING_PASSWORD_GATE_VERSION = '1.1.3';
+
 // Statuses are passed as values: the Module enum only autoloads once the Module is installed.
 test('service actions ask for the password and leave the service and provider untouched', function (string $action, string $statusValue, ?string $providerKey): void {
+    skipWhenModuleOlderThan('provisioning', PROVISIONING_PASSWORD_GATE_VERSION, 'the recent password on service lifecycle actions');
     $status = ServiceInstanceStatus::from($statusValue);
     $instance = passwordGateInstance($status, $providerKey);
 
@@ -123,6 +131,7 @@ test('service actions ask for the password and leave the service and provider un
 ]);
 
 test('confirming the password resumes manual activation', function (): void {
+    skipWhenModuleOlderThan('provisioning', PROVISIONING_PASSWORD_GATE_VERSION, 'the recent password on service lifecycle actions');
     $instance = passwordGateInstance(ServiceInstanceStatus::Provisioning, null);
 
     Livewire::actingAs($this->createStaff())
@@ -139,6 +148,9 @@ test('confirming the password resumes manual activation', function (): void {
 });
 
 test('confirming the password resumes the provider action once', function (string $action, string $from, string $call, string $to): void {
+    if ($action !== 'terminate') {
+        skipWhenModuleOlderThan('provisioning', PROVISIONING_PASSWORD_GATE_VERSION, 'the recent password on service lifecycle actions');
+    }
     $instance = passwordGateInstance(ServiceInstanceStatus::from($from));
 
     Livewire::actingAs($this->createStaff())

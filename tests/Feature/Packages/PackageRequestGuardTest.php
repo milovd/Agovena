@@ -14,16 +14,9 @@ uses(CreatesStaff::class);
 
 /*
  * Request guards that live in first-party packages. Released packages before the
- * listed version predate these guards and are skipped; operators get them by updating.
+ * listed version predate these guards and are skipped (skipWhenPackageOlderThan in
+ * tests/Support/OptionalPackages.php); operators get them by updating.
  */
-
-function skipWhenPackageOlderThan(ExtensionManager|ModuleManager $manager, string $id, string $fixedIn): void
-{
-    $version = $manager->manifest($id)?->version;
-    if ($version === null || version_compare($version, $fixedIn, '<')) {
-        test()->markTestSkipped("{$id} ".($version ?? 'missing')." predates this guard ({$fixedIn}).");
-    }
-}
 
 test('suspended users cannot open a provider checkout page', function (string $extension, string $path) {
     skipWhenPackageOlderThan(app(ExtensionManager::class), $extension, '1.0.1');
