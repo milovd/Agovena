@@ -132,6 +132,22 @@ return [
         'bulk_delete_result' => 'Rollen: :deleted verwijderd, :kept behouden (eigenaar of nog gekoppeld), :skipped overgeslagen.',
         'bulk_empty' => 'Selecteer minstens één rol.',
         'bulk_limit' => 'Selecteer maximaal 500 rollen per actie.',
+        'group_select' => 'Alles selecteren',
+        'group_clear' => 'Wissen',
+        'group_select_aria' => 'Alle rechten selecteren in :group',
+        'group_clear_aria' => 'Alle rechten wissen in :group',
+        'group_count' => '__SELECTED__ van __TOTAL__',
+        'groups' => [
+            'general' => 'Algemeen',
+            'catalog' => 'Assortiment',
+            'sales' => 'Verkoop en facturatie',
+            'fulfilment' => 'Levering',
+            'customers' => 'Klanten en support',
+            'storefront' => 'Webshop',
+            'access' => 'Team en toegang',
+            'platform' => 'Systeem en integraties',
+            'other' => 'Overig',
+        ],
     ],
 
     'permissions' => [

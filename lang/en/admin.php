@@ -132,6 +132,22 @@ return [
         'bulk_delete_result' => 'Roles: :deleted deleted, :kept kept (owner or still assigned), :skipped skipped.',
         'bulk_empty' => 'Select at least one role.',
         'bulk_limit' => 'Select no more than 500 roles per action.',
+        'group_select' => 'Select all',
+        'group_clear' => 'Clear',
+        'group_select_aria' => 'Select all permissions in :group',
+        'group_clear_aria' => 'Clear all permissions in :group',
+        'group_count' => '__SELECTED__ of __TOTAL__',
+        'groups' => [
+            'general' => 'General',
+            'catalog' => 'Catalog',
+            'sales' => 'Sales and billing',
+            'fulfilment' => 'Fulfilment',
+            'customers' => 'Customers and support',
+            'storefront' => 'Online store',
+            'access' => 'Team and access',
+            'platform' => 'System and integrations',
+            'other' => 'Other',
+        ],
     ],
 
     'permissions' => [

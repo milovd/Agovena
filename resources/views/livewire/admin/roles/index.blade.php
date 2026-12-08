@@ -23,18 +23,41 @@
                     @error('name') <p class="ag-field__error" role="alert">{{ $message }}</p> @enderror
                 </div>
 
-                <fieldset class="ag-fieldset ag-field">
-                    <legend class="ag-fieldset__legend">{{ __('admin.roles.permissions') }}</legend>
-                    <div class="ag-role-permissions">
-                        @foreach ($allPermissions as $ability => $label)
-                            <div class="ag-role-permissions__item" wire:key="perm-{{ $ability }}">
-                                <x-ag.checkbox :id="'perm-'.str_replace('.', '-', $ability)" :label="__($label)" :value="$ability" wire:model="selectedPermissions" />
+                <div class="ag-field ag-role-form__permissions" role="group" aria-labelledby="role-permissions-heading">
+                    <h3 id="role-permissions-heading" class="ag-role-form__permissions-title">{{ __('admin.roles.permissions') }}</h3>
+                    @foreach ($permissionGroups as $group)
+                        <div
+                            class="ag-fieldset ag-role-group"
+                            role="group"
+                            aria-labelledby="perm-group-title-{{ $group['key'] }}"
+                            wire:key="perm-group-{{ $group['key'] }}"
+                            x-data="agPermissionGroup"
+                            data-permission-group="{{ $group['key'] }}"
+                            data-group-model="selectedPermissions"
+                            data-group-abilities="{{ json_encode(array_keys($group['permissions'])) }}"
+                            data-group-select-label="{{ __('admin.roles.group_select') }}"
+                            data-group-clear-label="{{ __('admin.roles.group_clear') }}"
+                            data-group-select-aria="{{ __('admin.roles.group_select_aria', ['group' => $group['label']]) }}"
+                            data-group-clear-aria="{{ __('admin.roles.group_clear_aria', ['group' => $group['label']]) }}"
+                            data-group-count-label="{{ __('admin.roles.group_count') }}"
+                        >
+                            <div class="ag-role-group__head">
+                                <h4 id="perm-group-title-{{ $group['key'] }}" class="ag-role-group__title">{{ $group['label'] }}</h4>
+                                <span class="ag-role-group__count" aria-live="polite" x-text="countLabel"></span>
+                                <button type="button" class="ag-btn ag-btn--ghost ag-btn--sm" data-group-toggle @click="toggleAll" x-text="toggleLabel" aria-label="{{ __('admin.roles.group_select_aria', ['group' => $group['label']]) }}" :aria-label="toggleAria">{{ __('admin.roles.group_select') }}</button>
                             </div>
-                        @endforeach
-                    </div>
+                            <div class="ag-role-permissions">
+                                @foreach ($group['permissions'] as $ability => $label)
+                                    <div class="ag-role-permissions__item" wire:key="perm-{{ $ability }}">
+                                        <x-ag.checkbox :id="'perm-'.str_replace('.', '-', $ability)" :label="__($label)" :value="$ability" wire:model="selectedPermissions" />
+                                    </div>
+                                @endforeach
+                            </div>
+                        </div>
+                    @endforeach
                     @error('selectedPermissions') <p class="ag-field__error" role="alert">{{ $message }}</p> @enderror
                     @error('selectedPermissions.*') <p class="ag-field__error" role="alert">{{ $message }}</p> @enderror
-                </fieldset>
+                </div>
             </div>
             <footer class="ag-card__footer">
                 <button type="submit" class="ag-btn ag-btn--primary" wire:loading.attr="disabled" wire:target="save">

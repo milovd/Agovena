@@ -7,6 +7,7 @@ namespace App\Livewire\Admin\Roles;
 use App\Agovena\Admin\AdminRegistrar;
 use App\Agovena\Admin\AdminRoleAssignmentPolicy;
 use App\Agovena\Admin\ManageRoles;
+use App\Agovena\Admin\PermissionGroups;
 use App\Agovena\Permissions\SyncRegisteredPermissions;
 use App\Livewire\Concerns\RequiresRecentPassword;
 use App\Models\User;
@@ -205,7 +206,7 @@ final class Index extends Component
         $this->resetForm();
     }
 
-    public function render(AdminRegistrar $admin, AdminRoleAssignmentPolicy $assignment)
+    public function render(AdminRegistrar $admin, AdminRoleAssignmentPolicy $assignment, PermissionGroups $groups)
     {
         $this->authorize('roles.view');
         $actor = auth()->user();
@@ -227,13 +228,13 @@ final class Index extends Component
         return view('livewire.admin.roles.index', [
             'roles' => $roles,
             'manageableRoleIds' => $manageableRoleIds,
-            'allPermissions' => $actor instanceof User
+            'permissionGroups' => $groups->group($actor instanceof User
                 ? array_filter(
                     $admin->permissions(),
                     fn ($label, $ability): bool => $actor->hasRole('owner', User::GUARD) || $actor->can($ability),
                     ARRAY_FILTER_USE_BOTH,
                 )
-                : [],
+                : []),
             'canShowForm' => $canShowForm,
         ])->layout('layouts.admin', [
             'title' => __('admin.roles.title'),
