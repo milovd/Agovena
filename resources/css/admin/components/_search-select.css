@@ -135,7 +135,7 @@
 .ag-search-select__option:hover,
 .ag-search-select__option:focus-visible {
   outline: none;
-  background: var(--ag-color-surface-muted, rgb(148 163 184 / 0.12));
+  background: var(--ag-color-surface-muted);
 }
 
 .ag-search-select__hint {

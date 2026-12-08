@@ -188,7 +188,7 @@
 .ag-calendar__day.is-selected,
 .ag-calendar__day.is-selected:hover {
   background: var(--ag-color-primary);
-  color: #fff;
+  color: var(--ag-color-primary-foreground);
 }
 
 .ag-calendar__day.is-selected:hover {

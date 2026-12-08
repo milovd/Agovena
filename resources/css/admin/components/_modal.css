@@ -10,7 +10,7 @@
 .ag-modal__backdrop {
   position: absolute;
   inset: 0;
-  background: rgb(15 23 42 / 0.45);
+  background: var(--ag-color-overlay);
 }
 
 .ag-modal__panel {
@@ -48,7 +48,7 @@
 }
 
 .ag-password-confirm__backdrop {
-  background: rgb(15 23 42 / 0.5);
+  background: var(--ag-color-overlay);
   backdrop-filter: blur(2px);
   animation: ag-password-confirm-fade 140ms ease-out;
 }
@@ -60,7 +60,7 @@
   padding: 0;
   overflow: hidden;
   border-radius: calc(var(--ag-radius-lg) + 4px);
-  box-shadow: 0 24px 48px -12px rgb(15 23 42 / 0.35), var(--ag-shadow-md);
+  box-shadow: var(--ag-shadow-overlay), var(--ag-shadow-md);
   animation: ag-password-confirm-rise 160ms ease-out;
 }
 

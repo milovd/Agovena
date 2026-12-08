@@ -15,22 +15,27 @@
   flex: 1;
 }
 
+/* The status colour tints the box and marks its leading edge; the words stay in the text colour so they
+   read at 4.5:1 or better in both colour modes. */
 .ag-alert--success {
-  border-color: rgb(5 150 105 / 0.35);
-  background: rgb(5 150 105 / 0.08);
-  color: var(--ag-color-success);
+  border-color: color-mix(in srgb, var(--ag-color-success) 35%, transparent);
+  background: var(--ag-color-success-soft);
+  box-shadow: inset 3px 0 0 var(--ag-color-success);
+  color: var(--ag-color-text);
 }
 
 .ag-alert--danger {
-  border-color: rgb(220 38 38 / 0.35);
-  background: rgb(220 38 38 / 0.08);
-  color: var(--ag-color-danger);
+  border-color: color-mix(in srgb, var(--ag-color-danger) 35%, transparent);
+  background: var(--ag-color-danger-soft);
+  box-shadow: inset 3px 0 0 var(--ag-color-danger);
+  color: var(--ag-color-text);
 }
 
 .ag-alert--warning {
-  border-color: rgb(217 119 6 / 0.4);
-  background: rgb(245 158 11 / 0.12);
-  color: #b45309;
+  border-color: color-mix(in srgb, var(--ag-color-warning) 40%, transparent);
+  background: var(--ag-color-warning-soft);
+  box-shadow: inset 3px 0 0 var(--ag-color-warning);
+  color: var(--ag-color-text);
 }
 
 .ag-alert__title {
@@ -40,5 +45,5 @@
 
 .ag-alert__text {
   margin: 0;
-  color: var(--ag-color-text-muted);
+  color: var(--ag-color-text);
 }

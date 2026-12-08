@@ -689,10 +689,7 @@ body {
   display: grid;
   place-items: center;
   padding: var(--ag-space-6);
-  background:
-    radial-gradient(circle at 18% 12%, rgb(21 94 239 / 0.14), transparent 42%),
-    radial-gradient(circle at 88% 0%, rgb(14 165 233 / 0.08), transparent 35%),
-    var(--ag-color-bg);
+  background: var(--ag-color-bg);
 }
 
 .admin-guest__card {
@@ -831,7 +828,7 @@ body {
 }
 
 .ag-settings-card:hover {
-  border-color: rgb(21 94 239 / 0.35);
+  border-color: color-mix(in srgb, var(--ag-color-primary) 35%, transparent);
   box-shadow: var(--ag-shadow-md);
 }
 
@@ -943,7 +940,7 @@ body {
     display: block;
     position: fixed;
     inset: 0;
-    background: rgb(15 23 42 / 0.45);
+    background: var(--ag-color-overlay);
     z-index: 60;
   }
 

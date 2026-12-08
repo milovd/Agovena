@@ -58,6 +58,9 @@
   --ag-radius: var(--ag-radius-md);
   --ag-shadow-sm: 0 1px 2px rgb(15 23 42 / 0.04);
   --ag-shadow-md: 0 6px 20px rgb(15 23 42 / 0.06);
+  --ag-shadow-overlay: 0 24px 48px -12px rgb(15 23 42 / 0.35);
+  --ag-color-overlay: rgb(15 23 42 / 0.45);
+  --ag-color-media-backdrop: #ffffff;
   --ag-font-sans: "DM Sans", "Segoe UI", system-ui, sans-serif;
   --ag-font-size-xs: 0.75rem;
   --ag-font-size-sm: 0.875rem;

@@ -278,7 +278,7 @@
 
 .ag-media-tile.is-primary {
   border-color: var(--ag-color-primary);
-  box-shadow: 0 0 0 1px rgb(21 94 239 / 0.25);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--ag-color-primary) 25%, transparent);
 }
 
 .ag-media-tile__preview {
@@ -296,7 +296,7 @@
   object-fit: cover;
   border: 0;
   border-radius: var(--ag-radius-sm);
-  background: #fff;
+  background: var(--ag-color-media-backdrop);
 }
 
 .ag-media-tile__badge,
@@ -307,7 +307,7 @@
   padding: 0.15rem 0.45rem;
   border-radius: 999px;
   background: var(--ag-color-primary);
-  color: #fff;
+  color: var(--ag-color-primary-foreground);
   font-size: 0.6875rem;
   font-weight: 700;
   letter-spacing: 0.02em;
@@ -654,7 +654,7 @@ a.ag-table__name:focus-visible {
 }
 
 .ag-section--danger {
-  border-color: rgb(220 38 38 / 0.28);
+  border-color: color-mix(in srgb, var(--ag-color-danger) 28%, transparent);
 }
 
 .admin-page__back {

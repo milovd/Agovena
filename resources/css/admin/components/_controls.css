@@ -429,9 +429,9 @@
 .ag-danger-zone {
   margin-top: var(--ag-space-6);
   padding: var(--ag-space-5);
-  border: 1px solid rgb(220 38 38 / 0.28);
+  border: 1px solid color-mix(in srgb, var(--ag-color-danger) 28%, transparent);
   border-radius: var(--ag-radius-lg);
-  background: rgb(220 38 38 / 0.04);
+  background: color-mix(in srgb, var(--ag-color-danger) 4%, transparent);
 }
 
 .ag-danger-zone__header {
@@ -522,7 +522,7 @@
   margin-top: calc((var(--ag-slider-track) - var(--ag-slider-thumb)) / 2);
   border: 1px solid var(--ag-color-primary);
   border-radius: 999px;
-  background: #fff;
+  background: var(--ag-color-switch-thumb);
   box-shadow: var(--ag-shadow-sm);
   transition: box-shadow 150ms ease;
 }
@@ -546,7 +546,7 @@
   height: var(--ag-slider-thumb);
   border: 1px solid var(--ag-color-primary);
   border-radius: 999px;
-  background: #fff;
+  background: var(--ag-color-switch-thumb);
   box-shadow: var(--ag-shadow-sm);
   transition: box-shadow 150ms ease;
 }

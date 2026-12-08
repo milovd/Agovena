@@ -15,7 +15,7 @@
   border: 1px solid var(--ag-color-border-container);
   border-radius: var(--ag-radius-lg, 1rem);
   background: var(--ag-color-surface);
-  box-shadow: 0 0.75rem 2rem rgb(15 23 42 / 0.05);
+  box-shadow: var(--ag-shadow-md);
 }
 
 .audit-log__toolbar {

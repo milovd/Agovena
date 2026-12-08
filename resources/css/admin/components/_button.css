@@ -172,7 +172,7 @@ a.ag-icon-btn--header {
 
 .ag-icon-btn--danger:hover,
 .ag-icon-btn.ag-icon-btn--header.ag-icon-btn--danger:hover {
-  background: rgb(220 38 38 / 0.1);
+  background: var(--ag-color-danger-soft);
   color: var(--ag-color-danger);
 }
 

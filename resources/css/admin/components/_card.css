@@ -140,7 +140,7 @@ a.ag-card--metric:focus-visible {
   flex-shrink: 0;
   border-radius: 999px;
   background: var(--ag-color-primary, var(--theme-color-accent));
-  color: #fff;
+  color: var(--ag-color-primary-foreground);
   font-weight: 700;
   letter-spacing: 0.02em;
   line-height: 1;
