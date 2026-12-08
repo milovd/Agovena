@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Agovena\Admin;
 
 use App\Models\User;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -102,7 +103,8 @@ final class AdminRoleAssignmentPolicy
             $ownerCount = $lockedUsers->filter(fn (User $user): bool => $user->hasRole('owner', User::GUARD))->count();
             $lockedTarget->syncRoles($this->assertCanChangeRoles($lockedActor, $lockedTarget, $rolesByName, $roleNames, $field, $ownerCount));
 
-            return $lockedTarget->fresh(['roles']);
+            return $lockedTarget->fresh(['roles'])
+                ?? throw (new ModelNotFoundException)->setModel(User::class, [$lockedTarget->getKey()]);
         }, self::TRANSACTION_ATTEMPTS);
     }
 

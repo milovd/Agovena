@@ -30,6 +30,7 @@ use App\Models\Refund;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
@@ -134,7 +135,8 @@ final class ImportExecutor
             ]);
         });
 
-        return $run->fresh();
+        return $run->fresh()
+            ?? throw (new ModelNotFoundException)->setModel(ImportRun::class, [$run->getKey()]);
     }
 
     /** @return array{0: class-string, 1: int} */

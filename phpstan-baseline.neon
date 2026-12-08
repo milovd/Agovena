@@ -225,31 +225,7 @@ parameters:
 			count: 1
 			path: app/Livewire/Storefront/ProductShow.php
 
-		# Category B (15): Nullable or false values (Model::fresh(), Customer::user on upgraded installs, UploadedFile::store(), array-shaped cookies) that today end in a TypeError or Error. A fix changes behaviour and needs its own tests.
-		-
-			rawMessage: Anonymous function should return App\Models\User but returns App\Models\User|null.
-			identifier: return.type
-			count: 1
-			path: app/Agovena/Admin/AdminRoleAssignmentPolicy.php
-
-		-
-			rawMessage: 'Method App\Agovena\Imports\ImportExecutor::run() should return App\Models\ImportRun but returns App\Models\ImportRun|null.'
-			identifier: return.type
-			count: 1
-			path: app/Agovena/Imports/ImportExecutor.php
-
-		-
-			rawMessage: 'Method App\Agovena\Imports\ImportRollback::handle() should return App\Models\ImportRun but returns App\Models\ImportRun|null.'
-			identifier: return.type
-			count: 1
-			path: app/Agovena/Imports/ImportRollback.php
-
-		-
-			rawMessage: 'Parameter #1 $product of method App\Agovena\Catalog\SyncProductCurrencyPrices::handle() expects App\Models\Product, App\Models\Product|null given.'
-			identifier: argument.type
-			count: 1
-			path: app/Livewire/Admin/Products/Edit.php
-
+		# Category B (11): Nullable or false values (Model::fresh(), Customer::user on upgraded installs, UploadedFile::store(), array-shaped cookies) that today end in a TypeError or Error. A fix changes behaviour and needs its own tests.
 		-
 			rawMessage: 'Parameter #1 $logoPath of method App\Livewire\Installer\Wizard::cleanupBrandingFiles() expects string|null, string|false|null given.'
 			identifier: argument.type

@@ -17,6 +17,7 @@ use App\Models\Product;
 use App\Models\ProductImage;
 use App\Models\User;
 use BackedEnum;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
@@ -44,7 +45,8 @@ final class ImportRollback
             ]);
         });
 
-        return $run->fresh();
+        return $run->fresh()
+            ?? throw (new ModelNotFoundException)->setModel(ImportRun::class, [$run->getKey()]);
     }
 
     private function deleteImportedModel(string $type, int $id): void

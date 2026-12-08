@@ -25,6 +25,7 @@ use App\Models\Product;
 use App\Models\ProvisioningServer;
 use App\Support\MoneyFormatter;
 use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -419,7 +420,11 @@ final class Edit extends Component
             'category_id' => $data['category_id'],
         ]);
 
-        $syncPrices->handle($this->product->fresh(), $overrideMinors);
+        $syncPrices->handle(
+            $this->product->fresh()
+                ?? throw (new ModelNotFoundException)->setModel(Product::class, [$this->product->getKey()]),
+            $overrideMinors,
+        );
 
         $this->product->refresh()->load(['images', 'currencyPrices']);
         session()->flash('status', __('admin.products.flash.updated'));
