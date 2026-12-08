@@ -40,6 +40,44 @@ test('core application and modules do not import first-party provider extension 
     expect($violations)->toBe([]);
 });
 
+test('core application and themes never reference a provider SDK namespace', function () {
+    // Core ships these SDKs in vendor for the payment Extensions; only Extensions may use them.
+    $sdkPackages = ['mollie/mollie-api-php', 'stripe/stripe-php'];
+    $installed = json_decode((string) file_get_contents(base_path('vendor/composer/installed.json')), true);
+    $namespaces = [];
+    foreach ($installed['packages'] as $package) {
+        if (in_array($package['name'], $sdkPackages, true)) {
+            $namespaces = [...$namespaces, ...array_keys($package['autoload']['psr-4'] ?? [])];
+        }
+    }
+
+    expect($namespaces)->toHaveCount(count($sdkPackages));
+
+    $violations = [];
+    foreach ([base_path('app'), base_path('themes')] as $root) {
+        $iterator = new RecursiveIteratorIterator(
+            new RecursiveDirectoryIterator($root, FilesystemIterator::SKIP_DOTS),
+        );
+
+        /** @var SplFileInfo $file */
+        foreach ($iterator as $file) {
+            if ($file->getExtension() !== 'php') {
+                continue;
+            }
+
+            $contents = (string) file_get_contents($file->getPathname());
+            foreach ($namespaces as $namespace) {
+                $pattern = '/(?<![\\\\\w])\\\\?'.preg_quote($namespace, '/').'/';
+                if (preg_match($pattern, $contents) === 1) {
+                    $violations[] = str_replace(base_path().DIRECTORY_SEPARATOR, '', $file->getPathname()).' ['.$namespace.']';
+                }
+            }
+        }
+    }
+
+    expect($violations)->toBe([]);
+});
+
 test('core checkout does not branch on payment extension identifiers', function () {
     $checkout = (string) file_get_contents(base_path('app/Livewire/Storefront/CheckoutPage.php'));
 
