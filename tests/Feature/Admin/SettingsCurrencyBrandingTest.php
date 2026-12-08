@@ -43,7 +43,9 @@ test('settings repository recovers from stale model cache entries', function () 
     $repo = app(SettingsRepository::class);
     $repo->set('branding', 'logo_path', 'branding/demo.png');
 
+    // The stale entry comes from an earlier deploy, so it is met by a later request.
     Cache::put('agovena.settings.branding.logo_path', (object) ['broken' => true], 3600);
+    app()->forgetScopedInstances();
 
     expect($repo->get('branding', 'logo_path'))->toBe('branding/demo.png')
         ->and(is_object(Cache::get('agovena.settings.branding.logo_path')))->toBeFalse();

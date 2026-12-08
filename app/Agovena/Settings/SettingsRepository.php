@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Agovena\Settings;
 
 use App\Models\Setting;
+use App\Support\RequestMemo;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Crypt;
@@ -41,7 +42,10 @@ final class SettingsRepository
             ['value' => $encoded],
         );
 
-        Cache::forever($this->cacheKey($group, $key), $encoded ?? self::CACHE_EMPTY);
+        $stored = $encoded ?? self::CACHE_EMPTY;
+        $cacheKey = $this->cacheKey($group, $key);
+        Cache::forever($cacheKey, $stored);
+        $this->memo()->put($cacheKey, $stored);
     }
 
     /**
@@ -107,7 +111,9 @@ final class SettingsRepository
 
     public function forget(string $group, string $key): void
     {
-        Cache::forget($this->cacheKey($group, $key));
+        $cacheKey = $this->cacheKey($group, $key);
+        Cache::forget($cacheKey);
+        $this->memo()->forget($cacheKey);
     }
 
     /**
@@ -120,9 +126,18 @@ final class SettingsRepository
     private function cached(string $group, string $key): string|array
     {
         $cacheKey = $this->cacheKey($group, $key);
+
+        $memo = $this->memo();
+        if ($memo->has($cacheKey)) {
+            /** @var string|array<string, string> */
+            return $memo->get($cacheKey);
+        }
+
         $cached = Cache::get($cacheKey);
 
         if (is_string($cached) || $cached === self::CACHE_MISSING || $cached === self::CACHE_EMPTY) {
+            $memo->put($cacheKey, $cached);
+
             return $cached;
         }
 
@@ -139,7 +154,15 @@ final class SettingsRepository
         };
         Cache::forever($cacheKey, $value);
 
+        $memo->put($cacheKey, $value);
+
         return $value;
+    }
+
+    /** Resolved on every access: the scoped memo is replaced between jobs while this repository lives on. */
+    private function memo(): RequestMemo
+    {
+        return app(RequestMemo::class);
     }
 
     private function cacheKey(string $group, string $key): string

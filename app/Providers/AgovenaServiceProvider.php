@@ -107,6 +107,7 @@ use App\Listeners\SettleReferralRewardWhenOrderPaid;
 use App\Models\User;
 use App\Models\UserNotification;
 use App\Queue\AfterCommitFailoverConnector;
+use App\Support\RequestMemo;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Auth\Events\Verified;
 use Illuminate\Auth\Listeners\SendEmailVerificationNotification;
@@ -168,6 +169,7 @@ class AgovenaServiceProvider extends ServiceProvider
         });
         $this->app->singleton(InvoiceDocumentView::class);
         $this->app->singleton(SettingsRepository::class);
+        $this->app->scoped(RequestMemo::class);
         $this->app->singleton(PushTransport::class, MinishlinkPushTransport::class);
         $this->app->singleton(CurrencyCatalog::class);
         $this->app->singleton(AutomaticTaxRateProvider::class, function ($app): AutomaticTaxRateProvider {
