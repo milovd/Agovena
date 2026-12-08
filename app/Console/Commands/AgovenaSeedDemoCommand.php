@@ -692,7 +692,10 @@ final class AgovenaSeedDemoCommand extends Command
         return $demoUser->customer()->firstOrFail();
     }
 
-    /** @param array{categories: array<string, Category>, products: array<string, Product>} $catalog @return array<string, array{order: Order, item: OrderItem}> */
+    /**
+     * @param  array{categories: array<string, Category>, products: array<string, Product>}  $catalog
+     * @return array<string, array{order: Order, item: OrderItem}>
+     */
     private function seedOrders(Customer $customer, array $catalog): array
     {
         $snapshots = [
@@ -765,7 +768,10 @@ final class AgovenaSeedDemoCommand extends Command
         return $orders;
     }
 
-    /** @param list<array<string, mixed>> $options @return array{order: Order, item: OrderItem} */
+    /**
+     * @param  list<array<string, mixed>>  $options
+     * @return array{order: Order, item: OrderItem}
+     */
     private function createOrder(
         Customer $customer,
         Product $product,
@@ -871,7 +877,10 @@ final class AgovenaSeedDemoCommand extends Command
         return ['order' => $order, 'item' => $item];
     }
 
-    /** @param array{categories: array<string, Category>, products: array<string, Product>} $catalog @param array<string, array{order: Order, item: OrderItem}> $orders */
+    /**
+     * @param  array{categories: array<string, Category>, products: array<string, Product>}  $catalog
+     * @param  array<string, array{order: Order, item: OrderItem}>  $orders
+     */
     private function seedFulfilmentRecords(Customer $customer, array $catalog, array $orders): void
     {
         $this->seedPhysicalShipment($orders['physical']);

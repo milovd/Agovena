@@ -132,7 +132,9 @@ final class CurrenciesController
 
         $data['prefix'] = $data['prefix'] ?? '';
         $data['suffix'] = $data['suffix'] ?? '';
-        $data['exchange_rate'] = bcadd((string) $data['exchange_rate'], '0', 8);
+        /** @var numeric-string $rate validated as numeric above */
+        $rate = (string) $data['exchange_rate'];
+        $data['exchange_rate'] = bcadd($rate, '0', 8);
         $data['is_active'] = (bool) ($data['is_active'] ?? true);
 
         return $data;

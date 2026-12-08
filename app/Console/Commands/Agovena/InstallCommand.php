@@ -65,24 +65,24 @@ final class InstallCommand extends Command
         $email = $this->stringOption('email') ?? ($interactive ? (string) $this->ask('Owner email') : null);
         $password = $this->stringOption('password') ?? ($interactive ? (string) $this->secret('Owner password') : null);
         $siteName = $this->stringOption('site-name') ?? ($interactive ? (string) $this->ask('Store name', config('app.name', 'Agovena')) : null);
-        $locale = $this->stringOption('locale') ?? ($interactive ? (string) $this->choice(
+        $locale = $this->stringOption('locale') ?? ($interactive ? $this->singleChoice($this->choice(
             'Default language',
             array_keys(config('agovena.locales', ['en' => 'English'])),
             config('app.locale', 'en'),
-        ) : null);
+        )) : null);
         $timezone = $this->stringOption('timezone') ?? ($interactive ? (string) $this->ask('Timezone', config('app.timezone', 'UTC')) : null);
 
         $currencyCodes = Currency::query()->where('is_active', true)->orderBy('code')->pluck('code')->all();
-        $currency = $this->stringOption('currency') ?? ($interactive ? (string) $this->choice(
+        $currency = $this->stringOption('currency') ?? ($interactive ? $this->singleChoice($this->choice(
             'Base currency',
             $currencyCodes !== [] ? $currencyCodes : ['EUR'],
             'EUR',
-        ) : null);
+        )) : null);
 
         $themeIds = array_keys($themes->all());
         $defaultTheme = in_array('default', $themeIds, true) ? 'default' : ($themeIds[0] ?? null);
         $theme = $this->stringOption('theme') ?? ($interactive
-            ? (string) $this->choice('Theme', $themeIds !== [] ? $themeIds : ['default'], $defaultTheme ?? 'default')
+            ? $this->singleChoice($this->choice('Theme', $themeIds !== [] ? $themeIds : ['default'], $defaultTheme ?? 'default'))
             : $defaultTheme);
 
         if ($name === null || $email === null || $password === null || $siteName === null || $locale === null || $timezone === null || $currency === null || $theme === null) {
@@ -181,6 +181,17 @@ final class InstallCommand extends Command
         }
 
         return $value;
+    }
+
+    /**
+     * choice() only returns an array for multiple-select prompts, which this
+     * command never asks, so the array branch is unreachable.
+     *
+     * @param  array<mixed>|string  $answer
+     */
+    private function singleChoice($answer): string
+    {
+        return is_array($answer) ? '' : (string) $answer;
     }
 
     private function formatCheck(RequirementCheck $check): string

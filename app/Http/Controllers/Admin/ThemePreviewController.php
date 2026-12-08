@@ -12,7 +12,7 @@ final class ThemePreviewController
 {
     public function __invoke(string $id, ThemeManager $themes, PackageArtwork $artwork): Response
     {
-        abort_unless(auth()->user()?->can('theme.view'), 403);
+        abort_unless(auth()->user()?->can('theme.view') === true, 403);
 
         $theme = $themes->find($id);
         abort_if($theme === null, 404);

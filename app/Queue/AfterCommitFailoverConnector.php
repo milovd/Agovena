@@ -8,6 +8,9 @@ use Illuminate\Queue\Connectors\FailoverConnector;
 
 final class AfterCommitFailoverConnector extends FailoverConnector
 {
+    /**
+     * @param  array<string, mixed>  $config
+     */
     public function connect(array $config): AfterCommitFailoverQueue
     {
         return new AfterCommitFailoverQueue(

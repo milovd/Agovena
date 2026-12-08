@@ -42,10 +42,10 @@ final class ProductCapabilitiesController
 
     public function update(Request $request, Product $product, SaveProductCapabilities $save): JsonResponse
     {
-        $available = collect($this->registry->available())->keyBy(static fn (ProductCapabilityDefinition $definition): string => $definition->key);
+        $available = collect($this->registry->available())->keyBy(static fn (ProductCapabilityDefinition $definition): string => $definition->key)->all();
         $data = $request->validate([
             'capabilities' => ['present', 'array', 'max:50'],
-            'capabilities.*' => ['string', 'distinct', Rule::in($available->keys()->all())],
+            'capabilities.*' => ['string', 'distinct', Rule::in(array_keys($available))],
             'shippable' => ['sometimes', 'array'],
             'shippable.weight_grams' => ['sometimes', 'integer', 'min:0', 'max:10000000'],
             'subscribable' => ['sometimes', 'array'],

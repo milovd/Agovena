@@ -28,6 +28,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $reference
  * @property string|null $reconciliation_status
  * @property array<string, mixed>|null $reconciliation_meta
+ * @property-read Order $order payments.order_id is a required foreign key that cascades on delete.
  */
 #[Fillable([
     'order_id',

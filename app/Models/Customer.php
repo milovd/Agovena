@@ -49,11 +49,13 @@ class Customer extends Model
         return $this->user->hasVerifiedEmail();
     }
 
+    /** @return Attribute<Carbon|null, mixed> */
     protected function anonymizedAt(): Attribute
     {
         return Attribute::get(fn (): ?Carbon => $this->user->anonymized_at);
     }
 
+    /** @return Attribute<Carbon|null, mixed> */
     protected function deletionRequestedAt(): Attribute
     {
         return Attribute::get(fn (): ?Carbon => $this->user->deletion_requested_at);

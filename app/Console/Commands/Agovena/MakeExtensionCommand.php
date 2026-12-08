@@ -19,13 +19,15 @@ final class MakeExtensionCommand extends Command
 
     public function handle(ScaffoldingGenerator $generator): int
     {
+        $id = $this->argument('id');
+        $category = $this->option('category');
         $path = $this->option('path');
 
         try {
             $root = $generator->extension(
-                (string) $this->argument('id'),
+                is_string($id) ? $id : '',
                 (bool) $this->option('force'),
-                (string) $this->option('category'),
+                is_string($category) ? $category : '',
                 is_string($path) && $path !== '' ? $path : null,
             );
         } catch (Throwable $exception) {

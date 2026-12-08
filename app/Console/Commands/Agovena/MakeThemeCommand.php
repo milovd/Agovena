@@ -18,11 +18,12 @@ final class MakeThemeCommand extends Command
 
     public function handle(ScaffoldingGenerator $generator): int
     {
+        $id = $this->argument('id');
         $path = $this->option('path');
 
         try {
             $root = $generator->theme(
-                (string) $this->argument('id'),
+                is_string($id) ? $id : '',
                 (bool) $this->option('force'),
                 is_string($path) && $path !== '' ? $path : null,
             );

@@ -15,7 +15,8 @@ final class BackupRestoreVerifyCommand extends Command
 
     public function handle(BackupRestoreVerifier $verifier): int
     {
-        $result = $verifier->verify((string) $this->argument('path'));
+        $path = $this->argument('path');
+        $result = $verifier->verify(is_string($path) ? $path : '');
         if (! $result->valid) {
             $this->error('Backup verification failed: '.($result->errorCode ?? 'unknown'));
 

@@ -13,6 +13,7 @@ final class ApplyPlanChangeWhenOrderPaid implements ShouldQueueAfterCommit
 {
     public int $tries = 5;
 
+    /** @var list<int> */
     public array $backoff = [10, 60, 300];
 
     public function __construct(

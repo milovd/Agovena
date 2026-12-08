@@ -15,7 +15,8 @@ final class AbuseRecoveryCommand extends Command
 
     public function handle(SecurityAbuseService $abuse): int
     {
-        $ip = (string) $this->argument('ip');
+        $ip = $this->argument('ip');
+        $ip = is_string($ip) ? $ip : '';
         try {
             $abuse->recoverIp($ip);
         } catch (\InvalidArgumentException) {

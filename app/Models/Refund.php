@@ -26,6 +26,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $provider_reference
  * @property Carbon|null $completed_at
  * @property Carbon|null $provider_claimed_at
+ * @property-read Order $order refunds.order_id is a required foreign key that restricts deletes.
  */
 #[Fillable([
     'payment_id',

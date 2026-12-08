@@ -16,8 +16,10 @@ final class MakeModuleCommand extends Command
 
     public function handle(ScaffoldingGenerator $generator): int
     {
+        $id = $this->argument('id');
+
         try {
-            $path = $generator->module((string) $this->argument('id'), (bool) $this->option('force'));
+            $path = $generator->module(is_string($id) ? $id : '', (bool) $this->option('force'));
         } catch (Throwable $exception) {
             $this->error($exception->getMessage());
 

@@ -20,6 +20,8 @@ final class AdminCurrencyResource extends JsonResource
         /** @var Currency $currency */
         $currency = $this->resource;
         $base = strtoupper((string) app(SettingsRepository::class)->get('general', 'base_currency', 'EUR'));
+        /** @var numeric-string $rate the column is cast to decimal:8 */
+        $rate = (string) ($currency->exchange_rate ?? '1');
 
         return [
             'id' => $currency->id,
@@ -28,7 +30,7 @@ final class AdminCurrencyResource extends JsonResource
             'prefix' => $currency->prefix,
             'suffix' => $currency->suffix,
             'precision' => $currency->normalizedPrecision(),
-            'exchange_rate' => bcadd((string) ($currency->exchange_rate ?? '1'), '0', 8),
+            'exchange_rate' => bcadd($rate, '0', 8),
             'is_active' => $currency->is_active,
             'is_base' => strtoupper($currency->code) === $base,
             'created_at' => $currency->created_at?->toIso8601String(),

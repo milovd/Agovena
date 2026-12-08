@@ -11,6 +11,7 @@ use Illuminate\Support\Carbon;
 /**
  * @property Carbon|null $expires_at
  * @property Carbon|null $converted_at
+ * @property-read ReferralCode $code referral_visits.referral_code_id is a required foreign key that cascades on delete.
  */
 final class ReferralVisit extends Model
 {

@@ -28,6 +28,7 @@ class ProductCapability extends Model
         return [];
     }
 
+    /** @return Attribute<array<string, mixed>, array<string, mixed>|null> */
     protected function config(): Attribute
     {
         return Attribute::make(
@@ -103,7 +104,10 @@ class ProductCapability extends Model
             && ! array_key_exists('_migration_status', $value);
     }
 
-    /** @param array<string, mixed> $value @return array<string, mixed> */
+    /**
+     * @param  array<string, mixed>  $value
+     * @return array<string, mixed>
+     */
     private static function sanitizePublicConfig(array $value): array
     {
         $sanitized = SensitiveDataRedactor::redact($value);
@@ -111,7 +115,11 @@ class ProductCapability extends Model
         return is_array($sanitized) ? $sanitized : [];
     }
 
-    /** @param array<string, mixed> $value @param array<string, mixed> $existing @return array<string, mixed> */
+    /**
+     * @param  array<string, mixed>  $value
+     * @param  array<string, mixed>  $existing
+     * @return array<string, mixed>
+     */
     private static function restoreRedactedSecrets(array $value, array $existing): array
     {
         foreach ($value as $key => $current) {

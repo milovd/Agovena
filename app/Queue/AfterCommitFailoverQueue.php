@@ -13,6 +13,9 @@ use Throwable;
 
 final class AfterCommitFailoverQueue extends FailoverQueue
 {
+    /**
+     * @param  list<string>  $connections
+     */
     public function __construct(
         QueueManager $manager,
         Dispatcher $events,
@@ -48,6 +51,12 @@ final class AfterCommitFailoverQueue extends FailoverQueue
         }
     }
 
+    /**
+     * @param  string  $payload
+     * @param  \UnitEnum|string|null  $queue
+     * @param  array<string, mixed>  $options
+     * @return mixed
+     */
     public function pushRaw($payload, $queue = null, array $options = [])
     {
         $queueName = $this->queueName($queue);
@@ -99,6 +108,9 @@ final class AfterCommitFailoverQueue extends FailoverQueue
         }
     }
 
+    /**
+     * @param  \UnitEnum|string|null  $queue
+     */
     private function journal(string $payload, $queue): void
     {
         try {
@@ -116,6 +128,9 @@ final class AfterCommitFailoverQueue extends FailoverQueue
         }
     }
 
+    /**
+     * @param  \UnitEnum|string|null  $queue
+     */
     private function queueName($queue): string
     {
         if ($queue instanceof \BackedEnum) {

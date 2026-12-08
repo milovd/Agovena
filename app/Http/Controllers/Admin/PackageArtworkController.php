@@ -21,7 +21,7 @@ final class PackageArtworkController
         PackageCatalog $catalog,
     ): Response {
         abort_unless(in_array($kind, ['module', 'extension'], true), 404);
-        abort_unless(auth()->user()?->can($kind === 'module' ? 'modules.view' : 'extensions.view'), 403);
+        abort_unless(auth()->user()?->can($kind === 'module' ? 'modules.view' : 'extensions.view') === true, 403);
 
         $manifest = $kind === 'module' ? $modules->manifest($id) : $extensions->manifest($id);
         if ($manifest === null) {

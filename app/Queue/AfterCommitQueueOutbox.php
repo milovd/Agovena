@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Queue;
 
+use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
@@ -226,7 +227,8 @@ final class AfterCommitQueueOutbox
                     throw new RuntimeException('Unable to claim queue fallback entry.');
                 }
                 $envelope = json_decode(
-                    Crypt::decryptString($disk->get($claimPath)),
+                    // A missing file (null) fails decryption exactly like an empty payload.
+                    Crypt::decryptString($disk->get($claimPath) ?? ''),
                     true,
                     512,
                     JSON_THROW_ON_ERROR,
@@ -341,13 +343,16 @@ final class AfterCommitQueueOutbox
         return now()->addSeconds(max(0, (int) $delay));
     }
 
+    /**
+     * @param  \DateTimeInterface|string|null  $availableAt  Raw queue_outboxes.available_at column value
+     */
     private function remainingDelay(mixed $availableAt): ?int
     {
         if ($availableAt === null) {
             return null;
         }
 
-        $timestamp = is_object($availableAt) && method_exists($availableAt, 'getTimestamp')
+        $timestamp = $availableAt instanceof \DateTimeInterface
             ? $availableAt->getTimestamp()
             : strtotime((string) $availableAt);
 
@@ -362,6 +367,9 @@ final class AfterCommitQueueOutbox
         return app()->environment('testing') || (bool) config('queue.outbox_fallback_shared', false);
     }
 
+    /**
+     * @return Filesystem
+     */
     private function fallbackDisk()
     {
         if (! $this->fallbackAvailable()) {

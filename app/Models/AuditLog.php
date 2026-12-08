@@ -10,6 +10,11 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 use LogicException;
 
+/**
+ * @property array<string, mixed>|null $properties
+ * @property array<string, mixed>|null $before
+ * @property array<string, mixed>|null $after
+ */
 #[Fillable([
     'event_id', 'actor_type', 'actor_id', 'action', 'category', 'severity', 'outcome',
     'subject_type', 'subject_id', 'properties', 'before', 'after', 'context', 'ip',
@@ -58,6 +63,10 @@ class AuditLog extends Model
         return $this->morphTo();
     }
 
+    /**
+     * @param  Builder<static>  $query
+     * @return Builder<static>
+     */
     public function scopeSearch(Builder $query, string $term): Builder
     {
         $term = '%'.trim($term).'%';
@@ -116,7 +125,10 @@ class AuditLog extends Model
         );
     }
 
-    /** @return array<string, mixed> */
+    /**
+     * @param  array<string, mixed>|null  $value
+     * @return array<string, mixed>
+     */
     public function prettyJson(?array $value): array
     {
         return $value ?? [];

@@ -331,7 +331,7 @@ final class SeedLoadCommand extends Command
             DB::table('customer_addresses')->insert($chunk);
         }
 
-        return $customers->map(fn (object $customer): array => ['id' => (int) $customer->id, 'name' => (string) $customer->name, 'email' => (string) $customer->email])->all();
+        return array_values($customers->map(fn (object $customer): array => ['id' => (int) $customer->id, 'name' => (string) $customer->name, 'email' => (string) $customer->email])->all());
     }
 
     /**

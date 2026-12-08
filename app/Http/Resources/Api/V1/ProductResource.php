@@ -6,6 +6,7 @@ namespace App\Http\Resources\Api\V1;
 
 use App\Agovena\Media\PublicMedia;
 use App\Models\Product;
+use App\Models\ProductOptionChoice;
 use App\Support\MoneyFormatter;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -56,7 +57,7 @@ final class ProductResource extends JsonResource
                     'label' => $option->label,
                     'type' => $option->type->value,
                     'required' => $option->is_required,
-                    'choices' => $option->choices->where('is_active', true)->values()->map(static fn ($choice): array => [
+                    'choices' => $option->choices->where('is_active', true)->values()->map(static fn (ProductOptionChoice $choice): array => [
                         'value' => $choice->value,
                         'label' => $choice->label,
                     ])->all(),
