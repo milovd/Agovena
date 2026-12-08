@@ -15,7 +15,13 @@ final class ThemeManager
 
     private ?Theme $active = null;
 
-    public function __construct(private readonly SettingsRepository $settings) {}
+    /**
+     * @param  string|null  $root  Directory holding the installed Themes; themes/ unless a test isolates its own.
+     */
+    public function __construct(
+        private readonly SettingsRepository $settings,
+        private readonly ?string $root = null,
+    ) {}
 
     public function active(): Theme
     {
@@ -62,7 +68,7 @@ final class ThemeManager
         }
 
         $this->themes = [];
-        $root = base_path('themes');
+        $root = $this->root ?? base_path('themes');
 
         if (! is_dir($root)) {
             return $this->themes;

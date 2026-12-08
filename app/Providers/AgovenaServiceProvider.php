@@ -79,6 +79,7 @@ use App\Agovena\Theme\StorefrontBrand;
 use App\Agovena\Theme\ThemeManager;
 use App\Agovena\Theme\ThemePreview;
 use App\Agovena\Theme\ThemeSurface;
+use App\Agovena\Theme\ThemeViews;
 use App\Agovena\Webhooks\WebhookEventSubscriber;
 use App\Events\CreditNoteIssued;
 use App\Events\OrderCancelled;
@@ -155,6 +156,7 @@ class AgovenaServiceProvider extends ServiceProvider
         $this->app->singleton(ShippingQuoteResolver::class, ModuleShippingQuoteResolver::class);
         $this->app->singleton(OrderFulfillmentPresenter::class, ShippingOrderFulfillmentPresenter::class);
         $this->app->singleton(ThemeManager::class);
+        $this->app->singleton(ThemeViews::class);
         $this->app->scoped(ThemePreview::class);
         $this->app->scoped(StorefrontTexts::class);
         // Merchant storefront texts sit on top of the lang files.
@@ -281,7 +283,7 @@ class AgovenaServiceProvider extends ServiceProvider
 
         $themes = $this->app->make(ThemeManager::class);
         $theme = $themes->active();
-        View::addNamespace('theme', $theme->viewsPath);
+        $this->app->make(ThemeViews::class)->register($theme);
 
         $adminTheme = $themes->themeFor(ThemeSurface::Admin);
         View::prependLocation($adminTheme->viewsPath);
