@@ -8,11 +8,12 @@ use App\Agovena\Admin\AdminRegistrar;
 use App\Agovena\Catalog\DeleteCategory;
 use App\Agovena\Catalog\DeleteSelectedCategories;
 use App\Agovena\Catalog\SetSelectedCategoryStatus;
+use App\Agovena\Media\ImageVariants;
+use App\Agovena\Media\PublicMedia;
 use App\Agovena\Storefront\StorefrontPreferences;
 use App\Models\Category;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Pagination\LengthAwarePaginator;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -180,16 +181,19 @@ final class Index extends Component
         $imagePath = $this->existingImagePath;
         if ($this->removeExistingImage) {
             if (filled($imagePath)) {
-                Storage::disk('public')->delete($imagePath);
+                PublicMedia::delete($imagePath);
             }
             $imagePath = null;
         }
 
         if ($this->image instanceof TemporaryUploadedFile) {
             if (filled($imagePath)) {
-                Storage::disk('public')->delete($imagePath);
+                PublicMedia::delete($imagePath);
             }
             $imagePath = $this->image->store('categories', 'public');
+            if (is_string($imagePath)) {
+                app(ImageVariants::class)->queue($imagePath);
+            }
         }
 
         $payload = [

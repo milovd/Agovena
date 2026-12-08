@@ -86,9 +86,24 @@ final class UpgradeCommand extends Command
             return self::FAILURE;
         }
 
+        $this->queueImageVariants();
+
         $this->info('Application schema is current. Existing data was not rebuilt.');
 
         return self::SUCCESS;
+    }
+
+    /**
+     * Images stored before the responsive image pipeline existed get their WebP variants through
+     * the queue. This never fails the upgrade: without variants the original images are served.
+     */
+    private function queueImageVariants(): void
+    {
+        try {
+            $this->call('agovena:image-variants', ['--queue' => true]);
+        } catch (\Throwable $e) {
+            $this->warn('Image variants were not queued: '.$e->getMessage().' Run php artisan agovena:image-variants later.');
+        }
     }
 
     /**

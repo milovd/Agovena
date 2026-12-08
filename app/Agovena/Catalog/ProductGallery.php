@@ -4,11 +4,12 @@ declare(strict_types=1);
 
 namespace App\Agovena\Catalog;
 
+use App\Agovena\Media\ImageVariants;
+use App\Agovena\Media\PublicMedia;
 use App\Models\Product;
 use App\Models\ProductImage;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 
 /**
  * Product photo gallery shared by the Admin product editor and the management API.
@@ -19,6 +20,8 @@ final class ProductGallery
     public const ALLOWED_MIMES = 'jpeg,jpg,png,webp,gif';
 
     public const MAX_KILOBYTES = 4096;
+
+    public function __construct(private readonly ImageVariants $variants) {}
 
     /**
      * @param  iterable<UploadedFile>  $files
@@ -38,6 +41,7 @@ final class ProductGallery
                 'path' => $path,
                 'sort' => $sort,
             ]);
+            $this->variants->queue($path);
 
             if (blank($product->image_path)) {
                 $product->forceFill(['image_path' => $path])->save();
@@ -75,7 +79,7 @@ final class ProductGallery
 
     public function remove(Product $product, ProductImage $image): void
     {
-        Storage::disk('public')->delete($image->path);
+        PublicMedia::delete($image->path);
         $wasPrimary = $product->image_path === $image->path;
         $image->delete();
 

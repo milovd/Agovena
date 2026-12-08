@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Agovena\Catalog;
 
+use App\Agovena\Media\PublicMedia;
 use App\Models\Category;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 
 final class DeleteCategory
@@ -25,7 +25,7 @@ final class DeleteCategory
         }
 
         if (filled($category->image_path)) {
-            Storage::disk('public')->delete($category->image_path);
+            PublicMedia::delete($category->image_path);
         }
 
         $category->delete();

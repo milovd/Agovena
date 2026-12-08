@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace App\Agovena\Catalog;
 
+use App\Agovena\Media\PublicMedia;
 use App\Models\OrderItem;
 use App\Models\Product;
 use App\Models\ProductImage;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 
 final class DeleteProduct
@@ -30,9 +30,7 @@ final class DeleteProduct
             ProductImage::query()->where('product_id', $product->id)->delete();
             $product->delete();
 
-            foreach (array_unique(array_filter($paths)) as $path) {
-                Storage::disk('public')->delete($path);
-            }
+            PublicMedia::delete(array_unique(array_filter($paths)));
         });
     }
 

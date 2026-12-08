@@ -31,4 +31,23 @@ final class PublicMedia
 
         return '/storage/'.implode('/', array_map('rawurlencode', explode('/', $path)));
     }
+
+    /**
+     * Deletes originals from the public disk together with their responsive variants.
+     *
+     * @param  string|iterable<string|null>  $paths
+     */
+    public static function delete(string|iterable $paths): void
+    {
+        $variants = app(ImageVariants::class);
+        $disk = Storage::disk('public');
+
+        foreach (is_string($paths) ? [$paths] : $paths as $path) {
+            if (! is_string($path) || trim($path) === '') {
+                continue;
+            }
+            $variants->forget($path);
+            $disk->delete($path);
+        }
+    }
 }

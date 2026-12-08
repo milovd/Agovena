@@ -8,12 +8,13 @@ use App\Agovena\Admin\AdminRegistrar;
 use App\Agovena\Admin\SettingsField;
 use App\Agovena\Admin\SettingsGroup;
 use App\Agovena\Mail\ApplyMailSettings;
+use App\Agovena\Media\ImageVariants;
+use App\Agovena\Media\PublicMedia;
 use App\Agovena\Settings\SettingsFieldRules;
 use App\Agovena\Settings\SettingsRepository;
 use App\Models\Currency;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\Storage;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Url;
 use Livewire\Component;
@@ -102,8 +103,11 @@ final class Hub extends Component
                     $path = $upload->store('branding', 'public');
                     $previous = $settings->get($field->group, $field->key);
                     $settings->set($field->group, $field->key, $path);
+                    if (is_string($path)) {
+                        app(ImageVariants::class)->queue($path);
+                    }
                     if (is_string($previous) && $previous !== '' && $previous !== $path) {
-                        Storage::disk('public')->delete($previous);
+                        PublicMedia::delete($previous);
                     }
                     $this->values[$field->key] = $path;
                     unset($this->uploads[$field->key]);
