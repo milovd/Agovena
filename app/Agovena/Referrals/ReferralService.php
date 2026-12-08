@@ -134,7 +134,11 @@ final class ReferralService
         ], JSON_THROW_ON_ERROR);
     }
 
-    public function visitFromCookie(?string $cookie): ?ReferralVisit
+    /**
+     * The raw request cookie. Clients control it, so it can be an array (`name[]=x`);
+     * anything that is not a non-empty string means no referral.
+     */
+    public function visitFromCookie(mixed $cookie): ?ReferralVisit
     {
         if (! is_string($cookie) || trim($cookie) === '') {
             return null;

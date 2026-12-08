@@ -225,13 +225,6 @@ parameters:
 			count: 1
 			path: app/Livewire/Storefront/ProductShow.php
 
-		# Category B (1): Nullable or false values (Model::fresh(), Customer::user on upgraded installs, UploadedFile::store(), array-shaped cookies) that today end in a TypeError or Error. A fix changes behaviour and needs its own tests.
-		-
-			rawMessage: 'Parameter #1 $cookie of method App\Agovena\Referrals\ReferralService::visitFromCookie() expects string|null, array|string|null given.'
-			identifier: argument.type
-			count: 1
-			path: app/Livewire/Storefront/CheckoutPage.php
-
 		# Category C (5): Core product edit reads the optional Domains Module registries by class name and duck-types the providers. Needs a Core contract instead of a type annotation.
 		-
 			rawMessage: 'Call to an undefined method object::capabilities().'
