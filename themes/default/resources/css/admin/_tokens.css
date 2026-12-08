@@ -16,6 +16,8 @@
   --ag-color-border-container: #b8c2d0;
   /* Form controls (shadcn input, checkbox, radio and switch). */
   --ag-color-input: #d5dce6;
+  /* Empty checkbox and radio boxes: at least 3:1 against the surface (WCAG 1.4.11). Text fields keep the quieter input border. */
+  --ag-color-control-border: #8793a4;
   --ag-color-control-bg: var(--ag-color-surface);
   --ag-color-primary-foreground: var(--theme-custom-light-accent-foreground, #ffffff);
   --ag-color-switch-thumb: #ffffff;
@@ -80,6 +82,7 @@
   --ag-color-border-strong: var(--theme-custom-dark-border-strong, #334155);
   --ag-color-border-container: var(--ag-color-border);
   --ag-color-input: #334155;
+  --ag-color-control-border: #64748b;
   --ag-color-control-bg: rgb(51 65 85 / 0.3);
   --ag-color-primary-foreground: var(--theme-custom-dark-accent-foreground, #0b1220);
   --ag-color-switch-thumb: #f8fafc;

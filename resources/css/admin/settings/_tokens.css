@@ -10,6 +10,7 @@
   --ag-color-border-container: #b8c2d0;
   /* Form controls (shadcn input, checkbox, radio and switch). */
   --ag-color-input: #d5dce6;
+  --ag-color-control-border: #8793a4;
   --ag-color-control-bg: var(--ag-color-surface);
   --ag-color-primary-foreground: #ffffff;
   --ag-color-switch-thumb: #ffffff;

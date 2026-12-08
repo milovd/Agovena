@@ -918,7 +918,7 @@ a.ag-table__name:focus-visible {
   width: 1rem;
   height: 1rem;
   padding: 0;
-  border: 1px solid var(--ag-color-input);
+  border: 1px solid var(--ag-color-control-border);
   border-radius: 4px;
   background: var(--ag-color-control-bg);
   box-shadow: var(--ag-shadow-xs);
@@ -929,7 +929,7 @@ a.ag-table__name:focus-visible {
 }
 .ag-bulk-selection__select svg { width: 0.75rem; height: 0.75rem; }
 .ag-bulk-selection__select[aria-checked="false"] svg { visibility: hidden; }
-.ag-bulk-selection__select:hover { border-color: var(--ag-color-border-strong); }
+.ag-bulk-selection__select:hover { border-color: var(--ag-color-text-muted); }
 .ag-bulk-selection__select:is([aria-checked="true"], [aria-checked="mixed"]) { border-color: var(--ag-color-primary); background: var(--ag-color-primary); }
 .ag-bulk-selection__select:focus-visible { outline: none; box-shadow: var(--ag-focus-ring); }
 .ag-bulk-selection__count {

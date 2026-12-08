@@ -56,7 +56,7 @@ test('plain Admin checkboxes and radios share the checkbox primitive look withou
 
     expect($plain)->toContain('appearance: none;')
         ->toContain('width: 1rem;')
-        ->toContain('border: 1px solid var(--ag-color-input);')
+        ->toContain('border: 1px solid var(--ag-color-control-border);')
         ->and(shadcnRule($css, '.ag-checkbox__box'))->toContain('border-radius: 4px;')
         ->and(shadcnRule($css, '.admin-shell input[type="radio"]:not([class*="__input"])'))->toContain('border-radius: 999px;');
 });

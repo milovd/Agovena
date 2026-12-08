@@ -169,7 +169,7 @@
   height: 1rem;
   margin-top: 0.125rem;
   flex-shrink: 0;
-  border: 1px solid var(--ag-color-input);
+  border: 1px solid var(--ag-color-control-border);
   border-radius: 4px;
   background: var(--ag-color-control-bg);
   box-shadow: var(--ag-shadow-xs);
@@ -224,7 +224,7 @@
   height: 1rem;
   margin: 0;
   flex-shrink: 0;
-  border: 1px solid var(--ag-color-input);
+  border: 1px solid var(--ag-color-control-border);
   border-radius: 4px;
   background-color: var(--ag-color-control-bg);
   box-shadow: var(--ag-shadow-xs);
