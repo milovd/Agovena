@@ -1570,6 +1570,7 @@ return [
         'actions' => 'Financiële acties',
         'credited' => 'Gecrediteerd',
         'remaining_creditable' => 'Nog te crediteren',
+        'no_lines' => 'Dit document heeft geen regels.',
         'immutable_hint' => 'Wil je regels of bedragen wijzigen, maak dan een creditnota of debetnota.',
         'void_action' => 'Factuur ongeldig maken',
         'void_confirm_title' => 'Factuur :number ongeldig maken?',

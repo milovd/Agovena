@@ -115,6 +115,59 @@
   max-width: 100%;
 }
 
+/* Links in the detail lists use the primary token instead of the browser default, which turns lilac in dark mode. */
+.admin-invoice .ag-dl a {
+  color: var(--ag-color-primary);
+}
+
+/* Credit and debit notes: the form is one card, capped so the fields stay readable on wide screens. */
+.admin-note__form {
+  min-width: 0;
+  max-width: 56rem;
+}
+
+.admin-note__form .ag-card__content > .ag-muted {
+  margin: 0 0 var(--ag-space-4);
+  line-height: 1.5;
+}
+
+/* The lines tables scroll sideways inside their wrap instead of squeezing the inputs. */
+.admin-note__table {
+  min-width: 30rem;
+}
+
+.admin-note__table--debit {
+  min-width: 42rem;
+}
+
+.admin-note__col-label {
+  min-width: 14rem;
+}
+
+.admin-note__col-qty {
+  width: 8rem;
+  min-width: 6rem;
+}
+
+.admin-note__col-input {
+  width: 10rem;
+  min-width: 7rem;
+}
+
+.admin-note__col-amount {
+  width: 11rem;
+  min-width: 9rem;
+}
+
+.admin-note__col-action {
+  width: 1%;
+  white-space: nowrap;
+}
+
+.admin-note__unit {
+  display: block;
+}
+
 /* Billing address: a labelled group under the customer fields inside the same card. */
 .admin-invoice__fieldset {
   min-width: 0;
@@ -142,6 +195,11 @@
 .admin-invoice__items .ag-section__body > .ag-muted {
   margin-top: var(--ag-space-4);
   line-height: 1.5;
+}
+
+/* A note without lines: keep the empty message clear of the totals below it. */
+.admin-invoice__items .ag-empty {
+  margin-bottom: var(--ag-space-4);
 }
 
 .admin-invoice__details .ag-dl > div {

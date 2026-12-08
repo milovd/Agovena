@@ -1570,6 +1570,7 @@ return [
         'actions' => 'Financial actions',
         'credited' => 'Credited',
         'remaining_creditable' => 'Remaining creditable',
+        'no_lines' => 'This document has no line items.',
         'immutable_hint' => 'To change lines or amounts, issue a credit note or debit note.',
         'void_action' => 'Void invoice',
         'void_confirm_title' => 'Void invoice :number?',
