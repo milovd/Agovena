@@ -1899,7 +1899,7 @@ final class OpenApiDocument
     {
         return [
             'name' => ['type' => 'string', 'maxLength' => 255],
-            'rate_bps' => ['type' => 'integer', 'minimum' => 0, 'maximum' => 100000],
+            'rate_bps' => ['type' => 'integer', 'minimum' => 0, 'maximum' => 10000],
             'country' => ['type' => 'string', 'nullable' => true, 'description' => 'ISO 3166-1 alpha-2; one rate per country.'],
             'region' => ['type' => 'string', 'nullable' => true],
             'is_active' => ['type' => 'boolean'],

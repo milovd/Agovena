@@ -103,7 +103,7 @@ final class Index extends Component
         $this->country = strtoupper(trim($this->country));
         $rules = [
             'name' => ['required', 'string', 'max:255'],
-            'rate_bps' => ['required', 'integer', 'min:0', 'max:100000'],
+            'rate_bps' => ['required', 'integer', 'min:0', 'max:10000'],
             'country' => ['nullable', 'string', 'size:2', 'alpha'],
             'region' => ['nullable', 'string', 'max:255'],
             'is_active' => ['boolean'],
