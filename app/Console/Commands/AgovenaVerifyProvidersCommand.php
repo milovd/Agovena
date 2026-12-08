@@ -13,7 +13,7 @@ final class AgovenaVerifyProvidersCommand extends Command
 {
     protected $signature = 'agovena:verify-providers
                             {extension? : Optional Extension id (e.g. mollie)}
-                            {--sandbox : Refuse live_ credentials; connection check only}';
+                            {--sandbox : Refuse Mollie live_ API keys; connection check only}';
 
     protected $description = 'Run enabled Extension health checks without creating payments, shipments, or servers';
 
@@ -26,7 +26,7 @@ final class AgovenaVerifyProvidersCommand extends Command
         $this->info('Agovena provider connection checks');
         $this->comment('This only tests connectivity and credentials. It does not place live charges or create remote resources.');
         if ($sandbox) {
-            $this->comment('Sandbox mode: live_ API keys are refused. Transactional sandbox verification remains a separate operator checklist.');
+            $this->comment('Sandbox mode: Mollie live_ API keys are refused. Transactional sandbox verification remains a separate operator checklist.');
         }
         $this->newLine();
 
