@@ -208,12 +208,14 @@ it('presents a service with header status, fact cards and the tracking save in a
         'customer_email' => 'detail@example.test',
         'failure_message' => 'Provider timed out.',
     ]);
+    // Provisioning 1.1.4 shows the facts as metric cards; released Modules before it as a labelled list.
+    $facts = moduleIsAtLeast('provisioning', '1.1.4') ? 'class="ag-metrics c-provisioning__metrics"' : 'class="ag-dl c-provisioning__facts"';
 
     Livewire::actingAs($this->createStaff())
         ->test(InstanceShow::class, ['instance' => $instance])
         ->assertSee('class="ag-back"', false)
         ->assertSee('href="'.route('admin.provisioning.index').'"', false)
-        ->assertSee('class="ag-metrics c-provisioning__metrics"', false)
+        ->assertSee($facts, false)
         ->assertSee('ag-badge--danger', false)
         ->assertSee('Provider timed out.')
         ->assertSee('class="ag-card__footer c-provisioning__footer"', false)

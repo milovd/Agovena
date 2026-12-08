@@ -25,6 +25,13 @@ function skipWhenModuleOlderThan(string $id, string $fixedIn, string $feature): 
     skipWhenPackageOlderThan(app(ModuleManager::class), $id, $fixedIn, $feature);
 }
 
+function moduleIsAtLeast(string $id, string $version): bool
+{
+    $installed = app(ModuleManager::class)->manifest($id)?->version;
+
+    return $installed !== null && version_compare($installed, $version, '>=');
+}
+
 function optionalPackagesRoot(): string
 {
     $root = OptionalPackagesPath::root();

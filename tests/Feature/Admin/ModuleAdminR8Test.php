@@ -12,7 +12,6 @@ use Agovena\Modules\Provisioning\Http\Livewire\Admin\InstancesIndex;
 use Agovena\Modules\Provisioning\Http\Livewire\Admin\Servers;
 use Agovena\Modules\Provisioning\Models\ServiceInstance;
 use App\Agovena\Extensions\ExtensionSettingDefinition;
-use App\Agovena\Modules\ModuleManager;
 use App\Agovena\Permissions\SyncRegisteredPermissions;
 use App\Agovena\Provisioning\Contracts\Provisioner;
 use App\Agovena\Provisioning\Contracts\ProvisionerLifecycle;
@@ -108,13 +107,6 @@ const R8_MODULE_VERSIONS = [
     'digital-delivery' => '1.1.4',
     'downloads' => '1.1.3',
 ];
-
-function r8ModuleHasAdminViews(string $module): bool
-{
-    $version = app(ModuleManager::class)->manifest($module)?->version;
-
-    return $version !== null && version_compare($version, R8_MODULE_VERSIONS[$module], '>=');
-}
 
 /* PROV-02, DOM-01, DDEL-01: every empty state has a title and a short explanation. */
 
@@ -402,7 +394,7 @@ it('writes search placeholders in sentence case on every list that uses the shar
     // Webhooks (2) and Referrals (2) are Core; Downloads (1) and Digital delivery (1) follow once their Module ships X-03.
     $expected = 4;
     foreach (['downloads' => AssetsIndex::class, 'digital-delivery' => SecretsIndex::class] as $module => $component) {
-        if (r8ModuleHasAdminViews($module)) {
+        if (moduleIsAtLeast($module, R8_MODULE_VERSIONS[$module])) {
             $pages[] = Livewire::actingAs($manager)->test($component)->html();
             $expected++;
         }
