@@ -98,17 +98,18 @@ test('API token search narrows only the current owners tokens and distinguishes 
 });
 
 test('discounts keep a separate out of range page state and reset pagination when filtering', function (): void {
-    DiscountCode::query()->create([
+    $discount = DiscountCode::query()->create([
         'code' => 'QA-SUMMER', 'type' => 'percent', 'value' => 10,
         'currency' => null, 'min_subtotal_amount' => 0, 'is_active' => true,
     ]);
 
+    // Auto-increment ids are not reset by a rolled back transaction on MariaDB, so never assume id 1.
     Livewire::actingAs($this->createStaff())->test(DiscountsIndex::class)
         ->call('gotoPage', 2)
         ->assertSee(__('admin.discounts.empty_page'))
         ->assertDontSee(__('admin.discounts.empty'))
         ->set('search', 'QA-SUMMER')
-        ->assertSee('wire:key="discount-1"', false)
+        ->assertSee('wire:key="discount-'.$discount->id.'"', false)
         ->assertDontSee(__('admin.discounts.empty_page'));
 });
 
