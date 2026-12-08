@@ -2988,7 +2988,6 @@ return [
         'name_help' => 'Gebruik een herkenbare naam, bijvoorbeeld “Shopify synchronisatie” of “Lokale CLI”.',
         'create' => 'Token aanmaken',
         'save' => 'Opslaan',
-        'cancel' => 'Bewerken annuleren',
         'created' => 'Token aangemaakt. Kopieer het geheim nu; het wordt niet opnieuw getoond.',
         'updated' => 'Token bijgewerkt.',
         'revoked' => 'Token ingetrokken.',

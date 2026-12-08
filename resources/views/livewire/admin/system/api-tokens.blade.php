@@ -1,17 +1,11 @@
 <div class="admin-page">
     <x-ag.page-header :heading="__('admin.api_tokens.title')" :lede="__('admin.api_tokens.lede')">
         <x-slot:actions>
-            @if ($showTokenForm)
-                <button type="button" class="ag-btn ag-btn--secondary" wire:click="cancelTokenForm">
-                    {{ __('admin.api_tokens.cancel') }}
+            @can('api.tokens')
+                <button type="button" class="ag-btn ag-btn--primary" wire:click="toggleTokenForm" aria-expanded="{{ $showTokenForm ? 'true' : 'false' }}" aria-controls="api-token-form">
+                    {{ __('admin.api_tokens.add') }}
                 </button>
-            @else
-                @can('api.tokens')
-                    <button type="button" class="ag-btn ag-btn--primary" wire:click="create">
-                        {{ __('admin.api_tokens.add') }}
-                    </button>
-                @endcan
-            @endif
+            @endcan
         </x-slot:actions>
     </x-ag.page-header>
 
@@ -28,7 +22,7 @@
     @endif
 
     @if ($showTokenForm)
-        <form class="ag-form ag-form--product ag-api-token-editor" wire:submit="saveToken" novalidate>
+        <form id="api-token-form" class="ag-form ag-form--product ag-api-token-editor" wire:submit="saveToken" novalidate>
             <section class="ag-section" aria-labelledby="api-token-details-title">
                 <header class="ag-section__header">
                     <h2 id="api-token-details-title" class="ag-section__title">
@@ -98,7 +92,7 @@
                             {{ __('admin.api_tokens.sensitive_note') }}
                         </p>
                         @unless ($fullAccess)
-                            <button type="button" class="ag-access-note__action" wire:click="clearAccess" @disabled($selectedAbilities === [])>{{ __('admin.api_tokens.clear_all') }}</button>
+                            <button type="button" class="ag-btn ag-btn--secondary ag-btn--sm" wire:click="clearAccess" @disabled($selectedAbilities === [])>{{ __('admin.api_tokens.clear_all') }}</button>
                         @endunless
                     </div>
 
@@ -223,26 +217,29 @@
         </form>
     @endif
 
-    <x-ag.table-toolbar filters>
-        <div class="ag-toolbar__filters">
-            <div class="ag-field ag-field--inline">
-                <label class="visually-hidden" for="api-token-search">{{ __('admin.api_tokens.search_label') }}</label>
-                <input id="api-token-search" class="ag-input ag-input--search" type="search" wire:model.live.debounce.300ms="search" placeholder="{{ __('admin.api_tokens.search_placeholder') }}">
+    <section class="ag-list-section ag-api-token-list" aria-labelledby="api-token-list-title">
+        <header class="ag-list-section__header">
+            <x-ag.icon-tile name="key" tone="blue" :size="16" />
+            <div class="ag-list-section__text">
+                <h2 id="api-token-list-title" class="ag-list-section__title">{{ __('admin.api_tokens.list_heading') }}</h2>
+                <p class="ag-list-section__description">{{ __('admin.api_tokens.list_lede') }}</p>
             </div>
-        </div>
-    </x-ag.table-toolbar>
-
-    <section class="ag-section ag-api-token-list" aria-labelledby="api-token-list-title">
-        <header class="ag-section__header">
-            <h2 id="api-token-list-title" class="ag-section__title">{{ __('admin.api_tokens.list_heading') }}</h2>
-            <p class="ag-section__lede">{{ __('admin.api_tokens.list_lede') }}</p>
         </header>
-        <div class="ag-section__body">
-            @if ($tokens->isEmpty())
-                <div class="ag-empty" role="status">
-                    <p class="ag-empty__title">{{ $hasTokens ? __('admin.api_tokens.empty_filtered') : __('admin.api_tokens.empty') }}</p>
+
+        <x-ag.table-toolbar filters>
+            <div class="ag-toolbar__filters">
+                <div class="ag-field ag-field--inline ag-field--search">
+                    <label class="visually-hidden" for="api-token-search">{{ __('admin.api_tokens.search_label') }}</label>
+                    <input id="api-token-search" class="ag-input ag-input--search" type="search" wire:model.live.debounce.300ms="search" placeholder="{{ __('admin.api_tokens.search_placeholder') }}">
                 </div>
-            @else
+            </div>
+        </x-ag.table-toolbar>
+
+        @if ($tokens->isEmpty())
+            <div class="ag-empty" role="status">
+                <p class="ag-empty__title">{{ $hasTokens ? __('admin.api_tokens.empty_filtered') : __('admin.api_tokens.empty') }}</p>
+            </div>
+        @else
             <div class="ag-table-wrap ag-table-wrap--mobile-cards" role="region" tabindex="0" aria-label="{{ __('admin.api_tokens.list_heading') }}">
                 <table class="ag-table ag-table--mobile-cards ag-table--api-tokens">
                     <thead>
@@ -325,8 +322,7 @@
                     </tbody>
                 </table>
             </div>
-            @endif
-        </div>
+        @endif
     </section>
 
     @include('livewire.admin.partials.confirm-password-modal')

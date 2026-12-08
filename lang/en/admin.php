@@ -2988,7 +2988,6 @@ return [
         'name_help' => 'Use a recognizable name, for example “Shopify sync” or “Local CLI”.',
         'create' => 'Create token',
         'save' => 'Save',
-        'cancel' => 'Cancel editing',
         'created' => 'Token created. Copy the secret now; it will not be shown again.',
         'updated' => 'Token updated.',
         'revoked' => 'Token revoked.',

@@ -67,6 +67,20 @@ final class ApiTokens extends Component
         $this->resetTokenEditor();
     }
 
+    /** The page header button opens the form, or closes it again (also while a token is being edited). */
+    public function toggleTokenForm(): void
+    {
+        $this->authorize('api.tokens');
+
+        if ($this->showTokenForm) {
+            $this->resetTokenEditor();
+
+            return;
+        }
+
+        $this->create();
+    }
+
     public function revokeToken(int $tokenId, AuditLogger $audit): void
     {
         $this->authorize('api.tokens');
