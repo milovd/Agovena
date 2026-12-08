@@ -8,9 +8,15 @@ use Illuminate\Support\Facades\DB;
 
 return new class extends Migration
 {
+    /**
+     * Requiring the historical migration again would compile a new anonymous
+     * class on every run, and PHP never frees a declared class.
+     */
+    private static ?Migration $historicalMigration = null;
+
     public function up(): void
     {
-        $historicalMigration = require database_path('migrations/2026_08_28_115500_split_domain_provider_extensions.php');
+        $historicalMigration = self::$historicalMigration ??= require database_path('migrations/2026_08_28_115500_split_domain_provider_extensions.php');
         $definitionsMethod = new ReflectionMethod($historicalMigration, 'definitions');
         $definitionsMethod->setAccessible(true);
 
