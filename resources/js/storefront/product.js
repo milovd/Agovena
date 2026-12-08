@@ -47,6 +47,7 @@ export function registerProductComponents(Alpine) {
 
     Alpine.data('storefrontProductGallery', () => ({
         images: [],
+        srcsets: [],
         index: 0,
         thumbsOverflow: false,
         canScrollLeft: false,
@@ -61,6 +62,10 @@ export function registerProductComponents(Alpine) {
         },
         currentImage() {
             return this.images[this.index] || this.images[0] || '';
+        },
+        // A srcset wins over src, so it has to change with the image (empty when it has no variants).
+        currentSrcset() {
+            return this.srcsets[this.images[this.index] ? this.index : 0] || '';
         },
         thumbClass(index) {
             return { 'is-active': this.index === index };
@@ -120,6 +125,7 @@ export function registerProductComponents(Alpine) {
         },
         init() {
             this.images = JSON.parse(this.$root.dataset.images || '[]');
+            this.srcsets = JSON.parse(this.$root.dataset.srcsets || '[]');
             this.$nextTick(() => {
                 this.layoutThumbs();
                 const track = this.$refs.track;

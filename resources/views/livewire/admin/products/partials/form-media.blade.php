@@ -27,7 +27,7 @@
                         <div class="ag-media-tile__preview">
                             @php $previewUrl = \App\Agovena\Media\PublicMedia::url($image->path); @endphp
                             @if ($previewUrl)
-                                <img src="{{ $previewUrl }}" alt="" width="112" height="112">
+                                <x-ag.image :src="$previewUrl" sizes="7rem" alt="" width="112" height="112" loading="eager" />
                             @endif
                             @if ($isPrimary)
                                 <span class="ag-media-tile__badge">{{ __('admin.products.form.primary_badge') }}</span>

@@ -27,7 +27,7 @@
         </div>
         @if ($imageUrl)
             <div class="store-promo__media" aria-hidden="true">
-                <img src="{{ $imageUrl }}" alt="" loading="lazy">
+                <x-ag.image :src="$imageUrl" sizes="(min-width: 960px) 40vw, (min-width: 640px) 50vw, 85vw" alt="" />
             </div>
         @endif
     </div>

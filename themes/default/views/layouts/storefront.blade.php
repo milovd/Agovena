@@ -62,9 +62,11 @@
     @endif
     @php
         $storefrontLogoUrl = $brandingLogoUrl ?? app(\App\Agovena\Theme\StorefrontBrand::class)->logoUrl();
+        $storefrontLogo = \App\Agovena\Media\ResponsiveImage::fromUrl($storefrontLogoUrl);
     @endphp
     @if ($storefrontLogoUrl)
-        <link rel="preload" as="image" href="{{ $storefrontLogoUrl }}" fetchpriority="high">
+        {{-- Same srcset and sizes as the header logo, so the preload fetches the candidate the <img> uses. --}}
+        <link rel="preload" as="image" href="{{ $storefrontLogoUrl }}" @if ($storefrontLogo?->srcset) imagesrcset="{{ $storefrontLogo->srcset }}" imagesizes="40px" @endif fetchpriority="high">
     @endif
     @php
         $config = $themeConfig ?? null;

@@ -1,15 +1,15 @@
 <a class="store-product-card__link" href="{{ route('storefront.product', $product->slug) }}">
     <div class="store-product-card__media">
-        @php $imageUrl = \App\Agovena\Media\ProductMedia::primaryUrl($product); @endphp
-        @if ($imageUrl)
+        @php $image = \App\Agovena\Media\ProductMedia::primaryImage($product); @endphp
+        @if ($image)
             {{-- $priorityImage marks the first card of a page that opens with the grid: it is the LCP image. --}}
-            <img
-                src="{{ $imageUrl }}"
+            <x-ag.image
+                :image="$image"
+                :sizes="$cardSizes ?? '(min-width: 960px) 25vw, (min-width: 640px) 50vw, 100vw'"
                 alt=""
-                loading="{{ ($priorityImage ?? false) ? 'eager' : 'lazy' }}"
-                decoding="async"
-                fetchpriority="{{ ($priorityImage ?? false) ? 'high' : 'auto' }}"
-            >
+                :loading="($priorityImage ?? false) ? 'eager' : 'lazy'"
+                :fetchpriority="($priorityImage ?? false) ? 'high' : 'auto'"
+            />
         @else
             <span class="store-product-card__placeholder" aria-hidden="true"></span>
         @endif

@@ -23,7 +23,8 @@ final class SearchSuggestController
                 'slug' => $product->slug,
                 'url' => route('storefront.product', $product->slug),
                 'price' => MoneyFormatter::formatProduct($product) ?? __('storefront.product.not_available_in_currency'),
-                'image' => ProductMedia::primaryUrl($product),
+                // Shown at thumbnail size: the narrowest variant, or the original without variants.
+                'image' => ProductMedia::primaryImage($product)?->smallest(),
                 'category' => $product->category?->name,
             ];
         })->values();

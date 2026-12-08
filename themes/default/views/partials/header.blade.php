@@ -8,6 +8,7 @@
     $discoveryCategories = $discoveryCategories ?? collect();
     $suggestUrl = route('storefront.search.suggest');
     $brandingLogoUrl = $brandingLogoUrl ?? app(\App\Agovena\Theme\StorefrontBrand::class)->logoUrl();
+    $brandingLogo = \App\Agovena\Media\ResponsiveImage::fromUrl($brandingLogoUrl);
     $navItems = collect($themeMainNav ?? [])
         ->filter(static fn (array $item): bool => ! empty($item['url']) && ! in_array(mb_strtolower($item['label']), ['shop', 'home', 'events'], true))
         ->values();
@@ -73,6 +74,10 @@
                     x-ref="logo"
                     class="store-brand__logo"
                     src="{{ $brandingLogoUrl }}"
+                    @if ($brandingLogo?->srcset)
+                        srcset="{{ $brandingLogo->srcset }}"
+                        sizes="40px"
+                    @endif
                     alt="{{ $siteName ?? __('storefront.shop') }}"
                     width="40"
                     height="40"

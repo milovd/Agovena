@@ -25,7 +25,7 @@
     <div @class(['store-highlights__bento', 'store-highlights__bento--compact' => count($items) <= 2])>
         <figure @class(['store-highlights__feature', 'store-highlights__feature--plain' => ! $imageUrl])>
             @if ($imageUrl)
-                <img class="store-highlights__image" src="{{ $imageUrl }}" alt="" loading="lazy">
+                <x-ag.image class="store-highlights__image" :src="$imageUrl" sizes="(min-width: 960px) 33vw, 95vw" alt="" />
             @endif
             <figcaption class="store-highlights__caption">
                 <h2 id="highlights-heading" class="store-highlights__title" @previewEdit($sectionIndex ?? null, 'title')>{{ $title }}</h2>

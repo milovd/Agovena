@@ -17,7 +17,7 @@
                         <span class="store-category-card__media" aria-hidden="true">
                             @php $categoryImageUrl = \App\Agovena\Media\PublicMedia::url($category->image_path); @endphp
                             @if ($categoryImageUrl)
-                                <img src="{{ $categoryImageUrl }}" alt="" loading="lazy">
+                                <x-ag.image :src="$categoryImageUrl" sizes="(min-width: 76rem) 18rem, (min-width: 960px) 25vw, 50vw" alt="" />
                             @else
                                 <span class="store-category-card__placeholder">{{ mb_substr($category->localizedName(), 0, 1) }}</span>
                             @endif

@@ -62,7 +62,7 @@
                             <li class="store-return-request__item" wire:key="return-line-{{ $item->id }}">
                                 <div class="store-return-request__thumb" aria-hidden="true">
                                     @if ($imageUrl)
-                                        <img src="{{ $imageUrl }}" alt="" loading="lazy" decoding="async">
+                                        <x-ag.image :src="$imageUrl" sizes="4.25rem" alt="" />
                                     @else
                                         <span class="store-return-card__thumb-placeholder"></span>
                                     @endif

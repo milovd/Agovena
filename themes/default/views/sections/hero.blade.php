@@ -139,7 +139,7 @@
     <div class="store-hero__bento">
         @if ($spotlight !== null)
             <a class="store-hero__tile store-hero__tile--spotlight" href="{{ $spotlight['href'] }}">
-                <img class="store-hero__cover" src="{{ $spotlight['image'] }}" alt="" loading="eager" decoding="async" fetchpriority="high">
+                <x-ag.image class="store-hero__cover" :src="$spotlight['image']" sizes="(min-width: 960px) 24rem, (min-width: 640px) 55vw, 90vw" alt="" loading="eager" fetchpriority="high" />
                 <span class="store-hero__tile-foot">
                     @if (isset($spotlight['category']))
                         <span class="store-hero__tile-title">{{ $spotlight['title'] }}</span>
@@ -165,7 +165,7 @@
             @endphp
             <a class="store-hero__tile store-hero__tile--product" href="{{ route('storefront.product', $featuredProduct->slug) }}">
                 <span class="store-hero__product-media">
-                    <img src="{{ $featured['image'] }}" alt="" loading="eager" decoding="async">
+                    <x-ag.image :src="$featured['image']" sizes="(min-width: 960px) 16rem, 40vw" alt="" loading="eager" />
                 </span>
                 <span class="store-hero__tile-foot store-hero__tile-foot--product">
                     <span class="store-hero__product-meta">
@@ -195,7 +195,7 @@
             @if ($thumbs->isNotEmpty())
                 <span class="store-hero__thumbs" aria-hidden="true">
                     @foreach ($thumbs as $thumb)
-                        <img src="{{ $thumb }}" alt="" loading="lazy" decoding="async">
+                        <x-ag.image :src="$thumb" sizes="6rem" alt="" />
                     @endforeach
                 </span>
             @endif

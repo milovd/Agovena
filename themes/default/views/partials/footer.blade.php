@@ -24,7 +24,7 @@
     <div class="store-footer__inner">
         <div class="store-footer__brand">
             <a class="store-footer__brand-link" href="{{ route('storefront.home') }}">
-                <img class="store-footer__logo" src="{{ $brandingLogoUrl }}" alt="" width="40" height="40" loading="lazy" decoding="async">
+                <x-ag.image class="store-footer__logo" :src="$brandingLogoUrl" sizes="40px" alt="" width="40" height="40" />
                 <span class="store-footer__name">{{ $storeName }}</span>
             </a>
             @if ($tagline !== '')

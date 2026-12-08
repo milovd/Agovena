@@ -191,7 +191,7 @@
                             <td class="ag-table__thumb-col">
                                 @php $categoryThumbUrl = \App\Agovena\Media\PublicMedia::url($category->image_path); @endphp
                                 @if ($categoryThumbUrl)
-                                    <img class="ag-thumb" src="{{ $categoryThumbUrl }}" alt="" width="40" height="40" loading="lazy">
+                                    <x-ag.image class="ag-thumb" :src="$categoryThumbUrl" sizes="2.75rem" alt="" width="40" height="40" />
                                 @else
                                     <span class="ag-thumb ag-thumb--empty" aria-hidden="true"></span>
                                 @endif

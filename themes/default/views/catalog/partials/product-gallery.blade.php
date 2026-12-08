@@ -1,9 +1,16 @@
-{{-- Product image gallery with thumbnail rail (Alpine: storefrontProductGallery). Expects $galleryUrls. --}}
+{{-- Product image gallery with thumbnail rail (Alpine: storefrontProductGallery). Expects $galleryUrls; $galleryImages (ResponsiveImage) adds srcset. --}}
+@php
+    $galleryImages = collect($galleryImages ?? collect($galleryUrls)->map(fn ($url) => \App\Agovena\Media\ResponsiveImage::fromUrl($url)))->values();
+    $gallerySrcsets = $galleryImages->map(fn ($image) => $image?->srcset ?? '')->all();
+    $mainImage = $galleryImages->first();
+    $mainSizes = '(min-width: 1216px) 32rem, (min-width: 768px) 45vw, 90vw';
+@endphp
 <div
     class="store-product__gallery"
     @if (count($galleryUrls) > 0)
         x-data="storefrontProductGallery"
         data-images="{{ json_encode($galleryUrls) }}"
+        data-srcsets="{{ json_encode($gallerySrcsets) }}"
     @endif
 >
     <div class="store-product__media">
@@ -11,6 +18,15 @@
             <img
                 :src="currentImage()"
                 src="{{ $galleryUrls[0] }}"
+                @if (array_filter($gallerySrcsets) !== [])
+                    :srcset="currentSrcset()"
+                    srcset="{{ $gallerySrcsets[0] }}"
+                    sizes="{{ $mainSizes }}"
+                @endif
+                @if ($mainImage?->width)
+                    width="{{ $mainImage->width }}"
+                    height="{{ $mainImage->height }}"
+                @endif
                 alt="{{ $product->localizedName() }}"
                 loading="eager"
                 decoding="async"
@@ -49,7 +65,7 @@
                             :aria-current="thumbAriaCurrent({{ $i }})"
                             aria-label="{{ __('storefront.product.show_image', ['number' => $i + 1]) }}"
                         >
-                            <img src="{{ $url }}" alt="" loading="lazy" decoding="async" fetchpriority="low">
+                            <x-ag.image :image="$galleryImages[$i] ?? null" :src="$url" sizes="5rem" alt="" fetchpriority="low" />
                         </button>
                     </li>
                 @endforeach

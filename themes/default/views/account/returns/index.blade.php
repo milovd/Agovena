@@ -53,7 +53,7 @@
                                     @endphp
                                     <div class="store-return-card__thumb">
                                         @if ($imageUrl)
-                                            <img src="{{ $imageUrl }}" alt="" loading="lazy" decoding="async">
+                                            <x-ag.image :src="$imageUrl" sizes="4rem" alt="" />
                                         @else
                                             <span class="store-return-card__thumb-placeholder"></span>
                                         @endif
@@ -128,7 +128,7 @@
                                     <li class="store-return-card__item">
                                         <div class="store-return-card__thumb" aria-hidden="true">
                                             @if ($imageUrl)
-                                                <img src="{{ $imageUrl }}" alt="" loading="lazy" decoding="async">
+                                                <x-ag.image :src="$imageUrl" sizes="4rem" alt="" />
                                             @else
                                                 <span class="store-return-card__thumb-placeholder"></span>
                                             @endif

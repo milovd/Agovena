@@ -34,7 +34,7 @@
                 <li class="store-order-card__item">
                     <div class="store-order-card__thumb" aria-hidden="true">
                         @if ($imageUrl)
-                            <img src="{{ $imageUrl }}" alt="" loading="lazy" decoding="async">
+                            <x-ag.image :src="$imageUrl" sizes="4rem" alt="" />
                         @else
                             <span class="store-order-card__thumb-placeholder"></span>
                         @endif

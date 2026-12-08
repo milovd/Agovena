@@ -4,11 +4,11 @@
     if ($galleryPaths->isEmpty() && $product->image_path) {
         $galleryPaths = collect([$product->image_path]);
     }
-    $galleryUrls = $galleryPaths
-        ->map(fn (string $path) => \App\Agovena\Media\PublicMedia::url($path))
+    $galleryImages = $galleryPaths
+        ->map(fn (string $path) => \App\Agovena\Media\ResponsiveImage::fromPath($path))
         ->filter()
-        ->values()
-        ->all();
+        ->values();
+    $galleryUrls = $galleryImages->map(fn ($image) => $image->src)->all();
     $reviewCount = 0;
     $ratingAverage = 0.0;
     $isDomainProduct = $product->hasCapability('domain_registration');
