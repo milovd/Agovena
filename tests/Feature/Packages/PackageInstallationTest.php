@@ -7,6 +7,10 @@ use App\Agovena\Extensions\ExtensionManager;
 use App\Agovena\Extensions\ExtensionSettingsRepository;
 use App\Agovena\Modules\ModuleManager;
 use App\Agovena\Packages\ComposerRunner;
+use App\Agovena\Packages\Installer\ManagedPackageFilesystem;
+use App\Agovena\Packages\Installer\PackageOperationJournal;
+use App\Agovena\Packages\Installer\PackagePurger;
+use App\Agovena\Packages\Installer\PackageStateRestorer;
 use App\Agovena\Packages\PackageInstaller;
 use App\Agovena\Packages\PackageMigrationRunner;
 use App\Agovena\Packages\PackageSource;
@@ -41,6 +45,14 @@ function sampleModulePath(): string
 function sampleExtensionPath(): string
 {
     return base_path('tests/fixtures/packages/extensions/sample-gateway');
+}
+
+/**
+ * Read a collaborator from the installer instance so tests share its state.
+ */
+function packageInstallerCollaborator(PackageInstaller $installer, string $property): object
+{
+    return (new ReflectionProperty($installer, $property))->getValue($installer);
 }
 
 test('path-installed module uses the same lifecycle as bundled modules', function () {
@@ -571,11 +583,11 @@ test('rollback verification rejects a package row that should be absent', functi
         'is_bundled' => false,
     ]);
 
-    $method = (new ReflectionClass($installer))->getMethod('verifyRestoredState');
+    $method = new ReflectionMethod(PackageStateRestorer::class, 'verifyRestoredState');
     $method->setAccessible(true);
 
     expect(fn () => $method->invoke(
-        $installer,
+        packageInstallerCollaborator($installer, 'restorer'),
         PackageKind::Module,
         'rollback-verification',
         null,
@@ -653,16 +665,16 @@ test('package updates recover pending state before reading the update source', f
         sourceType: PackageSourceType::Path,
         locator: sampleModulePath(),
     ));
-    $fingerprintMethod = new ReflectionMethod(PackageInstaller::class, 'packageTreeFingerprint');
+    $fingerprintMethod = new ReflectionMethod(ManagedPackageFilesystem::class, 'packageTreeFingerprint');
     $fingerprintMethod->setAccessible(true);
-    $prepareMethod = new ReflectionMethod(PackageInstaller::class, 'preparePackageOperationJournal');
+    $prepareMethod = new ReflectionMethod(PackageOperationJournal::class, 'preparePackageOperationJournal');
     $prepareMethod->setAccessible(true);
-    $updateMethod = new ReflectionMethod(PackageInstaller::class, 'updatePackageOperationJournal');
+    $updateMethod = new ReflectionMethod(PackageOperationJournal::class, 'updatePackageOperationJournal');
     $updateMethod->setAccessible(true);
-    $journal = $prepareMethod->invoke($installer, 'install', PackageKind::Module, 'sample');
-    $updateMethod->invoke($installer, $journal, [
+    $journal = $prepareMethod->invoke(packageInstallerCollaborator($installer, 'journal'), 'install', PackageKind::Module, 'sample');
+    $updateMethod->invoke(packageInstallerCollaborator($installer, 'journal'), $journal, [
         'destination' => $package->install_path,
-        'previous_fingerprint' => $fingerprintMethod->invoke($installer, $package->install_path),
+        'previous_fingerprint' => $fingerprintMethod->invoke(packageInstallerCollaborator($installer, 'filesystem'), $package->install_path),
         'previous_state' => Crypt::encryptString(json_encode([
             'package' => $package->getAttributes(),
             'lifecycle' => null,
@@ -817,9 +829,9 @@ test('prepared purge journals recover package state before the next operation', 
     app(ModuleManager::class)->enable('sample');
     $package = $package->fresh();
     $lifecycle = DB::table('agovena_modules')->where('module_id', 'sample')->first();
-    $fingerprintMethod = new ReflectionMethod(PackageInstaller::class, 'packageTreeFingerprint');
+    $fingerprintMethod = new ReflectionMethod(ManagedPackageFilesystem::class, 'packageTreeFingerprint');
     $fingerprintMethod->setAccessible(true);
-    $fingerprint = $fingerprintMethod->invoke($installer, $package->install_path);
+    $fingerprint = $fingerprintMethod->invoke(packageInstallerCollaborator($installer, 'filesystem'), $package->install_path);
 
     $snapshot = storage_path('app/packages/.purge-recovery.snapshot');
     File::copyDirectory($package->install_path, $snapshot);
@@ -865,9 +877,9 @@ test('prepared purge journals discard incomplete snapshots without overwriting p
         locator: sampleModulePath(),
     ));
     $destination = realpath($package->install_path);
-    $fingerprintMethod = new ReflectionMethod(PackageInstaller::class, 'packageTreeFingerprint');
+    $fingerprintMethod = new ReflectionMethod(ManagedPackageFilesystem::class, 'packageTreeFingerprint');
     $fingerprintMethod->setAccessible(true);
-    $fingerprint = $fingerprintMethod->invoke($installer, $destination);
+    $fingerprint = $fingerprintMethod->invoke(packageInstallerCollaborator($installer, 'filesystem'), $destination);
     $snapshot = storage_path('app/packages/.purge-incomplete.snapshot');
     File::ensureDirectoryExists($snapshot);
     File::put($snapshot.DIRECTORY_SEPARATOR.'module.json', 'incomplete');
@@ -894,7 +906,7 @@ test('prepared purge journals discard incomplete snapshots without overwriting p
         locator: sampleModulePath(),
     ));
 
-    expect($fingerprintMethod->invoke($installer, $destination))->toBe($fingerprint)
+    expect($fingerprintMethod->invoke(packageInstallerCollaborator($installer, 'filesystem'), $destination))->toBe($fingerprint)
         ->and(File::exists($journal))->toBeFalse()
         ->and(File::exists($snapshot))->toBeFalse();
 });
@@ -915,11 +927,11 @@ test('orphaned purge snapshots are removed during package recovery', function ()
 
 test('purge journals encrypt previous package state at rest', function () {
     $installer = app(PackageInstaller::class);
-    $method = new ReflectionMethod(PackageInstaller::class, 'preparePurgeJournal');
+    $method = new ReflectionMethod(PackagePurger::class, 'preparePurgeJournal');
     $method->setAccessible(true);
 
     $journal = $method->invoke(
-        $installer,
+        packageInstallerCollaborator($installer, 'purger'),
         null,
         PackageKind::Module,
         'journal-encryption',
@@ -949,18 +961,18 @@ test('prepared package operation journals recover package and lifecycle state wi
     app(ModuleManager::class)->enable('sample');
     $package = $package->fresh();
     $lifecycle = DB::table('agovena_modules')->where('module_id', 'sample')->first();
-    $fingerprintMethod = new ReflectionMethod(PackageInstaller::class, 'packageTreeFingerprint');
+    $fingerprintMethod = new ReflectionMethod(ManagedPackageFilesystem::class, 'packageTreeFingerprint');
     $fingerprintMethod->setAccessible(true);
-    $previousFingerprint = $fingerprintMethod->invoke($installer, $package->install_path);
-    $prepareMethod = new ReflectionMethod(PackageInstaller::class, 'preparePackageOperationJournal');
+    $previousFingerprint = $fingerprintMethod->invoke(packageInstallerCollaborator($installer, 'filesystem'), $package->install_path);
+    $prepareMethod = new ReflectionMethod(PackageOperationJournal::class, 'preparePackageOperationJournal');
     $prepareMethod->setAccessible(true);
-    $updateMethod = new ReflectionMethod(PackageInstaller::class, 'updatePackageOperationJournal');
+    $updateMethod = new ReflectionMethod(PackageOperationJournal::class, 'updatePackageOperationJournal');
     $updateMethod->setAccessible(true);
-    $recoverMethod = new ReflectionMethod(PackageInstaller::class, 'recoverPackageOperationJournal');
+    $recoverMethod = new ReflectionMethod(PackageOperationJournal::class, 'recoverPackageOperationJournal');
     $recoverMethod->setAccessible(true);
 
-    $journal = $prepareMethod->invoke($installer, 'install', PackageKind::Module, 'sample');
-    $updateMethod->invoke($installer, $journal, [
+    $journal = $prepareMethod->invoke(packageInstallerCollaborator($installer, 'journal'), 'install', PackageKind::Module, 'sample');
+    $updateMethod->invoke(packageInstallerCollaborator($installer, 'journal'), $journal, [
         'agovena_id' => 'sample',
         'destination' => $package->install_path,
         'previous_fingerprint' => $previousFingerprint,
@@ -972,7 +984,7 @@ test('prepared package operation journals recover package and lifecycle state wi
     DB::table('agovena_packages')->where('id', $package->id)->update(['installed_version' => '9.9.9']);
     DB::table('agovena_modules')->where('module_id', 'sample')->update(['enabled' => false]);
 
-    $recoverMethod->invoke($installer, $journal);
+    $recoverMethod->invoke(packageInstallerCollaborator($installer, 'journal'), $journal);
 
     expect(AgovenaPackage::query()->whereKey($package->id)->value('installed_version'))->toBe('1.0.0')
         ->and(DB::table('agovena_modules')->where('module_id', 'sample')->value('enabled'))->toBe(1)
@@ -1058,15 +1070,15 @@ test('prepared extension package operations restore encrypted settings state', f
     $settings->set('sample-gateway', 'mode', 'old-mode');
     $previousSettings = $settings->snapshot('sample-gateway');
     $lifecycle = DB::table('agovena_extensions')->where('extension_id', 'sample-gateway')->first();
-    $fingerprintMethod = new ReflectionMethod(PackageInstaller::class, 'packageTreeFingerprint');
+    $fingerprintMethod = new ReflectionMethod(ManagedPackageFilesystem::class, 'packageTreeFingerprint');
     $fingerprintMethod->setAccessible(true);
-    $fingerprint = $fingerprintMethod->invoke($installer, $package->install_path);
-    $prepareMethod = new ReflectionMethod(PackageInstaller::class, 'preparePackageOperationJournal');
+    $fingerprint = $fingerprintMethod->invoke(packageInstallerCollaborator($installer, 'filesystem'), $package->install_path);
+    $prepareMethod = new ReflectionMethod(PackageOperationJournal::class, 'preparePackageOperationJournal');
     $prepareMethod->setAccessible(true);
-    $journal = $prepareMethod->invoke($installer, 'install', PackageKind::Extension, 'sample-gateway');
-    $updateMethod = new ReflectionMethod(PackageInstaller::class, 'updatePackageOperationJournal');
+    $journal = $prepareMethod->invoke(packageInstallerCollaborator($installer, 'journal'), 'install', PackageKind::Extension, 'sample-gateway');
+    $updateMethod = new ReflectionMethod(PackageOperationJournal::class, 'updatePackageOperationJournal');
     $updateMethod->setAccessible(true);
-    $updateMethod->invoke($installer, $journal, [
+    $updateMethod->invoke(packageInstallerCollaborator($installer, 'journal'), $journal, [
         'destination' => $package->install_path,
         'previous_fingerprint' => $fingerprint,
         'previous_state' => Crypt::encryptString(json_encode([
