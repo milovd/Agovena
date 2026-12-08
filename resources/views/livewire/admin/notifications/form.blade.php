@@ -3,13 +3,6 @@
         :heading="$isCreate ? __('admin.notifications.create_title') : ($canManage ? __('admin.notifications.edit_title') : __('admin.notifications.view_title'))"
         :lede="$canManage ? __('admin.notifications.form_lede') : __('admin.notifications.view_lede')"
     >
-        <x-slot:breadcrumbs>
-            <x-ag.breadcrumbs :items="[
-                ['label' => __('admin.nav_groups.overview'), 'url' => route('admin.dashboard')],
-                ['label' => __('admin.notifications.title'), 'url' => route('admin.notifications')],
-                ['label' => $isCreate ? __('admin.notifications.create_title') : ($definition ? __($definition->label) : __('admin.notifications.edit_title'))],
-            ]" />
-        </x-slot:breadcrumbs>
         <x-slot:back>
             <x-ag.back :href="route('admin.notifications')" :label="__('admin.notifications.title')" />
         </x-slot:back>

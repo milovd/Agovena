@@ -23,12 +23,6 @@
     <header class="theme-editor__bar page-doc__bar">
         <div class="theme-editor__identity">
             <div class="theme-editor__titles">
-                {{-- Same breadcrumb as other sub pages: Overview, parent, current. --}}
-                <x-ag.breadcrumbs :items="[
-                    ['label' => __('admin.nav_groups.overview'), 'url' => route('admin.dashboard')],
-                    ['label' => __('admin.content.pages.title'), 'url' => route('admin.appearance.pages')],
-                    ['label' => $title !== '' ? $title : __('admin.content.pages.untitled')],
-                ]" />
                 <div class="admin-page__back">
                     <x-ag.back :href="route('admin.appearance.pages')" :label="__('admin.content.pages.title')" />
                 </div>

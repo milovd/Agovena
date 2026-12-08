@@ -5,12 +5,6 @@
 
 <div class="admin-page audit-log audit-log-detail">
     <x-ag.page-header :heading="__('admin.audit.detail_title')" :lede="$auditLog->action">
-        <x-slot:breadcrumbs>
-            <x-ag.breadcrumbs :items="[
-                ['label' => __('admin.audit.title'), 'url' => route('admin.audit.index')],
-                ['label' => $auditLog->action],
-            ]" />
-        </x-slot:breadcrumbs>
         <x-slot:back>
             <x-ag.back :href="route('admin.audit.index')" :label="__('admin.audit.back_to_list')" />
         </x-slot:back>
