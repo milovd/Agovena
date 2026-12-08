@@ -1,4 +1,60 @@
 /* Provisioning services, service detail and server connections. */
+
+/* Service detail header: status badge and creation date under the service number, actions on the right. */
+.c-provisioning__summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ag-space-2) var(--ag-space-3);
+  color: var(--ag-color-text-muted);
+  font-size: var(--ag-font-size-sm);
+}
+
+.c-provisioning__header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--ag-space-2);
+}
+
+/* One column: the three fact cards run across the page, the cards follow below. */
+.c-provisioning--detail .ag-order-layout {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.c-provisioning--detail .ag-order-layout__main {
+  display: grid;
+  align-content: start;
+  min-width: 0;
+  gap: var(--ag-space-5);
+}
+
+.c-provisioning--detail .ag-order-layout__main > .ag-card {
+  margin-bottom: 0;
+}
+
+.c-provisioning__metrics {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--ag-space-5);
+}
+
+.c-provisioning__metrics .ag-metric__value {
+  font-size: 1.125rem;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+
+.c-provisioning__failure {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 720px) {
+  .c-provisioning__metrics {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 .c-provisioning__facts {
   grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
   gap: var(--ag-space-4) var(--ag-space-5);
@@ -58,13 +114,17 @@
   font-weight: 650;
 }
 
-/* Switches line up with the inputs of the neighbouring column. */
+/* Switches sit in their own group, side by side, never paired with an input. */
+.c-provisioning-servers__switches {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--ag-space-4) var(--ag-space-5);
+  align-items: start;
+}
+
 .c-provisioning-servers__switch {
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  align-self: end;
-  min-height: 2.75rem;
+  min-width: 0;
+  margin: 0;
 }
 
 .c-provisioning-servers__switch .ag-switch {
@@ -83,8 +143,7 @@
 }
 
 @media (max-width: 720px) {
-  .c-provisioning-servers__switch {
-    align-self: start;
-    min-height: 0;
+  .c-provisioning-servers__switches {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
