@@ -61,17 +61,21 @@
             $settingsManifest = $flatExtensions->first(
                 fn ($row) => $row['manifest']->id === $settingsExtensionId
             )['manifest'] ?? null;
+            $settingsCategory = $settingsManifest?->category->value;
+            $settingsIntroKey = in_array($settingsCategory, ['payment_gateway', 'provisioning', 'domain', 'shipping'], true)
+                ? 'admin.extensions.settings_intro.'.$settingsCategory
+                : 'admin.extensions.settings_intro.generic';
         @endphp
         <div class="ag-modal ag-modal--settings" role="dialog" aria-modal="true" aria-labelledby="extension-settings-title">
             <div class="ag-modal__backdrop" wire:click="closeSettings"></div>
             <div class="ag-modal__panel ag-modal__panel--settings">
                 <div class="ag-modal-settings__header">
-                    <h3 id="extension-settings-title" class="ag-modal__title">{{ __('admin.extensions.settings_title', ['extension' => $settingsExtensionId]) }}</h3>
-                    <p class="ag-modal-settings__intro">{{ __('admin.extensions.settings_intro') }}</p>
+                    <h3 id="extension-settings-title" class="ag-modal__title">{{ __('admin.extensions.settings_title', ['extension' => $settingsManifest?->name ?? $settingsExtensionId]) }}</h3>
+                    <p class="ag-modal-settings__intro">{{ __($settingsIntroKey) }}</p>
                     @if ($settingsConnectionState === 'success')
-                        <p class="ag-alert ag-alert--success ag-modal-settings__connection" role="status">{{ $settingsConnectionMessage }}</p>
+                        <p class="ag-alert ag-alert--success ag-modal-settings__connection" role="status">{{ __('admin.extensions.settings_connection_label', ['message' => $settingsConnectionMessage]) }}</p>
                     @elseif ($settingsConnectionState === 'error')
-                        <p class="ag-alert ag-alert--danger ag-modal-settings__connection" role="alert">{{ $settingsConnectionMessage }}</p>
+                        <p class="ag-alert ag-alert--danger ag-modal-settings__connection" role="alert">{{ __('admin.extensions.settings_connection_label', ['message' => $settingsConnectionMessage]) }}</p>
                     @endif
                 </div>
                 <form wire:submit.prevent="saveSettings" class="ag-modal-settings__form">

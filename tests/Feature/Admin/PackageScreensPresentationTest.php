@@ -226,3 +226,71 @@ test('the enabled extension card shows a power button that states what it does',
         ->not->toContain('<circle');
 });
 
+// EXT-03
+
+test('the settings modal is titled with the Extension name from its manifest', function (string $id, string $name) {
+    presentationEnableExtension($id);
+
+    $html = Livewire::actingAs($this->createStaff())->test(ExtensionsIndex::class)->call('openSettings', $id)->html();
+
+    expect($html)
+        ->toContain(e(__('admin.extensions.settings_title', ['extension' => $name])))
+        ->not->toContain(e(__('admin.extensions.settings_title', ['extension' => $id])).'<');
+})->with([
+    ['paddle', 'Paddle'],
+    ['pterodactyl', 'Pterodactyl'],
+    ['cloudflare-domain', 'Cloudflare Domains'],
+]);
+
+test('the settings modal introduction matches the kind of Extension', function (string $id, string $introKey, array $otherKeys) {
+    presentationEnableExtension($id);
+
+    $html = Livewire::actingAs($this->createStaff())->test(ExtensionsIndex::class)->call('openSettings', $id)->html();
+
+    expect($html)->toContain(e(__($introKey)));
+    foreach ($otherKeys as $other) {
+        expect($html)->not->toContain(e(__($other)));
+    }
+})->with([
+    'payment' => ['paddle', 'admin.extensions.settings_intro.payment_gateway', ['admin.extensions.settings_intro.provisioning', 'admin.extensions.settings_intro.domain']],
+    'provisioning' => ['pterodactyl', 'admin.extensions.settings_intro.provisioning', ['admin.extensions.settings_intro.payment_gateway']],
+    'domain' => ['cloudflare-domain', 'admin.extensions.settings_intro.domain', ['admin.extensions.settings_intro.payment_gateway']],
+]);
+
+test('the settings introduction never promises payment methods for a non payment Extension', function (string $id) {
+    presentationEnableExtension($id);
+
+    $html = Livewire::actingAs($this->createStaff())->test(ExtensionsIndex::class)->call('openSettings', $id)->html();
+
+    expect(packageHtmlText($html))->not->toContain('Payment methods load automatically');
+})->with(['pterodactyl', 'cloudflare-domain']);
+
+test('the connection result carries a short context label above the fields', function () {
+    presentationEnableExtension('pterodactyl');
+
+    $html = Livewire::actingAs($this->createStaff())->test(ExtensionsIndex::class)
+        ->call('openSettings', 'pterodactyl')
+        ->set('settingsConnectionState', 'error')
+        ->set('settingsConnectionMessage', __('admin.extensions.settings_connection_failed'))
+        ->html();
+
+    $label = e(__('admin.extensions.settings_connection_label', ['message' => __('admin.extensions.settings_connection_failed')]));
+    expect($html)->toContain($label);
+    expect(strpos($html, $label))->toBeLessThan(strpos($html, 'ag-modal-settings__fields'));
+});
+
+test('every new package screen string exists in both languages', function (string $key) {
+    foreach (['en', 'nl'] as $locale) {
+        app()->setLocale($locale);
+        expect(__($key))->not->toBe($key);
+    }
+})->with([
+    'admin.packages.updates.not_checked_badge',
+    'admin.packages.updates.incomplete_badge',
+    'admin.extensions.settings_connection_label',
+    'admin.extensions.settings_intro.payment_gateway',
+    'admin.extensions.settings_intro.provisioning',
+    'admin.extensions.settings_intro.domain',
+    'admin.extensions.settings_intro.shipping',
+    'admin.extensions.settings_intro.generic',
+]);

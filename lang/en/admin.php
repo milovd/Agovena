@@ -1966,7 +1966,14 @@ return [
         'settings_connection_cached_without_methods' => 'Saved provider connection loaded. This provider uses a fixed hosted checkout method.',
         'settings_connection_failed' => 'The provider connection could not be completed. Check the credentials and try again.',
         'settings_refresh_loading' => 'Refreshing...',
-        'settings_intro' => 'Enter the provider settings. Payment methods load automatically when the connection is available.',
+        'settings_connection_label' => 'Connection check: :message',
+        'settings_intro' => [
+            'payment_gateway' => 'Enter the provider credentials. Payment methods load automatically when the connection is available.',
+            'provisioning' => 'Enter the connection details for the panel that creates and manages your provisioned services.',
+            'domain' => 'Enter the credentials for the provider that handles domain search, registration and DNS.',
+            'shipping' => 'Enter the credentials and options for this shipping provider.',
+            'generic' => 'Enter the settings for this Extension. Saved secrets stay hidden.',
+        ],
         'tabs' => [
             'installed' => 'Installed',
             'available' => 'Available',

@@ -1966,7 +1966,14 @@ return [
         'settings_connection_cached_without_methods' => 'De opgeslagen providerverbinding is geladen. Deze provider gebruikt een vaste hosted checkoutmethode.',
         'settings_connection_failed' => 'Er kon geen verbinding met de provider worden gemaakt. Controleer de credentials en probeer opnieuw.',
         'settings_refresh_loading' => 'Vernieuwen...',
-        'settings_intro' => 'Vul de providerinstellingen in. Betaalmethoden worden automatisch geladen zodra de verbinding beschikbaar is.',
+        'settings_connection_label' => 'Verbindingscontrole: :message',
+        'settings_intro' => [
+            'payment_gateway' => 'Vul de gegevens van de provider in. Betaalmethoden worden automatisch geladen zodra de verbinding beschikbaar is.',
+            'provisioning' => 'Vul de verbindingsgegevens in van het paneel dat je provisioned services aanmaakt en beheert.',
+            'domain' => 'Vul de gegevens in van de provider die domeinen zoekt, registreert en de DNS beheert.',
+            'shipping' => 'Vul de gegevens en opties van deze verzendprovider in.',
+            'generic' => 'Vul de instellingen van deze Extension in. Opgeslagen secrets blijven verborgen.',
+        ],
         'tabs' => [
             'installed' => 'Geïnstalleerd',
             'available' => 'Beschikbaar',
