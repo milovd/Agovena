@@ -33,8 +33,10 @@ beforeEach(function (): void {
 
 function runDomainProviderMigration(): void
 {
-    $migration = require base_path('database/migrations/2026_08_28_115500_split_domain_provider_extensions.php');
-    $migration->up();
+    // Require once per process: every require compiles a new anonymous class that PHP never frees.
+    static $migration = null;
+    $migration ??= require base_path('database/migrations/2026_08_28_115500_split_domain_provider_extensions.php');
+    (clone $migration)->up();
 }
 
 function insertLegacyDomainExtension(string $id, bool $enabled = true): void
