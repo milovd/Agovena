@@ -115,8 +115,8 @@
         <x-ag.table-toolbar filters>
             <div class="ag-toolbar__filters">
                 <div class="ag-field ag-field--inline ag-field--search">
-                    <label class="visually-hidden" for="referral-list-search">{{ __('common.search_list', ['list' => __('admin.referrals.codes_title')]) }}</label>
-                    <input id="referral-list-search" class="ag-input ag-input--search" type="search" wire:model.live.debounce.300ms="codeSearch" placeholder="{{ __('common.search_list', ['list' => __('admin.referrals.codes_title')]) }}">
+                    <label class="visually-hidden" for="referral-list-search">{{ __('common.search_list', ['list' => \Illuminate\Support\Str::lower(__('admin.referrals.codes_title'))]) }}</label>
+                    <input id="referral-list-search" class="ag-input ag-input--search" type="search" wire:model.live.debounce.300ms="codeSearch" placeholder="{{ __('common.search_list', ['list' => \Illuminate\Support\Str::lower(__('admin.referrals.codes_title'))]) }}">
                 </div>
             </div>
         </x-ag.table-toolbar>
@@ -211,8 +211,8 @@
         <x-ag.table-toolbar filters>
             <div class="ag-toolbar__filters">
                 <div class="ag-field ag-field--inline ag-field--search">
-                    <label class="visually-hidden" for="referral-attribution-search">{{ __('common.search_list', ['list' => __('admin.referrals.attributions_title')]) }}</label>
-                    <input id="referral-attribution-search" class="ag-input ag-input--search" type="search" wire:model.live.debounce.300ms="attributionSearch" placeholder="{{ __('common.search_list', ['list' => __('admin.referrals.attributions_title')]) }}">
+                    <label class="visually-hidden" for="referral-attribution-search">{{ __('common.search_list', ['list' => \Illuminate\Support\Str::lower(__('admin.referrals.attributions_title'))]) }}</label>
+                    <input id="referral-attribution-search" class="ag-input ag-input--search" type="search" wire:model.live.debounce.300ms="attributionSearch" placeholder="{{ __('common.search_list', ['list' => \Illuminate\Support\Str::lower(__('admin.referrals.attributions_title'))]) }}">
                 </div>
             </div>
         </x-ag.table-toolbar>

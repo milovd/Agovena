@@ -19,7 +19,7 @@ return [
     'update' => 'Bijwerken',
     'remove' => 'Verwijderen',
     'search' => 'Zoeken',
-    'search_list' => ':list doorzoeken',
+    'search_list' => ':List doorzoeken',
     'no_matching_results' => 'Geen overeenkomende resultaten. Probeer een andere zoekopdracht.',
     'clear_search' => 'Zoekopdracht wissen',
     'no_matching_filter' => 'Geen resultaten voor deze filter.',

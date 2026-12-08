@@ -85,8 +85,8 @@
             <x-ag.table-toolbar filters>
                 <div class="ag-toolbar__filters">
                     <div class="ag-field ag-field--inline ag-field--search">
-                        <label class="visually-hidden" for="webhook-endpoint-search">{{ __('common.search_list', ['list' => __('admin.webhooks.endpoints')]) }}</label>
-                        <input id="webhook-endpoint-search" class="ag-input ag-input--search" type="search" wire:model.live.debounce.300ms="endpointSearch" placeholder="{{ __('common.search_list', ['list' => __('admin.webhooks.endpoints')]) }}">
+                        <label class="visually-hidden" for="webhook-endpoint-search">{{ __('common.search_list', ['list' => \Illuminate\Support\Str::lower(__('admin.webhooks.endpoints'))]) }}</label>
+                        <input id="webhook-endpoint-search" class="ag-input ag-input--search" type="search" wire:model.live.debounce.300ms="endpointSearch" placeholder="{{ __('common.search_list', ['list' => \Illuminate\Support\Str::lower(__('admin.webhooks.endpoints'))]) }}">
                     </div>
                 </div>
             </x-ag.table-toolbar>
@@ -178,8 +178,8 @@
             <x-ag.table-toolbar filters>
                 <div class="ag-toolbar__filters">
                     <div class="ag-field ag-field--inline ag-field--search">
-                        <label class="visually-hidden" for="webhook-delivery-search">{{ __('common.search_list', ['list' => __('admin.webhooks.delivery_log')]) }}</label>
-                        <input id="webhook-delivery-search" class="ag-input ag-input--search" type="search" wire:model.live.debounce.300ms="deliverySearch" placeholder="{{ __('common.search_list', ['list' => __('admin.webhooks.delivery_log')]) }}">
+                        <label class="visually-hidden" for="webhook-delivery-search">{{ __('common.search_list', ['list' => \Illuminate\Support\Str::lower(__('admin.webhooks.delivery_log'))]) }}</label>
+                        <input id="webhook-delivery-search" class="ag-input ag-input--search" type="search" wire:model.live.debounce.300ms="deliverySearch" placeholder="{{ __('common.search_list', ['list' => \Illuminate\Support\Str::lower(__('admin.webhooks.delivery_log'))]) }}">
                     </div>
                 </div>
             </x-ag.table-toolbar>

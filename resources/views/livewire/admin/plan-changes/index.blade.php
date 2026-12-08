@@ -72,8 +72,8 @@
     <x-ag.table-toolbar filters>
         <div class="ag-toolbar__filters">
             <div class="ag-field ag-field--inline">
-                <label class="visually-hidden" for="plan-list-search">{{ __('common.search_list', ['list' => __('admin.plan_changes.title')]) }}</label>
-                <input id="plan-list-search" class="ag-input ag-input--search" type="search" wire:model.live.debounce.300ms="search" placeholder="{{ __('common.search_list', ['list' => __('admin.plan_changes.title')]) }}">
+                <label class="visually-hidden" for="plan-list-search">{{ __('common.search_list', ['list' => \Illuminate\Support\Str::lower(__('admin.plan_changes.title'))]) }}</label>
+                <input id="plan-list-search" class="ag-input ag-input--search" type="search" wire:model.live.debounce.300ms="search" placeholder="{{ __('common.search_list', ['list' => \Illuminate\Support\Str::lower(__('admin.plan_changes.title'))]) }}">
             </div>
         </div>
     </x-ag.table-toolbar>
