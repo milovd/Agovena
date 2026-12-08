@@ -128,8 +128,9 @@ return Application::configure(basePath: dirname(__DIR__))
         });
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        // The Livewire temporary upload asks for JSON: a refused file must answer 422, not redirect to an HTML page.
         $exceptions->shouldRenderJsonWhen(
-            fn (Request $request) => $request->is('api/*'),
+            fn (Request $request) => $request->is('api/*') || $request->routeIs('livewire.upload-file'),
         );
 
         $exceptions->render(function (ValidationException $e, Request $request) {
