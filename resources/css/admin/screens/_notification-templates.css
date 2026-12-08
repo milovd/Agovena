@@ -1,50 +1,8 @@
-.notification-templates__eyebrow {
-  margin: 0 0 0.35rem;
-  color: var(--ag-color-primary);
-  font-size: 0.7rem;
-  font-weight: 750;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-}
-
-.notification-templates__placeholders {
-  display: grid;
-  gap: 0.35rem;
-  min-width: 14rem;
-  padding: 0.7rem;
-  border: 1px solid var(--ag-color-border);
-  border-radius: var(--ag-radius-sm);
-  background: var(--ag-color-surface-muted);
-}
-
-.notification-templates__placeholders span {
-  color: var(--ag-color-text-muted);
-  font-size: 0.7rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.notification-templates__placeholders code {
-  overflow-wrap: anywhere;
-  color: var(--ag-color-text);
-  font-family: var(--ag-font-mono);
-  font-size: 0.72rem;
-}
-
-.notification-templates__list-heading,
-.notification-templates__form-heading {
+.notification-templates__list-heading {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
   gap: var(--ag-space-5);
-}
-
-.notification-templates__form-heading h2 {
-  margin: 0;
-  color: var(--ag-color-text);
-  font-size: 1.05rem;
-  letter-spacing: -0.025em;
 }
 
 .notification-templates__count {
@@ -87,24 +45,10 @@
   font-size: 0.68rem;
 }
 
-.notification-templates__form-heading {
-  align-items: center;
-  padding: var(--ag-space-5);
-  border: 1px solid var(--ag-color-border);
-  border-radius: var(--ag-radius-md);
-  background: var(--ag-color-surface);
-  box-shadow: var(--ag-shadow-sm);
-}
-
-.notification-templates__form-heading .notification-templates__placeholders {
-  min-width: min(22rem, 44%);
-}
-
-.notification-templates__event-selector {
-  padding: var(--ag-space-5);
-  border: 1px solid var(--ag-color-border);
-  border-radius: var(--ag-radius-md);
-  background: var(--ag-color-surface);
+.notification-templates__event-name {
+  margin: 0;
+  color: var(--ag-color-text);
+  font-weight: 650;
 }
 
 .notification-templates__tabs {
@@ -128,8 +72,14 @@
   border: 0;
 }
 
-.notification-templates__form-page .ag-section {
-  margin: 0;
+.notification-templates__card-body {
+  display: grid;
+  gap: var(--ag-space-5);
+}
+
+/* Spacing comes from the grid gaps; the field margin would double it. */
+.notification-templates__card-body .ag-field {
+  margin-bottom: 0;
 }
 
 .notification-templates__form-page .ag-grid__span-2 {
@@ -145,15 +95,14 @@
 }
 
 .notification-templates__switch-field {
-  display: flex;
-  align-items: flex-end;
+  justify-content: flex-end;
+  align-items: flex-start;
   padding-bottom: 0.15rem;
 }
 
 .notification-templates__channel-list {
   display: grid;
   gap: 0.7rem;
-  margin-top: var(--ag-space-5);
 }
 
 .notification-templates__channel-row {
@@ -181,33 +130,9 @@
   background: var(--ag-color-primary-soft);
 }
 
-.notification-templates__actions.ag-form__sticky {
-  justify-content: space-between;
-  padding-top: var(--ag-space-3);
-  border-top: 0;
-}
-
 @media (max-width: 680px) {
-  .notification-templates__form-heading,
-  .notification-templates__event-selector {
-    padding: var(--ag-space-4);
-  }
-
-  .notification-templates__form-heading,
   .notification-templates__channel-row {
     align-items: stretch;
     flex-direction: column;
-  }
-
-  .notification-templates__form-heading .notification-templates__placeholders {
-    min-width: 0;
-  }
-
-  .notification-templates__actions.ag-form__sticky {
-    flex-direction: column-reverse;
-  }
-
-  .notification-templates__actions.ag-form__sticky .ag-btn {
-    width: 100%;
   }
 }

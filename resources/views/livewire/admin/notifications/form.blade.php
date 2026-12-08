@@ -12,31 +12,26 @@
         <p class="ag-alert ag-alert--success" role="status">{{ session('status') }}</p>
     @endif
 
-    <div class="notification-templates__form-heading">
-        <div>
-            <p class="notification-templates__eyebrow">{{ __('admin.notifications.event') }}</p>
-            <h2>{{ $definition ? __($definition->label) : __('admin.notifications.title') }}</h2>
+    <section class="ag-card notification-templates__event" aria-labelledby="notification-event-heading">
+        <header class="ag-card__header">
+            <x-ag.icon-tile name="bell" tone="blue" :size="16" />
+            <h2 id="notification-event-heading" class="ag-card__title">{{ __('admin.notifications.event') }}</h2>
+        </header>
+        <div class="ag-card__content">
+            @if ($isCreate)
+                <div class="ag-field">
+                    <label class="visually-hidden" for="tpl-event">{{ __('admin.notifications.event') }}</label>
+                    <select id="tpl-event" class="ag-select" wire:model.live="selected">
+                        @foreach ($definitions as $item)
+                            <option value="{{ $item->key }}">{{ __($item->label) }}</option>
+                        @endforeach
+                    </select>
+                </div>
+            @else
+                <p class="notification-templates__event-name">{{ $definition ? __($definition->label) : __('admin.notifications.title') }}</p>
+            @endif
         </div>
-        @if ($definition)
-            <div class="notification-templates__placeholders">
-                <span>{{ __('admin.notifications.placeholders') }}</span>
-                <code>{{ $placeholderList }}</code>
-            </div>
-        @endif
-    </div>
-
-    @if ($isCreate)
-        <div class="notification-templates__event-selector">
-            <div class="ag-field">
-                <label class="ag-field__label" for="tpl-event">{{ __('admin.notifications.event') }}</label>
-                <select id="tpl-event" class="ag-select" wire:model.live="selected">
-                    @foreach ($definitions as $item)
-                        <option value="{{ $item->key }}">{{ __($item->label) }}</option>
-                    @endforeach
-                </select>
-            </div>
-        </div>
-    @endif
+    </section>
 
     <div class="notification-templates__tabs">
         @include('livewire.admin.partials.tabs', [
@@ -53,13 +48,16 @@
     @endif
         <fieldset id="notification-template-fields" class="notification-templates__fields">
         @if ($tab === 'mail')
-            <section class="ag-section" aria-labelledby="notification-mail-heading">
-                <header class="ag-section__header">
-                    <h3 id="notification-mail-heading" class="ag-section__title">{{ __('admin.notifications.mail_heading') }}</h3>
-                    <p class="ag-section__lede">{{ __('admin.notifications.mail_help_short') }}</p>
+            <section class="ag-card" aria-labelledby="notification-mail-heading">
+                <header class="ag-card__header">
+                    <x-ag.icon-tile name="mail" tone="violet" :size="16" />
+                    <h3 id="notification-mail-heading" class="ag-card__title">{{ __('admin.notifications.mail_heading') }}</h3>
+                    <p class="ag-card__description">{{ __('admin.notifications.mail_help_short') }}</p>
                 </header>
-                <div class="ag-section__body">
-                    <x-ag.switch id="tpl-mail-enabled" wire:model="mailEnabled" value="1" :disabled="! $canManage" :label="__('admin.notifications.mail_enabled')" />
+                <div class="ag-card__content notification-templates__card-body">
+                    <div class="ag-field">
+                        <x-ag.switch id="tpl-mail-enabled" wire:model="mailEnabled" value="1" :disabled="! $canManage" :label="__('admin.notifications.mail_enabled')" />
+                    </div>
 
                     <div class="ag-grid ag-grid--2">
                         <div class="ag-field">
@@ -82,19 +80,24 @@
                         </div>
                         <div class="ag-field ag-grid__span-2">
                             <label class="ag-field__label" for="tpl-body">{{ __('admin.notifications.body') }}</label>
-                            <textarea id="tpl-body" class="ag-input notification-templates__body" rows="16" wire:model="body" required @readonly(! $canManage)></textarea>
+                            <textarea id="tpl-body" class="ag-input notification-templates__body" rows="16" wire:model="body" required @readonly(! $canManage) @if ($placeholderList !== '') aria-describedby="tpl-body-placeholders" @endif></textarea>
+                            @if ($placeholderList !== '')
+                                <p id="tpl-body-placeholders" class="ag-field__help">{{ __('admin.notifications.placeholders') }}: <code>{{ $placeholderList }}</code></p>
+                            @endif
                             @error('body') <p class="ag-field__error" role="alert">{{ $message }}</p> @enderror
                         </div>
                     </div>
                 </div>
+                @include('livewire.admin.notifications.partials.form-footer')
             </section>
         @else
-            <section class="ag-section" aria-labelledby="notification-in-app-heading">
-                <header class="ag-section__header">
-                    <h3 id="notification-in-app-heading" class="ag-section__title">{{ __('admin.notifications.notification_heading') }}</h3>
-                    <p class="ag-section__lede">{{ __('admin.notifications.notification_help_short') }}</p>
+            <section class="ag-card" aria-labelledby="notification-in-app-heading">
+                <header class="ag-card__header">
+                    <x-ag.icon-tile name="bell" tone="amber" :size="16" />
+                    <h3 id="notification-in-app-heading" class="ag-card__title">{{ __('admin.notifications.notification_heading') }}</h3>
+                    <p class="ag-card__description">{{ __('admin.notifications.notification_help_short') }}</p>
                 </header>
-                <div class="ag-section__body">
+                <div class="ag-card__content notification-templates__card-body">
                     <div class="ag-grid ag-grid--2">
                         <div class="ag-field">
                             <label class="ag-field__label" for="tpl-notification-title">{{ __('admin.notifications.notification_title') }}</label>
@@ -106,7 +109,10 @@
                         </div>
                         <div class="ag-field ag-grid__span-2">
                             <label class="ag-field__label" for="tpl-notification-body">{{ __('admin.notifications.notification_body') }}</label>
-                            <textarea id="tpl-notification-body" class="ag-input" rows="6" wire:model="notificationBody" placeholder="{{ __('admin.notifications.notification_body_placeholder') }}" @readonly(! $canManage)></textarea>
+                            <textarea id="tpl-notification-body" class="ag-input" rows="6" wire:model="notificationBody" placeholder="{{ __('admin.notifications.notification_body_placeholder') }}" @readonly(! $canManage) @if ($placeholderList !== '') aria-describedby="tpl-notification-body-placeholders" @endif></textarea>
+                            @if ($placeholderList !== '')
+                                <p id="tpl-notification-body-placeholders" class="ag-field__help">{{ __('admin.notifications.placeholders') }}: <code>{{ $placeholderList }}</code></p>
+                            @endif
                             @error('notificationBody') <p class="ag-field__error" role="alert">{{ $message }}</p> @enderror
                         </div>
                     </div>
@@ -122,6 +128,7 @@
                         </div>
                     </div>
                 </div>
+                @include('livewire.admin.notifications.partials.form-footer')
             </section>
         @endif
         </fieldset>
@@ -130,14 +137,4 @@
     @else
         </div>
     @endif
-
-    <div class="ag-form__sticky ag-form__sticky--page notification-templates__actions" role="group" aria-label="{{ __('admin.notifications.form_actions_aria') }}">
-        <a class="ag-btn ag-btn--secondary" href="{{ route('admin.notifications') }}">{{ $canManage ? __('common.cancel') : __('common.back') }}</a>
-        @if ($canManage)
-            <button type="submit" form="notification-template-form" class="ag-btn ag-btn--primary" wire:loading.attr="disabled" wire:target="save">
-                <span wire:loading.remove wire:target="save">{{ $isCreate ? __('admin.notifications.create') : __('admin.notifications.save_changes') }}</span>
-                <span wire:loading wire:target="save">{{ __('common.saving') }}</span>
-            </button>
-        @endif
-    </div>
 </div>
