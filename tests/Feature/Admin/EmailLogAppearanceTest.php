@@ -122,3 +122,41 @@ test('email log retains one flash status and a localized empty state', function 
             ->toContain(__('admin.email_log.empty_text'));
     }
 });
+
+test('failed mail rows stay as tall as sent rows and explain the hidden details once above the table', function () {
+    $viewer = $this->createStaff(permissions: ['notifications.view']);
+    foreach (range(1, 3) as $number) {
+        EmailLog::query()->create(['to' => "failed-{$number}@example.invalid", 'subject' => "Failed {$number}", 'status' => 'failed', 'error' => 'Mail delivery failed.']);
+    }
+    EmailLog::query()->create(['to' => 'sent@example.invalid', 'subject' => 'Sent', 'status' => 'sent']);
+
+    foreach (['en', 'nl'] as $locale) {
+        app()->setLocale($locale);
+        $html = $this->actingAs($viewer)->get('/admin/email-log')->assertOk()->getContent();
+        $document = new DOMDocument;
+        @$document->loadHTML('<?xml encoding="utf-8"?>'.$html);
+        $xpath = new DOMXPath($document);
+        $hasClass = static fn (string $class): string => 'contains(concat(" ", normalize-space(@class), " "), " '.$class.' ")';
+
+        $note = $xpath->query('//*['.$hasClass('ag-email-log__note').']');
+        $failedBadges = $xpath->query('//tbody//span['.$hasClass('ag-badge--danger').']');
+        expect($note)->toHaveCount(1)
+            ->and($note->item(0)->textContent)->toContain(__('admin.email_log.failed_note'))
+            ->and($failedBadges)->toHaveCount(3)
+            ->and($xpath->query('//tbody//*['.$hasClass('ag-email-log__error').']'))->toHaveCount(0);
+        foreach ($failedBadges as $badge) {
+            expect($badge->getAttribute('title'))->toBe(__('admin.email_log.error_hidden'));
+        }
+        // The note sits above the table, not inside a row.
+        expect($xpath->query('//*['.$hasClass('ag-email-log__note').']/following::table'))->toHaveCount(1);
+    }
+});
+
+test('the failed delivery note only appears when the page has a failed row', function () {
+    $viewer = $this->createStaff(permissions: ['notifications.view']);
+    EmailLog::query()->create(['to' => 'sent@example.invalid', 'subject' => 'Sent', 'status' => 'sent']);
+
+    $this->actingAs($viewer)->get('/admin/email-log')->assertOk()
+        ->assertDontSee('ag-email-log__note', false)
+        ->assertDontSee(__('admin.email_log.failed_note'));
+});

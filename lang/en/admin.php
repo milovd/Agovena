@@ -2877,6 +2877,7 @@ return [
         'empty_page_text' => 'Return to the first page to see the available email log.',
         'first_page' => 'Back to first page',
         'error_hidden' => 'Delivery details hidden.',
+        'failed_note' => 'Details of failed deliveries are not shown in this log.',
         'statuses' => [
             'sent' => 'Sent',
             'failed' => 'Failed',

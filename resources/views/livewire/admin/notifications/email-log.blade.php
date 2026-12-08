@@ -13,6 +13,9 @@
             @endif
         </div>
     @else
+        @if ($logs->contains(fn ($log): bool => $log->status === 'failed'))
+            <p class="ag-email-log__note ag-field__help" role="note">{{ __('admin.email_log.failed_note') }}</p>
+        @endif
         <div class="ag-table-wrap ag-table-wrap--mobile-cards" role="region" tabindex="0" aria-label="{{ __('admin.email_log.title') }}" wire:loading.class="is-loading" wire:target="gotoPage,previousPage,nextPage">
             <table class="ag-table ag-table--mobile-cards ag-table--email-log">
                 <caption class="visually-hidden">{{ __('admin.email_log.title') }}</caption>
@@ -31,12 +34,7 @@
                             <td class="ag-email-log__recipient" data-label="{{ __('admin.email_log.to') }}">{{ $log->to }}</td>
                             <td class="ag-email-log__subject" data-label="{{ __('admin.email_log.subject') }}">{{ $log->subject ?: '-' }}</td>
                             <td class="ag-email-log__delivery" data-label="{{ __('common.status') }}">
-                                <div class="ag-email-log__delivery-inner">
-                                    <span class="ag-badge {{ $log->status === 'sent' ? 'ag-badge--success' : ($log->status === 'failed' ? 'ag-badge--danger' : 'ag-badge--muted') }}">{{ __('admin.email_log.statuses.'.$log->status) }}</span>
-                                    @if ($log->error)
-                                        <p class="ag-email-log__error">{{ __('admin.email_log.error_hidden') }}</p>
-                                    @endif
-                                </div>
+                                <span class="ag-badge {{ $log->status === 'sent' ? 'ag-badge--success' : ($log->status === 'failed' ? 'ag-badge--danger' : 'ag-badge--muted') }}" @if ($log->error) title="{{ __('admin.email_log.error_hidden') }}" @endif>{{ __('admin.email_log.statuses.'.$log->status) }}</span>
                             </td>
                         </tr>
                     @endforeach

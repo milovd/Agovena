@@ -19,18 +19,8 @@
   overflow-wrap: anywhere;
 }
 
-.ag-table--email-log .ag-email-log__delivery-inner {
-  display: grid;
-  justify-items: start;
-  gap: var(--ag-space-2);
-  min-width: 0;
-}
-
-.ag-table--email-log .ag-email-log__error {
+.ag-email-log__note {
   margin: 0;
-  color: var(--ag-color-text-muted);
-  font-size: var(--ag-font-size-sm);
-  overflow-wrap: anywhere;
 }
 
 @media (min-width: 721px) {

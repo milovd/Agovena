@@ -2877,6 +2877,7 @@ return [
         'empty_page_text' => 'Ga terug naar de eerste pagina om de beschikbare e-maillog te zien.',
         'first_page' => 'Terug naar de eerste pagina',
         'error_hidden' => 'Leveringsdetails verborgen.',
+        'failed_note' => 'Details van mislukte leveringen worden niet in dit logboek getoond.',
         'statuses' => [
             'sent' => 'Verzonden',
             'failed' => 'Mislukt',
