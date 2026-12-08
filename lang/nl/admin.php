@@ -602,6 +602,7 @@ return [
 
     'appearance' => [
         'themes' => [
+            'fallback_notice' => 'Dit thema mist :count pagina; die komt uit het Default-thema.|Dit thema mist :count pagina’s; deze komen uit het Default-thema.',
             'palette_custom' => 'Aangepast',
             'title' => 'Thema’s',
             'lede' => 'Geïnstalleerde thema’s gevonden onder themes/. Er is één thema actief voor de webshop.',

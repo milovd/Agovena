@@ -65,6 +65,18 @@
                             @endif
                         </div>
                         <p class="c-theme-card__description">{{ $theme->description }}</p>
+                        @php $fallbackViews ??= []; @endphp
+                        @if ($isActive && $fallbackViews !== [])
+                            {{-- Pages this Theme does not ship yet render from the Default Theme. --}}
+                            <details class="c-theme-card__fallback">
+                                <summary>{{ trans_choice('admin.appearance.themes.fallback_notice', count($fallbackViews), ['count' => count($fallbackViews)]) }}</summary>
+                                <ul class="c-theme-card__fallback-list">
+                                    @foreach ($fallbackViews as $fallbackView)
+                                        <li><code>{{ $fallbackView }}</code></li>
+                                    @endforeach
+                                </ul>
+                            </details>
+                        @endif
                         @can('theme.manage')
                             @if (! $isActive)
                                 <div class="c-theme-card__actions">

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Livewire\Admin\Appearance;
 
 use App\Agovena\Theme\ThemeManager;
+use App\Agovena\Theme\ThemeViews;
 use Illuminate\Support\Facades\Lang;
 use Livewire\Component;
 
@@ -17,7 +18,7 @@ final class ThemesIndex extends Component
         session()->flash('status', __('admin.appearance.themes.activated'));
     }
 
-    public function render(ThemeManager $themes)
+    public function render(ThemeManager $themes, ThemeViews $views)
     {
         $this->authorize('theme.view');
 
@@ -37,6 +38,7 @@ final class ThemesIndex extends Component
             'themes' => $themes->all(),
             'palettes' => $palettes,
             'activeId' => $themes->active()->id,
+            'fallbackViews' => $views->missing($themes->active()),
         ])->layout('layouts.admin', [
             'title' => __('admin.appearance.themes.title'),
         ]);

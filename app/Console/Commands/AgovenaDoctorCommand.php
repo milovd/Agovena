@@ -8,6 +8,8 @@ use App\Agovena\Installation\InstallationRequirements;
 use App\Agovena\Installation\InstallationState;
 use App\Agovena\Installation\RequirementCheck;
 use App\Agovena\Operations\SchedulerHealth;
+use App\Agovena\Theme\ThemeManager;
+use App\Agovena\Theme\ThemeViews;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -130,7 +132,24 @@ final class AgovenaDoctorCommand extends Command
                 detail: $this->restoreDetail($markerOnly, $dbWithoutMarker, $idMismatch),
             ),
             ...$this->runtimeHealthChecks($env),
+            $this->themeViewsCheck(),
         ];
+    }
+
+    private function themeViewsCheck(): RequirementCheck
+    {
+        $theme = app(ThemeManager::class)->active();
+        $missing = app(ThemeViews::class)->missing($theme);
+
+        return new RequirementCheck(
+            id: 'theme_views',
+            label: 'installer.checks.theme_views',
+            passed: $missing === [],
+            required: false,
+            detail: $missing === []
+                ? $theme->id
+                : $theme->id.' is missing '.count($missing).' view(s) that come from the Default Theme: '.implode(', ', $missing),
+        );
     }
 
     /** @return list<RequirementCheck> */

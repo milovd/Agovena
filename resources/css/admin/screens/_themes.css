@@ -78,6 +78,33 @@
   overflow-wrap: anywhere;
 }
 
+/* Pages the active Theme does not ship and takes from the Default Theme. */
+.c-theme-card__fallback {
+  padding: var(--ag-space-2) var(--ag-space-3);
+  border: 1px solid var(--ag-color-border);
+  border-radius: var(--ag-radius-md);
+  background: var(--ag-color-surface-muted);
+  color: var(--ag-color-text);
+  font-size: var(--ag-font-size-sm);
+  line-height: 1.5;
+}
+
+.c-theme-card__fallback > summary {
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+.c-theme-card__fallback-list {
+  display: grid;
+  gap: var(--ag-space-1);
+  margin: var(--ag-space-2) 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--ag-color-text-muted);
+  font-size: var(--ag-font-size-xs);
+  overflow-wrap: anywhere;
+}
+
 .c-theme-card__palette {
   display: flex;
   align-items: center;

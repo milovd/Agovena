@@ -602,6 +602,7 @@ return [
 
     'appearance' => [
         'themes' => [
+            'fallback_notice' => 'This Theme is missing :count page; it comes from the Default Theme.|This Theme is missing :count pages; they come from the Default Theme.',
             'palette_custom' => 'Custom',
             'title' => 'Themes',
             'lede' => 'Installed Themes discovered under themes/. Only one Theme is active for the storefront.',

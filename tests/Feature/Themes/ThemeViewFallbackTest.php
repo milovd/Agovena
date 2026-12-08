@@ -2,14 +2,19 @@
 
 declare(strict_types=1);
 
+use App\Agovena\Operations\SchedulerHealth;
 use App\Agovena\Permissions\SyncRegisteredPermissions;
 use App\Agovena\Settings\SettingsRepository;
 use App\Agovena\Theme\ThemeManager;
 use App\Agovena\Theme\ThemeViews;
 use App\Models\Customer;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
+use Tests\Support\CreatesStaff;
+
+uses(CreatesStaff::class);
 
 /**
  * Scratch Themes live in their own root under storage/framework/testing, next to a copy of the
@@ -154,3 +159,68 @@ test('a fallback to the Default Theme is logged once per view, not on every rend
         ->once();
     Log::shouldNotHaveReceived('notice', fn (string $message, array $context = []): bool => ($context['view'] ?? null) === 'layouts/storefront');
 });
+
+test('the views a Theme lacks are listed against the Default Theme', function (): void {
+    $id = makeScratchTheme(remove: [
+        'account/referrals.blade.php',
+        'account/downloads.blade.php',
+        // Admin chrome comes from the Default Theme by design when a Theme has no admin capability.
+        'layouts/admin.blade.php',
+    ]);
+    $themes = scratchThemes();
+
+    expect(app(ThemeViews::class)->missing($themes->find($id)))->toBe(['account/downloads', 'account/referrals'])
+        ->and(app(ThemeViews::class)->missing($themes->find('default')))->toBe([]);
+
+    $withAdmin = makeScratchTheme(remove: ['layouts/admin.blade.php'], capabilities: ['storefront', 'admin']);
+    $themes = scratchThemes();
+
+    expect(app(ThemeViews::class)->missing($themes->find($withAdmin)))->toBe(['layouts/admin']);
+});
+
+test('doctor warns which views the active Theme takes from the Default Theme', function (): void {
+    $id = makeScratchTheme(remove: ['account/referrals.blade.php']);
+    activateScratchTheme($id);
+    Cache::put(SchedulerHealth::HEARTBEAT_KEY, now()->toIso8601String(), now()->addMinutes(5));
+
+    $this->artisan('agovena:doctor')
+        ->expectsOutputToContain(__('installer.checks.theme_views').' - '.$id.' is missing 1 view(s) that come from the Default Theme: account/referrals')
+        ->assertSuccessful();
+});
+
+test('doctor passes the Theme check when the active Theme ships every Default Theme view', function (): void {
+    Cache::put(SchedulerHealth::HEARTBEAT_KEY, now()->toIso8601String(), now()->addMinutes(5));
+
+    $this->artisan('agovena:doctor')
+        ->expectsOutputToContain(__('installer.checks.theme_views').' - default')
+        ->assertSuccessful();
+});
+
+test('the Themes page tells staff which pages the active Theme takes from the Default Theme', function (): void {
+    $id = makeScratchTheme(remove: ['account/referrals.blade.php', 'account/downloads.blade.php']);
+    activateScratchTheme($id);
+    $staff = $this->createStaff(permissions: ['admin.access', 'theme.view']);
+
+    $this->actingAs($staff)
+        ->get(route('admin.appearance.themes'))
+        ->assertOk()
+        ->assertSee(trans_choice('admin.appearance.themes.fallback_notice', 2, ['count' => 2]))
+        ->assertSeeInOrder(['c-theme-card__fallback', 'account/downloads', 'account/referrals'], false);
+});
+
+test('the Themes page shows no fallback notice when the active Theme ships every page', function (): void {
+    $staff = $this->createStaff(permissions: ['admin.access', 'theme.view']);
+
+    $this->actingAs($staff)
+        ->get(route('admin.appearance.themes'))
+        ->assertOk()
+        ->assertDontSee('c-theme-card__fallback', false);
+});
+
+test('the fallback notice is translated in every locale', function (string $locale): void {
+    app()->setLocale($locale);
+
+    expect(trans_choice('admin.appearance.themes.fallback_notice', 1, ['count' => 1]))->not->toBe('admin.appearance.themes.fallback_notice')
+        ->and(trans_choice('admin.appearance.themes.fallback_notice', 3, ['count' => 3]))->toContain('3')
+        ->and(__('installer.checks.theme_views'))->not->toBe('installer.checks.theme_views');
+})->with(['en', 'nl']);

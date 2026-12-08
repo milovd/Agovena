@@ -157,6 +157,7 @@ return [
         'install_restore' => 'Installatielock komt overeen met opslagmarker',
         'failed_jobs' => 'Mislukte jobs',
         'queue_outbox_fallback' => 'Fallbackschijf voor de queue-outbox',
+        'theme_views' => 'Actief thema bevat alle storefront-views',
         'logs_writable' => 'Logmap schrijfbaar',
         'frontend_assets' => 'Vooraf gebouwde frontend-assets',
         'private_disk' => 'Privé-opslag wordt niet publiek geserveerd',
