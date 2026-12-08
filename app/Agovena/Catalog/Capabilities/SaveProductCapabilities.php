@@ -271,6 +271,7 @@ final class SaveProductCapabilities
             return null;
         }
 
+        /** @var object $registry The container resolves a class name to an instance. */
         $registry = app($registryClass);
         if (! method_exists($registry, 'get')) {
             return null;

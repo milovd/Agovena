@@ -113,7 +113,7 @@ final class RecordRefund
                 $refund = Refund::query()->create([
                     'payment_id' => $locked->id,
                     'order_id' => $locked->order_id,
-                    'invoice_id' => $locked->order?->invoices()->count() === 1
+                    'invoice_id' => $locked->order->invoices()->count() === 1
                         ? $locked->order->invoices()->value('id')
                         : null,
                     'credit_note_id' => $creditNote?->id,

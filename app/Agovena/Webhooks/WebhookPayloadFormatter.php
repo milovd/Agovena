@@ -6,6 +6,9 @@ namespace App\Agovena\Webhooks;
 
 final class WebhookPayloadFormatter
 {
+    /**
+     * @return array<mixed>
+     */
     public static function format(?string $destination, mixed $payload): array
     {
         $payload = is_array($payload) ? $payload : [];

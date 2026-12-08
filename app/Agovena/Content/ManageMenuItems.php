@@ -103,7 +103,10 @@ final class ManageMenuItems
         $before = $items->keys()->all();
         DB::transaction(function () use ($items, $orderedIds): void {
             foreach ($orderedIds as $position => $id) {
-                $items[$id]->update(['sort' => $position + 1]);
+                // The id set was compared with $items above, so every id has a row.
+                /** @var MenuItem $item */
+                $item = $items[$id];
+                $item->update(['sort' => $position + 1]);
             }
         });
         if ($before !== $orderedIds) {
@@ -125,7 +128,7 @@ final class ManageMenuItems
         }
 
         [$ids[$index], $ids[$swap]] = [$ids[$swap], $ids[$index]];
-        $this->reorder($menu, $ids);
+        $this->reorder($menu, array_values($ids));
     }
 
     /**

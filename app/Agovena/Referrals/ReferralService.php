@@ -130,7 +130,7 @@ final class ReferralService
     {
         return json_encode([
             'visit_id' => $visit->id,
-            'code' => $visit->code?->code,
+            'code' => $visit->code->code,
         ], JSON_THROW_ON_ERROR);
     }
 

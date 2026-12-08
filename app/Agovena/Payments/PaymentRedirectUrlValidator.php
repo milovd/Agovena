@@ -11,7 +11,7 @@ final class PaymentRedirectUrlValidator
     public function validate(string $url): string
     {
         $url = trim($url);
-        $parts = parse_url($url);
+        $parts = parse_url($url) ?: [];
         $scheme = strtolower((string) ($parts['scheme'] ?? ''));
         $host = strtolower((string) ($parts['host'] ?? ''));
 

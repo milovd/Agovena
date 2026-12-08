@@ -15,13 +15,15 @@ final class NotificationCenter
         private readonly NotificationTemplateContent $content,
     ) {}
 
+    /**
+     * @param  array<string, scalar|null>  $vars
+     */
     public function notify(
         User $user,
         string $key,
         string $title,
         string $body,
         ?string $actionUrl = null,
-        /** @var array<string, scalar|null> $vars */
         array $vars = [],
     ): void {
         $template = $this->policy->template($key);

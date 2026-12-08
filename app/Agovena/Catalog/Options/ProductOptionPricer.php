@@ -89,6 +89,7 @@ final class ProductOptionPricer
         }, $this->resolved($product, $selections));
     }
 
+    /** @param  array<string, mixed>  $selections */
     public function storeRuntimeSecrets(int $orderItemId, Product $product, array $selections): void
     {
         foreach ($this->resolved($product, $selections) as $row) {
@@ -102,6 +103,7 @@ final class ProductOptionPricer
         }
     }
 
+    /** @param  array<string, mixed>  $snapshotRow */
     public function runtimeValue(array $snapshotRow, ?int $orderItemId = null): mixed
     {
         $key = (string) ($snapshotRow['key'] ?? '');
@@ -136,6 +138,7 @@ final class ProductOptionPricer
         return $value;
     }
 
+    /** @param  array<string, mixed>  $selections */
     public function runtimeValueForSelection(Product $product, string $key, array $selections): mixed
     {
         foreach ($this->resolved($product, $selections) as $row) {
@@ -179,6 +182,7 @@ final class ProductOptionPricer
     }
 
     /**
+     * @param  array<string, mixed>  $selections
      * @return array{
      *     key: string,
      *     label: string,

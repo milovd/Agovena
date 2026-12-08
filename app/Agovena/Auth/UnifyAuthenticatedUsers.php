@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Agovena\Auth;
 
+use Closure;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -572,7 +573,8 @@ final class UnifyAuthenticatedUsers
         Schema::enableForeignKeyConstraints();
     }
 
-    private function withDataTransaction(callable $callback): void
+    /** @param  Closure(): void  $callback */
+    private function withDataTransaction(Closure $callback): void
     {
         DB::transaction($callback);
     }

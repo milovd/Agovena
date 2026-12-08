@@ -17,6 +17,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string|null $provider_key
  * @property bool $track_stock
  * @property bool $allow_oversell
+ * @property-read Product $product
  */
 final class InventoryStock extends Model
 {

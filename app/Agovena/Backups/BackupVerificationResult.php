@@ -6,8 +6,10 @@ namespace App\Agovena\Backups;
 
 final readonly class BackupVerificationResult
 {
-    /** @param list<string> $checked */
-    /** @param list<string> $missing */
+    /**
+     * @param  list<string>  $checked
+     * @param  list<string>  $missing
+     */
     public function __construct(
         public bool $valid,
         public array $checked,

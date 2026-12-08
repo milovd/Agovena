@@ -65,6 +65,7 @@ final class ProductOptionValidator
         }])->get();
     }
 
+    /** @param  array<string, mixed>  $selections */
     public function hasRequiredUnfilled(Product $product, array $selections): bool
     {
         foreach ($this->activeOptions($product) as $option) {

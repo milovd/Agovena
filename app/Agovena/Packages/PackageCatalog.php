@@ -56,7 +56,7 @@ final class PackageCatalog
      *     can_purge: bool,
      *     on_disk: bool,
      *     monorepo_key: string|null,
-     *     manifest: ModuleManifest|ExtensionManifest
+     *     manifest: ExtensionManifest
      * }>|null
      */
     private ?array $extensionRows = null;
@@ -151,7 +151,7 @@ final class PackageCatalog
      *     can_purge: bool,
      *     on_disk: bool,
      *     monorepo_key: string|null,
-     *     manifest: ModuleManifest|ExtensionManifest
+     *     manifest: ExtensionManifest
      * }>
      */
     public function extensions(): array

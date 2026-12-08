@@ -372,6 +372,8 @@ final class SubscriptionService implements ProcessesSubscriptionRenewals
                     ? OrderItem::query()->find($subscription->order_item_id)
                     : null;
                 $product = $subscription->product;
+                /** @var array<string, mixed> $optionsSnapshot The array cast always decodes the stored option map. */
+                $optionsSnapshot = $originItem->options_snapshot ?? [];
 
                 $lines[] = new ConsolidatedBillingLine(
                     sourceType: 'subscription',
@@ -390,7 +392,7 @@ final class SubscriptionService implements ProcessesSubscriptionRenewals
                     nextPeriodEnd: $periodEnd,
                     periodDays: $periodDays,
                     daysAlreadyPaid: max(0, (int) $earliestDue->diffInDays($dueAt)),
-                    optionsSnapshot: $originItem->options_snapshot ?? [],
+                    optionsSnapshot: $optionsSnapshot,
                 );
                 $periodEnds[(int) $subscription->id] = $periodEnd;
             }
@@ -411,7 +413,7 @@ final class SubscriptionService implements ProcessesSubscriptionRenewals
             }
 
             return [
-                'subscription_ids' => array_map('intval', $eligible->modelKeys()),
+                'subscription_ids' => array_values(array_map('intval', $eligible->modelKeys())),
                 'order_id' => (int) $order->id,
             ];
         });

@@ -88,7 +88,10 @@ final class ModuleManager
             return [];
         }
 
-        return AgovenaModule::query()->where('enabled', true)->orderBy('module_id')->pluck('module_id')->all();
+        /** @var list<string> $ids module_id is a non-null string column and pluck() returns a sequential list. */
+        $ids = AgovenaModule::query()->where('enabled', true)->orderBy('module_id')->pluck('module_id')->all();
+
+        return $ids;
     }
 
     public function isInstalled(string $moduleId): bool

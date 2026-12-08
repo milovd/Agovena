@@ -121,7 +121,7 @@ final class SettingsRepository
      * unserialize breaks them). A cached null reads back as a miss, so "no row" and "row without a
      * value" get explicit markers; otherwise every read of an unsaved setting queries and rewrites.
      *
-     * @return string|array<string, string>
+     * @return string|array{agovena_setting: 'missing'}|array{agovena_setting: 'empty'}
      */
     private function cached(string $group, string $key): string|array
     {
@@ -129,7 +129,7 @@ final class SettingsRepository
 
         $memo = $this->memo();
         if ($memo->has($cacheKey)) {
-            /** @var string|array<string, string> */
+            /** @var string|array{agovena_setting: 'missing'}|array{agovena_setting: 'empty'} */
             return $memo->get($cacheKey);
         }
 

@@ -146,7 +146,7 @@ final class CronStatistics
      */
     private function scheduledTasks(): array
     {
-        return $this->scheduleEvents()
+        return array_values($this->scheduleEvents()
             ->filter(fn (Event $event): bool => filled($event->command))
             ->map(function (Event $event): array {
                 $id = $this->taskId($event);
@@ -155,15 +155,14 @@ final class CronStatistics
                 return [
                     'id' => $id,
                     'label' => Lang::has($translation)
-                        ? __($translation)
-                        : (str_starts_with($id, 'task-') ? __('admin.cron_statistics.task') : ucfirst(str_replace('-', ' ', $id))),
+                        ? (string) __($translation)
+                        : (str_starts_with($id, 'task-') ? (string) __('admin.cron_statistics.task') : ucfirst(str_replace('-', ' ', $id))),
                     'frequency' => $this->frequencyLabel($event),
                     'last_run' => $this->formatRunTime($this->recorder->lastRun($id)),
                     'active' => $this->taskIsActive($id),
                 ];
             })
-            ->values()
-            ->all();
+            ->all());
     }
 
     /**

@@ -144,8 +144,7 @@ final class ShippingRateCalculator
             if ($product !== null) {
                 $row = $product->capability('shippable');
                 if ($row !== null) {
-                    $config = is_array($row->config) ? $row->config : [];
-                    $weight = (int) ($config['weight_grams'] ?? 0);
+                    $weight = (int) ($row->config['weight_grams'] ?? 0);
                 }
             }
             $grams += max(0, $weight) * $line->quantity;

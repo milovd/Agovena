@@ -8,6 +8,7 @@ use Closure;
 use Illuminate\Contracts\Cache\LockProvider;
 use Illuminate\Database\Events\MigrationEnded;
 use Illuminate\Database\Events\MigrationStarted;
+use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Migrations\Migrator;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -160,6 +161,12 @@ final class LockedMigrator extends Migrator
         }
     }
 
+    /**
+     * @param  Migration  $migration  The framework migration events require Migration instances.
+     * @param  'up'|'down'  $method
+     * @param  string|null  $name
+     * @return void
+     */
     protected function runMigration($migration, $method, $name = null)
     {
         $connection = $this->resolveConnection($migration->getConnection());

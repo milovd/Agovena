@@ -15,6 +15,7 @@ final class ProductCapabilityManager
         private readonly ProductCapabilityRegistry $registry,
     ) {}
 
+    /** @param  array<string, mixed>  $config */
     public function enable(Product $product, string $capability, array $config = []): ProductCapability
     {
         $definition = $this->registry->get($capability);

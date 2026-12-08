@@ -96,7 +96,10 @@ final class ExtensionManager
             return [];
         }
 
-        return AgovenaExtension::query()->where('enabled', true)->orderBy('extension_id')->pluck('extension_id')->all();
+        /** @var list<string> $ids extension_id is a non-null string column and pluck() returns a sequential list. */
+        $ids = AgovenaExtension::query()->where('enabled', true)->orderBy('extension_id')->pluck('extension_id')->all();
+
+        return $ids;
     }
 
     public function isInstalled(string $extensionId): bool

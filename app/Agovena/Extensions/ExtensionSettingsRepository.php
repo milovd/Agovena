@@ -137,7 +137,7 @@ final class ExtensionSettingsRepository
     /** @return list<array{key: string, value: string|null, is_secret: bool}> */
     public function snapshot(string $extensionId): array
     {
-        return ExtensionSetting::query()
+        return array_values(ExtensionSetting::query()
             ->where('extension_id', $extensionId)
             ->get(['key', 'value', 'is_secret'])
             ->map(fn (ExtensionSetting $setting): array => [
@@ -145,8 +145,7 @@ final class ExtensionSettingsRepository
                 'value' => $setting->value,
                 'is_secret' => $setting->is_secret,
             ])
-            ->values()
-            ->all();
+            ->all());
     }
 
     /** @param list<mixed> $snapshot */

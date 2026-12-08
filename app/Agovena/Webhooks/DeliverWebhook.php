@@ -62,7 +62,7 @@ final class DeliverWebhook implements ShouldQueue
         }
 
         $body = json_encode(WebhookPayloadFormatter::format($endpoint->destination ?? 'http', $delivery->payload), JSON_THROW_ON_ERROR);
-        $timestamp = now()->timestamp;
+        $timestamp = now()->getTimestamp();
         $response = null;
 
         try {
@@ -169,6 +169,9 @@ final class DeliverWebhook implements ShouldQueue
         $endpoint?->update(['last_failure_at' => now()]);
     }
 
+    /**
+     * @return Builder<WebhookDelivery>
+     */
     private function ownedQuery(): Builder
     {
         return WebhookDelivery::query()

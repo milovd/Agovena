@@ -117,7 +117,9 @@ final class InitiateGatewayPayment
 
             try {
                 $freshPayment = $payment->fresh() ?? $payment;
-                $freshOrder = $payment->order->fresh(['invoices', 'items']) ?? $payment->order;
+                /** @var Order $order payments.order_id is a required foreign key that cascades on delete. */
+                $order = $payment->order;
+                $freshOrder = $order->fresh(['invoices', 'items']) ?? $order;
                 $result = $gateway->initiate(new PaymentInitiation(
                     order: $freshOrder,
                     payment: $freshPayment,
@@ -338,6 +340,9 @@ final class InitiateGatewayPayment
         });
     }
 
+    /**
+     * @param  array<string, mixed>  $metadata
+     */
     private function recordUnknownProviderOutcome(
         Payment $payment,
         PaymentAttempt $attempt,

@@ -18,6 +18,7 @@ final class OAuthStateStore
         private readonly Repository $cache,
     ) {}
 
+    /** @return array{state: string, nonce: string} */
     public function issueWithNonce(string $provider, string $redirect, string $sessionId): array
     {
         $provider = strtolower(trim($provider));

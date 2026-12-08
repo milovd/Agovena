@@ -56,6 +56,7 @@ final class CustomerPropertyService
             ->values();
     }
 
+    /** @param  array<string, mixed>|null  $overlay */
     public function addressFromProperties(?Customer $customer, ?array $overlay = null): ?AddressData
     {
         if ($customer === null) {

@@ -64,8 +64,8 @@ final class InventoryExport implements ExportDataset
             yield [
                 'id' => $stock->id,
                 'product_id' => $stock->product_id,
-                'product_sku' => $stock->product?->sku,
-                'product_name' => $stock->product?->name,
+                'product_sku' => $stock->product->sku,
+                'product_name' => $stock->product->name,
                 'availability_mode' => $this->values->enum($stock->availability_mode),
                 'quantity' => $stock->quantity,
                 'track_stock' => $stock->track_stock,

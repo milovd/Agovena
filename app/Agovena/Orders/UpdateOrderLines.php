@@ -223,16 +223,16 @@ final class UpdateOrderLines
     }
 
     /**
-     * @param  list<OrderItem>  $items
+     * @param  array<int, OrderItem>  $items
      * @return list<array{product_id: int|null, quantity: int, unit_amount: int}>
      */
     private function lineSnapshot(array $items): array
     {
-        return array_map(static fn (OrderItem $item): array => [
+        return array_values(array_map(static fn (OrderItem $item): array => [
             'product_id' => $item->product_id === null ? null : (int) $item->product_id,
             'quantity' => (int) $item->quantity,
             'unit_amount' => (int) $item->unit_amount,
-        ], $items);
+        ], $items));
     }
 
     private function fail(string $message): never

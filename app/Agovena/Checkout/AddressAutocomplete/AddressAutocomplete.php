@@ -113,7 +113,7 @@ final class AddressAutocomplete
     {
         $needle = mb_strtolower($query);
 
-        return $customer->addresses()
+        return array_values($customer->addresses()
             ->orderByDesc('is_default_billing')
             ->orderBy('id')
             ->get()
@@ -146,8 +146,7 @@ final class AddressAutocomplete
                     savedAddressId: (int) $address->id,
                 );
             })
-            ->values()
-            ->all();
+            ->all());
     }
 
     /**

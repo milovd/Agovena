@@ -73,7 +73,7 @@ final class PaymentMethodDiscoveryCache
         $storedAt = $value['stored_at'] ?? null;
         $storedTimestamp = is_string($storedAt) ? strtotime($storedAt) : false;
         $ttl = max(60, (int) config('agovena.payments.payment_method_discovery_ttl', 3600));
-        if ($storedTimestamp === false || max(0, now()->timestamp - $storedTimestamp) >= $ttl) {
+        if ($storedTimestamp === false || max(0, now()->getTimestamp() - $storedTimestamp) >= $ttl) {
             return null;
         }
 

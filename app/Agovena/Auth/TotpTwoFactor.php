@@ -119,6 +119,7 @@ final class TotpTwoFactor
         return null;
     }
 
+    /** @param  list<string>  $hashedRecoveryCodes */
     public function enable(User $user, string $secret, array $hashedRecoveryCodes): void
     {
         $user->forceFill([

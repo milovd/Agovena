@@ -151,7 +151,7 @@ final class BackupManager implements DatabaseBackupManager
     private function decryptArtifact(string $path): string
     {
         $encrypted = $this->backupDisk()->get($path);
-        $compressed = Crypt::decrypt($encrypted);
+        $compressed = Crypt::decrypt($encrypted ?? '');
         $payload = gzuncompress($compressed);
 
         if (! is_string($payload) || $payload === '') {

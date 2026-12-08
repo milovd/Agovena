@@ -25,7 +25,7 @@ final class BackupRestoreVerifier
 
         try {
             $encrypted = $disk->get($path);
-            $compressed = Crypt::decrypt($encrypted);
+            $compressed = Crypt::decrypt($encrypted ?? '');
             $payload = gzuncompress($compressed);
             if (! is_string($payload) || $payload === '') {
                 return new BackupRestoreVerificationResult(false, 'payload_invalid');
@@ -62,7 +62,8 @@ final class BackupRestoreVerifier
             $database = new \PDO('sqlite:'.$path, options: [
                 \PDO::ATTR_ERRMODE => \PDO::ERRMODE_EXCEPTION,
             ]);
-            $integrity = $database->query('PRAGMA integrity_check')->fetchColumn();
+            $statement = $database->query('PRAGMA integrity_check');
+            $integrity = $statement === false ? false : $statement->fetchColumn();
 
             return is_string($integrity) && strtolower(trim($integrity)) === 'ok';
         } catch (Throwable) {

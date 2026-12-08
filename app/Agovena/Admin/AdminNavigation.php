@@ -115,7 +115,7 @@ final class AdminNavigation
      */
     public static function groupLinks(Collection $nodes): array
     {
-        return $nodes->flatMap(static fn (AdminNavigationNode $node): array => [$node->item, ...$node->children])->values()->all();
+        return array_values($nodes->flatMap(static fn (AdminNavigationNode $node): array => [$node->item, ...$node->children])->all());
     }
 
     /**
@@ -133,9 +133,7 @@ final class AdminNavigation
         return $items
             ->filter(static fn (NavigationItem $item): bool => $item->parent === null || ! in_array($item->parent, $ids, true))
             ->map(static function (NavigationItem $item) use ($childrenByParent): AdminNavigationNode {
-                $children = $childrenByParent->get($item->id, collect())
-                    ->values()
-                    ->all();
+                $children = array_values($childrenByParent->get($item->id, collect())->all());
 
                 return new AdminNavigationNode($item, $children);
             })

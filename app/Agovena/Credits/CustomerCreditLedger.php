@@ -58,6 +58,7 @@ final class CustomerCreditLedger
         return (int) $account->reserved_amount;
     }
 
+    /** @param  array<string, mixed>  $meta */
     public function credit(
         Customer $customer,
         int $amount,
@@ -69,6 +70,7 @@ final class CustomerCreditLedger
         return $this->record($customer, 'credit', $amount, $reason, $reference, $staff, $meta);
     }
 
+    /** @param  array<string, mixed>  $meta */
     public function debit(
         Customer $customer,
         int $amount,
@@ -199,6 +201,7 @@ final class CustomerCreditLedger
         return $account;
     }
 
+    /** @param  array<string, mixed>  $meta */
     private function record(
         Customer $customer,
         string $type,

@@ -16,7 +16,7 @@ final class RenderInvoiceDocument
     {
         $invoice->loadMissing('items');
 
-        return view($this->documentView->name(), [
+        return view()->make($this->documentView->name(), [
             'invoice' => $invoice,
             'printable' => true,
         ])->render();

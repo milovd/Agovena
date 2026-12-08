@@ -98,7 +98,10 @@ final class ApiTokenAbilities
         return array_column(self::definitions(), 'key');
     }
 
-    /** @return list<string> */
+    /**
+     * @param  array<array-key, mixed>  $abilities
+     * @return list<string>
+     */
     public static function normalize(array $abilities): array
     {
         $abilities = array_values(array_filter($abilities, static fn (mixed $ability): bool => is_string($ability)));

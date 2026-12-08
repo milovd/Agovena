@@ -261,7 +261,7 @@ final class ImageVariants
         $length = strlen($jpeg);
         while ($offset + 4 <= $length && $jpeg[$offset] === "\xFF") {
             $marker = ord($jpeg[$offset + 1]);
-            $size = (int) unpack('n', substr($jpeg, $offset + 2, 2))[1];
+            $size = (int) (unpack('n', substr($jpeg, $offset + 2, 2))[1] ?? 0);
             if ($marker === 0xDA || $size < 2) {
                 break;
             }
@@ -358,7 +358,8 @@ final class ImageVariants
     }
 
     /**
-     * @return list<int>
+     * @param  int<1, max>  $sourceWidth
+     * @return list<int<1, max>>
      */
     private function targetWidths(int $sourceWidth): array
     {
@@ -370,6 +371,10 @@ final class ImageVariants
         return $widths;
     }
 
+    /**
+     * @param  int<1, max>  $width
+     * @param  int<1, max>  $height
+     */
     private function encode(GdImage $source, int $width, int $height): string
     {
         $target = imagecreatetruecolor($width, $height);

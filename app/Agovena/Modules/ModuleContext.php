@@ -71,7 +71,7 @@ final class ModuleContext
      * Core emits RefundRecorded / CreditNoteIssued / InvoiceVoided; Modules decide what to revoke or keep.
      *
      * @param  class-string  $event
-     * @param  class-string|callable  $listener
+     * @param  class-string|\Closure|callable-array  $listener
      */
     public function listen(string $event, string|callable $listener): void
     {
@@ -80,8 +80,9 @@ final class ModuleContext
 
     /**
      * Register Admin (staff) routes under /admin. Pass a Livewire page class or controller action.
+     * Router::group() only invokes Closures; any other value is loaded as a route file path.
      *
-     * @param  callable(): void  $routes
+     * @param  \Closure(): void  $routes
      */
     public function adminRoutes(callable $routes): void
     {
@@ -99,7 +100,7 @@ final class ModuleContext
     /**
      * Register verified customer account routes under /account.
      *
-     * @param  callable(): void  $routes
+     * @param  \Closure(): void  $routes
      */
     public function customerRoutes(callable $routes): void
     {
@@ -117,7 +118,7 @@ final class ModuleContext
     /**
      * Register public storefront routes owned by a Module.
      *
-     * @param  callable(): void  $routes
+     * @param  \Closure(): void  $routes
      */
     public function storefrontRoutes(callable $routes): void
     {
@@ -132,7 +133,7 @@ final class ModuleContext
     /**
      * Register authenticated customer API routes under /api/v1.
      *
-     * @param  callable(): void  $routes
+     * @param  \Closure(): void  $routes
      */
     public function apiRoutes(callable $routes): void
     {

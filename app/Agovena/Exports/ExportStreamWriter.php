@@ -115,12 +115,12 @@ final class ExportStreamWriter
                 $xml->endElement();
             }
             $xml->endElement();
-            fwrite($output, $xml->flush());
+            fwrite($output, $xml->outputMemory());
         }
 
         $xml->endElement();
         $xml->endDocument();
-        fwrite($output, $xml->flush());
+        fwrite($output, $xml->outputMemory());
     }
 
     private function scalar(string|int|bool|null $value): string

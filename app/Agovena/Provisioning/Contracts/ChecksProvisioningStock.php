@@ -20,6 +20,7 @@ interface ChecksProvisioningStock
      * Recreate the reservation scope when a paid order becomes a service instance.
      *
      * @param  array<string, mixed>  $providerSettings
+     * @param  array<string, mixed>|null  $serverSettings
      */
     public function capacityKeyForSettings(
         array $providerSettings,

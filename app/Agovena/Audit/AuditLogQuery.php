@@ -9,7 +9,10 @@ use Illuminate\Database\Eloquent\Builder;
 
 final class AuditLogQuery
 {
-    /** @param array<string, mixed> $filters */
+    /**
+     * @param  array<string, mixed>  $filters
+     * @return Builder<AuditLog>
+     */
     public function build(array $filters = []): Builder
     {
         $query = AuditLog::query();

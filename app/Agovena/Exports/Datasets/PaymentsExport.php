@@ -75,8 +75,8 @@ final class PaymentsExport implements ExportDataset
             yield [
                 'id' => $payment->id,
                 'order_id' => $payment->order_id,
-                'order_number' => $payment->order?->number,
-                'customer_email' => $payment->order?->customer_email,
+                'order_number' => $payment->order->number,
+                'customer_email' => $payment->order->customer_email,
                 'method' => $payment->method,
                 'status' => $this->values->enum($payment->status),
                 'amount' => $this->values->money($payment->amount, $payment->currency),

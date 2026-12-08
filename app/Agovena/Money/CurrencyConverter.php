@@ -87,6 +87,9 @@ final class CurrencyConverter
         return $currency;
     }
 
+    /**
+     * @return numeric-string
+     */
     private function normalizedRate(Currency $currency): string
     {
         $raw = (string) ($currency->exchange_rate ?? '1');
@@ -98,6 +101,9 @@ final class CurrencyConverter
         return bcadd($raw, '0', 8);
     }
 
+    /**
+     * @param  numeric-string  $scaled
+     */
     private function roundHalfUpToInt(string $scaled): int
     {
         if (bccomp($scaled, '0', 8) === -1) {

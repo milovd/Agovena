@@ -106,7 +106,7 @@ final class SessionCartRepository implements CartRepository
     }
 
     /**
-     * @param  list<array{product_id: int, quantity: int, selections: array<string, mixed>}>  $items
+     * @param  array<int, array{product_id: int, quantity: int, selections: array<string, mixed>}>  $items
      */
     private function persist(array $items): void
     {

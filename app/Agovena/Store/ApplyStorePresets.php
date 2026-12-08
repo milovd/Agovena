@@ -225,7 +225,10 @@ final class ApplyStorePresets
         return is_array($stored) ? $this->validModuleIds($stored) : [];
     }
 
-    /** @param list<string> $presetIds */
+    /**
+     * @param  list<string>  $presetIds
+     * @return list<string>
+     */
     private function validPresetIds(array $presetIds): array
     {
         $selected = [];
@@ -238,7 +241,10 @@ final class ApplyStorePresets
         return array_values(array_unique($selected));
     }
 
-    /** @param list<mixed> $moduleIds */
+    /**
+     * @param  array<mixed>  $moduleIds
+     * @return list<string>
+     */
     private function validModuleIds(array $moduleIds): array
     {
         $selected = [];

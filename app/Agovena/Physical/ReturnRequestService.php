@@ -80,7 +80,7 @@ final class ReturnRequestService
     }
 
     /**
-     * @param  list<array{order_item_id: int, quantity: int}>  $lines
+     * @param  array<int, array{order_item_id: int, quantity: int}>  $lines
      */
     public function requestFromCustomer(
         Order $order,

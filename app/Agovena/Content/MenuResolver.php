@@ -23,7 +23,7 @@ final class MenuResolver
             return [];
         }
 
-        return $menu->items->map(fn (MenuItem $item): array => $this->mapItem($item))->all();
+        return array_values($menu->items->map(fn (MenuItem $item): array => $this->mapItem($item))->all());
     }
 
     /**
@@ -31,11 +31,11 @@ final class MenuResolver
      */
     private function mapItem(MenuItem $item): array
     {
-        $children = $item->children->map(fn (MenuItem $child): array => [
+        $children = array_values($item->children->map(fn (MenuItem $child): array => [
             'id' => $child->id,
             'label' => $child->translatedLabel(),
             'url' => $child->resolvedUrl(),
-        ])->all();
+        ])->all());
 
         return [
             'id' => $item->id,

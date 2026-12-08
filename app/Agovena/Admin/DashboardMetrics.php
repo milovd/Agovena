@@ -217,12 +217,12 @@ final class DashboardMetrics
 
             return [
                 'count' => (int) $count,
-                'users' => $rows->take(self::ACTIVE_USER_PREVIEW_LIMIT)->map(fn (object $row): array => [
+                'users' => array_values($rows->take(self::ACTIVE_USER_PREVIEW_LIMIT)->map(fn (object $row): array => [
                     'id' => (int) $row->id,
                     'name' => (string) $row->name,
                     'email' => (string) $row->email,
                     'last_activity' => CarbonImmutable::createFromTimestamp((int) $row->last_activity),
-                ])->values()->all(),
+                ])->all()),
                 'available' => true,
                 'hasMore' => $hasMore,
             ];

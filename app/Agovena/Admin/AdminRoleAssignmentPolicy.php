@@ -78,7 +78,7 @@ final class AdminRoleAssignmentPolicy
                 ->orderBy('role_id')
                 ->lockForUpdate()
                 ->get()
-                ->groupBy(config('permission.column_names.model_morph_key'));
+                ->groupBy((string) config('permission.column_names.model_morph_key'));
             $assignedRoleIds = $roleIdsByUser->flatten()->pluck('role_id')->unique();
             $roles = Role::query()
                 ->where('guard_name', User::GUARD)
@@ -100,8 +100,7 @@ final class AdminRoleAssignmentPolicy
             $lockedActor->setRelation('permissions', $lockedActor->permissions()->lockForUpdate()->get());
             $rolesByName = $roles->keyBy('name');
             $ownerCount = $lockedUsers->filter(fn (User $user): bool => $user->hasRole('owner', User::GUARD))->count();
-            $this->assertCanChangeRoles($lockedActor, $lockedTarget, $rolesByName, $roleNames, $field, $ownerCount);
-            $lockedTarget->syncRoles(collect($roleNames)->map(fn (string $name): Role => $rolesByName->get($name))->all());
+            $lockedTarget->syncRoles($this->assertCanChangeRoles($lockedActor, $lockedTarget, $rolesByName, $roleNames, $field, $ownerCount));
 
             return $lockedTarget->fresh(['roles']);
         }, self::TRANSACTION_ATTEMPTS);
@@ -110,8 +109,9 @@ final class AdminRoleAssignmentPolicy
     /**
      * @param  Collection<string, Role>  $roles
      * @param  list<string>  $roleNames
+     * @return list<Role> The roles named in $roleNames, in that order.
      */
-    private function assertCanChangeRoles(User $actor, User $target, Collection $roles, array $roleNames, string $field, int $ownerCount): void
+    private function assertCanChangeRoles(User $actor, User $target, Collection $roles, array $roleNames, string $field, int $ownerCount): array
     {
         if ($actor->is($target)) {
             throw ValidationException::withMessages([
@@ -131,6 +131,7 @@ final class AdminRoleAssignmentPolicy
             ]);
         }
 
+        $resolvedRoles = [];
         foreach ($roleNames as $roleName) {
             $role = $roles->get($roleName);
             if (! $role instanceof Role) {
@@ -144,6 +145,8 @@ final class AdminRoleAssignmentPolicy
                     $field => __('admin.customers.role_not_assignable'),
                 ]);
             }
+
+            $resolvedRoles[] = $role;
         }
 
         if ($targetIsOwner && ! in_array('owner', $roleNames, true)) {
@@ -153,6 +156,8 @@ final class AdminRoleAssignmentPolicy
                 ]);
             }
         }
+
+        return $resolvedRoles;
     }
 
     /**

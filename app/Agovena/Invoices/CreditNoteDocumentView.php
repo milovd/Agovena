@@ -14,6 +14,7 @@ final class CreditNoteDocumentView
 {
     public function __construct(private readonly ThemeManager $themes) {}
 
+    /** @return view-string */
     public function name(): string
     {
         $name = $this->themes->active()->view('invoices.credit-note');

@@ -10,7 +10,6 @@ use App\Models\Customer;
 use App\Models\CustomerCreditAccount;
 use App\Models\ProductPlanChangeRequest;
 use App\Models\ReferralAttribution;
-use App\Models\Ticket;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -83,9 +82,7 @@ final class DeleteCustomerAccount
                     ->delete();
             }
             foreach ($customer->tickets()->get() as $ticket) {
-                if ($ticket instanceof Ticket) {
-                    $ticket->delete();
-                }
+                $ticket->delete();
             }
             $customer->addresses()->delete();
             $customer->propertyValues()->delete();

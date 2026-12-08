@@ -221,8 +221,10 @@ final class AuditLogger
         return in_array($this->categoryFor($action), ['security', 'refund', 'payment'], true) ? 'warning' : 'info';
     }
 
-    /** @param array<string, mixed> $values */
-    /** @return array<string, mixed> */
+    /**
+     * @param  array<array-key, mixed>  $values
+     * @return array<array-key, mixed>
+     */
     private function redact(array $values): array
     {
         $redacted = [];

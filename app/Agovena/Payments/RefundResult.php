@@ -18,6 +18,9 @@ final readonly class RefundResult
         public bool $terminalFailure = false,
     ) {}
 
+    /**
+     * @param  array<string, mixed>  $metadata
+     */
     public static function ok(?string $externalRefundId = null, array $metadata = []): self
     {
         return new self(success: true, externalRefundId: $externalRefundId, metadata: $metadata);
@@ -28,6 +31,9 @@ final readonly class RefundResult
         return new self(success: false, message: $message, terminalFailure: $terminalFailure);
     }
 
+    /**
+     * @param  array<string, mixed>  $metadata
+     */
     public static function unknown(array $metadata = [], ?string $message = null): self
     {
         return new self(success: false, message: $message, metadata: $metadata, unknownOutcome: true);

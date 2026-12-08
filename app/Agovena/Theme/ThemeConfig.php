@@ -312,7 +312,7 @@ final class ThemeConfig
      * Cleans stored sections. Types the theme no longer ships (such as the old trust strip) are
      * dropped, so an older store keeps rendering.
      *
-     * @param  list<mixed>  $sections
+     * @param  array<mixed>  $sections
      * @return list<array<string, mixed>>
      */
     public function normalizeSections(array $sections): array
@@ -388,20 +388,21 @@ final class ThemeConfig
             }
             $clean = [];
             $preset = filter_var($item['preset'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 0]]);
-            if ($preset !== false && $preset < $presetCount) {
-                $clean['preset'] = $preset;
+            $presetIndex = $preset !== false && $preset < $presetCount ? $preset : null;
+            if ($presetIndex !== null) {
+                $clean['preset'] = $presetIndex;
             }
             foreach ($fields as $field => $max) {
-                $default = isset($clean['preset']) ? fn (string $locale): string => (string) ($this->defaultItems((string) $defaults, $locale)[$clean['preset']][$field] ?? '') : null;
+                $default = $presetIndex !== null ? fn (string $locale): string => (string) ($this->defaultItems((string) $defaults, $locale)[$presetIndex][$field] ?? '') : null;
                 $clean[$field] = $this->normalizeText($item[$field] ?? '', $max, $default);
             }
             $first = array_key_first($fields);
-            if (! isset($clean['preset']) && $clean[$first] === []) {
+            if ($presetIndex === null && $clean[$first] === []) {
                 continue;
             }
             if ($icons !== null) {
                 $icon = (string) ($item['icon'] ?? '');
-                $presetIcon = isset($clean['preset']) ? (string) ($this->defaultItems((string) $defaults, 'en')[$clean['preset']]['icon'] ?? '') : '';
+                $presetIcon = $presetIndex !== null ? (string) ($this->defaultItems((string) $defaults, 'en')[$presetIndex]['icon'] ?? '') : '';
                 $clean = ['icon' => in_array($icon, $icons, true) ? $icon : (in_array($presetIcon, $icons, true) ? $presetIcon : $icons[0])] + $clean;
             }
             $out[] = $clean;
@@ -505,7 +506,7 @@ final class ThemeConfig
     /**
      * Cleans benefits bar items for storage and editing.
      *
-     * @param  list<mixed>  $items
+     * @param  array<mixed>  $items
      * @return list<array<string, mixed>>
      */
     public function normalizeUspItems(array $items): array
