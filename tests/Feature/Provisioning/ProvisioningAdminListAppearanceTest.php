@@ -197,7 +197,7 @@ it('uses the shared list page toolbar, accessible table headers and empty state'
         ->not->toContain('<th></th>');
 });
 
-it('presents a service as labelled fact cards with the tracking save in a card footer', function (): void {
+it('presents a service with header status, fact cards and the tracking save in a card footer', function (): void {
     installAndEnableModule('provisioning');
     app(SyncRegisteredPermissions::class)(force: true);
     $instance = ServiceInstance::query()->create([
@@ -213,7 +213,7 @@ it('presents a service as labelled fact cards with the tracking save in a card f
         ->test(InstanceShow::class, ['instance' => $instance])
         ->assertSee('class="ag-back"', false)
         ->assertSee('href="'.route('admin.provisioning.index').'"', false)
-        ->assertSee('class="ag-dl c-provisioning__facts"', false)
+        ->assertSee('class="ag-metrics c-provisioning__metrics"', false)
         ->assertSee('ag-badge--danger', false)
         ->assertSee('Provider timed out.')
         ->assertSee('class="ag-card__footer c-provisioning__footer"', false)
