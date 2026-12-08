@@ -8,47 +8,58 @@
         </x-slot:actions>
     </x-ag.page-header>
 
+    @php
+        $activeFilters = count(array_filter([$category, $severity, $outcome, $actorType], static fn ($value): bool => $value !== null && $value !== ''));
+    @endphp
     <x-ag.table-toolbar filters class="audit-log__filters">
-        <div class="ag-toolbar__filters">
+        <div class="ag-toolbar__filters" x-data="agDisclosure">
             <div class="ag-field ag-field--inline audit-log__search">
                 <label class="visually-hidden" for="audit-search">{{ __('admin.audit.search_label') }}</label>
                 <input id="audit-search" class="ag-input ag-input--search" type="search" wire:model.live.debounce.300ms="search" placeholder="{{ __('admin.audit.search_placeholder') }}">
             </div>
-            <div class="ag-field ag-field--inline">
-                <label class="visually-hidden" for="audit-category">{{ __('admin.audit.category') }}</label>
-                <select id="audit-category" class="ag-select" wire:model.live="category">
-                    <option value="">{{ __('admin.audit.all_categories') }}</option>
-                    @foreach ($categories as $value)
-                        <option value="{{ $value }}">{{ __('admin.audit.categories.'.$value) }}</option>
-                    @endforeach
-                </select>
-            </div>
-            <div class="ag-field ag-field--inline">
-                <label class="visually-hidden" for="audit-severity">{{ __('admin.audit.severity') }}</label>
-                <select id="audit-severity" class="ag-select" wire:model.live="severity">
-                    <option value="">{{ __('admin.audit.all_severities') }}</option>
-                    @foreach ($severities as $value)
-                        <option value="{{ $value }}">{{ __('admin.audit.severities.'.$value) }}</option>
-                    @endforeach
-                </select>
-            </div>
-            <div class="ag-field ag-field--inline">
-                <label class="visually-hidden" for="audit-outcome">{{ __('admin.audit.outcome') }}</label>
-                <select id="audit-outcome" class="ag-select" wire:model.live="outcome">
-                    <option value="">{{ __('admin.audit.all_outcomes') }}</option>
-                    @foreach ($outcomes as $value)
-                        <option value="{{ $value }}">{{ __('admin.audit.outcomes.'.$value) }}</option>
-                    @endforeach
-                </select>
-            </div>
-            <div class="ag-field ag-field--inline">
-                <label class="visually-hidden" for="audit-actor-type">{{ __('admin.audit.actor_type') }}</label>
-                <select id="audit-actor-type" class="ag-select" wire:model.live="actorType">
-                    <option value="">{{ __('admin.audit.all_actor_types') }}</option>
-                    <option value="staff">{{ __('admin.audit.actor_types.staff') }}</option>
-                    <option value="customer">{{ __('admin.audit.actor_types.customer') }}</option>
-                    <option value="system">{{ __('admin.audit.actor_types.system') }}</option>
-                </select>
+            <button type="button" class="ag-btn ag-btn--secondary audit-log__filter-toggle" @click="toggle()" :aria-expanded="open.toString()" aria-expanded="false" aria-controls="audit-filter-panel">
+                {{ __('admin.audit.filters') }}
+                @if ($activeFilters > 0)
+                    <span class="ag-badge audit-log__filter-count">{{ $activeFilters }}</span>
+                @endif
+            </button>
+            <div id="audit-filter-panel" class="audit-log__filter-panel">
+                <div class="ag-field ag-field--inline">
+                    <label class="visually-hidden" for="audit-category">{{ __('admin.audit.category') }}</label>
+                    <select id="audit-category" class="ag-select" wire:model.live="category">
+                        <option value="">{{ __('admin.audit.all_categories') }}</option>
+                        @foreach ($categories as $value)
+                            <option value="{{ $value }}">{{ __('admin.audit.categories.'.$value) }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div class="ag-field ag-field--inline">
+                    <label class="visually-hidden" for="audit-severity">{{ __('admin.audit.severity') }}</label>
+                    <select id="audit-severity" class="ag-select" wire:model.live="severity">
+                        <option value="">{{ __('admin.audit.all_severities') }}</option>
+                        @foreach ($severities as $value)
+                            <option value="{{ $value }}">{{ __('admin.audit.severities.'.$value) }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div class="ag-field ag-field--inline">
+                    <label class="visually-hidden" for="audit-outcome">{{ __('admin.audit.outcome') }}</label>
+                    <select id="audit-outcome" class="ag-select" wire:model.live="outcome">
+                        <option value="">{{ __('admin.audit.all_outcomes') }}</option>
+                        @foreach ($outcomes as $value)
+                            <option value="{{ $value }}">{{ __('admin.audit.outcomes.'.$value) }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div class="ag-field ag-field--inline">
+                    <label class="visually-hidden" for="audit-actor-type">{{ __('admin.audit.actor_type') }}</label>
+                    <select id="audit-actor-type" class="ag-select" wire:model.live="actorType">
+                        <option value="">{{ __('admin.audit.all_actor_types') }}</option>
+                        <option value="staff">{{ __('admin.audit.actor_types.staff') }}</option>
+                        <option value="customer">{{ __('admin.audit.actor_types.customer') }}</option>
+                        <option value="system">{{ __('admin.audit.actor_types.system') }}</option>
+                    </select>
+                </div>
             </div>
         </div>
         @if ($filtered && $logs->isNotEmpty())
