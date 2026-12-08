@@ -34,6 +34,8 @@ final class Index extends Component
 
     public ?int $editingId = null;
 
+    public bool $showForm = false;
+
     public string $endpointSearch = '';
 
     public string $deliverySearch = '';
@@ -116,10 +118,26 @@ final class Index extends Component
         $this->resetForm($catalog);
     }
 
+    /** The page header button opens the form, or closes it again (also while an endpoint is being edited). */
+    public function toggleForm(WebhookEventCatalog $catalog): void
+    {
+        $this->authorize('webhooks.manage');
+
+        if ($this->showForm) {
+            $this->resetForm($catalog);
+
+            return;
+        }
+
+        $this->resetForm($catalog);
+        $this->showForm = true;
+    }
+
     public function edit(int $id): void
     {
         $this->authorize('webhooks.manage');
         $endpoint = WebhookEndpoint::query()->findOrFail($id);
+        $this->showForm = true;
         $this->editingId = $endpoint->id;
         $this->name = $endpoint->name;
         $this->destination = $endpoint->destination ?? 'http';
@@ -218,7 +236,7 @@ final class Index extends Component
 
     private function resetForm(WebhookEventCatalog $catalog): void
     {
-        $this->reset(['name', 'destination', 'url', 'secret', 'editingId']);
+        $this->reset(['name', 'destination', 'url', 'secret', 'editingId', 'showForm']);
         $this->events = $catalog->all();
         $this->resetValidation();
     }

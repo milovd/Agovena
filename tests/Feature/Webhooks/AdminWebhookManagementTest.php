@@ -26,9 +26,9 @@ it('allows authorized staff to create and manage outbound webhook endpoints', fu
         ->call('save')
         ->assertHasNoErrors()
         ->assertSee('Order listener')
-        ->assertSee('ag-form-stack', false)
-        ->assertSee('ag-card__header', false)
+        ->assertSee('ag-list-section__header', false)
         ->assertSee('ag-icon-btn', false)
+        ->assertDontSee('id="webhook-form"', false)
         ->assertSee('ag-table--webhooks', false)
         ->assertDontSee('ag-btn--small', false);
 

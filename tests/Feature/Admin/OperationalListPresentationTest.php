@@ -54,14 +54,17 @@ test('shipping header actions toggle the existing create form without inventing 
     [ZonesIndex::class, 'shipping-zone-form'],
 ]);
 
-test('webhook create action points to the existing form and delivery actions stay permission scoped', function (): void {
+test('webhook create action toggles the form and delivery actions stay permission scoped', function (): void {
     Livewire::actingAs($this->createStaff())->test(WebhooksIndex::class)
-        ->assertSee('href="#webhook-form"', false)
+        ->assertSee('wire:click="toggleForm"', false)
+        ->assertDontSee('href="#webhook-form"', false)
+        ->assertDontSee('id="webhook-form"', false)
+        ->call('toggleForm')
         ->assertSee('id="webhook-form"', false)
         ->assertSee('wire:submit="save"', false);
 
     Livewire::actingAs($this->createStaff(permissions: ['webhooks.view']))->test(WebhooksIndex::class)
-        ->assertDontSee('href="#webhook-form"', false)
+        ->assertDontSee('wire:click="toggleForm"', false)
         ->assertDontSee('wire:submit="save"', false);
 });
 

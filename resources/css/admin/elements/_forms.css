@@ -66,6 +66,20 @@
   margin-bottom: var(--ag-space-4);
 }
 
+.ag-check-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+  gap: var(--ag-space-3) var(--ag-space-4);
+}
+
+.ag-check-grid .ag-check {
+  margin-bottom: 0;
+}
+
+.ag-card__content > .ag-fieldset:last-child {
+  margin-bottom: 0;
+}
+
 .ag-form__actions {
   display: flex;
   gap: var(--ag-space-3);
