@@ -9,6 +9,15 @@ use Composer\Autoload\ClassLoader;
 final class PackageAutoload
 {
     /**
+     * Roots already registered in this process. Discovery runs on every application boot
+     * (and every refresh), so without this each boot appended another autoloader closure
+     * and another PSR-4 directory. Long test runs then slowed down and ran out of memory.
+     *
+     * @var array<string, true>
+     */
+    private static array $registered = [];
+
+    /**
      * @param  array<string, string>  $psr4  prefix => relative directory
      */
     public function register(string $packagePath, array $psr4): void
@@ -24,6 +33,12 @@ final class PackageAutoload
             if (! is_dir($dir)) {
                 continue;
             }
+
+            $key = $prefix.'|'.$dir;
+            if (isset(self::$registered[$key])) {
+                continue;
+            }
+            self::$registered[$key] = true;
 
             if ($loader !== null) {
                 $loader->addPsr4($prefix, $dir);
