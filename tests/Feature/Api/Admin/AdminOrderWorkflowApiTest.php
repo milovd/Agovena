@@ -216,7 +216,7 @@ test('management api records a refund on a paid order through RecordRefund', fun
         ->assertJsonPath('data.order_id', $order->id)
         ->assertJsonPath('data.reason', 'Damaged on arrival');
 
-    expect(Refund::query()->where('order_id', $order->id)->sum('amount'))->toBe(1500)
+    expect((int) Refund::query()->where('order_id', $order->id)->sum('amount'))->toBe(1500)
         ->and(AuditLog::query()->where('action', 'like', 'refund.%')->exists())->toBeTrue();
 
     $this->asToken($token)->postJson('/api/v1/admin/orders/'.$order->id.'/refunds', ['amount' => 999999, 'reason' => 'Too much'])

@@ -227,5 +227,5 @@ test('invoice and order totals stay exactly as stored', function (): void {
 
     expect($invoice->fresh()->total_amount)->toBe(1088)
         ->and($invoice->fresh()->tax_amount)->toBe(189)
-        ->and($invoice->items()->sum('line_total_amount'))->toBe(899 + 189);
+        ->and((int) $invoice->items()->sum('line_total_amount'))->toBe(899 + 189);
 });
