@@ -72,9 +72,9 @@ return [
         'nav_orders' => 'Orders',
         'nav_invoices' => 'Invoices',
         'nav_tickets' => 'Support',
-        'nav_credits' => 'Account balance',
+        'nav_credits' => 'Store credit',
         'nav_referrals' => 'Referrals',
-        'nav_settings' => 'Settings',
+        'nav_settings' => 'Profile',
         'nav_security' => 'Security',
         'cards' => [
             'open_tickets' => 'Open support tickets',

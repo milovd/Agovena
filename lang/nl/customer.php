@@ -72,9 +72,9 @@ return [
         'nav_orders' => 'Bestellingen',
         'nav_invoices' => 'Facturen',
         'nav_tickets' => 'Support',
-        'nav_credits' => 'Accountsaldo',
+        'nav_credits' => 'Winkeltegoed',
         'nav_referrals' => 'Referrals',
-        'nav_settings' => 'Instellingen',
+        'nav_settings' => 'Profiel',
         'nav_security' => 'Beveiliging',
         'cards' => [
             'open_tickets' => 'Open supporttickets',
