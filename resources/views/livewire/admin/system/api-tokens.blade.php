@@ -1,4 +1,4 @@
-<div class="admin-page">
+<div class="admin-page ag-list-page">
     <x-ag.page-header :heading="__('admin.api_tokens.title')" :lede="__('admin.api_tokens.lede')">
         <x-slot:actions>
             @can('api.tokens')
