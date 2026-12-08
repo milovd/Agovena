@@ -11,6 +11,7 @@ use App\Agovena\Admin\PermissionGroups;
 use App\Agovena\Permissions\SyncRegisteredPermissions;
 use App\Livewire\Concerns\RequiresRecentPassword;
 use App\Models\User;
+use Illuminate\Contracts\View\View;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Validation\ValidationException;
@@ -206,7 +207,7 @@ final class Index extends Component
         $this->resetForm();
     }
 
-    public function render(AdminRegistrar $admin, AdminRoleAssignmentPolicy $assignment, PermissionGroups $groups)
+    public function render(AdminRegistrar $admin, AdminRoleAssignmentPolicy $assignment, PermissionGroups $groups): View
     {
         $this->authorize('roles.view');
         $actor = auth()->user();

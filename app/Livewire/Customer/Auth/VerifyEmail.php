@@ -6,6 +6,7 @@ namespace App\Livewire\Customer\Auth;
 
 use App\Agovena\Theme\ThemeManager;
 use App\Models\User;
+use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Component;
 
@@ -41,7 +42,7 @@ final class VerifyEmail extends Component
         session()->flash('status', __('customer.auth.verification_sent'));
     }
 
-    public function render(ThemeManager $themes)
+    public function render(ThemeManager $themes): View
     {
         $theme = $themes->active();
 

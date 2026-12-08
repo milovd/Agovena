@@ -11,6 +11,7 @@ use App\Agovena\Money\SyncCurrencyExchangeRates;
 use App\Agovena\Settings\SettingsRepository;
 use App\Livewire\Concerns\RequiresRecentPassword;
 use App\Models\Currency;
+use Illuminate\Contracts\View\View;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\Rule;
@@ -170,7 +171,7 @@ final class Index extends Component
         $this->resetForm();
     }
 
-    public function render(AdminRegistrar $admin, SettingsRepository $settings)
+    public function render(AdminRegistrar $admin, SettingsRepository $settings): View
     {
         $this->authorize('currencies.view');
 

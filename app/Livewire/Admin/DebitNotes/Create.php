@@ -10,6 +10,7 @@ use App\Livewire\Concerns\RequiresRecentPassword;
 use App\Models\Invoice;
 use App\Models\User;
 use App\Support\MoneyFormatter;
+use Illuminate\Contracts\View\View;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
@@ -90,7 +91,7 @@ final class Create extends Component
         return $this->redirect(route('admin.debit-notes.show', $debitNote), navigate: true);
     }
 
-    public function render(AdminRegistrar $admin)
+    public function render(AdminRegistrar $admin): View
     {
         $this->authorize('invoices.debit');
 

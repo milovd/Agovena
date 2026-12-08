@@ -11,6 +11,7 @@ use App\Agovena\Auth\TotpTwoFactor;
 use App\Agovena\Customer\CustomerRegistration;
 use App\Agovena\Theme\ThemeManager;
 use App\Models\User;
+use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\ValidationException;
@@ -101,7 +102,7 @@ final class Login extends Component
         CustomerRegistration $registration,
         OAuthProviderRegistry $providers,
         OAuthProviderAvailability $availability,
-    ) {
+    ): View {
         $theme = $themes->active();
         $oauthProviders = array_values(array_filter(
             $providers->all(),

@@ -10,6 +10,7 @@ use App\Agovena\Theme\ThemeManager;
 use App\Enums\PaymentAttemptStatus;
 use App\Enums\PaymentStatus;
 use App\Models\Order;
+use Illuminate\Contracts\View\View;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -62,7 +63,7 @@ final class PaymentStatusPage extends Component
         }
     }
 
-    public function render(ThemeManager $themes)
+    public function render(ThemeManager $themes): View
     {
         $theme = $themes->active();
         $payment = $this->order->payment;

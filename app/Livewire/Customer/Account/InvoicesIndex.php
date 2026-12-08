@@ -7,6 +7,7 @@ namespace App\Livewire\Customer\Account;
 use App\Agovena\Theme\ThemeManager;
 use App\Models\CreditNote;
 use App\Models\Invoice;
+use Illuminate\Contracts\View\View;
 use Livewire\Component;
 use Livewire\WithPagination;
 
@@ -14,7 +15,7 @@ final class InvoicesIndex extends Component
 {
     use WithPagination;
 
-    public function render(ThemeManager $themes)
+    public function render(ThemeManager $themes): View
     {
         $theme = $themes->active();
         $customer = authenticated_customer();

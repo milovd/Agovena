@@ -11,6 +11,7 @@ use App\Agovena\Catalog\SetProductStatus;
 use App\Agovena\Catalog\SetSelectedProductStatus;
 use App\Models\Category;
 use App\Models\Product;
+use Illuminate\Contracts\View\View;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Validation\ValidationException;
@@ -187,7 +188,7 @@ final class Index extends Component
         $this->confirmingDeleteId = null;
     }
 
-    public function render(AdminRegistrar $admin, DeleteProduct $delete)
+    public function render(AdminRegistrar $admin, DeleteProduct $delete): View
     {
         $this->authorize('products.view');
         $products = $this->visibleProducts();

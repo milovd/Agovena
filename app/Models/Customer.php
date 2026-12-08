@@ -83,6 +83,9 @@ class Customer extends Model
         return $this->hasMany(ReferralAttribution::class, 'referrer_customer_id');
     }
 
+    /**
+     * @return HasMany<Invoice, $this>
+     */
     public function invoices(): HasMany
     {
         return $this->hasMany(Invoice::class);
@@ -94,16 +97,25 @@ class Customer extends Model
         return $this->hasMany(CreditNote::class);
     }
 
+    /**
+     * @return HasMany<Ticket, $this>
+     */
     public function tickets(): HasMany
     {
         return $this->hasMany(Ticket::class);
     }
 
+    /**
+     * @return HasMany<CustomerCreditEntry, $this>
+     */
     public function creditEntries(): HasMany
     {
         return $this->hasMany(CustomerCreditEntry::class);
     }
 
+    /**
+     * @return HasOne<CustomerCreditAccount, $this>
+     */
     public function creditAccount(): HasOne
     {
         return $this->hasOne(CustomerCreditAccount::class);

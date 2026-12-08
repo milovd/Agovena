@@ -18,6 +18,7 @@ use App\Agovena\Payments\PaymentMethodDiscoveryCache;
 use App\Agovena\Permissions\SyncRegisteredPermissions;
 use App\Enums\PackageKind;
 use App\Livewire\Admin\Concerns\InstallsRemotePackages;
+use Illuminate\Contracts\View\View;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -566,7 +567,7 @@ final class Index extends Component
         }
     }
 
-    public function render(AdminRegistrar $admin, PackageCatalog $catalog, PackageUpdateChecker $updates)
+    public function render(AdminRegistrar $admin, PackageCatalog $catalog, PackageUpdateChecker $updates): View
     {
         $this->authorize('extensions.view');
         $rows = $catalog->extensions();

@@ -15,6 +15,7 @@ use App\Enums\OrderStatus;
 use App\Livewire\Concerns\RequiresRecentPassword;
 use App\Models\Customer;
 use App\Models\User;
+use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -173,7 +174,7 @@ final class Index extends Component
         $this->resetPage();
     }
 
-    public function render(AdminRegistrar $admin, AdminRoleAssignmentPolicy $rolePolicy, StaffAccountGuard $accounts)
+    public function render(AdminRegistrar $admin, AdminRoleAssignmentPolicy $rolePolicy, StaffAccountGuard $accounts): View
     {
         $this->authorize('customers.view');
 

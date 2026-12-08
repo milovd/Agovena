@@ -10,6 +10,7 @@ use App\Agovena\Orders\CancelUnpaidOrder;
 use App\Agovena\Orders\UnpaidOrderCancelSource;
 use App\Agovena\Theme\ThemeManager;
 use App\Models\Order;
+use Illuminate\Contracts\View\View;
 use Livewire\Component;
 
 final class OrderShow extends Component
@@ -78,7 +79,7 @@ final class OrderShow extends Component
         );
     }
 
-    public function render(ThemeManager $themes, OrderFulfillmentPresenter $fulfillment)
+    public function render(ThemeManager $themes, OrderFulfillmentPresenter $fulfillment): View
     {
         $theme = $themes->active();
         $shipments = $fulfillment->forOrder($this->order);

@@ -8,6 +8,7 @@ use App\Agovena\Admin\AdminRegistrar;
 use App\Agovena\Physical\Enums\ReturnRequestStatus;
 use App\Agovena\Physical\Models\ReturnRequest;
 use App\Agovena\Physical\ReturnRequestService;
+use Illuminate\Contracts\View\View;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
@@ -96,7 +97,7 @@ final class ReturnShow extends Component
             : __('shipping::returns.restocked_none'));
     }
 
-    public function render(AdminRegistrar $admin, ReturnRequestService $returns)
+    public function render(AdminRegistrar $admin, ReturnRequestService $returns): View
     {
         $this->authorize('returns.view');
 

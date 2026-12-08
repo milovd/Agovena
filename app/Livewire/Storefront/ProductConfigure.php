@@ -15,6 +15,7 @@ use App\Agovena\Theme\ThemeManager;
 use App\Enums\ProductOptionType;
 use App\Models\Product;
 use App\Models\ProductOption;
+use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
 
@@ -117,7 +118,7 @@ final class ProductConfigure extends Component
         ProductOptionPricer $pricer,
         ConfigurableProductOptionResolver $configurableOptions,
         ThemeManager $themes,
-    ) {
+    ): View {
         $theme = $themes->active();
         $config = $themes->config($theme);
         $product = $get->handle($this->slug);

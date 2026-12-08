@@ -8,6 +8,7 @@ use App\Agovena\Referrals\ReferralService;
 use App\Agovena\Settings\SettingsRepository;
 use App\Agovena\Theme\ThemeManager;
 use App\Support\MoneyFormatter;
+use Illuminate\Contracts\View\View;
 use Livewire\Component;
 
 final class Index extends Component
@@ -48,7 +49,7 @@ final class Index extends Component
         ThemeManager $themes,
         ReferralService $referrals,
         SettingsRepository $settings,
-    ) {
+    ): View {
         $theme = $themes->active();
         $customer = authenticated_customer();
         $currency = strtoupper((string) $settings->get('general', 'base_currency', 'EUR'));

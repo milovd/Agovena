@@ -7,6 +7,7 @@ namespace App\Livewire\Admin\Audit;
 use App\Agovena\Admin\AdminRegistrar;
 use App\Agovena\Audit\AuditLogQuery;
 use App\Models\AuditLog;
+use Illuminate\Contracts\View\View;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Livewire\Component;
 use Livewire\WithPagination;
@@ -88,7 +89,7 @@ final class Index extends Component
         ], static fn (string $value): bool => $value !== '');
     }
 
-    public function render(AdminRegistrar $admin, AuditLogQuery $auditQuery)
+    public function render(AdminRegistrar $admin, AuditLogQuery $auditQuery): View
     {
         $this->authorize('audit.view');
         $filters = $this->exportFilters();

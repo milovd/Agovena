@@ -6,6 +6,7 @@ namespace App\Livewire\Customer\Account;
 
 use App\Agovena\Theme\ThemeManager;
 use App\Models\UserNotification;
+use Illuminate\Contracts\View\View;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Livewire\Component;
 use Livewire\WithPagination;
@@ -41,7 +42,7 @@ final class Notifications extends Component
         $this->refreshUnreadCount();
     }
 
-    public function render(ThemeManager $themes)
+    public function render(ThemeManager $themes): View
     {
         $theme = $themes->active();
         $user = current_user();

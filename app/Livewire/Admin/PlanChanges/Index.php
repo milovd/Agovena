@@ -8,6 +8,7 @@ use App\Agovena\Admin\AdminRegistrar;
 use App\Agovena\PlanChanges\SavePlanChange;
 use App\Models\Product;
 use App\Models\ProductPlanChange;
+use Illuminate\Contracts\View\View;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Livewire\Component;
 
@@ -59,7 +60,7 @@ final class Index extends Component
         session()->flash('status', __('admin.plan_changes.deleted'));
     }
 
-    public function render(AdminRegistrar $admin)
+    public function render(AdminRegistrar $admin): View
     {
         $this->authorize('plan-changes.view');
 

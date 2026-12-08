@@ -23,6 +23,7 @@ use App\Models\Customer;
 use App\Models\CustomerCreditAccount;
 use App\Models\Refund;
 use App\Models\User;
+use Illuminate\Contracts\View\View;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
@@ -291,7 +292,7 @@ final class Show extends Component
         CustomerCreditLedger $ledger,
         CustomerPropertyService $properties,
         DeleteCustomerAccount $deletion,
-    ) {
+    ): View {
         $this->authorize('customers.view');
         $accounts = app(StaffAccountGuard::class);
 

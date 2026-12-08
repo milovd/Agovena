@@ -9,6 +9,7 @@ use App\Agovena\Settings\SettingsRepository;
 use App\Agovena\Tax\AutomaticTaxRateProvider;
 use App\Agovena\Tax\TaxRateResolver;
 use App\Models\TaxRate;
+use Illuminate\Contracts\View\View;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Validation\Rule;
 use Livewire\Component;
@@ -175,7 +176,7 @@ final class Index extends Component
         }
     }
 
-    public function render(AdminRegistrar $admin, TaxRateResolver $resolver, AutomaticTaxRateProvider $rates)
+    public function render(AdminRegistrar $admin, TaxRateResolver $resolver, AutomaticTaxRateProvider $rates): View
     {
         $this->authorize('taxes.view');
         $filter = strtoupper(trim($this->filter));

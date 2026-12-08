@@ -13,6 +13,7 @@ use App\Agovena\Theme\ThemeManager;
 use App\Agovena\Theme\ThemePreview;
 use App\Models\Menu;
 use App\Models\MenuItem;
+use Illuminate\Contracts\View\View;
 use Illuminate\Support\Arr;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -763,7 +764,7 @@ final class Customize extends Component
         return $items;
     }
 
-    public function render(ThemeManager $themes)
+    public function render(ThemeManager $themes): View
     {
         $this->authorize('theme.manage');
         $theme = $themes->active();

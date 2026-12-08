@@ -6,11 +6,12 @@ namespace App\Livewire\Storefront;
 
 use App\Agovena\Catalog\ListStorefrontCategories;
 use App\Agovena\Theme\ThemeManager;
+use Illuminate\Contracts\View\View;
 use Livewire\Component;
 
 final class CategoriesIndex extends Component
 {
-    public function render(ListStorefrontCategories $categories, ThemeManager $themes)
+    public function render(ListStorefrontCategories $categories, ThemeManager $themes): View
     {
         $theme = $themes->active();
         $config = $themes->config($theme);

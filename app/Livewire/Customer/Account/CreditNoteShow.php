@@ -6,6 +6,7 @@ namespace App\Livewire\Customer\Account;
 
 use App\Agovena\Theme\ThemeManager;
 use App\Models\CreditNote;
+use Illuminate\Contracts\View\View;
 use Livewire\Component;
 
 final class CreditNoteShow extends Component
@@ -24,7 +25,7 @@ final class CreditNoteShow extends Component
         $this->creditNote = $creditNote->load(['items', 'invoice']);
     }
 
-    public function render(ThemeManager $themes)
+    public function render(ThemeManager $themes): View
     {
         $theme = $themes->active();
 

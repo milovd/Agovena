@@ -11,6 +11,7 @@ use App\Agovena\Privacy\ExportCustomerData;
 use App\Agovena\Privacy\RequestAccountDeletion;
 use App\Agovena\Theme\ThemeManager;
 use App\Models\Customer;
+use Illuminate\Contracts\View\View;
 use Illuminate\Validation\Rules\Password;
 use Livewire\Component;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -116,7 +117,7 @@ final class Profile extends Component
         session()->flash('status', __('customer.privacy.deletion_requested'));
     }
 
-    public function render(ThemeManager $themes, CustomerPropertyService $properties)
+    public function render(ThemeManager $themes, CustomerPropertyService $properties): View
     {
         $theme = $themes->active();
         $customer = authenticated_customer();

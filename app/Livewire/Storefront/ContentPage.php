@@ -6,6 +6,7 @@ namespace App\Livewire\Storefront;
 
 use App\Agovena\Theme\ThemeManager;
 use App\Models\Page;
+use Illuminate\Contracts\View\View;
 use Livewire\Component;
 
 final class ContentPage extends Component
@@ -17,7 +18,7 @@ final class ContentPage extends Component
         $this->slug = $slug;
     }
 
-    public function render(ThemeManager $themes)
+    public function render(ThemeManager $themes): View
     {
         $theme = $themes->active();
         $config = $themes->config($theme);

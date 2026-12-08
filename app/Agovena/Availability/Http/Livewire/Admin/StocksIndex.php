@@ -8,6 +8,7 @@ use App\Agovena\Admin\AdminRegistrar;
 use App\Agovena\Availability\InventoryService;
 use App\Agovena\Availability\Models\InventoryStock;
 use App\Models\Product;
+use Illuminate\Contracts\View\View;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Livewire\Component;
 use Livewire\WithPagination;
@@ -52,7 +53,7 @@ final class StocksIndex extends Component
         session()->flash('status', __('inventory::admin.stock_saved'));
     }
 
-    public function render(AdminRegistrar $admin)
+    public function render(AdminRegistrar $admin): View
     {
         $this->authorize('inventory.view');
 

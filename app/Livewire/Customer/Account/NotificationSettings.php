@@ -10,6 +10,7 @@ use App\Agovena\Notifications\VapidKeyStore;
 use App\Agovena\Theme\ThemeManager;
 use App\Models\NotificationPreference;
 use App\Models\NotificationTemplate;
+use Illuminate\Contracts\View\View;
 use Livewire\Component;
 
 final class NotificationSettings extends Component
@@ -84,7 +85,7 @@ final class NotificationSettings extends Component
         session()->flash('status', __('customer.notifications.saved'));
     }
 
-    public function render(ThemeManager $themes, NotificationTemplateCatalog $catalog, VapidKeyStore $vapid)
+    public function render(ThemeManager $themes, NotificationTemplateCatalog $catalog, VapidKeyStore $vapid): View
     {
         $theme = $themes->active();
         $user = current_user();

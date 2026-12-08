@@ -6,6 +6,7 @@ namespace App\Livewire\Admin\Notifications;
 
 use App\Agovena\Admin\AdminRegistrar;
 use App\Models\EmailLog;
+use Illuminate\Contracts\View\View;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Livewire\Component;
 use Livewire\WithPagination;
@@ -20,7 +21,7 @@ final class EmailLogIndex extends Component
         $this->authorize('notifications.view');
     }
 
-    public function render(AdminRegistrar $admin)
+    public function render(AdminRegistrar $admin): View
     {
         $this->authorize('notifications.view');
 

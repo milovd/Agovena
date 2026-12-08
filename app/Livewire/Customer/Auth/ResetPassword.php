@@ -7,6 +7,7 @@ namespace App\Livewire\Customer\Auth;
 use App\Agovena\Theme\ThemeManager;
 use App\Models\User;
 use Illuminate\Auth\Events\PasswordReset;
+use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
@@ -72,7 +73,7 @@ final class ResetPassword extends Component
         $this->redirect(route('login'), navigate: true);
     }
 
-    public function render(ThemeManager $themes)
+    public function render(ThemeManager $themes): View
     {
         $theme = $themes->active();
 

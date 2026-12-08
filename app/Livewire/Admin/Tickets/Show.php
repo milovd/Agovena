@@ -10,6 +10,7 @@ use App\Agovena\Support\TicketAttachmentPolicy;
 use App\Enums\TicketStatus;
 use App\Models\Ticket;
 use App\Models\User;
+use Illuminate\Contracts\View\View;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
@@ -82,7 +83,7 @@ final class Show extends Component
         session()->flash('status', __('admin.tickets.assigned'));
     }
 
-    public function render(AdminRegistrar $admin)
+    public function render(AdminRegistrar $admin): View
     {
         $this->authorize('tickets.view');
         $this->ticket->load(['customer', 'assignee', 'messages.attachments']);

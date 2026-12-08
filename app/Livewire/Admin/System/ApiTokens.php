@@ -13,6 +13,7 @@ use App\Agovena\Audit\AuditLogger;
 use App\Livewire\Concerns\ManagesPersonalApiTokens;
 use App\Livewire\Concerns\RequiresRecentPassword;
 use App\Models\User;
+use Illuminate\Contracts\View\View;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
@@ -181,7 +182,7 @@ final class ApiTokens extends Component
         $this->confirmRecentPasswordAfterAuthorization();
     }
 
-    public function render(AdminRegistrar $admin)
+    public function render(AdminRegistrar $admin): View
     {
         $this->authorize('api.tokens');
 

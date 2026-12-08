@@ -10,6 +10,7 @@ use App\Agovena\Content\PageSlug;
 use App\Agovena\Content\SavePage;
 use App\Agovena\Content\SetSelectedPageStatus;
 use App\Models\Page;
+use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Str;
@@ -187,7 +188,7 @@ final class PagesIndex extends Component
         $this->bulkDeleteResult = $result;
     }
 
-    public function render()
+    public function render(): View
     {
         $this->authorize('pages.view');
 

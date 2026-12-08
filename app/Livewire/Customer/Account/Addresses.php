@@ -17,6 +17,7 @@ use App\Agovena\Theme\ThemeManager;
 use App\Livewire\Concerns\SuggestsAddresses;
 use App\Models\Customer;
 use App\Models\CustomerAddress;
+use Illuminate\Contracts\View\View;
 use Illuminate\Validation\Rule;
 use Livewire\Component;
 
@@ -280,7 +281,7 @@ final class Addresses extends Component
         $this->notice = __('customer.addresses.deleted');
     }
 
-    public function render(ThemeManager $themes, CustomerPropertyService $properties)
+    public function render(ThemeManager $themes, CustomerPropertyService $properties): View
     {
         $theme = $themes->active();
         /** @var Customer $customer */

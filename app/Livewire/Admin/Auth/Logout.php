@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Livewire\Admin\Auth;
 
 use App\Agovena\Auth\ConfirmsRecentPassword;
+use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Component;
 
@@ -21,7 +22,7 @@ final class Logout extends Component
         $this->redirect(route('login'), navigate: false);
     }
 
-    public function render()
+    public function render(): View
     {
         return view('livewire.admin.auth.logout');
     }

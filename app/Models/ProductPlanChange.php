@@ -26,11 +26,17 @@ class ProductPlanChange extends Model
         ];
     }
 
+    /**
+     * @return BelongsTo<Product, $this>
+     */
     public function fromProduct(): BelongsTo
     {
         return $this->belongsTo(Product::class, 'from_product_id');
     }
 
+    /**
+     * @return BelongsTo<Product, $this>
+     */
     public function toProduct(): BelongsTo
     {
         return $this->belongsTo(Product::class, 'to_product_id');

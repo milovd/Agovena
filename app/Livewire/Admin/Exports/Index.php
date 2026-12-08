@@ -8,6 +8,7 @@ use App\Agovena\Admin\AdminRegistrar;
 use App\Agovena\Exports\ExportDatasetRegistry;
 use App\Agovena\Exports\ExportFormat;
 use App\Models\User;
+use Illuminate\Contracts\View\View;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
@@ -60,7 +61,7 @@ final class Index extends Component
         ], static fn (string $value): bool => $value !== '')));
     }
 
-    public function render(AdminRegistrar $admin, ExportDatasetRegistry $registry)
+    public function render(AdminRegistrar $admin, ExportDatasetRegistry $registry): View
     {
         $this->authorize(ExportDatasetRegistry::PERMISSION);
 

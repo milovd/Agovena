@@ -6,6 +6,7 @@ namespace App\Livewire\Admin\CreditNotes;
 
 use App\Agovena\Admin\AdminRegistrar;
 use App\Models\CreditNote;
+use Illuminate\Contracts\View\View;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Livewire\Component;
 
@@ -21,7 +22,7 @@ final class Show extends Component
         $this->creditNote = $creditNote->load(['items', 'invoice', 'order', 'creator']);
     }
 
-    public function render(AdminRegistrar $admin)
+    public function render(AdminRegistrar $admin): View
     {
         $this->authorize('invoices.view');
 

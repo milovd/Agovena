@@ -9,6 +9,7 @@ use App\Agovena\Catalog\ListStorefrontProducts;
 use App\Agovena\Settings\SettingsRepository;
 use App\Agovena\Storefront\StorefrontPreferences;
 use App\Agovena\Theme\ThemeManager;
+use Illuminate\Contracts\View\View;
 use Livewire\Component;
 
 final class CatalogIndex extends Component
@@ -26,7 +27,7 @@ final class CatalogIndex extends Component
         ThemeManager $themes,
         SettingsRepository $settings,
         StorefrontPreferences $preferences,
-    ) {
+    ): View {
         $theme = $themes->active();
         $config = $themes->config($theme);
         $query = trim($this->search);

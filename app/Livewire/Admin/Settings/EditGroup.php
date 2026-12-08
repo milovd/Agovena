@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Livewire\Admin\Settings;
 
+use Illuminate\Contracts\View\View;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Livewire\Component;
 
@@ -22,7 +23,7 @@ final class EditGroup extends Component
         $this->redirect(route('admin.settings.index', ['tab' => $group]), navigate: true);
     }
 
-    public function render()
+    public function render(): View
     {
         $this->authorize('settings.view');
 

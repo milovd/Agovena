@@ -11,6 +11,7 @@ use App\Agovena\Physical\ShipmentService;
 use App\Agovena\Shipping\Contracts\CreatesCarrierShipments;
 use App\Agovena\Shipping\ShippingCarrierRegistry;
 use App\Models\Order;
+use Illuminate\Contracts\View\View;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Support\Facades\Lang;
 use Illuminate\Support\Facades\Storage;
@@ -135,7 +136,7 @@ final class OrderFulfillment extends Component
         ]);
     }
 
-    public function render()
+    public function render(): View
     {
         $this->authorize('shipping.view');
 

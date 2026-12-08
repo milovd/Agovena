@@ -6,6 +6,7 @@ namespace App\Agovena\Physical\Http\Livewire\Admin;
 
 use App\Agovena\Physical\Models\ReturnRequest;
 use App\Models\Order;
+use Illuminate\Contracts\View\View;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Livewire\Component;
 
@@ -21,7 +22,7 @@ final class OrderReturns extends Component
         $this->order = $order;
     }
 
-    public function render()
+    public function render(): View
     {
         $this->authorize('returns.view');
 

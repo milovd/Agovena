@@ -7,6 +7,7 @@ namespace App\Livewire\Admin\Notifications;
 use App\Agovena\Admin\AdminRegistrar;
 use App\Agovena\Notifications\NotificationTemplateCatalog;
 use App\Models\NotificationTemplate;
+use Illuminate\Contracts\View\View;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -120,7 +121,7 @@ final class Index extends Component
         ];
     }
 
-    public function render(AdminRegistrar $admin, NotificationTemplateCatalog $catalog)
+    public function render(AdminRegistrar $admin, NotificationTemplateCatalog $catalog): View
     {
         $this->authorize('notifications.view');
         $allDefinitions = $catalog->all();

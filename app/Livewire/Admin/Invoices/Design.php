@@ -12,6 +12,7 @@ use App\Agovena\Invoices\InvoiceDocumentView;
 use App\Agovena\Invoices\SampleInvoice;
 use App\Agovena\Settings\SettingsRepository;
 use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Contracts\View\View;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Livewire\Component;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -134,7 +135,7 @@ final class Design extends Component
         SampleInvoice $sample,
         SettingsRepository $settings,
         InvoiceDocumentView $documentView,
-    ) {
+    ): View {
         $this->authorize(self::PERMISSION);
 
         $design = $designs->design($this->design);

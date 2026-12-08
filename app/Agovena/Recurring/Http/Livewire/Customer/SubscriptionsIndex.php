@@ -11,6 +11,7 @@ use App\Agovena\Recurring\SubscriptionService;
 use App\Agovena\Theme\ThemeManager;
 use App\Models\Customer;
 use App\Models\Product;
+use Illuminate\Contracts\View\View;
 use Livewire\Component;
 
 final class SubscriptionsIndex extends Component
@@ -58,7 +59,7 @@ final class SubscriptionsIndex extends Component
         session()->flash('status', __('subscriptions::customer.cancelled'));
     }
 
-    public function render(ThemeManager $themes)
+    public function render(ThemeManager $themes): View
     {
         /** @var Customer $customer */
         $customer = authenticated_customer();

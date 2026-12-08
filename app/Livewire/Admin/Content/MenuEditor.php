@@ -13,6 +13,7 @@ use App\Models\Menu;
 use App\Models\MenuItem;
 use App\Models\Page;
 use Closure;
+use Illuminate\Contracts\View\View;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
@@ -236,7 +237,7 @@ final class MenuEditor extends Component
         $this->dispatch('customizer-preview-refresh');
     }
 
-    public function render()
+    public function render(): View
     {
         $this->authorize('navigation.view');
         $this->ensureMenus();

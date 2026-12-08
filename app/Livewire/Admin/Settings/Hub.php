@@ -13,6 +13,7 @@ use App\Agovena\Media\PublicMedia;
 use App\Agovena\Settings\SettingsFieldRules;
 use App\Agovena\Settings\SettingsRepository;
 use App\Models\Currency;
+use Illuminate\Contracts\View\View;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Support\Collection;
 use Livewire\Attributes\Locked;
@@ -170,7 +171,7 @@ final class Hub extends Component
         session()->flash('status', __('admin.settings.favicon_updated'));
     }
 
-    public function render(AdminRegistrar $admin)
+    public function render(AdminRegistrar $admin): View
     {
         $this->authorize('settings.view');
         $groups = $this->accessibleGroups($admin);

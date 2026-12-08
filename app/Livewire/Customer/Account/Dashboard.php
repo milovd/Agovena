@@ -10,11 +10,12 @@ use App\Enums\OrderStatus;
 use App\Enums\PaymentStatus;
 use App\Models\Invoice;
 use App\Models\Order;
+use Illuminate\Contracts\View\View;
 use Livewire\Component;
 
 final class Dashboard extends Component
 {
-    public function render(ThemeManager $themes, CustomerAccountOverview $overview)
+    public function render(ThemeManager $themes, CustomerAccountOverview $overview): View
     {
         $theme = $themes->active();
         $customer = authenticated_customer();

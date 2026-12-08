@@ -9,6 +9,7 @@ use App\Agovena\Auth\TotpTwoFactor;
 use App\Agovena\Theme\ThemeManager;
 use App\Livewire\Concerns\RequiresRecentPassword;
 use App\Models\User;
+use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
 use Livewire\Component;
@@ -138,7 +139,7 @@ final class Security extends Component
         session()->flash('status', __('customer.security.sessions_revoked', ['count' => $count]));
     }
 
-    public function render(ThemeManager $themes, TotpTwoFactor $totp, ManageUserSessions $sessions)
+    public function render(ThemeManager $themes, TotpTwoFactor $totp, ManageUserSessions $sessions): View
     {
         $theme = $themes->active();
         $user = $this->accountUser();

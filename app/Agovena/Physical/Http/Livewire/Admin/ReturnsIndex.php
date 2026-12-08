@@ -7,6 +7,7 @@ namespace App\Agovena\Physical\Http\Livewire\Admin;
 use App\Agovena\Admin\AdminRegistrar;
 use App\Agovena\Physical\Enums\ReturnRequestStatus;
 use App\Agovena\Physical\Models\ReturnRequest;
+use Illuminate\Contracts\View\View;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Livewire\Component;
 use Livewire\WithPagination;
@@ -28,7 +29,7 @@ final class ReturnsIndex extends Component
         $this->resetPage();
     }
 
-    public function render(AdminRegistrar $admin)
+    public function render(AdminRegistrar $admin): View
     {
         $this->authorize('returns.view');
 

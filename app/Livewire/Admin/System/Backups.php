@@ -12,6 +12,7 @@ use App\Agovena\Backups\DatabaseBackupManager;
 use App\Agovena\Operations\SchedulerHealth;
 use App\Agovena\Settings\SettingsRepository;
 use App\Livewire\Concerns\RequiresRecentPassword;
+use Illuminate\Contracts\View\View;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
@@ -237,7 +238,7 @@ final class Backups extends Component
         return $files;
     }
 
-    public function render(AdminRegistrar $admin, SchedulerHealth $scheduler)
+    public function render(AdminRegistrar $admin, SchedulerHealth $scheduler): View
     {
         $this->authorize('backups.view');
 

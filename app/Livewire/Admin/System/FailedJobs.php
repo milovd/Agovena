@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Livewire\Admin\System;
 
 use App\Agovena\Admin\AdminRegistrar;
+use Illuminate\Contracts\View\View;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
@@ -39,7 +40,7 @@ final class FailedJobs extends Component
         session()->flash('status', __('admin.failed_jobs.deleted'));
     }
 
-    public function render(AdminRegistrar $admin)
+    public function render(AdminRegistrar $admin): View
     {
         $this->authorize('jobs.view');
         $jobs = DB::table('failed_jobs')

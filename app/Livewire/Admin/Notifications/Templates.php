@@ -8,6 +8,7 @@ use App\Agovena\Admin\AdminRegistrar;
 use App\Agovena\Notifications\NotificationTemplateCatalog;
 use App\Agovena\Notifications\RendersNotificationMail;
 use App\Models\NotificationTemplate;
+use Illuminate\Contracts\View\View;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Livewire\Component;
 
@@ -138,7 +139,7 @@ final class Templates extends Component
         }
     }
 
-    public function render(AdminRegistrar $admin, NotificationTemplateCatalog $catalog)
+    public function render(AdminRegistrar $admin, NotificationTemplateCatalog $catalog): View
     {
         $this->authorize('notifications.view');
         $definition = $catalog->find($this->selected);

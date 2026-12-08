@@ -39,26 +39,41 @@ final class ReferralAttribution extends Model
         'purchased_at' => 'datetime',
     ];
 
+    /**
+     * @return BelongsTo<Order, $this>
+     */
     public function order(): BelongsTo
     {
         return $this->belongsTo(Order::class);
     }
 
+    /**
+     * @return BelongsTo<ReferralCode, $this>
+     */
     public function code(): BelongsTo
     {
         return $this->belongsTo(ReferralCode::class, 'referral_code_id');
     }
 
+    /**
+     * @return BelongsTo<ReferralVisit, $this>
+     */
     public function visit(): BelongsTo
     {
         return $this->belongsTo(ReferralVisit::class, 'referral_visit_id');
     }
 
+    /**
+     * @return BelongsTo<Customer, $this>
+     */
     public function referrer(): BelongsTo
     {
         return $this->belongsTo(Customer::class, 'referrer_customer_id');
     }
 
+    /**
+     * @return BelongsTo<Customer, $this>
+     */
     public function referred(): BelongsTo
     {
         return $this->belongsTo(Customer::class, 'referred_customer_id');

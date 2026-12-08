@@ -14,6 +14,7 @@ use App\Agovena\Store\StorePreset;
 use App\Agovena\Store\StorePresetCatalog;
 use App\Enums\PackageKind;
 use App\Livewire\Admin\Concerns\InstallsRemotePackages;
+use Illuminate\Contracts\View\View;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Url;
@@ -241,7 +242,7 @@ final class Index extends Component
         }
     }
 
-    public function render(AdminRegistrar $admin, PackageCatalog $catalog, StorePresetCatalog $presets, ModuleManager $modules, PackageUpdateChecker $updates)
+    public function render(AdminRegistrar $admin, PackageCatalog $catalog, StorePresetCatalog $presets, ModuleManager $modules, PackageUpdateChecker $updates): View
     {
         $this->authorize('modules.view');
         $groups = $this->orderGroups($this->groupModules($catalog->modules()));

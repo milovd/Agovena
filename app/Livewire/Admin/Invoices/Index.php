@@ -10,6 +10,7 @@ use App\Enums\InvoiceStatus;
 use App\Livewire\Concerns\RequiresRecentPassword;
 use App\Models\Invoice;
 use App\Models\User;
+use Illuminate\Contracts\View\View;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
@@ -85,7 +86,7 @@ final class Index extends Component
         }
     }
 
-    public function render(AdminRegistrar $admin)
+    public function render(AdminRegistrar $admin): View
     {
         $this->authorize('invoices.view');
         $query = Invoice::query()->with('order');

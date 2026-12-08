@@ -8,6 +8,7 @@ use App\Agovena\Admin\AdminRegistrar;
 use App\Agovena\Physical\Enums\ShippingMethodType;
 use App\Agovena\Physical\Models\ShippingMethod;
 use App\Agovena\Physical\Models\ShippingZone;
+use Illuminate\Contracts\View\View;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Validation\Rule;
 use Livewire\Component;
@@ -99,7 +100,7 @@ final class MethodsIndex extends Component
         session()->flash('status', __('shipping::admin.deleted'));
     }
 
-    public function render(AdminRegistrar $admin)
+    public function render(AdminRegistrar $admin): View
     {
         $this->authorize('shipping.view');
 

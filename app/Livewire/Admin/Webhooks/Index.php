@@ -11,6 +11,7 @@ use App\Agovena\Webhooks\WebhookEventCatalog;
 use App\Agovena\Webhooks\WebhookUrlValidator;
 use App\Models\WebhookDelivery;
 use App\Models\WebhookEndpoint;
+use Illuminate\Contracts\View\View;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Validation\Rule;
 use Livewire\Component;
@@ -198,7 +199,7 @@ final class Index extends Component
         ]);
     }
 
-    public function render(AdminRegistrar $admin, WebhookEventCatalog $catalog)
+    public function render(AdminRegistrar $admin, WebhookEventCatalog $catalog): View
     {
         $this->authorize('webhooks.view');
 

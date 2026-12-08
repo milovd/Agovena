@@ -11,6 +11,7 @@ use App\Agovena\Orders\OrderListStatus;
 use App\Livewire\Concerns\RequiresRecentPassword;
 use App\Models\Order;
 use App\Models\User;
+use Illuminate\Contracts\View\View;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Auth;
@@ -169,7 +170,7 @@ final class Index extends Component
         }
     }
 
-    public function render(AdminRegistrar $admin)
+    public function render(AdminRegistrar $admin): View
     {
         $this->authorize('orders.view');
         $orders = $this->visibleOrders();

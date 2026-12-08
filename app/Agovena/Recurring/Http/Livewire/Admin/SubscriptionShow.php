@@ -10,6 +10,7 @@ use App\Agovena\Recurring\DescribesSubscriptionBilling;
 use App\Agovena\Recurring\Models\Subscription;
 use App\Agovena\Recurring\SubscriptionService;
 use App\Livewire\Concerns\RequiresRecentPassword;
+use Illuminate\Contracts\View\View;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Livewire\Component;
 
@@ -77,7 +78,7 @@ final class SubscriptionShow extends Component
         session()->flash('status', __('subscriptions::admin.renewal_created', ['number' => $order->number]));
     }
 
-    public function render(AdminRegistrar $admin, DescribesSubscriptionBilling $billing)
+    public function render(AdminRegistrar $admin, DescribesSubscriptionBilling $billing): View
     {
         $this->authorize('subscriptions.view');
 

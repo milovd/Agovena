@@ -9,6 +9,7 @@ use App\Agovena\Media\ProductMedia;
 use App\Agovena\Orders\StorefrontOrderAccess;
 use App\Agovena\Theme\ThemeManager;
 use App\Models\Order;
+use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 use Livewire\Component;
 
@@ -22,7 +23,7 @@ final class OrderConfirmation extends Component
         $this->order = $order->load(['items.product.capabilities', 'items.product.images', 'payment']);
     }
 
-    public function render(ThemeManager $themes, CheckoutFinishProgress $finishProgress)
+    public function render(ThemeManager $themes, CheckoutFinishProgress $finishProgress): View
     {
         $theme = $themes->active();
 

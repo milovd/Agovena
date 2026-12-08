@@ -6,6 +6,7 @@ namespace App\Livewire\Storefront;
 
 use App\Agovena\Cart\CartService;
 use App\Agovena\Theme\ThemeManager;
+use Illuminate\Contracts\View\View;
 use Livewire\Component;
 
 final class CartPage extends Component
@@ -60,7 +61,7 @@ final class CartPage extends Component
         unset($this->quantities[$lineKey]);
     }
 
-    public function render(CartService $cart, ThemeManager $themes)
+    public function render(CartService $cart, ThemeManager $themes): View
     {
         $theme = $themes->active();
         $lines = $cart->pricedLines();

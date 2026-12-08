@@ -10,6 +10,7 @@ use App\Agovena\Theme\ThemeManager;
 use App\Enums\OrderStatus;
 use App\Models\Customer;
 use App\Models\Order;
+use Illuminate\Contracts\View\View;
 use Livewire\Component;
 
 final class ReturnsIndex extends Component
@@ -26,7 +27,7 @@ final class ReturnsIndex extends Component
         session()->flash('status', __('shipping::returns.customer_cancelled'));
     }
 
-    public function render(ThemeManager $themes, ReturnRequestService $returns)
+    public function render(ThemeManager $themes, ReturnRequestService $returns): View
     {
         /** @var Customer $customer */
         $customer = authenticated_customer();

@@ -9,6 +9,7 @@ use App\Agovena\Support\TicketAttachmentPolicy;
 use App\Agovena\Theme\ThemeManager;
 use App\Enums\TicketPriority;
 use App\Models\Customer;
+use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -110,7 +111,7 @@ final class TicketCreate extends Component
         $this->attachments = array_values($this->attachments);
     }
 
-    public function render(ThemeManager $themes)
+    public function render(ThemeManager $themes): View
     {
         $theme = $themes->active();
         /** @var Customer $customer */

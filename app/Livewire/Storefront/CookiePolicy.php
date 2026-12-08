@@ -5,11 +5,12 @@ declare(strict_types=1);
 namespace App\Livewire\Storefront;
 
 use App\Agovena\Theme\ThemeManager;
+use Illuminate\Contracts\View\View;
 use Livewire\Component;
 
 final class CookiePolicy extends Component
 {
-    public function render(ThemeManager $themes)
+    public function render(ThemeManager $themes): View
     {
         $theme = $themes->active();
         $config = $themes->config($theme);

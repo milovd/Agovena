@@ -24,6 +24,7 @@ use App\Models\Currency;
 use App\Models\Product;
 use App\Models\ProvisioningServer;
 use App\Support\MoneyFormatter;
+use Illuminate\Contracts\View\View;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -523,7 +524,7 @@ final class Edit extends Component
         return app(SaveProductCapabilities::class)->providerSettingDefinitions($this->providerKey);
     }
 
-    public function render(AdminRegistrar $admin, DeleteProduct $delete, ProductCapabilityRegistry $capabilities)
+    public function render(AdminRegistrar $admin, DeleteProduct $delete, ProductCapabilityRegistry $capabilities): View
     {
         $this->authorize('products.update');
         $provisioners = collect(app(ProvisionerRegistry::class)->all())

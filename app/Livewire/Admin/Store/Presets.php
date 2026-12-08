@@ -8,6 +8,7 @@ use App\Agovena\Admin\AdminRegistrar;
 use App\Agovena\Modules\ModuleManager;
 use App\Agovena\Store\ApplyStorePresets;
 use App\Agovena\Store\StorePresetCatalog;
+use Illuminate\Contracts\View\View;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Livewire\Component;
 
@@ -38,7 +39,7 @@ final class Presets extends Component
         );
     }
 
-    public function render(AdminRegistrar $admin, StorePresetCatalog $catalog, ModuleManager $modules)
+    public function render(AdminRegistrar $admin, StorePresetCatalog $catalog, ModuleManager $modules): View
     {
         $this->authorize('modules.manage');
         $rows = [];

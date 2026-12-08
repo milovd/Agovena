@@ -8,6 +8,7 @@ use App\Agovena\Catalog\ListStorefrontProducts;
 use App\Agovena\Storefront\StorefrontPreferences;
 use App\Agovena\Theme\ThemeManager;
 use App\Models\Category;
+use Illuminate\Contracts\View\View;
 use Livewire\Component;
 
 final class CategoryShow extends Component
@@ -25,7 +26,7 @@ final class CategoryShow extends Component
         $this->sort = (string) request()->query('sort', 'name');
     }
 
-    public function render(ListStorefrontProducts $list, ThemeManager $themes, StorefrontPreferences $preferences)
+    public function render(ListStorefrontProducts $list, ThemeManager $themes, StorefrontPreferences $preferences): View
     {
         $theme = $themes->active();
         $config = $themes->config($theme);

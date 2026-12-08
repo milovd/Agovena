@@ -7,6 +7,7 @@ namespace App\Livewire\Auth;
 use App\Agovena\Auth\TotpTwoFactor;
 use App\Agovena\Theme\ThemeManager;
 use App\Models\User;
+use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
@@ -87,7 +88,7 @@ final class TwoFactorChallenge extends Component
         $this->resetValidation();
     }
 
-    public function render(ThemeManager $themes)
+    public function render(ThemeManager $themes): View
     {
         $theme = $themes->active();
 

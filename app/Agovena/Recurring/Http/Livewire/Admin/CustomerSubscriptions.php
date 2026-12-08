@@ -6,6 +6,7 @@ namespace App\Agovena\Recurring\Http\Livewire\Admin;
 
 use App\Agovena\Recurring\Models\Subscription;
 use App\Models\Customer;
+use Illuminate\Contracts\View\View;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Livewire\Component;
 
@@ -21,7 +22,7 @@ final class CustomerSubscriptions extends Component
         $this->customer = $customer;
     }
 
-    public function render()
+    public function render(): View
     {
         $this->authorize('subscriptions.view');
 

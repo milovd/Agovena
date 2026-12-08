@@ -7,6 +7,7 @@ namespace App\Livewire\Admin\System;
 use App\Agovena\Admin\AdminRegistrar;
 use App\Agovena\Maintenance\MaintenanceMode;
 use Carbon\CarbonImmutable;
+use Illuminate\Contracts\View\View;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Livewire\Component;
 
@@ -73,7 +74,7 @@ final class Maintenance extends Component
         return (string) config('app.timezone', 'UTC');
     }
 
-    public function render(AdminRegistrar $admin, MaintenanceMode $maintenance)
+    public function render(AdminRegistrar $admin, MaintenanceMode $maintenance): View
     {
         $this->authorize(MaintenanceMode::PERMISSION);
 

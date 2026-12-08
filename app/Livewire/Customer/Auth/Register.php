@@ -8,6 +8,7 @@ use App\Agovena\Customer\CustomerRegistration;
 use App\Agovena\Customer\Properties\CustomerPropertyService;
 use App\Agovena\Customer\RegisterCustomer;
 use App\Agovena\Theme\ThemeManager;
+use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rules\Password;
 use Livewire\Component;
@@ -81,7 +82,7 @@ final class Register extends Component
         $this->redirect(route('customer.verification.notice'), navigate: true);
     }
 
-    public function render(ThemeManager $themes, CustomerPropertyService $properties)
+    public function render(ThemeManager $themes, CustomerPropertyService $properties): View
     {
         $theme = $themes->active();
 

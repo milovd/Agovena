@@ -7,6 +7,7 @@ namespace App\Livewire\Customer\Account;
 use App\Agovena\Theme\ThemeManager;
 use App\Models\Invoice;
 use App\Models\Order;
+use Illuminate\Contracts\View\View;
 use Livewire\Component;
 
 final class InvoiceShow extends Component
@@ -39,7 +40,7 @@ final class InvoiceShow extends Component
         $this->invoice = $this->invoice->fresh(['items', 'order.payment', 'creditNotes']) ?? $this->invoice;
     }
 
-    public function render(ThemeManager $themes)
+    public function render(ThemeManager $themes): View
     {
         $theme = $themes->active();
 

@@ -18,6 +18,7 @@ use App\Models\Category;
 use App\Models\Currency;
 use App\Models\ProvisioningServer;
 use App\Support\MoneyFormatter;
+use Illuminate\Contracts\View\View;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -272,7 +273,7 @@ final class Create extends Component
         }
     }
 
-    public function render(AdminRegistrar $admin)
+    public function render(AdminRegistrar $admin): View
     {
         $this->authorize('products.create');
         $provisioningServers = $this->canConfigureProvisioning()

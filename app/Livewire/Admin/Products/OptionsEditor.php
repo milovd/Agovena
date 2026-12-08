@@ -10,6 +10,7 @@ use App\Enums\ProductOptionType;
 use App\Models\Product;
 use App\Models\ProductOption;
 use App\Models\ProductOptionChoice;
+use Illuminate\Contracts\View\View;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Locked;
@@ -242,7 +243,7 @@ final class OptionsEditor extends Component
         $this->resetForm();
     }
 
-    public function render(ConfigurableProductOptionResolver $configurableOptions)
+    public function render(ConfigurableProductOptionResolver $configurableOptions): View
     {
         $this->authorize('products.update');
         $product = Product::query()->with('capabilities')->findOrFail($this->productId);

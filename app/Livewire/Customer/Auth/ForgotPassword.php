@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Livewire\Customer\Auth;
 
 use App\Agovena\Theme\ThemeManager;
+use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Validation\ValidationException;
@@ -42,7 +43,7 @@ final class ForgotPassword extends Component
         $this->status = __($status);
     }
 
-    public function render(ThemeManager $themes)
+    public function render(ThemeManager $themes): View
     {
         $theme = $themes->active();
 

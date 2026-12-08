@@ -8,6 +8,7 @@ use App\Agovena\Content\PageBodySanitizer;
 use App\Agovena\Content\PageSlug;
 use App\Agovena\Content\SavePageWithImages;
 use App\Models\Page;
+use Illuminate\Contracts\View\View;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -142,7 +143,7 @@ final class PageForm extends Component
         ];
     }
 
-    public function render()
+    public function render(): View
     {
         $this->authorize('pages.manage');
 

@@ -7,6 +7,7 @@ namespace App\Livewire\Admin;
 use App\Agovena\Admin\AdminRegistrar;
 use App\Agovena\Admin\DashboardMetrics;
 use App\Agovena\Admin\GettingStartedChecklist;
+use Illuminate\Contracts\View\View;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Livewire\Component;
 
@@ -47,7 +48,7 @@ final class Dashboard extends Component
         $this->chartRange = $range;
     }
 
-    public function render(AdminRegistrar $admin, GettingStartedChecklist $gettingStarted, DashboardMetrics $metrics)
+    public function render(AdminRegistrar $admin, GettingStartedChecklist $gettingStarted, DashboardMetrics $metrics): View
     {
         $this->authorize('dashboard.view');
         $this->normalizeChartState();

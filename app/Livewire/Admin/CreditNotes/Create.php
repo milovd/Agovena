@@ -9,6 +9,7 @@ use App\Agovena\Invoices\IssueCreditNote;
 use App\Livewire\Concerns\RequiresRecentPassword;
 use App\Models\Invoice;
 use App\Models\User;
+use Illuminate\Contracts\View\View;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Component;
@@ -72,7 +73,7 @@ final class Create extends Component
         return $this->redirect(route('admin.credit-notes.show', $creditNote), navigate: true);
     }
 
-    public function render(AdminRegistrar $admin)
+    public function render(AdminRegistrar $admin): View
     {
         $this->authorize('invoices.credit');
         $this->invoice->loadMissing('items');

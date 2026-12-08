@@ -42,6 +42,7 @@ use App\Enums\PaymentStatus;
 use App\Livewire\Concerns\SuggestsAddresses;
 use App\Models\Customer;
 use App\Models\CustomerAddress;
+use Illuminate\Contracts\View\View;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Auth;
@@ -573,7 +574,7 @@ final class CheckoutPage extends Component
         CartRequirementComposer $composer,
         CustomerPropertyService $properties,
         CheckoutFlow $flow,
-    ) {
+    ): View {
         $theme = $themes->active();
         $lines = $cart->pricedLines();
         $subtotal = $cart->subtotalOf($lines);

@@ -6,6 +6,7 @@ namespace App\Livewire\Admin\System;
 
 use App\Agovena\Admin\AdminRegistrar;
 use App\Agovena\Operations\CronStatistics as CronStatisticsService;
+use Illuminate\Contracts\View\View;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Livewire\Component;
 
@@ -20,7 +21,7 @@ final class CronStatistics extends Component
         $this->authorize('settings.view');
     }
 
-    public function render(AdminRegistrar $admin, CronStatisticsService $statistics)
+    public function render(AdminRegistrar $admin, CronStatisticsService $statistics): View
     {
         $this->authorize('settings.view');
 

@@ -11,6 +11,7 @@ use App\Models\ReferralAttribution;
 use App\Models\ReferralCode;
 use App\Models\ReferralVisit;
 use Carbon\Carbon;
+use Illuminate\Contracts\View\View;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Livewire\Component;
 
@@ -175,7 +176,7 @@ final class Index extends Component
         session()->flash('status', __('admin.referrals.activated'));
     }
 
-    public function render(ReferralService $referrals)
+    public function render(ReferralService $referrals): View
     {
         $this->authorize('referrals.view');
 

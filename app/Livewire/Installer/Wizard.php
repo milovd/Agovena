@@ -12,6 +12,7 @@ use App\Agovena\Installation\InstallRequest;
 use App\Agovena\Store\StorePresetCatalog;
 use App\Agovena\Theme\ThemeManager;
 use App\Models\Currency;
+use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rules\Password;
 use Livewire\Component;
@@ -187,7 +188,7 @@ final class Wizard extends Component
         }
     }
 
-    public function render(InstallationRequirements $requirements, ThemeManager $themes, StorePresetCatalog $catalog)
+    public function render(InstallationRequirements $requirements, ThemeManager $themes, StorePresetCatalog $catalog): View
     {
         $locales = config('agovena.locales', ['en' => 'English']);
         $currencies = Currency::query()->where('is_active', true)->orderBy('code')->get();

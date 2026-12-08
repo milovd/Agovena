@@ -14,6 +14,7 @@ use App\Agovena\Theme\ThemeManager;
 use App\Models\Customer;
 use App\Models\Product;
 use App\Models\ProductPlanChangeRequest;
+use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Livewire\Component;
@@ -81,7 +82,7 @@ final class SubscriptionShow extends Component
         session()->flash('status', __('subscriptions::customer.resumed'));
     }
 
-    public function render(ThemeManager $themes)
+    public function render(ThemeManager $themes): View
     {
         /** @var Customer $customer */
         $customer = authenticated_customer();

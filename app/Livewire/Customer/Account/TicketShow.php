@@ -10,6 +10,7 @@ use App\Agovena\Theme\ThemeManager;
 use App\Enums\TicketStatus;
 use App\Models\Customer;
 use App\Models\Ticket;
+use Illuminate\Contracts\View\View;
 use Livewire\Component;
 use Livewire\WithFileUploads;
 
@@ -64,7 +65,7 @@ final class TicketShow extends Component
         $this->attachments = array_values($this->attachments);
     }
 
-    public function render(ThemeManager $themes)
+    public function render(ThemeManager $themes): View
     {
         $theme = $themes->active();
         $this->ticket->load([

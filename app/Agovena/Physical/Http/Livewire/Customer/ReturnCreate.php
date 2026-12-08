@@ -9,6 +9,7 @@ use App\Agovena\Theme\ThemeManager;
 use App\Models\Customer;
 use App\Models\Order;
 use App\Models\OrderItem;
+use Illuminate\Contracts\View\View;
 use Illuminate\Validation\ValidationException;
 use Livewire\Component;
 
@@ -58,7 +59,7 @@ final class ReturnCreate extends Component
         $this->redirectRoute('customer.returns');
     }
 
-    public function render(ThemeManager $themes, ReturnRequestService $returns)
+    public function render(ThemeManager $themes, ReturnRequestService $returns): View
     {
         $lines = $returns->eligibleItems($this->order)
             ->map(static fn (OrderItem $item): array => [

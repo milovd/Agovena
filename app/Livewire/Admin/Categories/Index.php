@@ -12,6 +12,7 @@ use App\Agovena\Media\ImageVariants;
 use App\Agovena\Media\PublicMedia;
 use App\Agovena\Storefront\StorefrontPreferences;
 use App\Models\Category;
+use Illuminate\Contracts\View\View;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Str;
@@ -262,7 +263,7 @@ final class Index extends Component
         $this->resetForm();
     }
 
-    public function render(AdminRegistrar $admin)
+    public function render(AdminRegistrar $admin): View
     {
         $this->authorize('categories.view');
 

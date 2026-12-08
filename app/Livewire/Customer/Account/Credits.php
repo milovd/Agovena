@@ -9,6 +9,7 @@ use App\Agovena\Money\Money;
 use App\Agovena\Theme\ThemeManager;
 use App\Models\Customer;
 use App\Models\CustomerCreditAccount;
+use Illuminate\Contracts\View\View;
 use Livewire\Component;
 use Livewire\WithPagination;
 
@@ -16,7 +17,7 @@ final class Credits extends Component
 {
     use WithPagination;
 
-    public function render(ThemeManager $themes, CustomerCreditLedger $ledger)
+    public function render(ThemeManager $themes, CustomerCreditLedger $ledger): View
     {
         $theme = $themes->active();
         /** @var Customer $customer */

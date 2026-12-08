@@ -15,6 +15,7 @@ use App\Agovena\Notifications\BackInStockNotifier;
 use App\Agovena\Settings\SettingsRepository;
 use App\Agovena\Theme\ThemeManager;
 use App\Models\Product;
+use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\ValidationException;
 use Livewire\Component;
@@ -88,7 +89,7 @@ final class ProductShow extends Component
         ThemeManager $themes,
         ProductOptionPricer $pricer,
         ProductCapabilityRegistry $capabilities,
-    ) {
+    ): View {
         $theme = $themes->active();
         $config = $themes->config($theme);
         $product = $get->handle($this->slug);
