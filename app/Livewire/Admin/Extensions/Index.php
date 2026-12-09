@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Livewire\Admin\Extensions;
 
 use App\Agovena\Admin\AdminRegistrar;
+use App\Agovena\Audit\AuditLogger;
+use App\Agovena\Audit\PackageAuditTrail;
 use App\Agovena\Extensions\ExtensionCategory;
 use App\Agovena\Extensions\ExtensionManager;
 use App\Agovena\Extensions\ExtensionManifest;
@@ -110,8 +112,9 @@ final class Index extends Component
         $this->authorize('extensions.manage');
 
         try {
-            $extensions->enable($extensionId);
+            $record = $extensions->enable($extensionId);
             $sync(force: true);
+            app(PackageAuditTrail::class)->record('package.enabled', PackageKind::Extension, $extensionId, $record);
             session()->flash('status', __('admin.extensions.flash.enabled', ['extension' => $extensionId]));
         } catch (ValidationException $e) {
             session()->flash('error', $e->errors()['extension'][0] ?? $e->getMessage());
@@ -123,8 +126,9 @@ final class Index extends Component
         $this->authorize('extensions.manage');
 
         try {
-            $extensions->disable($extensionId);
+            $record = $extensions->disable($extensionId);
             $sync(force: true);
+            app(PackageAuditTrail::class)->record('package.disabled', PackageKind::Extension, $extensionId, $record);
             session()->flash('status', __('admin.extensions.flash.disabled', ['extension' => $extensionId]));
         } catch (ValidationException $e) {
             session()->flash('error', $e->errors()['extension'][0] ?? $e->getMessage());
@@ -136,7 +140,8 @@ final class Index extends Component
         $this->authorize('extensions.manage');
 
         try {
-            $extensions->install($extensionId);
+            $record = $extensions->install($extensionId);
+            app(PackageAuditTrail::class)->record('package.installed', PackageKind::Extension, $extensionId, $record);
             session()->flash('status', __('admin.extensions.flash.installed', ['extension' => $extensionId]));
         } catch (ValidationException $e) {
             session()->flash('error', $e->errors()['extension'][0] ?? $e->getMessage());
@@ -244,6 +249,8 @@ final class Index extends Component
             return;
         }
 
+        $changed = [];
+        $encrypted = [];
         foreach ($manifest->settings as $definition) {
             $key = $definition['key'];
             $secret = (bool) ($definition['secret'] ?? false);
@@ -266,8 +273,22 @@ final class Index extends Component
                 }
                 $value = implode(',', array_values(array_unique($selected)));
             }
+            if ($secret) {
+                $changed[] = $key;
+                $encrypted[] = $key;
+            } elseif ($this->settingValueChanged($settings->get($this->settingsExtensionId, $key), $value)) {
+                $changed[] = $key;
+            }
             $settings->set($this->settingsExtensionId, $key, $value, $secret);
         }
+
+        // Keys only: setting values (and certainly secrets) stay out of the audit log.
+        app(AuditLogger::class)->log('extension.settings_updated', null, [
+            'extension' => $this->settingsExtensionId,
+            'changed' => $changed,
+            'encrypted' => $encrypted,
+            'connection_target_changed' => $targetChanged,
+        ]);
 
         session()->flash('status', __('admin.extensions.flash.settings_saved'));
         $this->closeSettings();
@@ -337,6 +358,15 @@ final class Index extends Component
         }
 
         return false;
+    }
+
+    private function settingValueChanged(mixed $stored, mixed $value): bool
+    {
+        if (is_bool($stored) || is_bool($value)) {
+            return filter_var($stored, FILTER_VALIDATE_BOOLEAN) !== filter_var($value, FILTER_VALIDATE_BOOLEAN);
+        }
+
+        return $this->normalisedConnectionTargetValue($stored, false) !== $this->normalisedConnectionTargetValue($value, false);
     }
 
     private function normalisedConnectionTargetValue(mixed $value, bool $boolean): ?string

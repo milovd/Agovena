@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Livewire\Admin\System;
 
 use App\Agovena\Admin\AdminRegistrar;
+use App\Agovena\Audit\AuditLogger;
 use App\Agovena\Backups\BackupActionResult;
 use App\Agovena\Backups\BackupManager;
 use App\Agovena\Backups\BackupSchedule;
@@ -54,6 +55,7 @@ final class Backups extends Component
 
         $result = $backupManager->backupConfiguredDatabase();
         if ($result->success) {
+            app(AuditLogger::class)->log('backup.created', null, ['backup' => basename((string) $result->path)]);
             $this->lastResult = 'success';
             session()->flash('status', __('admin.backups.created'));
 
@@ -95,10 +97,12 @@ final class Backups extends Component
             return;
         }
 
-        $this->reportAction(
-            $backupManager->deleteBackup($path),
-            __('admin.backups.deleted'),
-        );
+        $result = $backupManager->deleteBackup($path);
+        if ($result->success) {
+            app(AuditLogger::class)->log('backup.deleted', null, ['backup' => basename($path)]);
+        }
+
+        $this->reportAction($result, __('admin.backups.deleted'));
     }
 
     /**
@@ -138,6 +142,7 @@ final class Backups extends Component
                 continue;
             }
             if ($backupManager->deleteBackup($path)->success) {
+                app(AuditLogger::class)->log('backup.deleted', null, ['backup' => basename($path), 'bulk' => true]);
                 $result['deleted']++;
             } else {
                 $result['kept']++;
@@ -166,10 +171,18 @@ final class Backups extends Component
             return;
         }
 
-        $this->reportAction(
-            $backupManager->restoreBackup($path),
-            __('admin.backups.restored'),
-        );
+        $result = $backupManager->restoreBackup($path);
+        // Written after the restore, so the entry lands in the restored database.
+        if ($result->success) {
+            app(AuditLogger::class)->log('backup.restored', null, ['backup' => basename($path)]);
+        } else {
+            app(AuditLogger::class)->log('backup.restore_failed', null, [
+                'backup' => basename($path),
+                'error_code' => $result->errorCode ?? 'unknown',
+            ], outcome: 'failure');
+        }
+
+        $this->reportAction($result, __('admin.backups.restored'));
     }
 
     public function confirmRecentPassword(): void

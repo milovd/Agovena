@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Agovena\Packages;
 
+use App\Agovena\Audit\PackageAuditTrail;
 use App\Agovena\Extensions\ExtensionManager;
 use App\Agovena\Extensions\ExtensionSettingsRepository;
 use App\Agovena\Modules\ModuleManager;
@@ -57,6 +58,7 @@ final class PackageInstaller
         private readonly ExtensionManager $extensions,
         private readonly ExtensionSettingsRepository $extensionSettings,
         private readonly PackageMigrationRunner $migrations,
+        private readonly PackageAuditTrail $audit,
     ) {
         // Collaborators are wired by hand so stateful ones (Composer lock handle,
         // materialization states) exist exactly once per installer instance.
@@ -83,10 +85,16 @@ final class PackageInstaller
 
     public function install(PackageSource $source, ?string $expectedAgovenaId = null): AgovenaPackage
     {
-        return $this->locks->withPackageLock(
+        $package = $this->locks->withPackageLock(
             'global:package-operation',
             fn (): AgovenaPackage => $this->installUnlocked($source, $expectedAgovenaId),
         );
+
+        $this->audit->record('package.installed', $package->kind, $package->agovena_id, $package, [
+            'source' => $package->source_type->value,
+        ], $package->installed_version);
+
+        return $package;
     }
 
     public function recover(): void
@@ -290,9 +298,11 @@ final class PackageInstaller
      */
     public function update(PackageKind $kind, string $agovenaId, ?string $monorepoRef = null): AgovenaPackage
     {
-        return $this->locks->withPackageLock('global:package-operation', function () use ($kind, $agovenaId, $monorepoRef): AgovenaPackage {
+        $previousVersion = null;
+        $updated = $this->locks->withPackageLock('global:package-operation', function () use ($kind, $agovenaId, $monorepoRef, &$previousVersion): AgovenaPackage {
             $this->journal->recoverPendingPackageOperations();
             $package = $this->requirePackage($kind, $agovenaId);
+            $previousVersion = $package->installed_version;
             if ($package->is_bundled || $package->source_type === PackageSourceType::Bundled) {
                 throw ValidationException::withMessages([
                     'package' => __('admin.packages.cannot_update_bundled'),
@@ -316,6 +326,12 @@ final class PackageInstaller
 
             return $this->installUnlocked($source, expectedAgovenaId: $agovenaId);
         });
+
+        $this->audit->record('package.updated', $kind, $agovenaId, $updated, [
+            'previous_version' => $previousVersion,
+        ], $updated->installed_version);
+
+        return $updated;
     }
 
     /**
@@ -333,6 +349,8 @@ final class PackageInstaller
             $this->journal->recoverPendingPackageOperations();
             $this->uninstallUnlocked($kind, $agovenaId, purgeFiles: false);
         });
+
+        $this->audit->record('package.uninstalled', $kind, $agovenaId, $this->findPackage($kind, $agovenaId));
     }
 
     private function uninstallUnlocked(PackageKind $kind, string $agovenaId, bool $purgeFiles = false): void
@@ -368,9 +386,20 @@ final class PackageInstaller
      */
     public function purge(PackageKind $kind, string $agovenaId): void
     {
+        $package = $this->findPackage($kind, $agovenaId);
         $this->locks->withPackageLock('global:package-operation', function () use ($kind, $agovenaId): void {
             $this->purgeUnlocked($kind, $agovenaId);
         });
+
+        $this->audit->record('package.purged', $kind, $agovenaId, $package, version: $package?->installed_version);
+    }
+
+    private function findPackage(PackageKind $kind, string $agovenaId): ?AgovenaPackage
+    {
+        return AgovenaPackage::query()
+            ->where('kind', $kind)
+            ->where('agovena_id', $agovenaId)
+            ->first();
     }
 
     private function purgeUnlocked(PackageKind $kind, string $agovenaId): void

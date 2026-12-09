@@ -7,6 +7,7 @@ namespace App\Livewire\Admin\Settings;
 use App\Agovena\Admin\AdminRegistrar;
 use App\Agovena\Admin\SettingsField;
 use App\Agovena\Admin\SettingsGroup;
+use App\Agovena\Audit\AuditLogger;
 use App\Agovena\Mail\ApplyMailSettings;
 use App\Agovena\Media\ImageVariants;
 use App\Agovena\Media\PublicMedia;
@@ -97,6 +98,9 @@ final class Hub extends Component
 
         $this->validate($rules);
 
+        $before = [];
+        $after = [];
+        $encrypted = [];
         foreach ($fields as $field) {
             if ($field->type === 'image') {
                 $upload = $this->uploads[$field->key] ?? null;
@@ -104,6 +108,10 @@ final class Hub extends Component
                     $path = $upload->store('branding', 'public');
                     $previous = $settings->get($field->group, $field->key);
                     $settings->set($field->group, $field->key, $path);
+                    if ($previous !== $path) {
+                        $before[$field->key] = $previous;
+                        $after[$field->key] = $path;
+                    }
                     if (is_string($path)) {
                         app(ImageVariants::class)->queue($path);
                     }
@@ -122,13 +130,20 @@ final class Hub extends Component
             }
 
             if ($field->type === 'password') {
-                $this->saveSecret($settings, $field);
+                if ($this->saveSecret($settings, $field)) {
+                    $encrypted[] = $field->key;
+                }
 
                 continue;
             }
 
             $value = app(SettingsFieldRules::class)->cast($field, $this->values[$field->key] ?? $field->default);
+            $previous = $settings->get($field->group, $field->key, $field->default);
             $settings->set($field->group, $field->key, $value);
+            if ($previous !== $value) {
+                $before[$field->key] = $previous;
+                $after[$field->key] = $value;
+            }
         }
 
         if ($this->tab === 'branding' && $this->useLogoAsFavicon && filled($this->values['logo_path'] ?? null) && empty($this->uploads['logo_path'])) {
@@ -139,26 +154,40 @@ final class Hub extends Component
             app(ApplyMailSettings::class)();
         }
 
+        if ($before !== [] || $encrypted !== []) {
+            // Same entry as the management API writes; secrets are named, never stored.
+            app(AuditLogger::class)->log('settings.updated', null, [
+                'group' => $definition->id,
+                'source' => 'admin',
+                'encrypted' => $encrypted,
+            ], $before, $after);
+        }
+
         session()->flash('status', __('admin.settings.saved', ['group' => __($definition->label)]));
     }
 
     /**
      * Empty input keeps the stored secret; only the explicit clear option removes it.
      */
-    private function saveSecret(SettingsRepository $settings, SettingsField $field): void
+    private function saveSecret(SettingsRepository $settings, SettingsField $field): bool
     {
         $value = $this->values[$field->key] ?? '';
         $value = is_string($value) ? trim($value) : '';
+        $changed = false;
 
         if ($this->clearSecrets[$field->key] ?? false) {
+            $changed = $this->configuredSecrets[$field->key] ?? false;
             $settings->setSecret($field->group, $field->key, null);
         } elseif ($value !== '') {
+            $changed = true;
             $settings->setSecret($field->group, $field->key, $value);
         }
 
         $this->values[$field->key] = '';
         $this->clearSecrets[$field->key] = false;
         $this->configuredSecrets[$field->key] = $settings->getSecret($field->group, $field->key) !== null;
+
+        return $changed;
     }
 
     public function useCurrentLogoAsFavicon(SettingsRepository $settings): void

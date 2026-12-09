@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Agovena\Store;
 
+use App\Agovena\Audit\PackageAuditTrail;
 use App\Agovena\Modules\ModuleManager;
 use App\Agovena\Permissions\SyncRegisteredPermissions;
 use App\Agovena\Settings\SettingsRepository;
+use App\Enums\PackageKind;
 use Illuminate\Validation\ValidationException;
 
 final class ApplyStorePresets
@@ -16,6 +18,7 @@ final class ApplyStorePresets
         private readonly ModuleManager $modules,
         private readonly SettingsRepository $settings,
         private readonly SyncRegisteredPermissions $syncPermissions,
+        private readonly PackageAuditTrail $audit,
     ) {}
 
     /**
@@ -43,10 +46,7 @@ final class ApplyStorePresets
             if ($this->modules->manifest($moduleId) === null) {
                 continue;
             }
-            if (! $this->modules->isInstalled($moduleId)) {
-                $this->modules->install($moduleId);
-            }
-            $this->modules->enable($moduleId);
+            $this->installAndEnable($moduleId, ['presets' => $selectedPresets]);
             $enabled[] = $moduleId;
         }
 
@@ -93,11 +93,7 @@ final class ApplyStorePresets
                 continue;
             }
 
-            if (! $this->modules->isInstalled($moduleId)) {
-                $this->modules->install($moduleId);
-            }
-
-            $this->modules->enable($moduleId);
+            $this->installAndEnable($moduleId, ['preset' => $presetId]);
             $enabled[] = $moduleId;
         }
 
@@ -133,11 +129,7 @@ final class ApplyStorePresets
             return false;
         }
 
-        if (! $this->modules->isInstalled($moduleId)) {
-            $this->modules->install($moduleId);
-        }
-
-        $this->modules->enable($moduleId);
+        $this->installAndEnable($moduleId, ['preset' => 'custom']);
         ($this->syncPermissions)(force: true);
 
         return true;
@@ -189,7 +181,8 @@ final class ApplyStorePresets
                 continue;
             }
 
-            $this->modules->disable($moduleId);
+            $record = $this->modules->disable($moduleId);
+            $this->audit->record('package.disabled', PackageKind::Module, $moduleId, $record, ['preset' => $presetId]);
             $disabled[] = $moduleId;
         }
 
@@ -201,6 +194,20 @@ final class ApplyStorePresets
         }
 
         return $disabled;
+    }
+
+    /**
+     * @param  array<string, mixed>  $auditContext  Which preset choice caused the change
+     */
+    private function installAndEnable(string $moduleId, array $auditContext): void
+    {
+        if (! $this->modules->isInstalled($moduleId)) {
+            $record = $this->modules->install($moduleId);
+            $this->audit->record('package.installed', PackageKind::Module, $moduleId, $record, $auditContext);
+        }
+
+        $record = $this->modules->enable($moduleId);
+        $this->audit->record('package.enabled', PackageKind::Module, $moduleId, $record, $auditContext);
     }
 
     /** @return list<string> */

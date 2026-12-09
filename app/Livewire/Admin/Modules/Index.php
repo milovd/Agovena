@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Livewire\Admin\Modules;
 
 use App\Agovena\Admin\AdminRegistrar;
+use App\Agovena\Audit\PackageAuditTrail;
 use App\Agovena\Modules\ModuleManager;
 use App\Agovena\Packages\PackageCatalog;
 use App\Agovena\Packages\PackageUpdateChecker;
@@ -69,8 +70,9 @@ final class Index extends Component
         $this->authorize('modules.manage');
 
         try {
-            $modules->enable($moduleId);
+            $record = $modules->enable($moduleId);
             $sync(force: true);
+            app(PackageAuditTrail::class)->record('package.enabled', PackageKind::Module, $moduleId, $record);
             session()->flash('status', __('admin.modules.flash.enabled', ['module' => $moduleId]));
         } catch (ValidationException $e) {
             session()->flash('error', $e->errors()['module'][0] ?? $e->getMessage());
@@ -82,8 +84,9 @@ final class Index extends Component
         $this->authorize('modules.manage');
 
         try {
-            $modules->disable($moduleId);
+            $record = $modules->disable($moduleId);
             $sync(force: true);
+            app(PackageAuditTrail::class)->record('package.disabled', PackageKind::Module, $moduleId, $record);
             session()->flash('status', __('admin.modules.flash.disabled', ['module' => $moduleId]));
         } catch (ValidationException $e) {
             session()->flash('error', $e->errors()['module'][0] ?? $e->getMessage());
@@ -95,7 +98,8 @@ final class Index extends Component
         $this->authorize('modules.manage');
 
         try {
-            $modules->install($moduleId);
+            $record = $modules->install($moduleId);
+            app(PackageAuditTrail::class)->record('package.installed', PackageKind::Module, $moduleId, $record);
             session()->flash('status', __('admin.modules.flash.installed', ['module' => $moduleId]));
         } catch (ValidationException $e) {
             session()->flash('error', $e->errors()['module'][0] ?? $e->getMessage());
@@ -216,7 +220,8 @@ final class Index extends Component
 
             try {
                 if (! $row['installed']) {
-                    $modules->install($moduleId);
+                    $record = $modules->install($moduleId);
+                    app(PackageAuditTrail::class)->record('package.installed', PackageKind::Module, $moduleId, $record);
                 }
 
                 if ($apply->installCustomModule($moduleId, $this->selectedPresets, $this->customModuleIds)) {
