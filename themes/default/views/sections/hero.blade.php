@@ -139,7 +139,8 @@
     <div class="store-hero__bento">
         @if ($spotlight !== null)
             <a class="store-hero__tile store-hero__tile--spotlight" href="{{ $spotlight['href'] }}">
-                <x-ag.image class="store-hero__cover" :src="$spotlight['image']" sizes="(min-width: 960px) 24rem, (min-width: 640px) 55vw, 90vw" alt="" loading="eager" fetchpriority="high" />
+                {{-- The cover fills the tile (object-fit: cover). Box ratios per sizes entry are the narrowest measured: at most 22rem x 23rem from 900px, 60vw x 20.25rem from 640px, 16rem high below. --}}
+                <x-ag.image class="store-hero__cover" :src="$spotlight['image']" sizes="(min-width: 900px) 22rem, (min-width: 640px) 60vw, 100vw" :cover-ratio="[0.95, 1.15, 1.2]" alt="" loading="eager" fetchpriority="high" />
                 <span class="store-hero__tile-foot">
                     @if (isset($spotlight['category']))
                         <span class="store-hero__tile-title">{{ $spotlight['title'] }}</span>
@@ -165,7 +166,8 @@
             @endphp
             <a class="store-hero__tile store-hero__tile--product" href="{{ route('storefront.product', $featuredProduct->slug) }}">
                 <span class="store-hero__product-media">
-                    <x-ag.image :src="$featured['image']" sizes="(min-width: 960px) 16rem, 40vw" alt="" loading="eager" />
+                    {{-- Covers its box: at most 15rem x 18.25rem from 900px, 37vw x 15.5rem from 640px, 44vw x 8rem to 11.5rem below. --}}
+                    <x-ag.image :src="$featured['image']" sizes="(min-width: 900px) 15rem, (min-width: 640px) 37vw, 44vw" :cover-ratio="[0.8, 0.9, 1.05]" alt="" loading="eager" />
                 </span>
                 <span class="store-hero__tile-foot store-hero__tile-foot--product">
                     <span class="store-hero__product-meta">
@@ -195,7 +197,7 @@
             @if ($thumbs->isNotEmpty())
                 <span class="store-hero__thumbs" aria-hidden="true">
                     @foreach ($thumbs as $thumb)
-                        <x-ag.image :src="$thumb" sizes="6rem" alt="" />
+                        <x-ag.image :src="$thumb" sizes="6rem" cover-ratio="1 / 1" alt="" />
                     @endforeach
                 </span>
             @endif

@@ -35,4 +35,33 @@ test('a theme without srcset data keeps working with plain urls', () => {
 
     assert.equal(component.currentImage(), '/storage/a.jpg');
     assert.equal(component.currentSrcset(), '');
+    assert.equal(component.currentSizes(), '');
+    assert.equal(component.currentWidth(), null);
+    assert.equal(component.currentHeight(), null);
+});
+
+test('the product gallery switches sizes, width and height with the photo', () => {
+    const component = gallery({
+        images: JSON.stringify(['/storage/wide.jpg', '/storage/square.jpg', '/storage/plain.jpg']),
+        srcsets: JSON.stringify(['/storage/image-variants/wide.jpg.320w.webp 320w', '/storage/image-variants/square.jpg.320w.webp 320w', '']),
+        sizes: JSON.stringify(['calc(90vw * 1.5)', '90vw', '90vw']),
+        dimensions: JSON.stringify([[1536, 1024], [800, 800], null]),
+    });
+
+    assert.equal(component.currentSizes(), 'calc(90vw * 1.5)');
+    assert.equal(component.currentWidth(), 1536);
+    assert.equal(component.currentHeight(), 1024);
+
+    component.select(1);
+
+    // A square photo in the square box needs only the box width, and its own intrinsic size.
+    assert.equal(component.currentSizes(), '90vw');
+    assert.equal(component.currentWidth(), 800);
+    assert.equal(component.currentHeight(), 800);
+
+    component.select(2);
+
+    // Unknown dimensions drop the attributes instead of keeping the previous photo's size.
+    assert.equal(component.currentWidth(), null);
+    assert.equal(component.currentHeight(), null);
 });

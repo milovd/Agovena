@@ -27,7 +27,8 @@
         </div>
         @if ($imageUrl)
             <div class="store-promo__media" aria-hidden="true">
-                <x-ag.image :src="$imageUrl" sizes="(min-width: 960px) 40vw, (min-width: 640px) 50vw, 85vw" alt="" />
+                {{-- Covers its box: 37rem x 20.5rem from 1216px, 48vw x 20.5rem from 768px, full width x 15rem below. --}}
+                <x-ag.image :src="$imageUrl" sizes="(min-width: 1216px) 37rem, (min-width: 768px) 48vw, 92vw" :cover-ratio="[1.75, 1.1, 1.2]" alt="" />
             </div>
         @endif
     </div>

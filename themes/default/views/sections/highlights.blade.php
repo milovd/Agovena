@@ -25,7 +25,8 @@
     <div @class(['store-highlights__bento', 'store-highlights__bento--compact' => count($items) <= 2])>
         <figure @class(['store-highlights__feature', 'store-highlights__feature--plain' => ! $imageUrl])>
             @if ($imageUrl)
-                <x-ag.image class="store-highlights__image" :src="$imageUrl" sizes="(min-width: 960px) 33vw, 95vw" alt="" />
+                {{-- Covers the feature tile: about 30rem x 27rem from 1216px, 39vw x 27rem from 1024px, full width x 20rem from 768px, full width x 19rem below. --}}
+                <x-ag.image class="store-highlights__image" :src="$imageUrl" sizes="(min-width: 1216px) 30rem, (min-width: 1024px) 39vw, (min-width: 768px) 96vw, 96vw" :cover-ratio="[1.05, 0.9, 2.2, 0.95]" alt="" />
             @endif
             <figcaption class="store-highlights__caption">
                 <h2 id="highlights-heading" class="store-highlights__title" @previewEdit($sectionIndex ?? null, 'title')>{{ $title }}</h2>

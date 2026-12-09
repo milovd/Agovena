@@ -3,7 +3,11 @@
     $galleryImages = collect($galleryImages ?? collect($galleryUrls)->map(fn ($url) => \App\Agovena\Media\ResponsiveImage::fromUrl($url)))->values();
     $gallerySrcsets = $galleryImages->map(fn ($image) => $image?->srcset ?? '')->all();
     $mainImage = $galleryImages->first();
-    $mainSizes = '(min-width: 1216px) 32rem, (min-width: 768px) 45vw, 90vw';
+    // The main photo covers a square box (32rem at most), so sizes follow each photo's own aspect ratio.
+    $mainSizes = '(min-width: 1216px) 32rem, (min-width: 768px) 45vw, (min-width: 560px) 32rem, 92vw';
+    $gallerySizes = $galleryImages->map(fn ($image) => $image?->coverSizes($mainSizes, 1) ?? $mainSizes)->all();
+    // Intrinsic size per photo, so the switch keeps width and height in step with the photo (null when unknown).
+    $galleryDimensions = $galleryImages->map(fn ($image) => $image?->width ? [$image->width, $image->height] : null)->all();
 @endphp
 <div
     class="store-product__gallery"
@@ -11,6 +15,8 @@
         x-data="storefrontProductGallery"
         data-images="{{ json_encode($galleryUrls) }}"
         data-srcsets="{{ json_encode($gallerySrcsets) }}"
+        data-sizes="{{ json_encode($gallerySizes) }}"
+        data-dimensions="{{ json_encode($galleryDimensions) }}"
     @endif
 >
     <div class="store-product__media">
@@ -21,8 +27,11 @@
                 @if (array_filter($gallerySrcsets) !== [])
                     :srcset="currentSrcset()"
                     srcset="{{ $gallerySrcsets[0] }}"
-                    sizes="{{ $mainSizes }}"
+                    :sizes="currentSizes()"
+                    sizes="{{ $gallerySizes[0] }}"
                 @endif
+                :width="currentWidth()"
+                :height="currentHeight()"
                 @if ($mainImage?->width)
                     width="{{ $mainImage->width }}"
                     height="{{ $mainImage->height }}"
@@ -65,7 +74,7 @@
                             :aria-current="thumbAriaCurrent({{ $i }})"
                             aria-label="{{ __('storefront.product.show_image', ['number' => $i + 1]) }}"
                         >
-                            <x-ag.image :image="$galleryImages[$i] ?? null" :src="$url" sizes="5rem" alt="" fetchpriority="low" />
+                            <x-ag.image :image="$galleryImages[$i] ?? null" :src="$url" sizes="5rem" cover-ratio="1 / 1" alt="" fetchpriority="low" />
                         </button>
                     </li>
                 @endforeach

@@ -6,6 +6,7 @@
             <x-ag.image
                 :image="$image"
                 :sizes="$cardSizes ?? '(min-width: 960px) 25vw, (min-width: 640px) 50vw, 100vw'"
+                :cover-ratio="$cardRatio ?? app(\App\Agovena\Theme\ThemeManager::class)->config()->string('catalog.image_ratio', '1/1')"
                 alt=""
                 :loading="($priorityImage ?? false) ? 'eager' : 'lazy'"
                 :fetchpriority="($priorityImage ?? false) ? 'high' : 'auto'"

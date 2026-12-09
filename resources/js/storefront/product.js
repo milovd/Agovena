@@ -48,6 +48,8 @@ export function registerProductComponents(Alpine) {
     Alpine.data('storefrontProductGallery', () => ({
         images: [],
         srcsets: [],
+        sizes: [],
+        dimensions: [],
         index: 0,
         thumbsOverflow: false,
         canScrollLeft: false,
@@ -65,7 +67,20 @@ export function registerProductComponents(Alpine) {
         },
         // A srcset wins over src, so it has to change with the image (empty when it has no variants).
         currentSrcset() {
-            return this.srcsets[this.images[this.index] ? this.index : 0] || '';
+            return this.srcsets[this.currentIndex()] || '';
+        },
+        // sizes follow the photo's aspect ratio (object-fit: cover), width and height its intrinsic size.
+        currentSizes() {
+            return this.sizes[this.currentIndex()] || this.sizes[0] || '';
+        },
+        currentWidth() {
+            return this.dimensions[this.currentIndex()]?.[0] ?? null;
+        },
+        currentHeight() {
+            return this.dimensions[this.currentIndex()]?.[1] ?? null;
+        },
+        currentIndex() {
+            return this.images[this.index] ? this.index : 0;
         },
         thumbClass(index) {
             return { 'is-active': this.index === index };
@@ -126,6 +141,8 @@ export function registerProductComponents(Alpine) {
         init() {
             this.images = JSON.parse(this.$root.dataset.images || '[]');
             this.srcsets = JSON.parse(this.$root.dataset.srcsets || '[]');
+            this.sizes = JSON.parse(this.$root.dataset.sizes || '[]');
+            this.dimensions = JSON.parse(this.$root.dataset.dimensions || '[]');
             this.$nextTick(() => {
                 this.layoutThumbs();
                 const track = this.$refs.track;

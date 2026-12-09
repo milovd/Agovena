@@ -21,7 +21,7 @@
                     <li class="store-cart-line" wire:key="cart-{{ $line->lineKey }}">
                         <a class="store-cart-line__media" href="{{ $line->slug ? route('storefront.product', $line->slug) : route('storefront.home') }}" aria-hidden="true" tabindex="-1">
                             @if ($line->imageUrl)
-                                <x-ag.image :src="$line->imageUrl" sizes="6.5rem" alt="" />
+                                <x-ag.image :src="$line->imageUrl" sizes="6.5rem" cover-ratio="1 / 1" alt="" />
                             @else
                                 <span class="store-product-card__placeholder"></span>
                             @endif

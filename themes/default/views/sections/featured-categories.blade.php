@@ -24,7 +24,7 @@
                     <span class="store-promo-tile__media" aria-hidden="true">
                         @php $categoryImageUrl = \App\Agovena\Media\PublicMedia::url($category->image_path); @endphp
                         @if ($categoryImageUrl)
-                            <x-ag.image :src="$categoryImageUrl" sizes="(min-width: 960px) 10rem, 25vw" alt="" />
+                            <x-ag.image :src="$categoryImageUrl" sizes="(min-width: 960px) 10rem, 25vw" cover-ratio="1 / 1" alt="" />
                         @else
                             <span class="store-promo-tile__fallback">{{ mb_substr($category->localizedName(), 0, 1) }}</span>
                         @endif

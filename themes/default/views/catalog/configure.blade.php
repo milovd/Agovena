@@ -49,7 +49,7 @@
         <aside class="store-product-configure__summary" aria-labelledby="configuration-summary-heading">
             <div class="store-product-configure__media">
                 @if ($imageUrl)
-                    <x-ag.image :src="$imageUrl" sizes="(min-width: 48rem) 24rem, 90vw" :alt="$product->localizedName()" loading="eager" fetchpriority="high" />
+                    <x-ag.image :src="$imageUrl" sizes="(min-width: 48.0625rem) 24rem, 90vw" cover-ratio="4 / 3" :alt="$product->localizedName()" loading="eager" fetchpriority="high" />
                 @else
                     <span class="store-product-card__placeholder store-product-card__placeholder--lg"></span>
                 @endif
