@@ -247,4 +247,9 @@ $CHECK probe --base "$BASE" --email "$OWNER_EMAIL" --password-file "$PW_FILE" --
 stop_server
 endgroup
 
+note() { sed -n "s/^  $1: //p" "$2" | head -n1; }
+packages="$(python3 -c 'import json,sys; print(", ".join("%s %s (%s)" % (p["id"], p["installed_version"], p["ref"]) for p in json.load(open(sys.argv[1]))["packages"]))' "$REPORT_DIR/snapshot-2-after-upgrade.json")"
+summary="${FROM_TAG} to $(basename "$NEW_ARCHIVE"): row counts $(note 'identical row counts' "$REPORT_DIR/compare-upgrade.txt"), column checksums $(note 'equal column checksums' "$REPORT_DIR/compare-upgrade.txt") equal, migrations added $(note 'migrations added' "$REPORT_DIR/compare-upgrade.txt"), packages ${packages}, srcset and image variants checked: ${WEBP}. Restore: row counts $(note 'identical row counts' "$REPORT_DIR/compare-restore.txt"), checksums $(note 'equal column checksums' "$REPORT_DIR/compare-restore.txt") equal to the backup."
+echo "::notice title=Upgrade and restore test::${summary}"
+[[ -n "${GITHUB_STEP_SUMMARY:-}" ]] && printf '### Upgrade and restore test\n\n%s\n' "$summary" >> "$GITHUB_STEP_SUMMARY"
 echo "Upgrade ${FROM_TAG} -> $(basename "$NEW_ARCHIVE"), backup and restore: OK"
