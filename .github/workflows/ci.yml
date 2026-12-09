@@ -502,7 +502,53 @@ jobs:
           export PHP_FPM_SOCK=/run/php/php8.3-fpm.sock
           bash -x /var/www/agovena/scripts/native-deploy-smoke.sh
 
-  # Tests of the release gate (release.yml).
+  # Installs the previous release the way a store runs it (its published archive, optional-packages
+  # at the same tag, demo data), upgrades it to the release archive of this commit following
+  # docs/updates (rsync, package:discover, agovena:upgrade) and checks migrations, package loading,
+  # storefront and Admin pages and that no data changed. Then agovena:backup, backup-verify, a change
+  # and a restore through Admin > Database backups, which must bring the data back. Packages come from
+  # a local bare clone, so the store under test makes no network requests.
+  upgrade:
+    runs-on: ubuntu-24.04
+    needs: [release-artifact]
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.3"
+          extensions: mbstring, intl, pdo_sqlite, sqlite3, bcmath, zip, gd, openssl, curl, xml, ctype, fileinfo, tokenizer
+          coverage: none
+          tools: none
+
+      - name: Download release artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: agovena-release-tarball
+          path: dist
+
+      - name: Upgrade the previous release to this commit, back up and restore
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          archives=(dist/agovena-*.tar.gz)
+          [[ ${#archives[@]} -eq 1 ]] || { echo "::error::expected one release archive"; ls -la dist; exit 1; }
+          command -v rsync > /dev/null || { sudo apt-get update; sudo apt-get install -y rsync; }
+          NEW_ARCHIVE="${archives[0]}" REPORT_DIR="${RUNNER_TEMP}/upgrade-report" bash .github/scripts/upgrade/upgrade-test.sh
+
+      - name: Upload upgrade test report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: upgrade-test-report
+          path: ${{ runner.temp }}/upgrade-report
+          retention-days: 7
+
+  # Tests of the release gate (release.yml) and of the upgrade test checks.
   release-tooling:
     runs-on: ubuntu-24.04
     steps:
@@ -510,3 +556,6 @@ jobs:
 
       - name: Release tooling tests
         run: python3 -m unittest discover -s .github/scripts/tests -v
+
+      - name: Shellcheck
+        run: shellcheck .github/scripts/upgrade/upgrade-test.sh

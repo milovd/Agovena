@@ -1,0 +1,148 @@
+"""Tests for .github/scripts/upgrade/upgrade_check.py (snapshot and compare on a real SQLite file).
+
+Run: python3 -m unittest discover -s .github/scripts/tests
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import sqlite3
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "upgrade"))
+
+import upgrade_check as check  # noqa: E402
+
+SECRET_HASH = "$2y$12$abcdefghijklmnopqrstuvSECRETHASHVALUE0123456789"
+
+
+class SnapshotCompareTest(unittest.TestCase):
+    def setUp(self) -> None:
+        self.tmp = tempfile.TemporaryDirectory()
+        self.db = os.path.join(self.tmp.name, "store.sqlite")
+        self.public = os.path.join(self.tmp.name, "public")
+        os.makedirs(os.path.join(self.public, "products"))
+        Path(self.public, "products", "tee.jpg").write_bytes(b"x" * 100)
+        con = sqlite3.connect(self.db)
+        con.executescript(f"""
+            create table orders (id integer primary key, number text, total_amount integer);
+            create table users (id integer primary key, email text, password text);
+            create table settings ("group" text, "key" text, value text);
+            create table cache (key text primary key, value text);
+            create table migrations (id integer primary key, migration text);
+            create table agovena_packages (kind text, agovena_id text, installed_version text, version_constraint text);
+            create table agovena_modules (module_id text, version text, enabled integer);
+            create table agovena_extensions (extension_id text, version text, enabled integer);
+            insert into orders values (1, 'A-1', 1000), (2, 'A-2', 2500);
+            insert into users values (1, 'owner@example.test', '{SECRET_HASH}');
+            insert into settings values ('general', 'site_name', '"Shop"');
+            insert into cache values ('a', '1');
+            insert into migrations values (1, '0001_create_orders'), (2, '0002_create_users');
+            insert into agovena_packages values ('module', 'downloads', '1.1.2', 'v0.0.2');
+            insert into agovena_modules values ('downloads', '1.1.2', 1);
+        """)
+        con.commit()
+        con.close()
+        self.before = check.snapshot(self.db, self.public)
+
+    def tearDown(self) -> None:
+        self.tmp.cleanup()
+
+    def sql(self, statements: str) -> None:
+        con = sqlite3.connect(self.db)
+        con.executescript(statements)
+        con.commit()
+        con.close()
+
+    def diffs(self, allow: set[str] | None = None) -> list[str]:
+        return check.compare(self.before, check.snapshot(self.db, self.public), allow or set())[0]
+
+    def test_unchanged_store_has_no_differences(self) -> None:
+        self.assertEqual(self.diffs(), [])
+
+    def test_snapshot_holds_digests_not_values(self) -> None:
+        dumped = json.dumps(self.before)
+        self.assertNotIn(SECRET_HASH, dumped)
+        self.assertNotIn("owner@example.test", dumped)
+
+    def test_changed_value_names_table_and_column(self) -> None:
+        self.sql("update orders set total_amount = 1 where id = 2")
+        self.assertEqual(self.diffs(), ["checksum orders.total_amount changed"])
+
+    def test_deleted_row_changes_count_and_checksums(self) -> None:
+        self.sql("delete from orders where id = 1")
+        diffs = self.diffs()
+        self.assertIn("row count orders: 2 -> 1", diffs)
+        self.assertIn("checksum orders.number changed", diffs)
+
+    def test_new_column_and_new_table_are_not_differences(self) -> None:
+        self.sql("alter table orders add column tax_amount integer default 0; create table subscriptions (id integer primary key);")
+        diffs, notes = check.compare(self.before, check.snapshot(self.db, self.public), set())
+        self.assertEqual(diffs, [])
+        self.assertTrue(any("new columns in orders" in n for n in notes))
+        self.assertTrue(any("tables added: ['subscriptions']" in n for n in notes))
+
+    def test_dropped_column_or_table_is_a_difference(self) -> None:
+        self.sql("alter table orders drop column total_amount; drop table cache;")
+        diffs = self.diffs()
+        self.assertIn("column orders.total_amount disappeared", diffs)
+        self.assertIn("tables dropped: ['cache']", diffs)
+
+    def test_allowed_tables_may_change_count(self) -> None:
+        self.sql("insert into cache values ('b', '2'); insert into migrations values (3, '0003_add_indexes');")
+        self.assertEqual(self.diffs({"cache", "migrations"}), [])
+        self.assertIn("row count cache: 1 -> 2", self.diffs({"migrations"}))
+
+    def test_disappearing_migration_is_a_difference(self) -> None:
+        self.sql("delete from migrations where id = 2")
+        self.assertIn("migrations disappeared: ['0002_create_users']", self.diffs({"migrations"}))
+
+    def test_public_files_may_be_added_but_not_lost_or_changed(self) -> None:
+        Path(self.public, "image-variants").mkdir()
+        Path(self.public, "image-variants", "tee.jpg.320w.webp").write_bytes(b"w")
+        self.assertEqual(self.diffs(), [])
+        Path(self.public, "products", "tee.jpg").write_bytes(b"x" * 10)
+        self.assertIn("public files changed size: ['products/tee.jpg']", self.diffs())
+        os.unlink(os.path.join(self.public, "products", "tee.jpg"))
+        self.assertIn("public files missing: ['products/tee.jpg']", self.diffs())
+
+    def test_disabled_or_removed_package_is_a_difference(self) -> None:
+        self.sql("update agovena_modules set enabled = 0")
+        diffs = self.diffs()
+        self.assertIn("packages no longer enabled: ['downloads']", diffs)
+        self.sql("delete from agovena_packages")
+        self.assertIn("packages disappeared: ['downloads']", self.diffs())
+
+    def test_package_update_is_reported_not_a_difference(self) -> None:
+        self.sql("update agovena_packages set installed_version = '1.1.4', version_constraint = 'main';"
+                 "update agovena_modules set version = '1.1.4'")
+        diffs, notes = check.compare(self.before, check.snapshot(self.db, self.public), set())
+        self.assertEqual(diffs, ["checksum agovena_modules.version changed"])
+        self.assertIn("package downloads: 1.1.2 (v0.0.2) -> 1.1.4 (main)", notes)
+
+    def test_cli_compare_exit_codes(self) -> None:
+        before = os.path.join(self.tmp.name, "a.json")
+        after = os.path.join(self.tmp.name, "b.json")
+        with open(before, "w") as handle:
+            json.dump(self.before, handle)
+        self.sql("update settings set value = '\"Changed\"'")
+        with open(after, "w") as handle:
+            json.dump(check.snapshot(self.db, self.public), handle)
+        with open(os.devnull, "w") as null:
+            stdout, stderr = sys.stdout, sys.stderr
+            sys.stdout = sys.stderr = null
+            try:
+                self.assertEqual(check.main(["compare", before, after]), 1)
+                self.assertEqual(check.main(["compare", before, after, "--expect-different"]), 0)
+                self.assertEqual(check.main(["compare", before, before, "--expect-different"]), 1)
+                self.assertEqual(check.main(["compare", before, before]), 0)
+            finally:
+                sys.stdout, sys.stderr = stdout, stderr
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,0 +1,419 @@
+#!/usr/bin/env python3
+"""Checks for the upgrade and restore test (.github/scripts/upgrade/upgrade-test.sh).
+
+  snapshot  Row counts of every table, per-column checksums of the key tables, migrations, package
+            state and the storage/app/public file list of a SQLite store. Only digests are written,
+            never row values, so password hashes and other secrets do not end up in CI artifacts.
+  compare   Compares two snapshots. Counts may only change in the tables named with --allow-count,
+            key-table columns present in both snapshots must have equal checksums, no migration and
+            no public file may disappear. --expect-different inverts the verdict (mutation sanity).
+  probe     Requests storefront and Admin pages over HTTP, logs in through the Livewire login form
+            and fails on any unexpected status or error page.
+  restore   Restores a backup through Admin > Database backups: Livewire restoreBackup followed by
+            the recent-password confirmation, the only restore path Agovena offers.
+
+Standard library only. Passwords are read from a file and never printed.
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import html
+import http.cookiejar
+import json
+import os
+import re
+import sqlite3
+import sys
+import urllib.error
+import urllib.request
+
+KEY_TABLES = [
+    "orders", "order_items", "invoices", "invoice_items", "credit_notes", "payments", "customers",
+    "customer_addresses", "users", "products", "product_images", "categories", "settings",
+    "subscriptions", "agovena_modules", "agovena_extensions",
+]
+
+ERROR_MARKERS = re.compile(
+    r"Internal Server Error|Whoops|ErrorException|ViewException|QueryException|Undefined variable|"
+    r"Undefined array key|Call to undefined|Class \"[^\"]+\" not found|Server Error"
+)
+
+# Admin pages per enabled Module; only probed when the Module is enabled in the store.
+MODULE_PAGES = {
+    "provisioning": ["/admin/provisioning", "/admin/provisioning/servers", "/admin/plan-changes"],
+    "domains": ["/admin/domains"],
+    "downloads": ["/admin/digital/assets"],
+    "digital-delivery": ["/admin/digital-delivery/secrets"],
+    "events": ["/admin/events", "/admin/events/check-in"],
+}
+
+ADMIN_PAGES = [
+    "/admin", "/admin/orders", "/admin/invoices", "/admin/products", "/admin/customers", "/admin/modules",
+    "/admin/extensions", "/admin/updates", "/admin/backups", "/admin/settings", "/admin/subscriptions",
+    "/admin/failed-jobs", "/account", "/account/orders",
+]
+
+
+def fail(message: str) -> None:
+    print(f"::error title=Upgrade test::{message}", file=sys.stderr)
+
+
+# --------------------------------------------------------------------------- snapshot
+
+
+def _digest(values) -> str:
+    return hashlib.sha256(json.dumps(values, default=str, separators=(",", ":")).encode()).hexdigest()
+
+
+def snapshot(db_path: str, public_dir: str) -> dict:
+    con = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True)
+    try:
+        return _snapshot(con, public_dir)
+    finally:
+        con.close()
+
+
+def _snapshot(con: sqlite3.Connection, public_dir: str) -> dict:
+    tables = [r[0] for r in con.execute(
+        "select name from sqlite_master where type='table' and name not like 'sqlite_%' order by name")]
+    counts = {t: con.execute(f'select count(*) from "{t}"').fetchone()[0] for t in tables}
+
+    columns: dict[str, dict[str, str]] = {}
+    for table in KEY_TABLES:
+        if table not in counts:
+            continue
+        names = [r[1] for r in con.execute(f'pragma table_info("{table}")')]
+        order = '"id"' if "id" in names else ", ".join(f'"{n}"' for n in names)
+        rows = con.execute(f'select * from "{table}" order by {order}').fetchall()
+        key_index = names.index("id") if "id" in names else None
+        columns[table] = {
+            name: _digest([[row[key_index] if key_index is not None else i, row[col]] for i, row in enumerate(rows)])
+            for col, name in enumerate(names)
+        }
+
+    migrations = [r[0] for r in con.execute("select migration from migrations order by id")] if "migrations" in counts else []
+    packages = []
+    if "agovena_packages" in counts:
+        packages = [dict(zip(["kind", "id", "installed_version", "ref"], r)) for r in con.execute(
+            "select kind, agovena_id, installed_version, version_constraint from agovena_packages order by agovena_id")]
+    modules = con.execute("select module_id, version, enabled from agovena_modules order by module_id").fetchall() \
+        if "agovena_modules" in counts else []
+    extensions = con.execute("select extension_id, version, enabled from agovena_extensions order by extension_id").fetchall() \
+        if "agovena_extensions" in counts else []
+
+    files = {}
+    for root, _, names in os.walk(public_dir):
+        for name in names:
+            path = os.path.join(root, name)
+            files[os.path.relpath(path, public_dir)] = os.path.getsize(path)
+
+    return {"counts": counts, "columns": columns, "migrations": migrations, "packages": packages,
+            "modules": modules, "extensions": extensions, "public_files": dict(sorted(files.items()))}
+
+
+def compare(a: dict, b: dict, allow_count: set[str]) -> tuple[list[str], list[str]]:
+    """Return (differences, notes). Differences are data changes the upgrade or restore must not make."""
+    diffs: list[str] = []
+    notes: list[str] = []
+
+    dropped = sorted(set(a["counts"]) - set(b["counts"]))
+    if dropped:
+        diffs.append(f"tables dropped: {dropped}")
+    added = sorted(set(b["counts"]) - set(a["counts"]))
+    if added:
+        notes.append(f"tables added: {added}")
+    for table, count in sorted(a["counts"].items()):
+        if table in b["counts"] and b["counts"][table] != count:
+            line = f"row count {table}: {count} -> {b['counts'][table]}"
+            (notes if table in allow_count else diffs).append(line + (" (allowed)" if table in allow_count else ""))
+    same = sum(1 for t, c in a["counts"].items() if b["counts"].get(t) == c)
+    notes.append(f"identical row counts: {same} of {len(a['counts'])} tables")
+
+    checked = 0
+    for table, cols in sorted(a["columns"].items()):
+        other = b["columns"].get(table)
+        if other is None:
+            diffs.append(f"key table {table} missing")
+            continue
+        for col, digest in cols.items():
+            if col not in other:
+                diffs.append(f"column {table}.{col} disappeared")
+            elif other[col] != digest:
+                diffs.append(f"checksum {table}.{col} changed")
+            else:
+                checked += 1
+        new_cols = sorted(set(other) - set(cols))
+        if new_cols:
+            notes.append(f"new columns in {table} (not compared): {new_cols}")
+    notes.append(f"equal column checksums: {checked} in {len(a['columns'])} key tables")
+
+    missing_migrations = [m for m in a["migrations"] if m not in b["migrations"]]
+    if missing_migrations:
+        diffs.append(f"migrations disappeared: {missing_migrations}")
+    new_migrations = [m for m in b["migrations"] if m not in a["migrations"]]
+    notes.append(f"migrations added: {new_migrations}")
+
+    fa, fb = a["public_files"], b["public_files"]
+    lost = [f for f in fa if f not in fb]
+    resized = [f for f in fa if f in fb and fa[f] != fb[f]]
+    if lost:
+        diffs.append(f"public files missing: {lost}")
+    if resized:
+        diffs.append(f"public files changed size: {resized}")
+    new_files = [f for f in fb if f not in fa]
+    notes.append(f"public files {len(fa)} -> {len(fb)} (new: {len(new_files)}, top dirs {sorted({f.split('/')[0] for f in new_files})})")
+
+    pa = {p["id"]: p for p in a["packages"]}
+    for p in b["packages"]:
+        o = pa.get(p["id"], {})
+        notes.append(f"package {p['id']}: {o.get('installed_version')} ({o.get('ref')}) -> {p['installed_version']} ({p['ref']})")
+    lost_packages = sorted(set(pa) - {p["id"] for p in b["packages"]})
+    if lost_packages:
+        diffs.append(f"packages disappeared: {lost_packages}")
+    enabled_before = {m[0] for m in a["modules"] if m[2]} | {e[0] for e in a["extensions"] if e[2]}
+    enabled_after = {m[0] for m in b["modules"] if m[2]} | {e[0] for e in b["extensions"] if e[2]}
+    if enabled_before - enabled_after:
+        diffs.append(f"packages no longer enabled: {sorted(enabled_before - enabled_after)}")
+    return diffs, notes
+
+
+# --------------------------------------------------------------------------- HTTP
+
+
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *args, **kwargs):  # noqa: D401 - keep redirects visible
+        return None
+
+
+class Browser:
+    def __init__(self, base: str) -> None:
+        self.base = base.rstrip("/")
+        self.opener = urllib.request.build_opener(
+            NoRedirect, urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()), urllib.request.ProxyHandler({}))
+
+    def get(self, path: str) -> tuple[int, str, str | None]:
+        try:
+            response = self.opener.open(self.base + path, timeout=120)
+            return response.status, response.read().decode("utf-8", "replace"), response.headers.get("Location")
+        except urllib.error.HTTPError as exc:
+            return exc.code, exc.read().decode("utf-8", "replace"), exc.headers.get("Location")
+
+    @staticmethod
+    def livewire_parts(body: str) -> tuple[str, str, list[str]]:
+        token = re.search(r'name="csrf-token" content="([^"]+)"', body) or re.search(r'data-csrf="([^"]+)"', body)
+        uri = re.search(r'data-update-uri="([^"]+)"', body)
+        if not token or not uri:
+            raise RuntimeError("Livewire page without CSRF token or update URI")
+        snapshots = [html.unescape(s) for s in re.findall(r'wire:snapshot="([^"]+)"', body)]
+        return token.group(1), uri.group(1), snapshots
+
+    def call(self, token: str, uri: str, snap: str, updates: dict, method: str, params: list) -> dict:
+        if uri.startswith("/"):
+            uri = self.base + uri
+        payload = {"_token": token, "components": [{"snapshot": snap, "updates": updates,
+                                                     "calls": [{"path": "", "method": method, "params": params}]}]}
+        request = urllib.request.Request(uri, data=json.dumps(payload).encode(), headers={
+            "Content-Type": "application/json", "X-Livewire": "1", "X-CSRF-TOKEN": token, "Accept": "application/json"})
+        try:
+            response = self.opener.open(request, timeout=300)
+            return json.loads(response.read().decode())
+        except urllib.error.HTTPError as exc:
+            raise RuntimeError(f"Livewire {method} failed with HTTP {exc.code}") from None
+
+    def login(self, email: str, password: str) -> None:
+        status, body, _ = self.get("/login")
+        if status != 200:
+            raise RuntimeError(f"GET /login returned {status}")
+        token, uri, snaps = self.livewire_parts(body)
+        snap = next((s for s in snaps if '"email"' in s and '"password"' in s), None)
+        if snap is None:
+            raise RuntimeError("login component not found on /login")
+        self.call(token, uri, snap, {"email": email, "password": password}, "login", [])
+        status, _, location = self.get("/admin")
+        if status != 200:
+            raise RuntimeError(f"login did not give Admin access: GET /admin -> {status} {location or ''}")
+
+
+def _ids(db_path: str) -> dict[str, int | None]:
+    con = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True)
+
+    def one(sql: str) -> int | None:
+        row = con.execute(sql).fetchone()
+        return int(row[0]) if row and row[0] is not None else None
+
+    try:
+        return _lookup(one, con)
+    finally:
+        con.close()
+
+
+def _lookup(one, con: sqlite3.Connection) -> dict:
+    return {
+        "order": one("select id from orders where number = 'UPG-0001'") or one("select max(id) from orders"),
+        "invoice": one("select id from invoices where number = 'UPG-INV-0001'") or one("select max(id) from invoices"),
+        "product": one("select id from products where slug = 'upgrade-probe-product'") or one("select max(id) from products"),
+        "customer": one("select id from customers where email = 'upgrade-customer@example.test'") or one("select max(id) from customers"),
+        "modules": [r[0] for r in con.execute("select module_id from agovena_modules where enabled = 1 order by module_id")],
+    }
+
+
+def probe(base: str, email: str, password: str, db_path: str, expect_srcset: bool) -> tuple[list[str], list[str]]:
+    problems: list[str] = []
+    lines: list[str] = []
+    ids = _ids(db_path)
+    anon = Browser(base)
+    anon_pages = {"/": 200, "/products/upgrade-probe-product": 200, "/cart": 200, "/login": 200, "/categories": 200, "/admin": 302}
+    srcset_pages = ("/", "/products/upgrade-probe-product")
+    for path, expected in anon_pages.items():
+        status, body, location = anon.get(path)
+        srcset = len(re.findall(r'srcset="[^"]*image-variants/', body))
+        lines.append(f"anonymous {path} {status} {location or ''} srcset-variants={srcset}")
+        if status != expected:
+            problems.append(f"anonymous {path}: HTTP {status}, expected {expected}")
+        if ERROR_MARKERS.search(body):
+            problems.append(f"anonymous {path}: error page markers")
+        if expect_srcset and path in srcset_pages and srcset == 0:
+            problems.append(f"anonymous {path}: no srcset with image-variants")
+
+    staff = Browser(base)
+    try:
+        staff.login(email, password)
+        lines.append("login ok, GET /admin 200")
+    except RuntimeError as exc:
+        problems.append(f"login: {exc}")
+        return problems, lines
+
+    pages = list(ADMIN_PAGES)
+    pages += [f"/admin/orders/{ids['order']}", f"/admin/invoices/{ids['invoice']}",
+              f"/admin/products/{ids['product']}/edit", f"/admin/customers/{ids['customer']}"]
+    for module in ids["modules"]:
+        pages += MODULE_PAGES.get(module, [])
+    for path in pages:
+        status, body, location = staff.get(path)
+        lines.append(f"staff {path} {status} {location or ''}")
+        if status != 200:
+            problems.append(f"staff {path}: HTTP {status} {location or ''}")
+        elif ERROR_MARKERS.search(body):
+            problems.append(f"staff {path}: error page markers")
+        if path in ("/admin/modules", "/admin/extensions") and re.search(r">\s*Incompatible\s*<", body):
+            problems.append(f"staff {path}: a package is shown as Incompatible")
+    return problems, lines
+
+
+def restore(base: str, email: str, password: str, artifact: str) -> list[str]:
+    browser = Browser(base)
+    browser.login(email, password)
+    status, body, _ = browser.get("/admin/backups")
+    if status != 200:
+        return [f"GET /admin/backups returned {status}"]
+    if artifact.split("/")[-1] not in body:
+        return [f"backup {artifact} is not listed in Admin > Database backups"]
+    token, uri, snaps = browser.livewire_parts(body)
+    comp = next((s for s in snaps if "showingPasswordConfirmation" in s), None)
+    if comp is None:
+        return ["backups component not found"]
+    response = browser.call(token, uri, comp, {}, "restoreBackup", [artifact])
+    component = response["components"][0]
+    data = json.loads(component["snapshot"])["data"]
+    print(f"restoreBackup: password confirmation requested = {data.get('showingPasswordConfirmation')}")
+    if not data.get("showingPasswordConfirmation"):
+        return ["restoreBackup did not ask for the recent password"]
+    response = browser.call(token, uri, component["snapshot"], {"recentPassword": password}, "confirmRecentPassword", [])
+    data = json.loads(response["components"][0]["snapshot"])["data"]
+    print(f"confirmRecentPassword: lastResult = {data.get('lastResult')!r}")
+    if data.get("lastResult") != "success":
+        return [f"restore did not succeed: lastResult = {data.get('lastResult')!r}"]
+    return []
+
+
+# --------------------------------------------------------------------------- CLI
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Upgrade and restore test checks")
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    s = sub.add_parser("snapshot")
+    s.add_argument("--db", required=True)
+    s.add_argument("--public", required=True)
+    s.add_argument("--out", required=True)
+
+    c = sub.add_parser("compare")
+    c.add_argument("before")
+    c.add_argument("after")
+    c.add_argument("--allow-count", default="", help="comma separated tables whose row count may change")
+    c.add_argument("--expect-different", action="store_true")
+
+    for name in ("probe", "restore"):
+        p = sub.add_parser(name)
+        p.add_argument("--base", required=True)
+        p.add_argument("--email", required=True)
+        p.add_argument("--password-file", required=True)
+        if name == "probe":
+            p.add_argument("--db", required=True)
+            p.add_argument("--expect-srcset", action="store_true")
+            p.add_argument("--out")
+        else:
+            p.add_argument("--artifact", required=True)
+
+    args = parser.parse_args(argv)
+
+    if args.command == "snapshot":
+        snap = snapshot(args.db, args.public)
+        with open(args.out, "w", encoding="utf-8") as handle:
+            json.dump(snap, handle, indent=1)
+        print(f"snapshot {args.out}: {len(snap['counts'])} tables, {len(snap['migrations'])} migrations, "
+              f"{len(snap['public_files'])} public files, packages "
+              + ", ".join(f"{p['id']} {p['installed_version']} ({p['ref']})" for p in snap["packages"]))
+        return 0
+
+    if args.command == "compare":
+        with open(args.before, encoding="utf-8") as handle:
+            before = json.load(handle)
+        with open(args.after, encoding="utf-8") as handle:
+            after = json.load(handle)
+        allow = {t for t in args.allow_count.split(",") if t}
+        diffs, notes = compare(before, after, allow)
+        print(f"compare {os.path.basename(args.before)} -> {os.path.basename(args.after)}")
+        for note in notes:
+            print(f"  {note}")
+        for diff in diffs:
+            print(f"  DIFF {diff}")
+        if args.expect_different:
+            if not diffs:
+                fail("the snapshots are identical, but a difference was expected")
+                return 1
+            print(f"  {len(diffs)} expected difference(s) found")
+            return 0
+        if diffs:
+            for diff in diffs:
+                fail(f"{os.path.basename(args.before)} -> {os.path.basename(args.after)}: {diff}")
+            return 1
+        print("  no data differences")
+        return 0
+
+    with open(args.password_file, encoding="utf-8") as handle:
+        password = handle.read().strip()
+
+    if args.command == "probe":
+        problems, lines = probe(args.base, args.email, password, args.db, args.expect_srcset)
+        for line in lines:
+            print(f"  {line}")
+        if args.out:
+            with open(args.out, "w", encoding="utf-8") as handle:
+                json.dump({"lines": lines, "problems": problems}, handle, indent=1)
+        for problem in problems:
+            fail(problem)
+        print(f"probe: {len(lines)} requests, {len(problems)} problem(s)")
+        return 1 if problems else 0
+
+    problems = restore(args.base, args.email, password, args.artifact)
+    for problem in problems:
+        fail(problem)
+    return 1 if problems else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
