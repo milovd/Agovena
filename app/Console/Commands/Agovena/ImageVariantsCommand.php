@@ -27,7 +27,7 @@ use Illuminate\Support\Str;
     {--force : Regenerate variants that are already current}
     {--queue : Queue one job per image instead of generating them now}
     {--prune : Only remove the variants of originals that no longer exist}')]
-#[Description('Generate the responsive WebP variants of product, gallery, category and logo images')]
+#[Description('Generate the responsive WebP variants of product, gallery, category, logo and favicon images')]
 final class ImageVariantsCommand extends Command
 {
     private const RASTER_EXTENSIONS = ['jpg', 'jpeg', 'png', 'gif', 'webp'];
@@ -60,7 +60,7 @@ final class ImageVariantsCommand extends Command
             }
 
             $set = $force ? null : $variants->find($path);
-            if ($set !== null && $variants->isCurrent($set)) {
+            if ($set !== null && $variants->isCurrent($set, $path)) {
                 $current++;
 
                 continue;
@@ -104,7 +104,7 @@ final class ImageVariantsCommand extends Command
                 Product::query()->whereNotNull('image_path')->pluck('image_path')->all(),
                 ProductImage::query()->pluck('path')->all(),
                 Category::query()->whereNotNull('image_path')->pluck('image_path')->all(),
-                [app(SettingsRepository::class)->get('branding', 'logo_path')],
+                [app(SettingsRepository::class)->get('branding', 'logo_path'), app(SettingsRepository::class)->get('branding', 'favicon_path')],
             );
         }
 

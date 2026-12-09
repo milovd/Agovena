@@ -12,6 +12,7 @@ final readonly class ImageVariantSet
     /**
      * @param  list<array{width: int, height: int, path: string}>  $variants  Ordered by width, smallest first.
      * @param  list<int>  $steps  The width steps the set was made with (ImageVariants::WIDTHS at that time).
+     * @param  string|null  $icon  Public-disk path of the small PNG icon (originals under ImageVariants::ICON_DIRECTORIES).
      */
     public function __construct(
         public int $sourceWidth,
@@ -19,5 +20,6 @@ final readonly class ImageVariantSet
         public int $sourceBytes,
         public array $variants,
         public array $steps = ImageVariants::WIDTHS,
+        public ?string $icon = null,
     ) {}
 }

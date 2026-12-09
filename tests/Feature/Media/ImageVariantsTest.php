@@ -46,6 +46,44 @@ test('variants are written as webp at the fixed widths below the original width'
     }
 });
 
+test('store logos and favicons under branding get a 64 px png icon that is listed, found and forgotten', function () {
+    Storage::disk('public')->put('branding/logo.png', imageVariantsFixture(512, 256, 'png'));
+    Storage::disk('public')->put('products/1/photo.png', imageVariantsFixture(512, 256, 'png'));
+
+    $variants = app(ImageVariants::class);
+    $logo = $variants->generate('branding/logo.png');
+    $photo = $variants->generate('products/1/photo.png');
+
+    expect($logo->icon)->toBe('image-variants/branding/logo.png.icon.png')
+        ->and($photo->icon)->toBeNull()
+        ->and(Storage::disk('public')->exists('image-variants/products/1/photo.png.icon.png'))->toBeFalse()
+        ->and($variants->find('branding/logo.png')?->icon)->toBe($logo->icon);
+
+    $info = getimagesizefromstring((string) Storage::disk('public')->get($logo->icon));
+    expect($info['mime'])->toBe('image/png')
+        ->and([$info[0], $info[1]])->toBe([64, 32]);
+
+    $variants->forget('branding/logo.png');
+
+    expect(Storage::disk('public')->exists($logo->icon))->toBeFalse();
+});
+
+test('a branding set made before icons existed is out of date for its path only', function () {
+    Storage::disk('public')->put('branding/logo.png', imageVariantsFixture(512, 512, 'png'));
+    $variants = app(ImageVariants::class);
+    $variants->generate('branding/logo.png');
+
+    $manifest = ImageVariants::DIRECTORY.'/branding/logo.png.json';
+    $data = json_decode((string) Storage::disk('public')->get($manifest), true);
+    unset($data['icon']);
+    Storage::disk('public')->put($manifest, (string) json_encode($data, JSON_UNESCAPED_SLASHES));
+    $set = $variants->find('branding/logo.png');
+
+    expect($set->icon)->toBeNull()
+        ->and($variants->isCurrent($set))->toBeTrue()
+        ->and($variants->isCurrent($set, 'branding/logo.png'))->toBeFalse();
+});
+
 test('variants never exceed the original width or the largest fixed width', function () {
     Storage::disk('public')->put('huge.jpg', imageVariantsFixture(3000, 1500));
     Storage::disk('public')->put('small.png', imageVariantsFixture(200, 100, 'png'));

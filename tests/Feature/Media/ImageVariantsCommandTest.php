@@ -187,3 +187,27 @@ test('the backfill also covers the store logo', function () {
         ->expectsOutputToContain('Generated variants for 1 image, 0 already current, 0 skipped.')
         ->assertSuccessful();
 });
+
+test('the backfill covers a separate favicon and adds the icon to logo sets made before icons existed', function () {
+    $settings = app(SettingsRepository::class);
+    $settings->set('branding', 'logo_path', backfillImage('branding/logo.png', 512, 512));
+    $settings->set('branding', 'favicon_path', backfillImage('branding/favicon.png', 128, 128));
+    $variants = app(ImageVariants::class);
+    $variants->generate('branding/logo.png');
+    $manifest = ImageVariants::DIRECTORY.'/branding/logo.png.json';
+    $data = json_decode((string) Storage::disk('public')->get($manifest), true);
+    unset($data['icon']);
+    Storage::disk('public')->put($manifest, (string) json_encode($data, JSON_UNESCAPED_SLASHES));
+    Storage::disk('public')->delete(ImageVariants::DIRECTORY.'/branding/logo.png.icon.png');
+
+    $this->artisan('agovena:image-variants')
+        ->expectsOutputToContain('Generated variants for 2 images, 0 already current, 0 skipped.')
+        ->assertSuccessful();
+
+    expect($variants->find('branding/logo.png')?->icon)->toBe('image-variants/branding/logo.png.icon.png')
+        ->and($variants->find('branding/favicon.png')?->icon)->toBe('image-variants/branding/favicon.png.icon.png');
+
+    $this->artisan('agovena:image-variants')
+        ->expectsOutputToContain('Generated variants for 0 images, 2 already current, 0 skipped.')
+        ->assertSuccessful();
+});

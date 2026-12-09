@@ -91,7 +91,7 @@ test('search suggestions send the smallest variant instead of the full photo', f
         ->and($items['qa-search-plain']['image'])->toBe('/storage/products/qa/qa-search-plain.jpg');
 });
 
-test('an uploaded logo gets variants and the header serves the small one', function () {
+test('an uploaded logo gets variants, the header serves the small one and the favicon is the small icon', function () {
     $staff = $this->createStaff();
 
     Livewire\Livewire::actingAs($staff)->test(Hub::class)
@@ -107,5 +107,19 @@ test('an uploaded logo gets variants and the header serves the small one', funct
         ->assertSee('sizes="40px"', false)
         // The preload must fetch the same candidate as the <img>, or the logo is downloaded twice.
         ->assertSee('imagesrcset="/storage/image-variants/'.$logo.'.320w.webp 320w', false)
-        ->assertSee('imagesizes="40px"', false);
+        ->assertSee('imagesizes="40px"', false)
+        // The logo doubles as favicon: a 64 px PNG instead of the full upload.
+        ->assertSee('<link rel="icon" href="/storage/image-variants/'.$logo.'.icon.png">', false)
+        ->assertDontSee('<link rel="icon" href="/storage/'.$logo.'">', false);
+});
+
+test('a favicon upload is served as its small icon and falls back to the original without one', function () {
+    $favicon = Storage::disk('public')->putFileAs('branding', UploadedFile::fake()->image('favicon.png', 256, 256), 'favicon.png');
+    app(SettingsRepository::class)->set('branding', 'favicon_path', $favicon);
+
+    $this->get('/cart')->assertOk()->assertSee('<link rel="icon" href="/storage/branding/favicon.png">', false);
+
+    app(ImageVariants::class)->generate($favicon);
+
+    $this->get('/cart')->assertOk()->assertSee('<link rel="icon" href="/storage/image-variants/branding/favicon.png.icon.png">', false);
 });

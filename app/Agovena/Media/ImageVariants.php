@@ -39,6 +39,17 @@ final class ImageVariants
 
     public const DIRECTORY = 'image-variants';
 
+    /**
+     * Originals in these public-disk directories (the store logo and favicon) also get a small PNG icon, so the
+     * `<link rel="icon">` does not download the full upload on every first visit. PNG works as a favicon everywhere.
+     *
+     * @var list<string>
+     */
+    public const ICON_DIRECTORIES = ['branding'];
+
+    /** The longest side of the PNG icon in pixels: sharp in a browser tab at DPR 2 and up. */
+    public const ICON_SIZE = 64;
+
     public const QUALITY = 80;
 
     /** Files above this size are not decoded. Uploads are capped far lower; this guards backfills. */
@@ -147,13 +158,20 @@ final class ImageVariants
             $variants[] = ['width' => $targetWidth, 'height' => $targetHeight, 'path' => $variantPath];
         }
 
-        $set = new ImageVariantSet($width, $height, strlen($bytes), $variants, self::WIDTHS);
-        $disk->put($this->manifestPath($path), (string) json_encode([
+        $icon = null;
+        if (self::wantsIcon($path)) {
+            $icon = self::DIRECTORY.'/'.$path.'.icon.png';
+            $disk->put($icon, $this->encodeIcon($source));
+        }
+
+        $set = new ImageVariantSet($width, $height, strlen($bytes), $variants, self::WIDTHS, $icon);
+        $disk->put($this->manifestPath($path), (string) json_encode(array_filter([
             'version' => 1,
             'source' => ['width' => $width, 'height' => $height, 'bytes' => strlen($bytes)],
             'widths' => self::WIDTHS,
             'variants' => $variants,
-        ], JSON_UNESCAPED_SLASHES));
+            'icon' => $icon,
+        ], static fn (mixed $value): bool => $value !== null), JSON_UNESCAPED_SLASHES));
 
         return $set;
     }
@@ -192,16 +210,36 @@ final class ImageVariants
             $steps = array_values(array_map(intval(...), $data['widths']));
         }
 
-        return new ImageVariantSet((int) ($source['width'] ?? 0), (int) ($source['height'] ?? 0), (int) $source['bytes'], $variants, $steps);
+        $icon = $data['icon'] ?? null;
+        $icon = is_string($icon) && str_starts_with($icon, self::DIRECTORY.'/'.$path.'.') ? $icon : null;
+
+        return new ImageVariantSet((int) ($source['width'] ?? 0), (int) ($source['height'] ?? 0), (int) $source['bytes'], $variants, $steps, $icon);
+    }
+
+    /** Whether originals at this path get a PNG icon next to their WebP variants (see ICON_DIRECTORIES). */
+    public static function wantsIcon(string $path): bool
+    {
+        foreach (self::ICON_DIRECTORIES as $directory) {
+            if (str_starts_with($path, $directory.'/')) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
-     * Whether a set was made with steps that give its original the same widths as the current steps. Sets
-     * from older steps keep working as they are; the backfill (and so agovena:upgrade) regenerates them.
+     * Whether a set was made with steps that give its original the same widths as the current steps, and has
+     * the icon its path asks for. Older sets keep working as they are; the backfill (and so agovena:upgrade)
+     * regenerates them.
      */
-    public function isCurrent(ImageVariantSet $set): bool
+    public function isCurrent(ImageVariantSet $set, ?string $path = null): bool
     {
         if ($set->sourceWidth < 1) {
+            return false;
+        }
+
+        if ($path !== null && $set->icon === null && self::wantsIcon($path)) {
             return false;
         }
 
@@ -222,7 +260,11 @@ final class ImageVariants
         $data = json_decode((string) $disk->get($manifest), true);
         $prefix = self::DIRECTORY.'/'.$path.'.';
         $files = [$manifest];
-        foreach ((is_array($data) && is_array($data['variants'] ?? null)) ? $data['variants'] : [] as $variant) {
+        $listed = (is_array($data) && is_array($data['variants'] ?? null)) ? $data['variants'] : [];
+        if (is_array($data) && is_string($data['icon'] ?? null)) {
+            $listed[] = ['path' => $data['icon']];
+        }
+        foreach ($listed as $variant) {
             $file = is_array($variant) ? ($variant['path'] ?? null) : null;
             // Only files that belong to this original, whatever the manifest claims.
             if (is_string($file) && str_starts_with($file, $prefix) && ! str_contains($file, '..')) {
@@ -419,6 +461,23 @@ final class ImageVariants
 
         ob_start();
         imagewebp($target, null, self::QUALITY);
+
+        return (string) ob_get_clean();
+    }
+
+    /** A PNG with transparency whose longest side is ICON_SIZE (never upscaled). */
+    private function encodeIcon(GdImage $source): string
+    {
+        [$width, $height] = [imagesx($source), imagesy($source)];
+        $scale = min(1, self::ICON_SIZE / max($width, $height));
+        $target = imagecreatetruecolor(max(1, (int) round($width * $scale)), max(1, (int) round($height * $scale)));
+        imagealphablending($target, false);
+        imagesavealpha($target, true);
+        imagefill($target, 0, 0, (int) imagecolorallocatealpha($target, 0, 0, 0, 127));
+        imagecopyresampled($target, $source, 0, 0, 0, 0, imagesx($target), imagesy($target), $width, $height);
+
+        ob_start();
+        imagepng($target, null, 9);
 
         return (string) ob_get_clean();
     }

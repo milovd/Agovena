@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Agovena\Theme;
 
+use App\Agovena\Media\ImageVariants;
 use App\Agovena\Media\PublicMedia;
 use App\Agovena\Settings\SettingsRepository;
 
@@ -16,6 +17,7 @@ final class StorefrontBrand
 
     public function __construct(
         private readonly SettingsRepository $settings,
+        private readonly ImageVariants $variants,
     ) {}
 
     public function siteName(): string
@@ -31,16 +33,24 @@ final class StorefrontBrand
         return $url ?? '/'.ltrim(self::BUNDLED_LOGO, '/');
     }
 
+    /**
+     * The favicon upload, else the logo. Prefers the small PNG icon the image pipeline makes of it, so a
+     * first visit does not download the full upload; without that icon the original is used as before.
+     */
     public function faviconUrl(): ?string
     {
-        $favicon = $this->settings->get('branding', 'favicon_path');
-        $url = is_string($favicon) ? PublicMedia::url($favicon) : null;
-        if ($url !== null) {
-            return $url;
+        foreach (['favicon_path', 'logo_path'] as $key) {
+            $path = $this->settings->get('branding', $key);
+            $url = is_string($path) ? PublicMedia::url($path) : null;
+            if ($url === null) {
+                continue;
+            }
+
+            $icon = $this->variants->find(ltrim(str_replace('\\', '/', (string) $path), '/'))?->icon;
+
+            return ($icon !== null ? PublicMedia::url($icon) : null) ?? $url;
         }
 
-        $logo = $this->settings->get('branding', 'logo_path');
-
-        return is_string($logo) ? PublicMedia::url($logo) : null;
+        return null;
     }
 }
