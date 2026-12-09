@@ -5821,7 +5821,7 @@
                                     "password": {
                                         "type": "string",
                                         "nullable": true,
-                                        "description": "Optional. A random password is generated when omitted; the customer can use the password reset flow."
+                                        "description": "Optional. When sent it must meet the password policy: at least 10 characters with an uppercase letter, a lowercase letter, a number and a special character. A random password is generated when omitted; the customer can use the password reset flow."
                                     },
                                     "email_verified": {
                                         "type": "boolean",
@@ -12928,7 +12928,7 @@
                                     "password": {
                                         "type": "string",
                                         "format": "password",
-                                        "description": "Must satisfy the store password policy. Write only."
+                                        "description": "Must meet the password policy: at least 10 characters with an uppercase letter, a lowercase letter, a number and a special character. Write only."
                                     },
                                     "role": {
                                         "type": "string"

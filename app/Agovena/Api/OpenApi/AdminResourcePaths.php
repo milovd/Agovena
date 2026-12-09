@@ -93,7 +93,7 @@ final class AdminResourcePaths implements PathGroup
                     'requestBody' => $this->spec->jsonBody([
                         'name' => ['type' => 'string'],
                         'email' => ['type' => 'string', 'format' => 'email'],
-                        'password' => ['type' => 'string', 'nullable' => true, 'description' => 'Optional. A random password is generated when omitted; the customer can use the password reset flow.'],
+                        'password' => ['type' => 'string', 'nullable' => true, 'description' => 'Optional. When sent it must meet the password policy: at least 10 characters with an uppercase letter, a lowercase letter, a number and a special character. A random password is generated when omitted; the customer can use the password reset flow.'],
                         'email_verified' => ['type' => 'boolean', 'description' => 'Defaults to true.'],
                     ], ['name', 'email']),
                     'responses' => ['201' => $this->spec->resource('Customer', 'AdminCustomer'), '422' => $this->spec->errorResponse('Validation error')],

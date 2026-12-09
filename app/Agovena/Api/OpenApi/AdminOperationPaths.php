@@ -262,7 +262,7 @@ final class AdminOperationPaths implements PathGroup
                     'requestBody' => $this->spec->jsonBody([
                         'name' => $str,
                         'email' => ['type' => 'string', 'format' => 'email'],
-                        'password' => ['type' => 'string', 'format' => 'password', 'description' => 'Must satisfy the store password policy. Write only.'],
+                        'password' => ['type' => 'string', 'format' => 'password', 'description' => 'Must meet the password policy: at least 10 characters with an uppercase letter, a lowercase letter, a number and a special character. Write only.'],
                         'role' => $str,
                     ], ['name', 'email', 'password', 'role']),
                     'responses' => ['201' => $this->spec->resource('Staff user', 'AdminUser'), '422' => $invalid('Validation error or role not grantable')],

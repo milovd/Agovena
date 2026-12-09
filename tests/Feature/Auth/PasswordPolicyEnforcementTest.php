@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Agovena\Api\OpenApiDocument;
 use App\Agovena\Auth\ConfirmsRecentPassword;
 use App\Agovena\Customer\ChangeCustomerPassword;
 use App\Agovena\Customer\SetCustomerPassword;
@@ -249,6 +250,17 @@ test('the management API refuses a customer password that misses the policy', fu
         'email' => 'qa-sec2-api-customer@example.com',
         'password' => QA_SEC2_WEAK_PASSWORD,
     ])->assertUnprocessable()->assertJsonValidationErrors(['password']);
+});
+
+test('the API reference describes the password policy where the API sets a password', function () {
+    $paths = (new OpenApiDocument)->toArray()['paths'];
+    $policy = 'at least 10 characters with an uppercase letter, a lowercase letter, a number and a special character';
+
+    $staff = $paths['/admin/users']['post']['requestBody']['content']['application/json']['schema']['properties']['password']['description'];
+    $customer = $paths['/admin/customers']['post']['requestBody']['content']['application/json']['schema']['properties']['password']['description'];
+
+    expect($staff)->toContain($policy)
+        ->and($customer)->toContain($policy);
 });
 
 test('signing in with an existing password that predates the policy still works', function () {
