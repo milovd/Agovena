@@ -29,6 +29,7 @@ use App\Agovena\Physical\Models\ShippingMethod;
 use App\Agovena\Store\ApplyStorePresets;
 use App\Models\Customer;
 use App\Models\Invoice;
+use App\Models\Order;
 use App\Models\Product;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -199,6 +200,51 @@ test('paid event order issues unique tickets and check-in is idempotent', functi
         ->and($again['already'])->toBeTrue()
         ->and($again['ticket']->checked_in_at?->equalTo($first['ticket']->checked_in_at))->toBeTrue()
         ->and($tickets[0]->fresh()?->status)->toBe(EventTicketStatus::CheckedIn);
+});
+
+function issueEventTicketFor(?Customer $owner, string $email, string $number): EventTicket
+{
+    $setup = makePublishedTicketProduct();
+    $order = Order::factory()->create(['customer_id' => $owner?->id, 'customer_email' => $email]);
+
+    return EventTicket::query()->create([
+        'number' => $number,
+        'token' => bin2hex(random_bytes(32)),
+        'event_id' => $setup['event']->id,
+        'performance_id' => $setup['performance']->id,
+        'ticket_type_id' => $setup['type']->id,
+        'product_id' => $setup['product']->id,
+        'order_id' => $order->id,
+        'customer_id' => $owner?->id,
+        'customer_email' => $email,
+        'customer_name' => 'Ticket Holder',
+        'status' => EventTicketStatus::Issued,
+    ]);
+}
+
+test('a ticket owned by another customer stays hidden even when its email matches', function () {
+    enableEventsModule();
+    skipWhenModuleOlderThan('events', '1.1.3', 'the customer_id guard on ticket email matching');
+    $owner = Customer::factory()->create();
+    $other = Customer::factory()->create();
+    $ticket = issueEventTicketFor($owner, $other->email, 'TCK-OWNED-1');
+
+    $this->actingAs($other->user);
+
+    $this->get(route('customer.event-tickets.show', $ticket))->assertNotFound();
+    $this->get(route('customer.event-tickets'))->assertOk()->assertDontSee('TCK-OWNED-1');
+});
+
+test('a legacy guest ticket matches the account email regardless of letter case', function () {
+    enableEventsModule();
+    skipWhenModuleOlderThan('events', '1.1.3', 'case-insensitive legacy ticket email matching');
+    $customer = Customer::factory()->create();
+    $ticket = issueEventTicketFor(null, strtoupper($customer->email), 'TCK-GUEST-1');
+
+    $this->actingAs($customer->user);
+
+    $this->get(route('customer.event-tickets.show', $ticket))->assertOk()->assertSee('TCK-GUEST-1');
+    $this->get(route('customer.event-tickets'))->assertOk()->assertSee('TCK-GUEST-1');
 });
 
 test('event capacity is enforced before the order is placed', function () {
