@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Agovena\Auth\OAuth;
 
+use App\Agovena\Auth\ConfirmsRecentPassword;
+use App\Agovena\Auth\TotpTwoFactor;
 use App\Models\OAuthIdentity;
 use App\Models\User;
 use Illuminate\Support\Facades\Auth;
@@ -94,10 +96,32 @@ final class OAuthIdentityService
             $identity->update(['last_login_at' => now(), 'email' => $email]);
         }
 
+        if ($linked || Auth::check()) {
+            return new OAuthCallbackResult($statePayload['redirect'], (int) $user->id, $linked);
+        }
+
+        // The provider replaces the password, not the second factor: a two-factor account
+        // continues to the same challenge as a password login.
+        if ($user->hasTwoFactorEnabled()) {
+            app(ConfirmsRecentPassword::class)->forget();
+            if (request()->hasSession()) {
+                request()->session()->regenerate();
+            }
+            session([
+                TotpTwoFactor::SESSION_PENDING_ID => $user->id,
+                TotpTwoFactor::SESSION_PENDING_REMEMBER => false,
+                TotpTwoFactor::SESSION_PENDING_INTENDED => $statePayload['redirect'],
+            ]);
+
+            return new OAuthCallbackResult(route('two-factor.challenge'), (int) $user->id, $linked);
+        }
+
         Auth::login($user, false);
         if (request()->hasSession()) {
             request()->session()->regenerate();
         }
+        app(ConfirmsRecentPassword::class)->forget();
+        session([TotpTwoFactor::SESSION_PRIVILEGED_AT_LOGIN => $user->canAccessAdmin()]);
 
         return new OAuthCallbackResult($statePayload['redirect'], (int) $user->id, $linked);
     }

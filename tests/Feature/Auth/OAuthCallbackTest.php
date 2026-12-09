@@ -4,11 +4,15 @@ declare(strict_types=1);
 
 use App\Agovena\Auth\OAuth\OAuthIdentityService;
 use App\Agovena\Auth\OAuth\OAuthStateStore;
+use App\Agovena\Auth\TotpTwoFactor;
 use App\Models\OAuthIdentity;
 use App\Models\User;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Validation\ValidationException;
+use Tests\Support\CreatesStaff;
+
+uses(CreatesStaff::class);
 
 function configureDiscordOAuth(): void
 {
@@ -118,4 +122,52 @@ it('does not switch an authenticated session to another identity owner', functio
     expect(fn () => app(OAuthIdentityService::class)->handleCallback('discord', $state, 'authorization-code', 'browser-session-a'))
         ->toThrow(ValidationException::class);
     expect(Auth::id())->toBe($currentUser->id);
+});
+
+// An OAuth login only proves control of the provider account; it replaces the password,
+// not the second factor, so a two-factor account still has to pass the challenge.
+it('sends a two-factor account to the challenge instead of logging it in', function (): void {
+    configureDiscordOAuth();
+    $user = User::factory()->create(['email' => 'staff@example.test']);
+    $user->forceFill([
+        'two_factor_secret' => app(TotpTwoFactor::class)->generateSecret(),
+        'two_factor_confirmed_at' => now(),
+    ])->save();
+    Http::fake([
+        'https://discord.com/api/oauth2/token' => Http::response(['access_token' => 'discord-access-token'], 200),
+        'https://discord.com/api/users/@me' => Http::response([
+            'id' => 'discord-user-2fa',
+            'email' => 'staff@example.test',
+            'username' => 'Staff',
+            'verified' => true,
+        ], 200),
+    ]);
+
+    $state = app(OAuthStateStore::class)->issue('discord', '/admin', 'browser-session-2fa');
+    $result = app(OAuthIdentityService::class)->handleCallback('discord', $state, 'authorization-code', 'browser-session-2fa');
+
+    expect(Auth::check())->toBeFalse()
+        ->and($result->redirect)->toBe(route('two-factor.challenge'))
+        ->and(session(TotpTwoFactor::SESSION_PENDING_ID))->toBe($user->id)
+        ->and(session(TotpTwoFactor::SESSION_PENDING_INTENDED))->toBe('/admin');
+});
+
+it('marks an OAuth login of a staff account without two-factor as privileged', function (): void {
+    configureDiscordOAuth();
+    $user = $this->createStaff(['email' => 'nofactor@example.test'], withTwoFactor: false);
+    Http::fake([
+        'https://discord.com/api/oauth2/token' => Http::response(['access_token' => 'discord-access-token'], 200),
+        'https://discord.com/api/users/@me' => Http::response([
+            'id' => 'discord-user-staff',
+            'email' => 'nofactor@example.test',
+            'username' => 'Staff',
+            'verified' => true,
+        ], 200),
+    ]);
+
+    $state = app(OAuthStateStore::class)->issue('discord', '/admin', 'browser-session-staff');
+    app(OAuthIdentityService::class)->handleCallback('discord', $state, 'authorization-code', 'browser-session-staff');
+
+    expect(Auth::id())->toBe($user->id)
+        ->and(session(TotpTwoFactor::SESSION_PRIVILEGED_AT_LOGIN))->toBeTrue();
 });
