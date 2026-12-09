@@ -21,7 +21,6 @@ function knownCoreToPackageCouplings(): array
         'Agovena/Admin/GettingStartedChecklist.php' => 'Mollie/Stripe payment step.',
         'Agovena/Imports/ImportExecutor.php' => 'Imports provisioning service instances by class name.',
         'Agovena/Imports/ImportRollback.php' => 'Rolls back imported provisioning service instances by class name.',
-        'Agovena/Recurring/SubscriptionService.php' => 'Links provisioning service instances to new subscriptions.',
         'Console/Commands/AgovenaVerifyProvidersCommand.php' => 'Refuses a live Mollie key in sandbox verification.',
         'Agovena/Modules/Compatibility/LegacyModuleContributions.php' => 'Dashboard, getting started and subscription service contributions of Provisioning, Downloads and Digital Delivery releases that predate the Core contribution registries; remove once Core requires versions that register them.',
     ];

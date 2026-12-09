@@ -165,7 +165,7 @@ final class SubscriptionService implements ProcessesSubscriptionRenewals
                 }
 
                 $subscription = Subscription::query()->create($attributes);
-                $this->linkServiceInstances((int) $subscription->id, $lockedItem->id);
+                app(SubscriptionResources::class)->linkOrderItem((int) $subscription->id, $lockedItem->id);
             });
         }
     }
@@ -248,20 +248,5 @@ final class SubscriptionService implements ProcessesSubscriptionRenewals
     private function providerReferenceFromOrder(Order $order): ?string
     {
         return $this->providerSync->providerReferenceFromOrder($order);
-    }
-
-    private function linkServiceInstances(int $subscriptionId, int $orderItemId): void
-    {
-        if (! Schema::hasTable('service_instances')) {
-            return;
-        }
-
-        DB::table('service_instances')
-            ->where('order_item_id', $orderItemId)
-            ->whereNull('subscription_id')
-            ->update([
-                'subscription_id' => $subscriptionId,
-                'updated_at' => now(),
-            ]);
     }
 }
