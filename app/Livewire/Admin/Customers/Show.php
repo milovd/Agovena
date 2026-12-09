@@ -86,6 +86,13 @@ final class Show extends Component
             'email' => ['required', 'email', 'max:255'],
         ]);
 
+        // Moving a login to another inbox enables a password-reset takeover, so it needs
+        // the same recent-password gate as setting a password.
+        $currentEmail = (string) ($this->customer->user->email ?? $this->customer->email);
+        if (mb_strtolower($currentEmail) !== mb_strtolower($data['email']) && ! $this->requireRecentPassword('saveProfile')) {
+            return;
+        }
+
         $this->customer = $update->handle($this->customer, $data);
         $this->customer->loadMissing('user.roles');
         $this->name = (string) $this->customer->name;

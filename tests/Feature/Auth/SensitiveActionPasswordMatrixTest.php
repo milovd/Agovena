@@ -10,16 +10,21 @@ use App\Agovena\Extensions\ExtensionSettingsRepository;
 use App\Agovena\Maintenance\MaintenanceMode;
 use App\Agovena\Payments\RecordManualPayment;
 use App\Livewire\Admin\CreditNotes\Create as AdminCreditNoteCreate;
+use App\Livewire\Admin\Customers\Show as AdminCustomerShow;
 use App\Livewire\Admin\Extensions\Index as AdminExtensionsIndex;
 use App\Livewire\Admin\Modules\Index as AdminModulesIndex;
 use App\Livewire\Admin\System\ApiTokens as AdminApiTokens;
 use App\Livewire\Admin\System\Maintenance as AdminMaintenance;
 use App\Models\AgovenaPackage;
+use App\Models\AuditLog;
 use App\Models\Customer;
 use App\Models\ExtensionSetting;
 use App\Models\Invoice;
 use App\Models\Product;
+use App\Notifications\EmailAddressChanged;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Notifications\AnonymousNotifiable;
+use Illuminate\Support\Facades\Notification;
 use Livewire\Livewire;
 use Tests\Support\CreatesStaff;
 
@@ -43,6 +48,7 @@ uses(CreatesStaff::class);
  * - admin API token create/revoke
  * - backup delete (single and bulk) and restore
  * - customer anonymize/delete, store credit adjustments, other users' password/2FA
+ * - changing a customer's sign-in email address (a name-only change does not)
  *
  * Does NOT require recent password:
  * - ordinary product/CMS/theme customize edits
@@ -162,6 +168,50 @@ test('admin API token create requires a recent password', function () {
         ->assertSet('showingPasswordConfirmation', false);
 
     expect($staff->fresh()->tokens()->count())->toBe(1);
+});
+
+test('changing a customer email from admin requires a recent password', function () {
+    Notification::fake();
+    $staff = $this->createStaff();
+    $customer = Customer::factory()->create(['email' => 'matrix-old@example.com']);
+    $customer->user?->forceFill(['email' => 'matrix-old@example.com'])->save();
+
+    Livewire::actingAs($staff)
+        ->test(AdminCustomerShow::class, ['customer' => $customer])
+        ->set('email', 'matrix-new@example.com')
+        ->call('saveProfile')
+        ->assertSet('showingPasswordConfirmation', true);
+
+    expect($customer->user?->fresh()?->email)->toBe('matrix-old@example.com');
+    Notification::assertNothingSent();
+
+    Livewire::actingAs($staff)
+        ->test(AdminCustomerShow::class, ['customer' => $customer])
+        ->set('name', 'Matrix Renamed')
+        ->call('saveProfile')
+        ->assertSet('showingPasswordConfirmation', false)
+        ->assertHasNoErrors();
+
+    expect($customer->user?->fresh()?->name)->toBe('Matrix Renamed');
+
+    Livewire::actingAs($staff)
+        ->test(AdminCustomerShow::class, ['customer' => $customer])
+        ->set('email', 'matrix-new@example.com')
+        ->call('saveProfile')
+        ->set('recentPassword', 'password')
+        ->call('confirmRecentPassword')
+        ->assertHasNoErrors()
+        ->assertSet('showingPasswordConfirmation', false);
+
+    expect($customer->user?->fresh()?->email)->toBe('matrix-new@example.com');
+    Notification::assertSentOnDemand(
+        EmailAddressChanged::class,
+        fn (EmailAddressChanged $notification, array $channels, AnonymousNotifiable $notifiable): bool => $notifiable->routes['mail'] === 'matrix-old@example.com',
+    );
+    $log = AuditLog::query()->where('action', 'customer.email_changed')->latest('id')->first();
+    expect($log?->actor_type)->toBe('staff')
+        ->and($log?->actor_id)->toBe($staff->id)
+        ->and($log?->subject_id)->toBe($customer->id);
 });
 
 test('turning storefront maintenance mode on does not require a recent password', function () {

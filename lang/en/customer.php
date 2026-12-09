@@ -248,6 +248,8 @@ return [
         'email_verified_hint' => 'This email address is confirmed.',
         'email_needs_verification' => 'Needs verification.',
         'email_needs_verification_hint' => 'Saving a new email address will require you to verify it.',
+        'email_password_hint' => 'Needed to change your email address. We also send a notice to your current address.',
+        'email_password_required' => 'Enter your current password to change your email address.',
         'extra_heading' => 'Additional details',
     ],
 

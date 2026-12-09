@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Agovena\Auth\ConfirmsRecentPassword;
 use App\Agovena\Modules\ModuleManager;
 use App\Agovena\Permissions\SyncRegisteredPermissions;
 use App\Livewire\Admin\Customers\Show as AdminCustomerShow;
@@ -41,7 +42,14 @@ test('admin can update customer profile from show page', function () {
         'email' => 'before@agovena.test',
     ])->save();
 
-    Livewire::actingAs($this->createStaff())
+    $staff = $this->createStaff();
+    // An email change is behind the recent-password gate (see SensitiveActionPasswordMatrixTest).
+    session([
+        ConfirmsRecentPassword::SESSION_KEY => time(),
+        ConfirmsRecentPassword::SESSION_USER_KEY => $staff->id,
+    ]);
+
+    Livewire::actingAs($staff)
         ->test(AdminCustomerShow::class, ['customer' => $customer])
         ->set('name', 'After Name')
         ->set('email', 'after@agovena.test')

@@ -12,6 +12,12 @@ return [
         'not_you' => 'Was jij dit niet? Trek het token nu in en wijzig je wachtwoord.',
         'action' => 'API-tokens bekijken',
     ],
+    'email_changed' => [
+        'subject' => 'Het e-mailadres van je account is gewijzigd',
+        'line' => 'Het e-mailadres waarmee je inlogt is gewijzigd naar :email.',
+        'time' => 'Gewijzigd op :time.',
+        'not_you' => 'Was jij dit niet? Neem dan contact op met de winkel. Tot dan ontvangt dit adres geen berichten meer voor je account.',
+    ],
     'order_placed' => [
         'subject' => 'Bestelling :number ontvangen',
         'line' => 'We hebben je bestelling :number ontvangen.',

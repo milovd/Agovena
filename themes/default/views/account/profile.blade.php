@@ -31,6 +31,21 @@
                             @error('email') <p class="store-field__error">{{ $message }}</p> @enderror
                         </div>
 
+                        <div class="store-field">
+                            <label class="store-label" for="profile-email-password">{{ __('customer.profile.current_password') }}</label>
+                            <input
+                                id="profile-email-password"
+                                class="store-input"
+                                type="password"
+                                wire:model="email_password"
+                                autocomplete="current-password"
+                                aria-describedby="profile-email-password-hint @error('email_password') profile-email-password-error @enderror"
+                                @error('email_password') aria-invalid="true" @enderror
+                            >
+                            <p id="profile-email-password-hint" class="store-field__hint">{{ __('customer.profile.email_password_hint') }}</p>
+                            @error('email_password') <p id="profile-email-password-error" class="store-field__error" role="alert">{{ $message }}</p> @enderror
+                        </div>
+
                         @include('partials.custom-property-fields', ['actor' => 'customer'])
 
                         <div class="store-form-actions">

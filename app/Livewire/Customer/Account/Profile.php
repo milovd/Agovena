@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Livewire\Customer\Account;
 
+use App\Agovena\Auth\ThrottledPasswordCheck;
 use App\Agovena\Customer\ChangeCustomerPassword;
 use App\Agovena\Customer\Properties\CustomerPropertyService;
 use App\Agovena\Customer\UpdateCustomerProfile;
@@ -11,6 +12,7 @@ use App\Agovena\Privacy\ExportCustomerData;
 use App\Agovena\Privacy\RequestAccountDeletion;
 use App\Agovena\Theme\ThemeManager;
 use App\Models\Customer;
+use App\Models\User;
 use Illuminate\Contracts\View\View;
 use Illuminate\Validation\Rules\Password;
 use Livewire\Component;
@@ -21,6 +23,9 @@ final class Profile extends Component
     public string $name = '';
 
     public string $email = '';
+
+    /** Current password, only asked when the email address changes. */
+    public string $email_password = '';
 
     public string $current_password = '';
 
@@ -50,6 +55,7 @@ final class Profile extends Component
         return [
             'name' => __('customer.auth.name'),
             'email' => __('customer.auth.email'),
+            'email_password' => __('customer.profile.current_password'),
             'current_password' => __('customer.profile.current_password'),
             'password' => __('customer.profile.new_password'),
             'password_confirmation' => __('customer.auth.password_confirmation'),
@@ -57,18 +63,32 @@ final class Profile extends Component
         ];
     }
 
-    public function saveProfile(UpdateCustomerProfile $update, CustomerPropertyService $properties): void
+    public function saveProfile(UpdateCustomerProfile $update, CustomerPropertyService $properties, ThrottledPasswordCheck $passwords): void
     {
+        /** @var Customer $customer */
+        $customer = authenticated_customer();
+        $user = $customer->user;
+        $emailChanged = $user instanceof User && mb_strtolower($user->email) !== mb_strtolower($this->email);
+
         $definitions = $properties->nonAddressDefinitionsFor('account');
         $data = $this->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255'],
+            'email_password' => $emailChanged ? ['required', 'string'] : ['nullable', 'string'],
             ...$properties->livewireRules($definitions),
+        ], [
+            'email_password.required' => __('customer.profile.email_password_required'),
         ]);
 
-        /** @var Customer $customer */
-        $customer = authenticated_customer();
-        $update->handle($customer, $data);
+        // A short-lived session must not be enough to move the account to another inbox
+        // and then take it over with a password reset.
+        $password = $this->email_password;
+        $this->email_password = '';
+        if ($emailChanged) {
+            $passwords->verify($user, $password, 'email_password', __('customer.profile.current_password_invalid'));
+        }
+
+        $update->handle($customer, ['name' => $data['name'], 'email' => $data['email']]);
         $properties->save($customer, $definitions, $data['propertyValues'] ?? $this->propertyValues, 'customer');
 
         session()->flash('status', __('customer.profile.saved'));

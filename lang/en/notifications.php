@@ -12,6 +12,12 @@ return [
         'not_you' => 'Not you? Revoke the token now and change your password.',
         'action' => 'Review API tokens',
     ],
+    'email_changed' => [
+        'subject' => 'The email address of your account was changed',
+        'line' => 'The sign-in email address of your account was changed to :email.',
+        'time' => 'Changed on :time.',
+        'not_you' => 'If this was not you, contact the store right away. Until then, this address no longer receives messages for your account.',
+    ],
     'order_placed' => [
         'subject' => 'Order :number received',
         'line' => 'We received your order :number.',
