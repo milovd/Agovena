@@ -22,6 +22,7 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 use Throwable;
@@ -38,27 +39,33 @@ final class Index extends Component
 
     public string $search = '';
 
+    #[Locked]
     public ?string $settingsExtensionId = null;
 
     /** @var array<string, mixed> */
     public array $settingsForm = [];
 
     /** @var array<string, bool> */
+    #[Locked]
     public array $secretConfigured = [];
 
     /** @var list<array{id: string, label: string, icon: ?string}> */
+    #[Locked]
     public array $settingsMethodOptions = [];
 
     /** @var list<string> */
     public array $settingsMethodSelections = [];
 
     /** @var list<string> */
+    #[Locked]
     public array $settingsStoredMethodSelections = [];
 
     /** @var list<string> */
+    #[Locked]
     public array $settingsSecretKeys = [];
 
     /** @var list<string> */
+    #[Locked]
     public array $settingsConnectionKeys = [];
 
     public bool $settingsMethodsLoaded = false;
@@ -254,6 +261,9 @@ final class Index extends Component
 
     public function updatedSettingsForm(mixed $value, string $key): void
     {
+        // The connection check below briefly stores the typed settings and calls the provider.
+        $this->authorize('extensions.manage');
+
         $key = str_contains($key, '.') ? substr($key, strrpos($key, '.') + 1) : $key;
         if (! in_array($key, $this->settingsConnectionKeys, true)
             && ! in_array($key, $this->settingsSecretKeys, true)) {
