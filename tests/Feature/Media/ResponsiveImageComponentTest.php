@@ -52,6 +52,73 @@ test('without variants the component renders the plain original and no srcset', 
         ->not->toContain('width=');
 });
 
+test('a landscape photo covering a square box widens every sizes entry by its aspect ratio', function () {
+    Storage::disk('public')->put('products/9/wide.jpg', responsiveImageJpeg(1800, 1200));
+    app(ImageVariants::class)->generate('products/9/wide.jpg');
+
+    $html = Blade::render('<x-ag.image path="products/9/wide.jpg" sizes="(min-width: 64rem) 25vw, 50vw" cover-ratio="1 / 1" alt="" />');
+
+    // object-fit: cover scales a 3:2 photo to the box height, so it is shown 1.5 times the box width.
+    expect($html)->toContain('sizes="(min-width: 64rem) calc(25vw * 1.5), calc(50vw * 1.5)"')
+        ->toContain('width="1800"')
+        ->toContain('height="1200"')
+        ->not->toContain('cover-ratio');
+});
+
+test('a portrait photo covering a square box keeps the sizes of the box width', function () {
+    Storage::disk('public')->put('products/9/tall.jpg', responsiveImageJpeg(1200, 1800));
+    app(ImageVariants::class)->generate('products/9/tall.jpg');
+
+    $html = Blade::render('<x-ag.image path="products/9/tall.jpg" sizes="(min-width: 64rem) 25vw, 50vw" cover-ratio="1/1" alt="" />');
+
+    expect($html)->toContain('sizes="(min-width: 64rem) 25vw, 50vw"')
+        ->not->toContain('calc(')
+        ->not->toContain('cover-ratio');
+});
+
+test('a portrait box needs a wider candidate than a square one and a ratio list follows the sizes entries', function () {
+    Storage::disk('public')->put('products/9/wide.jpg', responsiveImageJpeg(1800, 1200));
+    app(ImageVariants::class)->generate('products/9/wide.jpg');
+
+    $portrait = Blade::render('<x-ag.image path="products/9/wide.jpg" sizes="20rem" cover-ratio="3/4" alt="" />');
+    // One ratio per entry, the last one repeats: a 2:1 box shows a 3:2 photo at the box width.
+    $list = Blade::render(
+        '<x-ag.image path="products/9/wide.jpg" :sizes="$sizes" :cover-ratio="[0.75, 2]" alt="" />',
+        ['sizes' => '(min-width: 60rem) min(30vw, 24rem), (min-width: 40rem) 50vw, 90vw'],
+    );
+
+    expect($portrait)->toContain('sizes="calc(20rem * 2)"')
+        ->and($list)->toContain('sizes="(min-width: 60rem) calc(min(30vw, 24rem) * 2), (min-width: 40rem) 50vw, 90vw"');
+});
+
+test('without a cover ratio, an unusable one or variants the sizes stay as the theme wrote them', function () {
+    Storage::disk('public')->put('products/9/wide.jpg', responsiveImageJpeg(1800, 1200));
+    app(ImageVariants::class)->generate('products/9/wide.jpg');
+    Storage::disk('public')->put('products/9/plain.jpg', responsiveImageJpeg(600, 400));
+
+    $plain = Blade::render('<x-ag.image path="products/9/wide.jpg" sizes="50vw" alt="" />');
+    $invalid = Blade::render('<x-ag.image path="products/9/wide.jpg" sizes="50vw" cover-ratio="square" alt="" />');
+    $zero = Blade::render('<x-ag.image path="products/9/wide.jpg" sizes="50vw" cover-ratio="0" alt="" />');
+    $noVariants = Blade::render('<x-ag.image path="products/9/plain.jpg" sizes="50vw" cover-ratio="1 / 1" alt="" />');
+
+    expect($plain)->toContain('sizes="50vw"')
+        ->and($invalid)->toContain('sizes="50vw"')->not->toContain('cover-ratio')
+        ->and($zero)->toContain('sizes="50vw"')
+        ->and($noVariants)->toContain('src="/storage/products/9/plain.jpg"')
+        ->not->toContain('sizes=')
+        ->not->toContain('cover-ratio');
+});
+
+test('cover sizes round the factor up and leave keywords alone', function () {
+    $image = new ResponsiveImage('/storage/a.jpg', [320 => '/storage/a.320w.webp'], 1000, 700);
+
+    // 1000 / 700 = 1.42857..., rounded up so the candidate is never too small.
+    expect($image->coverSizes('(min-width: 48rem) 24rem, 90vw', '1 / 1'))->toBe('(min-width: 48rem) calc(24rem * 1.429), calc(90vw * 1.429)')
+        ->and($image->coverSizes('auto, 50vw', 1))->toBe('auto, calc(50vw * 1.429)')
+        ->and($image->coverSizes('50vw', null))->toBe('50vw')
+        ->and((new ResponsiveImage('/storage/a.jpg'))->coverSizes('50vw', 1))->toBe('50vw');
+});
+
 test('a missing file renders nothing and a plain url still renders as before', function () {
     expect(trim(Blade::render('<x-ag.image path="products/9/gone.jpg" alt="" />')))->toBe('')
         ->and(ResponsiveImage::fromPath('products/9/gone.jpg'))->toBeNull()
