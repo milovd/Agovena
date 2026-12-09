@@ -27,17 +27,17 @@
 
 .ag-badge--success {
   background: var(--ag-color-success-soft);
-  color: var(--ag-color-success);
+  color: var(--ag-color-success-text);
 }
 
 .ag-badge--info {
   background: var(--ag-color-info-soft);
-  color: var(--ag-color-info);
+  color: var(--ag-color-info-text);
 }
 
 .ag-badge--warning {
   background: var(--ag-color-warning-soft);
-  color: var(--ag-color-warning);
+  color: var(--ag-color-warning-text);
 }
 
 .ag-badge--muted {
@@ -47,7 +47,7 @@
 
 .ag-badge--danger {
   background: var(--ag-color-danger-soft);
-  color: var(--ag-color-danger);
+  color: var(--ag-color-danger-text);
 }
 
 .ag-badge--primary {

@@ -577,8 +577,6 @@ return [
             'title' => 'Aan de slag',
             'lede' => 'Optionele volgende stappen voor deze winkel. Je kunt dit altijd sluiten; Admin blijft beschikbaar.',
             'dismiss' => 'Sluiten',
-            'expand' => 'Aan-de-slag-checklist tonen',
-            'collapse' => 'Aan-de-slag-checklist verbergen',
             'done' => 'Klaar',
             'progress' => ':done van :total voltooid',
             'product' => 'Maak je eerste product',

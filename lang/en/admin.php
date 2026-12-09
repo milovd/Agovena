@@ -577,8 +577,6 @@ return [
             'title' => 'Getting started',
             'lede' => 'Optional next steps for this store. Dismiss anytime; Admin stays available.',
             'dismiss' => 'Dismiss',
-            'expand' => 'Show getting started checklist',
-            'collapse' => 'Hide getting started checklist',
             'done' => 'Done',
             'progress' => ':done of :total completed',
             'product' => 'Create your first product',

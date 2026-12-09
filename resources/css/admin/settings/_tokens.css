@@ -24,7 +24,7 @@
   --ag-table-head-height: 2.75rem;
   --ag-icon-check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E");
   --ag-color-text: #0f172a;
-  --ag-color-text-muted: #64748b;
+  --ag-color-text-muted: #475569;
   --ag-color-danger: #dc2626;
   --ag-color-danger-foreground: #ffffff;
   --ag-color-danger-soft: rgb(220 38 38 / 0.1);
@@ -34,6 +34,11 @@
   --ag-color-warning-soft: rgb(217 119 6 / 0.12);
   --ag-color-info: #0284c7;
   --ag-color-info-soft: rgb(2 132 199 / 0.12);
+  /* Status text on its own tint (badges): the base colours above are too light for 4.5:1 on the tint in light mode. */
+  --ag-color-danger-text: #b91c1c;
+  --ag-color-success-text: #065f46;
+  --ag-color-warning-text: #92400e;
+  --ag-color-info-text: #0369a1;
   --ag-color-support: #db2777;
   --ag-color-sidebar: var(--ag-color-surface);
   --ag-color-sidebar-muted: #64748b;

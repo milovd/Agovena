@@ -20,7 +20,8 @@
 }
 
 .admin-breadcrumbs__link {
-  color: var(--ag-color-primary);
+  /* The hover accent reads at 4.5:1 on the page background, the plain accent does not. */
+  color: var(--ag-color-primary-hover);
   font-weight: 600;
   text-decoration: none;
 }

@@ -29,7 +29,6 @@
                     @click="toggle()"
                     :aria-expanded="open.toString()"
                     aria-controls="getting-started-items"
-                    :aria-label="open ? @js(__('admin.dashboard.getting_started.collapse')) : @js(__('admin.dashboard.getting_started.expand'))"
                 >
                     <span class="ag-checklist__toggle-icon" aria-hidden="true">
                         <x-ag.icon name="chevron-down" :size="16" />
