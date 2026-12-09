@@ -33,6 +33,7 @@ final class SaveProductCapabilities
         private readonly ProductCapabilityManager $capabilities,
         private readonly ProductCapabilityRegistry $registry,
         private readonly AuditLogger $audit,
+        private readonly ProductProviderRegistry $providers,
     ) {}
 
     public function handle(Product $product, ProductCapabilitySelection $selection): Product
@@ -239,23 +240,19 @@ final class SaveProductCapabilities
         $dnsProviderKey = trim($selection->domainDnsProviderKey);
 
         if ($registrarKey !== '') {
-            $registrar = $this->domainProviderFromRegistry('Agovena\\Modules\\Domains\\DomainRegistrarRegistry', $registrarKey);
+            $registrar = $this->providers->find(ProductProviderRegistry::DOMAIN_REGISTRAR, $registrarKey);
             if ($registrar === null) {
                 $errors['domainRegistrarKey'] = __('admin.products.validation.domain_registrar_unavailable');
-            } elseif (! method_exists($registrar, 'capabilities')
-                || ! in_array('registration', $registrar->capabilities(), true)
-            ) {
+            } elseif (! $registrar->supports('registration')) {
                 $errors['domainRegistrarKey'] = __('admin.products.validation.domain_registrar_registration');
             }
         }
 
         if ($dnsProviderKey !== '') {
-            $dnsProvider = $this->domainProviderFromRegistry('Agovena\\Modules\\Domains\\DomainDnsProviderRegistry', $dnsProviderKey);
+            $dnsProvider = $this->providers->find(ProductProviderRegistry::DOMAIN_DNS_PROVIDER, $dnsProviderKey);
             if ($dnsProvider === null) {
                 $errors['domainDnsProviderKey'] = __('admin.products.validation.domain_dns_provider_unavailable');
-            } elseif (! method_exists($dnsProvider, 'capabilities')
-                || ! in_array('zone_management', $dnsProvider->capabilities(), true)
-            ) {
+            } elseif (! $dnsProvider->supports('zone_management')) {
                 $errors['domainDnsProviderKey'] = __('admin.products.validation.domain_dns_provider_zone_management');
             }
         }
@@ -263,22 +260,5 @@ final class SaveProductCapabilities
         if ($errors !== []) {
             throw ValidationException::withMessages($errors);
         }
-    }
-
-    private function domainProviderFromRegistry(string $registryClass, string $key): ?object
-    {
-        if (! class_exists($registryClass) || ! app()->bound($registryClass)) {
-            return null;
-        }
-
-        /** @var object $registry The container resolves a class name to an instance. */
-        $registry = app($registryClass);
-        if (! method_exists($registry, 'get')) {
-            return null;
-        }
-
-        $provider = $registry->get($key);
-
-        return is_object($provider) ? $provider : null;
     }
 }

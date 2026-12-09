@@ -7,13 +7,14 @@ namespace App\Livewire\Admin\Products;
 use App\Agovena\Admin\AdminRegistrar;
 use App\Agovena\Catalog\Capabilities\ProductCapabilityRegistry;
 use App\Agovena\Catalog\Capabilities\ProductCapabilitySelection;
+use App\Agovena\Catalog\Capabilities\ProductProviderOption;
+use App\Agovena\Catalog\Capabilities\ProductProviderRegistry;
 use App\Agovena\Catalog\Capabilities\SaveProductCapabilities;
 use App\Agovena\Catalog\Contracts\ProductStock;
 use App\Agovena\Catalog\DeleteProduct;
 use App\Agovena\Catalog\ProductGallery;
 use App\Agovena\Catalog\SyncProductCurrencyPrices;
 use App\Agovena\Catalog\UpdateProduct;
-use App\Agovena\Extensions\ExtensionConfigurationStatus;
 use App\Agovena\Extensions\ExtensionSettingDefinition;
 use App\Agovena\Provisioning\Contracts\ConfiguresProvisioningServers;
 use App\Agovena\Provisioning\ProvisionerRegistry;
@@ -561,8 +562,8 @@ final class Edit extends Component
             'provisioners' => $provisioners,
             'canConfigureProvisioning' => $provisioners !== [],
             'providerSettingDefinitions' => $this->providerSettingDefinitions(),
-            'domainRegistrars' => $this->domainProviderOptions('Agovena\\Modules\\Domains\\DomainRegistrarRegistry'),
-            'domainDnsProviders' => $this->domainProviderOptions('Agovena\\Modules\\Domains\\DomainDnsProviderRegistry'),
+            'domainRegistrars' => $this->providerOptions(ProductProviderRegistry::DOMAIN_REGISTRAR),
+            'domainDnsProviders' => $this->providerOptions(ProductProviderRegistry::DOMAIN_DNS_PROVIDER),
             'provisioningServers' => $provisioningServers,
             'unconfiguredServerIds' => app(ProvisioningServerConfiguration::class)->unconfiguredIds($provisioningServers),
             'productTabs' => $productTabs,
@@ -573,22 +574,12 @@ final class Edit extends Component
     }
 
     /** @return list<array{key: string, capabilities: list<string>, configured: bool}> */
-    private function domainProviderOptions(string $registryClass): array
+    private function providerOptions(string $kind): array
     {
-        if (! class_exists($registryClass) || ! app()->bound($registryClass)) {
-            return [];
-        }
-
-        $configuration = app(ExtensionConfigurationStatus::class);
-
-        return collect(app($registryClass)->all())
-            ->map(static fn (object $provider): array => [
-                'key' => (string) $provider->key(),
-                'capabilities' => array_values(array_map('strval', $provider->capabilities())),
-                'configured' => $configuration->runtimeIsConfigured($provider),
-            ])
-            ->values()
-            ->all();
+        return array_map(
+            static fn (ProductProviderOption $option): array => $option->toArray(),
+            app(ProductProviderRegistry::class)->options($kind),
+        );
     }
 
     /**

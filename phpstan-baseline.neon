@@ -225,37 +225,6 @@ parameters:
 			count: 1
 			path: app/Livewire/Storefront/ProductShow.php
 
-		# Category C (5): Core product edit reads the optional Domains Module registries by class name and duck-types the providers. Needs a Core contract instead of a type annotation.
-		-
-			rawMessage: 'Call to an undefined method object::capabilities().'
-			identifier: method.notFound
-			count: 1
-			path: app/Livewire/Admin/Products/Edit.php
-
-		-
-			rawMessage: 'Call to an undefined method object::key().'
-			identifier: method.notFound
-			count: 1
-			path: app/Livewire/Admin/Products/Edit.php
-
-		-
-			rawMessage: 'Method App\Livewire\Admin\Products\Edit::domainProviderOptions() should return list<array{key: string, capabilities: list<string>, configured: bool}> but returns array<int, array{key: string, capabilities: list<string>, configured: bool}>.'
-			identifier: return.type
-			count: 1
-			path: app/Livewire/Admin/Products/Edit.php
-
-		-
-			rawMessage: Unable to resolve the template type TKey in call to function collect
-			identifier: argument.templateType
-			count: 1
-			path: app/Livewire/Admin/Products/Edit.php
-
-		-
-			rawMessage: Unable to resolve the template type TValue in call to function collect
-			identifier: argument.templateType
-			count: 1
-			path: app/Livewire/Admin/Products/Edit.php
-
 		# Category D (1): selectRaw() with the session table name from config. Needs a decision on how config-derived identifiers are quoted.
 		-
 			rawMessage: 'Parameter #1 $expression of method Illuminate\Database\Query\Builder::selectRaw() expects literal-string, non-falsy-string given.'

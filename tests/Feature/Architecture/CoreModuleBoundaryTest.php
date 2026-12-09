@@ -25,8 +25,7 @@ function knownCoreToPackageCouplings(): array
         'Agovena/Recurring/Http/Livewire/Customer/SubscriptionShow.php' => 'Lists provisioning service instances of a subscription.',
         'Agovena/Recurring/SubscriptionService.php' => 'Links provisioning service instances to new subscriptions.',
         'Console/Commands/AgovenaVerifyProvidersCommand.php' => 'Refuses a live Mollie key in sandbox verification.',
-        'Livewire/Admin/Products/Edit.php' => 'Lists Domains registrar and DNS providers by registry class name.',
-        'Agovena/Catalog/Capabilities/SaveProductCapabilities.php' => 'Validates the same Domains registrar and DNS provider choices, moved out of Products/Edit so Admin and the API share it.',
+        'Agovena/Catalog/Capabilities/LegacyDomainProviderFallback.php' => 'Reads the registrar and DNS provider lists of Domains Modules that predate ProductProviderSource; remove once the minimum Domains Module registers its own source.',
     ];
 }
 
