@@ -163,3 +163,30 @@ test('agovena:upgrade leaves a compatible package on a previous Core default ref
     expect(AgovenaPackage::query()->where('agovena_id', 'sample')->value('version_constraint'))->toBe('v0.0.1')
         ->and(collect($fake->resolved)->pluck('ref')->unique()->values()->all())->toBe(['v0.0.1']);
 });
+
+test('agovena:upgrade moves a package from the v0.0.2 release ref that the update guide told stores to pin', function () {
+    $fake = installSampleOnRef('v0.0.2');
+    $fake->mapRef(UPGRADE_REF_REPOSITORY, 'v0.0.3', upgradeRefRelease('next', '1.1.0'));
+    config(['agovena.packages.monorepo.default_ref' => 'v0.0.3']);
+
+    $this->artisan('agovena:upgrade')
+        ->expectsOutputToContain('Updated module sample to 1.1.0 (package ref v0.0.2 to v0.0.3).')
+        ->assertSuccessful();
+
+    $package = AgovenaPackage::query()->where('agovena_id', 'sample')->firstOrFail();
+    expect($package->installed_version)->toBe('1.1.0')
+        ->and($package->version_constraint)->toBe('v0.0.3')
+        ->and(app(ModuleManager::class)->isEnabled('sample'))->toBeTrue()
+        ->and(app(ModuleManager::class)->status('sample')['compatible'])->toBeTrue();
+});
+
+test('agovena:upgrade explains a v0.0.2 ref that the store still pins through its configuration', function () {
+    installSampleOnRef('v0.0.2');
+    config(['agovena.packages.monorepo.default_ref' => 'v0.0.2']);
+
+    $this->artisan('agovena:upgrade')
+        ->expectsOutputToContain('stays on package ref v0.0.2 because AGOVENA_PACKAGES_MONOREPO_REF selects it')
+        ->assertFailed();
+
+    expect(AgovenaPackage::query()->where('agovena_id', 'sample')->value('version_constraint'))->toBe('v0.0.2');
+});

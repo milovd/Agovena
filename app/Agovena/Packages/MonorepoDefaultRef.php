@@ -12,15 +12,18 @@ use App\Models\AgovenaPackage;
  *
  * Every monorepo install stores the default ref that was in effect (`version_constraint`). A store
  * chooses a different ref only through AGOVENA_PACKAGES_MONOREPO_REF, so a stored ref that equals
- * an earlier Core default and differs from the ref in effect now was never chosen by the store.
+ * an earlier Core default, or the release tag an earlier update guide prescribed, and differs from
+ * the ref in effect now follows Agovena's choice rather than a ref the merchant picked.
  */
 final class MonorepoDefaultRef
 {
     /**
-     * Default refs of earlier Core releases. When a release changes the default ref, add the
-     * previous one here so agovena:upgrade can move packages that were installed on it.
+     * Refs that earlier Core releases chose for a store: their default ref (`v0.0.1`) and the
+     * optional-packages release that the v0.0.2 update guide told stores to pin (`v0.0.2`). When a
+     * release changes the default ref or the guide names a new release tag to pin, add the previous
+     * one here so agovena:upgrade can move packages that were installed on it and can no longer run.
      */
-    public const PREVIOUS = ['v0.0.1'];
+    public const PREVIOUS = ['v0.0.1', 'v0.0.2'];
 
     public function current(): string
     {
