@@ -28,7 +28,8 @@ final class TicketAttachmentDownloadController
 
         $customer = $ticket->customer;
         $isOwner = $customer !== null && (int) $customer->user_id === (int) $user->id;
-        $isStaff = $user->can('tickets.view') || $user->can('tickets.manage');
+        // Staff access counts on the /admin route only, where admin access and privileged 2FA apply.
+        $isStaff = $request->routeIs('admin.*') && ($user->can('tickets.view') || $user->can('tickets.manage'));
 
         abort_unless($isOwner || $isStaff, 403);
 

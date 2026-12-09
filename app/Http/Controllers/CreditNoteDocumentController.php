@@ -32,7 +32,8 @@ final class CreditNoteDocumentController
         $user = auth()->user();
         abort_unless($user instanceof User, 403);
 
-        if ($user->can('invoices.view')) {
+        // Staff read every credit note through /admin only, where admin access and privileged 2FA apply.
+        if (request()->routeIs('admin.*') && $user->can('invoices.view')) {
             return;
         }
 
