@@ -25,6 +25,11 @@ function skipWhenModuleOlderThan(string $id, string $fixedIn, string $feature): 
     skipWhenPackageOlderThan(app(ModuleManager::class), $id, $fixedIn, $feature);
 }
 
+function skipWhenExtensionOlderThan(string $id, string $fixedIn, string $feature): void
+{
+    skipWhenPackageOlderThan(app(ExtensionManager::class), $id, $fixedIn, $feature);
+}
+
 function moduleIsAtLeast(string $id, string $version): bool
 {
     $installed = app(ModuleManager::class)->manifest($id)?->version;

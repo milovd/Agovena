@@ -1561,6 +1561,29 @@ test('http adapter loads live locations nests and eggs from the selected panel',
     Http::assertSentCount(3);
 });
 
+test('http adapter pins the request to the address the URL validator approved', function () {
+    enablePterodactyl();
+    skipWhenExtensionOlderThan('pterodactyl', '1.1.1', 'resolved address pinning');
+    config(['app.env' => 'production']);
+    $options = null;
+    Http::preventStrayRequests();
+    Http::fake(function ($request, array $requestOptions) use (&$options) {
+        $options = $requestOptions;
+
+        return Http::response(['data' => [], 'meta' => ['pagination' => ['total_pages' => 1]]], 200);
+    });
+
+    (new HttpPterodactylApi(app(ExtensionSettingsRepository::class), [
+        'panel_url' => 'https://203.0.113.10',
+        'application_api_key' => 'test-application-key-not-real',
+        'panel_version' => 'v1',
+    ]))->connectionTest();
+
+    expect($options['curl'][CURLOPT_RESOLVE] ?? null)->toBe(['203.0.113.10:443:203.0.113.10'])
+        ->and($options['allow_redirects'] ?? null)->toBeFalse();
+    Http::assertSentCount(1);
+});
+
 test('http adapter treats timeouts as a safe failure', function () {
     installAndEnableModule('provisioning');
     installAndEnableExtension('pterodactyl');

@@ -161,6 +161,30 @@ test('proxmox verify tls rejects non-boolean values before making a request', fu
     Http::assertNothingSent();
 });
 
+test('proxmox pins the request to the address the URL validator approved', function () {
+    enableProxmox();
+    skipWhenExtensionOlderThan('proxmox', '1.0.3', 'resolved address pinning');
+    config(['app.env' => 'production']);
+    $options = null;
+    Http::preventStrayRequests();
+    Http::fake(function ($request, array $requestOptions) use (&$options) {
+        $options = $requestOptions;
+
+        return Http::response(['data' => ['version' => '8.2']], 200);
+    });
+
+    (new HttpProxmoxApi(app(ExtensionSettingsRepository::class), [
+        'api_url' => 'https://203.0.113.10:8006',
+        'token_user' => 'root@pam',
+        'token_id' => 'agovena',
+        'token_secret' => 'test-secret-not-real',
+    ]))->connectionTest();
+
+    expect($options['curl'][CURLOPT_RESOLVE] ?? null)->toBe(['203.0.113.10:8006:203.0.113.10'])
+        ->and($options['allow_redirects'] ?? null)->toBeFalse();
+    Http::assertSentCount(1);
+});
+
 test('proxmox power and delete operations reject successful responses without valid tasks', function () {
     enableProxmox();
     $api = new HttpProxmoxApi(app(ExtensionSettingsRepository::class), [
