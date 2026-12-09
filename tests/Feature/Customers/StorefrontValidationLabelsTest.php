@@ -35,8 +35,8 @@ test('register names the property label when a required property is missing', fu
     $message = Livewire::test(Register::class)
         ->set('name', 'Ada')
         ->set('email', 'ada-labels@example.com')
-        ->set('password', 'password-secret')
-        ->set('password_confirmation', 'password-secret')
+        ->set('password', 'Agovena-Pass-2026!')
+        ->set('password_confirmation', 'Agovena-Pass-2026!')
         ->call('register')
         ->assertHasErrors(['propertyValues.phone'])
         ->errors()->first('propertyValues.phone');

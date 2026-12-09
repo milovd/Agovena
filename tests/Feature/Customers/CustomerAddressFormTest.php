@@ -55,8 +55,8 @@ test('the address made at registration gets a neutral label', function (string $
     $component = Livewire::test(Register::class)
         ->set('name', 'Ada Customer')
         ->set('email', 'ada-label-'.$locale.'@example.com')
-        ->set('password', 'password-secret')
-        ->set('password_confirmation', 'password-secret');
+        ->set('password', 'Agovena-Pass-2026!')
+        ->set('password_confirmation', 'Agovena-Pass-2026!');
     foreach (registeredAddressValues() as $key => $value) {
         $component->set('propertyValues.'.$key, $value);
     }

@@ -37,7 +37,7 @@ test('admin customer workspace renders one continuous profile and activity view'
 
 test('admin must disable customer two factor before setting a password', function (): void {
     $customer = Customer::factory()->create();
-    $newPassword = 'new-customer-password';
+    $newPassword = 'New-Customer-Pass-2026!';
     $customer->user?->forceFill([
         'two_factor_secret' => app(TotpTwoFactor::class)->generateSecret(),
         'two_factor_confirmed_at' => now(),
