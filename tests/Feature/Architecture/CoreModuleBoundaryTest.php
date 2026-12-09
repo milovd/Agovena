@@ -25,6 +25,7 @@ function knownCoreToPackageCouplings(): array
         'Agovena/Recurring/Http/Livewire/Customer/SubscriptionShow.php' => 'Lists provisioning service instances of a subscription.',
         'Agovena/Recurring/SubscriptionService.php' => 'Links provisioning service instances to new subscriptions.',
         'Console/Commands/AgovenaVerifyProvidersCommand.php' => 'Refuses a live Mollie key in sandbox verification.',
+        'Agovena/Modules/Compatibility/LegacyModuleContributions.php' => 'Dashboard, getting started and subscription service contributions of Provisioning, Downloads and Digital Delivery releases that predate the Core contribution registries; remove once Core requires versions that register them.',
     ];
 }
 
