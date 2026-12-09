@@ -9,14 +9,13 @@ use App\Agovena\PlanChanges\PlanChangeCatalog;
 use App\Agovena\PlanChanges\RequestPlanChange;
 use App\Agovena\Recurring\DescribesSubscriptionBilling;
 use App\Agovena\Recurring\Models\Subscription;
+use App\Agovena\Recurring\SubscriptionResources;
 use App\Agovena\Recurring\SubscriptionService;
 use App\Agovena\Theme\ThemeManager;
 use App\Models\Customer;
 use App\Models\Product;
 use App\Models\ProductPlanChangeRequest;
 use Illuminate\Contracts\View\View;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 use Livewire\Component;
 
 final class SubscriptionShow extends Component
@@ -100,13 +99,7 @@ final class SubscriptionShow extends Component
             ->latest('id')
             ->first();
 
-        $serviceInstances = collect();
-        if (Schema::hasTable('service_instances')) {
-            $serviceInstances = DB::table('service_instances')
-                ->where('subscription_id', $this->subscription->id)
-                ->orderByDesc('id')
-                ->get(['id', 'number', 'status', 'product_id']);
-        }
+        $serviceInstances = app(SubscriptionResources::class)->forSubscription((int) $this->subscription->id);
 
         return view($theme->view('account.subscriptions.show'), [
             'theme' => $theme,

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Agovena\Admin;
 
-use App\Agovena\Modules\ModuleManager;
 use App\Agovena\Money\CurrencyCatalog;
 use App\Agovena\Money\CurrencyConverter;
 use App\Enums\OrderStatus;
@@ -22,7 +21,6 @@ use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 use Throwable;
 
 final class DashboardMetrics
@@ -35,7 +33,7 @@ final class DashboardMetrics
     private const DAILY_POINT_LIMIT = 31;
 
     public function __construct(
-        private readonly ModuleManager $modules,
+        private readonly ActiveServiceCounts $activeServices,
     ) {}
 
     /**
@@ -126,17 +124,13 @@ final class DashboardMetrics
             ],
         ];
 
-        $activeServices = $this->modules->isEnabled('provisioning') && Schema::hasTable('service_instances')
-            ? DB::table('service_instances')->where('status', 'active')->count()
-            : null;
+        $activeServices = $this->activeServices->summary(auth()->user());
         $metrics[] = [
             'id' => 'services',
             'label' => (string) __('admin.dashboard.stats.active_services'),
-            'value' => $activeServices === null ? (string) __('common.em_dash') : number_format($activeServices),
+            'value' => $activeServices === null ? (string) __('common.em_dash') : number_format($activeServices['count']),
             'hint' => $activeServices === null ? (string) __('admin.dashboard.stats.services_unavailable') : null,
-            'href' => $activeServices !== null && auth()->user()?->can('provisioning.view')
-                ? route('admin.provisioning.index')
-                : null,
+            'href' => $activeServices['href'] ?? null,
         ];
 
         $supportTickets = $canViewTickets

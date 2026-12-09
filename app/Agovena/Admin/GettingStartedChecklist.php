@@ -6,7 +6,6 @@ namespace App\Agovena\Admin;
 
 use App\Agovena\Extensions\ExtensionManager;
 use App\Agovena\Extensions\ExtensionSettingsRepository;
-use App\Agovena\Modules\ModuleManager;
 use App\Agovena\Settings\SettingsRepository;
 use App\Models\Product;
 use Illuminate\Support\Facades\DB;
@@ -21,7 +20,7 @@ final class GettingStartedChecklist
 
     public function __construct(
         private readonly SettingsRepository $settings,
-        private readonly ModuleManager $modules,
+        private readonly GettingStartedSteps $moduleSteps,
         private readonly ExtensionManager $extensions,
         private readonly ExtensionSettingsRepository $extensionSettings,
     ) {}
@@ -72,41 +71,8 @@ final class GettingStartedChecklist
             descriptionKey: 'admin.dashboard.getting_started.shipping_description',
         );
 
-        if ($this->modules->isEnabled('provisioning')) {
-            $items[] = new GettingStartedItem(
-                id: 'provisioning',
-                labelKey: 'admin.dashboard.getting_started.provisioning',
-                href: Route::has('admin.provisioning.servers')
-                    ? route('admin.provisioning.servers')
-                    : route('admin.extensions.index'),
-                done: Schema::hasTable('provisioning_servers')
-                    && DB::table('provisioning_servers')->where('is_active', true)->exists(),
-                descriptionKey: 'admin.dashboard.getting_started.provisioning_description',
-            );
-        }
-
-        if ($this->modules->isEnabled('downloads')) {
-            $items[] = new GettingStartedItem(
-                id: 'downloads',
-                labelKey: 'admin.dashboard.getting_started.downloads',
-                href: Route::has('admin.digital.assets')
-                    ? route('admin.digital.assets')
-                    : route('admin.modules.index'),
-                done: $this->hasDownloadAssets(),
-                descriptionKey: 'admin.dashboard.getting_started.downloads_description',
-            );
-        }
-
-        if ($this->modules->isEnabled('digital-delivery')) {
-            $items[] = new GettingStartedItem(
-                id: 'digital_delivery',
-                labelKey: 'admin.dashboard.getting_started.digital_delivery',
-                href: Route::has('admin.digital-delivery.secrets')
-                    ? route('admin.digital-delivery.secrets')
-                    : route('admin.modules.index'),
-                done: $this->hasDigitalSecrets(),
-                descriptionKey: 'admin.dashboard.getting_started.digital_delivery_description',
-            );
+        foreach ($this->moduleSteps->items() as $step) {
+            $items[] = $step;
         }
 
         $items[] = new GettingStartedItem(
@@ -149,23 +115,5 @@ final class GettingStartedChecklist
         }
 
         return DB::table('shipping_methods')->where('is_active', true)->exists();
-    }
-
-    private function hasDownloadAssets(): bool
-    {
-        if (! Schema::hasTable('digital_assets')) {
-            return false;
-        }
-
-        return DB::table('digital_assets')->exists();
-    }
-
-    private function hasDigitalSecrets(): bool
-    {
-        if (! Schema::hasTable('digital_secret_items')) {
-            return false;
-        }
-
-        return DB::table('digital_secret_items')->exists();
     }
 }

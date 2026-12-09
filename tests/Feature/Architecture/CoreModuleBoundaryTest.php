@@ -18,11 +18,9 @@ function knownCoreToPackageCouplings(): array
         'Agovena/Scaffolding/ScaffoldingGenerator.php' => 'Writes the package namespaces into newly scaffolded packages.',
         'Agovena/Scaffolding/ExtensionBlueprint.php' => 'Names the Domains Module registrar contracts the domain extension scaffold implements.',
         // Follow-ups.
-        'Agovena/Admin/DashboardMetrics.php' => 'Active services tile counts provisioning service_instances.',
-        'Agovena/Admin/GettingStartedChecklist.php' => 'Provisioning, downloads and digital-delivery steps; Mollie/Stripe payment step.',
+        'Agovena/Admin/GettingStartedChecklist.php' => 'Mollie/Stripe payment step.',
         'Agovena/Imports/ImportExecutor.php' => 'Imports provisioning service instances by class name.',
         'Agovena/Imports/ImportRollback.php' => 'Rolls back imported provisioning service instances by class name.',
-        'Agovena/Recurring/Http/Livewire/Customer/SubscriptionShow.php' => 'Lists provisioning service instances of a subscription.',
         'Agovena/Recurring/SubscriptionService.php' => 'Links provisioning service instances to new subscriptions.',
         'Console/Commands/AgovenaVerifyProvidersCommand.php' => 'Refuses a live Mollie key in sandbox verification.',
         'Agovena/Modules/Compatibility/LegacyModuleContributions.php' => 'Dashboard, getting started and subscription service contributions of Provisioning, Downloads and Digital Delivery releases that predate the Core contribution registries; remove once Core requires versions that register them.',
