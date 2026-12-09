@@ -66,8 +66,9 @@ jobs:
         env:
           AGOVENA_OPTIONAL_PACKAGES_PATH: optional-packages
 
+      # Each parallel process gets its own storage directory (tests/Support/ParallelStorage.php).
       - name: Tests
-        run: php artisan test
+        run: php artisan test --parallel --processes=4
         env:
           AGOVENA_OPTIONAL_PACKAGES_PATH: optional-packages
 
@@ -153,8 +154,9 @@ jobs:
           sed -i 's/^DB_DATABASE=.*/DB_DATABASE=database\/database.sqlite/' .env
           php artisan migrate --force
 
+      # Each parallel process gets its own storage directory (tests/Support/ParallelStorage.php).
       - name: Tests
-        run: php artisan test
+        run: php artisan test --parallel --processes=4
         env:
           AGOVENA_OPTIONAL_PACKAGES_PATH: optional-packages
 
@@ -234,6 +236,13 @@ jobs:
 
   mariadb:
     runs-on: ubuntu-latest
+    # The serial MariaDB suite took about 45 minutes. Pest splits the Unit and Feature
+    # suites over four runners with their own MariaDB service; the Upgrade, Concurrency
+    # and large-data suites run once, on shard 1.
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
     services:
       mariadb:
         image: mariadb:11.4
@@ -291,12 +300,12 @@ jobs:
         run: |
           set -o pipefail
           mkdir -p storage/logs
-          php vendor/bin/pest --configuration=phpunit.mariadb.xml --testsuite=Unit,Feature --log-junit storage/logs/mariadb-junit.xml 2>&1 | tee storage/logs/mariadb-feature.log
+          php vendor/bin/pest --configuration=phpunit.mariadb.xml --testsuite=Unit,Feature --shard=${{ matrix.shard }}/4 --log-junit storage/logs/mariadb-junit.xml 2>&1 | tee storage/logs/mariadb-feature.log
         env:
           AGOVENA_OPTIONAL_PACKAGES_PATH: optional-packages
 
       - name: MariaDB upgrade tests
-        if: success() || failure()
+        if: (success() || failure()) && matrix.shard == 1
         run: |
           set -o pipefail
           mkdir -p storage/logs
@@ -305,7 +314,7 @@ jobs:
           AGOVENA_OPTIONAL_PACKAGES_PATH: optional-packages
 
       - name: MariaDB concurrency tests
-        if: success() || failure()
+        if: (success() || failure()) && matrix.shard == 1
         run: |
           set -o pipefail
           mkdir -p storage/logs
@@ -342,7 +351,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: mariadb-junit
+          name: mariadb-junit-${{ matrix.shard }}
           path: |
             storage/logs/mariadb-junit.xml
             storage/logs/mariadb-upgrade-junit.xml
@@ -352,7 +361,7 @@ jobs:
             storage/logs/mariadb-concurrency.log
 
       - name: Large-data sanity (MariaDB)
-        if: success()
+        if: success() && matrix.shard == 1
         run: |
           set -o pipefail
           mkdir -p storage/logs
