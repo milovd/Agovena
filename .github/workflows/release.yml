@@ -12,7 +12,31 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # Nothing is built or published unless the tag equals config/agovena.php and every CI run for
+  # exactly the tagged commit is green (all jobs, including matrix jobs and shards). A CI run that is
+  # still going is waited for. Logic and tests: .github/scripts/release_gate.py and tests/.
+  gate:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Tag matches config/agovena.php
+        run: python3 .github/scripts/release_gate.py version --tag "${GITHUB_REF_NAME}" --config config/agovena.php
+
+      - name: CI is green for this exact commit
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          sha="$(git rev-parse 'HEAD^{commit}')"
+          echo "Checking ci.yml runs for ${sha}"
+          python3 .github/scripts/release_gate.py ci --repo "${GITHUB_REPOSITORY}" --sha "${sha}" --workflow ci.yml --wait-minutes 90
+
   publish:
+    needs: gate
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -23,15 +47,6 @@ jobs:
           repository: milovd/optional-packages
           path: optional-packages
           ref: ${{ github.ref_name }}
-
-      - name: Verify the tag matches config/agovena.php
-        run: |
-          set -euo pipefail
-          version="$(grep -oP "'version'\s*=>\s*'\K[^']+" config/agovena.php | head -n1)"
-          if [ "v${version}" != "${GITHUB_REF_NAME}" ]; then
-            echo "Tag ${GITHUB_REF_NAME} does not match config/agovena.php version ${version}" >&2
-            exit 1
-          fi
 
       - name: Setup PHP
         uses: shivammathur/setup-php@v2

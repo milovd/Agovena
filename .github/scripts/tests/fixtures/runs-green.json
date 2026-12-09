@@ -1,0 +1,17 @@
+{
+  "total_count": 1,
+  "workflow_runs": [
+    {
+      "id": 48378589918,
+      "name": "CI",
+      "path": ".github/workflows/ci.yml",
+      "event": "push",
+      "head_branch": "dev",
+      "head_sha": "ab621920d3b8cb5f0aa2977d8781139228addf2f",
+      "status": "completed",
+      "conclusion": "success",
+      "run_attempt": 1,
+      "html_url": "https://github.com/milovd/Agovena/actions/runs/48378589918"
+    }
+  ]
+}

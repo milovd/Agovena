@@ -1,0 +1,75 @@
+{
+  "total_count": 7,
+  "jobs": [
+    {
+      "id": 148570053985,
+      "run_id": 48378589918,
+      "name": "release-artifact",
+      "status": "completed",
+      "conclusion": "success",
+      "run_attempt": 1,
+      "head_sha": "ab621920d3b8cb5f0aa2977d8781139228addf2f",
+      "html_url": "https://github.com/milovd/Agovena/actions/runs/48378589918/job/148570053985"
+    },
+    {
+      "id": 148570054602,
+      "run_id": 48378589918,
+      "name": "mariadb",
+      "status": "completed",
+      "conclusion": "success",
+      "run_attempt": 1,
+      "head_sha": "ab621920d3b8cb5f0aa2977d8781139228addf2f",
+      "html_url": "https://github.com/milovd/Agovena/actions/runs/48378589918/job/148570054602"
+    },
+    {
+      "id": 148570054697,
+      "run_id": 48378589918,
+      "name": "tests (8.4)",
+      "status": "completed",
+      "conclusion": "success",
+      "run_attempt": 1,
+      "head_sha": "ab621920d3b8cb5f0aa2977d8781139228addf2f",
+      "html_url": "https://github.com/milovd/Agovena/actions/runs/48378589918/job/148570054697"
+    },
+    {
+      "id": 148570054817,
+      "run_id": 48378589918,
+      "name": "browser",
+      "status": "completed",
+      "conclusion": "success",
+      "run_attempt": 1,
+      "head_sha": "ab621920d3b8cb5f0aa2977d8781139228addf2f",
+      "html_url": "https://github.com/milovd/Agovena/actions/runs/48378589918/job/148570054817"
+    },
+    {
+      "id": 148570054941,
+      "run_id": 48378589918,
+      "name": "coordinated-packages",
+      "status": "completed",
+      "conclusion": "success",
+      "run_attempt": 1,
+      "head_sha": "ab621920d3b8cb5f0aa2977d8781139228addf2f",
+      "html_url": "https://github.com/milovd/Agovena/actions/runs/48378589918/job/148570054941"
+    },
+    {
+      "id": 148570055024,
+      "run_id": 48378589918,
+      "name": "tests (8.3)",
+      "status": "completed",
+      "conclusion": "success",
+      "run_attempt": 1,
+      "head_sha": "ab621920d3b8cb5f0aa2977d8781139228addf2f",
+      "html_url": "https://github.com/milovd/Agovena/actions/runs/48378589918/job/148570055024"
+    },
+    {
+      "id": 148570647963,
+      "run_id": 48378589918,
+      "name": "native-linux",
+      "status": "completed",
+      "conclusion": "success",
+      "run_attempt": 1,
+      "head_sha": "ab621920d3b8cb5f0aa2977d8781139228addf2f",
+      "html_url": "https://github.com/milovd/Agovena/actions/runs/48378589918/job/148570647963"
+    }
+  ]
+}
