@@ -37,6 +37,7 @@ return [
         'registration_disabled' => 'Customer registration is currently disabled.',
         'verification_sent' => 'A new verification link has been sent.',
         'verified' => 'Your email address has been verified.',
+        'reset_link_sent_generic' => 'If an account exists for that address, we have emailed a link to reset the password.',
         'reset_password_subject' => 'Reset your password',
         'logout' => 'Sign out',
         'two_factor' => [

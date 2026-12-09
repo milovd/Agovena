@@ -8,6 +8,7 @@ use App\Agovena\Theme\ThemeManager;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\ValidationException;
 use Livewire\Component;
 
@@ -30,17 +31,21 @@ final class ForgotPassword extends Component
             'email' => ['required', 'email'],
         ]);
 
-        $status = Password::broker('users')->sendResetLink([
+        // Per IP across addresses; the broker already limits one mail per address per minute.
+        $key = 'forgot-password:'.request()->ip();
+        if (RateLimiter::tooManyAttempts($key, 5)) {
+            throw ValidationException::withMessages([
+                'email' => __('customer.auth.throttle', ['seconds' => RateLimiter::availableIn($key)]),
+            ]);
+        }
+        RateLimiter::hit($key, 60);
+
+        Password::broker('users')->sendResetLink([
             'email' => $this->email,
         ]);
 
-        if ($status !== Password::RESET_LINK_SENT) {
-            throw ValidationException::withMessages([
-                'email' => __($status),
-            ]);
-        }
-
-        $this->status = __($status);
+        // The same answer whether or not an account exists, so the form does not reveal who has one.
+        $this->status = __('customer.auth.reset_link_sent_generic');
     }
 
     public function render(ThemeManager $themes): View

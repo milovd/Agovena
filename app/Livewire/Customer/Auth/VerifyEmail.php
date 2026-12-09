@@ -8,6 +8,8 @@ use App\Agovena\Theme\ThemeManager;
 use App\Models\User;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Validation\ValidationException;
 use Livewire\Component;
 
 final class VerifyEmail extends Component
@@ -36,6 +38,15 @@ final class VerifyEmail extends Component
 
             return;
         }
+
+        // Each resend mails the address on the account, which the holder can change: cap it.
+        $key = 'verify-email-resend:'.$user->id;
+        if (RateLimiter::tooManyAttempts($key, 3)) {
+            throw ValidationException::withMessages([
+                'email' => __('customer.auth.throttle', ['seconds' => RateLimiter::availableIn($key)]),
+            ]);
+        }
+        RateLimiter::hit($key, 600);
 
         $user->sendEmailVerificationNotification();
 

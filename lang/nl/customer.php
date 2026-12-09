@@ -37,6 +37,7 @@ return [
         'registration_disabled' => 'Klantregistratie is momenteel uitgeschakeld.',
         'verification_sent' => 'Er is een nieuwe bevestigingslink verstuurd.',
         'verified' => 'Je e-mailadres is bevestigd.',
+        'reset_link_sent_generic' => 'Als er een account bestaat voor dat adres, hebben we een link gemaild om het wachtwoord te resetten.',
         'reset_password_subject' => 'Reset je wachtwoord',
         'logout' => 'Uitloggen',
         'two_factor' => [

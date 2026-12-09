@@ -10,7 +10,9 @@ use App\Agovena\Customer\RegisterCustomer;
 use App\Agovena\Theme\ThemeManager;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\Rules\Password;
+use Illuminate\Validation\ValidationException;
 use Livewire\Component;
 
 final class Register extends Component
@@ -68,6 +70,15 @@ final class Register extends Component
             'password' => ['required', 'string', 'confirmed', Password::defaults()],
             ...$properties->livewireRules($definitions),
         ]);
+
+        // Every registration sends a verification mail to an address of the visitor's choosing.
+        $key = 'register:'.request()->ip();
+        if (RateLimiter::tooManyAttempts($key, 10)) {
+            throw ValidationException::withMessages([
+                'email' => __('customer.auth.throttle', ['seconds' => RateLimiter::availableIn($key)]),
+            ]);
+        }
+        RateLimiter::hit($key, 3600);
 
         $user = $registerCustomer->handle([
             'name' => $data['name'],
