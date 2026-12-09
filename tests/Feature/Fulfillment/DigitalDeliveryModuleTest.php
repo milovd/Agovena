@@ -93,6 +93,37 @@ test('paid digital secret order allocates pool code to customer only', function 
         ->assertDontSee('KEY-ALPHA-1111');
 });
 
+test('a legacy guest secret is only readable by a customer whose email is verified', function () {
+    enableDigitalDeliveryModule();
+    skipWhenModuleOlderThan('digital-delivery', '1.1.5', 'the verified email check on legacy guest secrets');
+    $verified = Customer::factory()->create();
+    $unverified = Customer::factory()->unverified()->create();
+    $product = makeSecretProduct();
+    app(DigitalSecretFulfillmentService::class)->addPoolItems($product, ['KEY-GUEST-1111', 'KEY-GUEST-2222']);
+
+    $deliveryFor = function (Customer $customer) use ($product): DigitalSecretDelivery {
+        app(CartService::class)->add($product->id, 1);
+        $order = app(PlaceOrder::class)->handle([
+            'customer_name' => $customer->name,
+            'customer_email' => $customer->email,
+            'billing' => billingForSecret(),
+        ]);
+        app(RecordManualPayment::class)->handle($order, $this->createStaff());
+
+        return DigitalSecretDelivery::query()->where('order_id', $order->id)->firstOrFail();
+    };
+    $verifiedDelivery = $deliveryFor($verified);
+    $unverifiedDelivery = $deliveryFor($unverified);
+    $service = app(DigitalSecretFulfillmentService::class);
+
+    expect($verifiedDelivery->customer_id)->toBeNull()
+        ->and($unverifiedDelivery->customer_id)->toBeNull()
+        ->and($verifiedDelivery->isReadableBy($verified->fresh()))->toBeTrue()
+        ->and($unverifiedDelivery->isReadableBy($unverified->fresh()))->toBeFalse()
+        ->and($service->deliveriesForCustomer($verified->fresh())->pluck('id')->all())->toBe([$verifiedDelivery->id])
+        ->and($service->deliveriesForCustomer($unverified->fresh())->exists())->toBeFalse();
+});
+
 test('pool exhaustion blocks checkout before payment', function () {
     enableDigitalDeliveryModule();
     $product = makeSecretProduct();
