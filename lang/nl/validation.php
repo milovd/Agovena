@@ -49,7 +49,7 @@ return [
         'letters' => ':Attribute moet minimaal één letter bevatten.',
         'mixed' => ':Attribute moet minimaal één kleine letter en één hoofdletter bevatten.',
         'numbers' => ':Attribute moet minimaal één cijfer bevatten.',
-        'symbols' => ':Attribute moet minimaal één vreemd teken bevatten.',
+        'symbols' => ':Attribute moet minimaal één speciaal teken bevatten.',
         'uncompromised' => 'Het opgegeven :attribute komt voor in een datalek. Kies een ander :attribute.',
     ],
     'size' => [

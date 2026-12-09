@@ -11,4 +11,15 @@ return [
     'sign_in_lede' => 'Sign in to Admin',
     'remember_me' => 'Remember me',
     'sign_out' => 'Sign out',
+
+    'password_requirements' => [
+        'heading' => 'Password requirements',
+        'length' => 'At least :min characters',
+        'uppercase' => 'An uppercase letter',
+        'lowercase' => 'A lowercase letter',
+        'number' => 'A number',
+        'symbol' => 'A special character',
+        'met' => 'Met',
+        'not_met' => 'Not met',
+    ],
 ];

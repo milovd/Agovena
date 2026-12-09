@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Agovena\Auth\PasswordPolicy;
 use App\Agovena\Theme\ViteTags;
 use App\Http\Middleware\EnforceAbusePolicy;
 use App\Http\Middleware\EnforceStorefrontMaintenance;
@@ -16,6 +17,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Validation\Rules\Password;
 use Laravel\Sanctum\Sanctum;
 use Livewire\Livewire;
 
@@ -31,6 +33,9 @@ class AppServiceProvider extends ServiceProvider
         config(['livewire.csp_safe' => true]);
 
         ViteTags::withoutStylePreload();
+
+        // One password policy for every place that sets a password (see PasswordPolicy).
+        Password::defaults(static fn (): Password => PasswordPolicy::rule());
 
         // Livewire update requests only re-run route middleware listed here. Without
         // these, a suspended account, revoked Admin access, a lapsed privileged 2FA

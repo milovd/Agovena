@@ -11,4 +11,15 @@ return [
     'sign_in_lede' => 'Log in op Admin',
     'remember_me' => 'Onthoud mij',
     'sign_out' => 'Afmelden',
+
+    'password_requirements' => [
+        'heading' => 'Wachtwoordeisen',
+        'length' => 'Minimaal :min tekens',
+        'uppercase' => 'Een hoofdletter',
+        'lowercase' => 'Een kleine letter',
+        'number' => 'Een cijfer',
+        'symbol' => 'Een speciaal teken',
+        'met' => 'Voldaan',
+        'not_met' => 'Nog niet voldaan',
+    ],
 ];
