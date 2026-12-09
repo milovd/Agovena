@@ -62,6 +62,7 @@ it('rejects domain providers without the required capabilities', function (): vo
 
 it('saves registration and DNS settings from the single Domain capability', function (): void {
     installAndEnableModules(['domains']);
+    skipWhenModuleOlderThan('domains', '1.1.5', 'Domains providers registered with the Core product provider registry');
     installAndEnableExtension('namecheap-domain');
     installAndEnableExtension('cloudflare-domain');
     $staff = $this->createStaff();

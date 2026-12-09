@@ -12,8 +12,7 @@ use App\Agovena\Catalog\Contracts\ProductProviderSource;
  * from here instead of reaching into Module classes.
  *
  * A fallback source only answers for a role while no regular source has
- * registered for it. Core uses that to keep Modules that predate this
- * registry working until they register their own source.
+ * registered for it.
  */
 final class ProductProviderRegistry
 {

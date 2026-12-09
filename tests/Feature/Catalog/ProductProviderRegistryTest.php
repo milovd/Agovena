@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 use Agovena\Modules\Domains\Contracts\DomainRegistrar;
 use Agovena\Modules\Domains\DomainRegistrarRegistry;
-use App\Agovena\Catalog\Capabilities\LegacyProviderRegistrySource;
 use App\Agovena\Catalog\Capabilities\ProductProviderOption;
 use App\Agovena\Catalog\Capabilities\ProductProviderRegistry;
 use App\Agovena\Catalog\Contracts\ProductProviderSource;
@@ -66,53 +65,9 @@ it('uses a fallback source only while no regular source has registered for the r
         ->and($registry->find('role', 'native'))->not->toBeNull();
 });
 
-it('reads a legacy registry by class name and skips what it cannot understand', function (): void {
-    $registry = new class
-    {
-        /** @return array<string, object> */
-        public function all(): array
-        {
-            return [
-                'ok' => new class
-                {
-                    public function key(): string
-                    {
-                        return 'ok';
-                    }
-
-                    /** @return list<int|string> */
-                    public function capabilities(): array
-                    {
-                        return ['registration', 7];
-                    }
-                },
-                'no-key' => new class
-                {
-                    /** @return list<string> */
-                    public function capabilities(): array
-                    {
-                        return ['registration'];
-                    }
-                },
-                'scalar' => 'not a provider',
-            ];
-        }
-    };
-    app()->instance($registry::class, $registry);
-
-    $options = (new LegacyProviderRegistrySource(app(), 'role', $registry::class))->options();
-
-    expect($options)->toHaveCount(1)
-        ->and($options[0]->toArray())->toBe(['key' => 'ok', 'capabilities' => ['registration', '7'], 'configured' => true]);
-});
-
-it('returns no options when the legacy registry is missing or not bound', function (): void {
-    expect((new LegacyProviderRegistrySource(app(), 'role', 'Missing\\Registry'))->options())->toBe([])
-        ->and((new LegacyProviderRegistrySource(app(), 'role', stdClass::class))->options())->toBe([]);
-});
-
-it('offers a registered domain registrar through the registry, whichever way the Domains Module lists it', function (): void {
+it('offers a domain registrar registered with the Domains Module through the registry', function (): void {
     installAndEnableModules(['domains']);
+    skipWhenModuleOlderThan('domains', '1.1.5', 'Domains providers registered with the Core product provider registry');
     $registrar = Mockery::mock(DomainRegistrar::class);
     $registrar->shouldReceive('key')->andReturn('registry-fixture');
     $registrar->shouldReceive('capabilities')->andReturn(['registration']);
@@ -162,6 +117,7 @@ it('shows and validates provider choices from a registered source without the Do
 
 it('lists the demo registrar and DNS provider of the Domains Module', function (): void {
     installAndEnableModules(['domains']);
+    skipWhenModuleOlderThan('domains', '1.1.5', 'Domains providers registered with the Core product provider registry');
     $registry = app(ProductProviderRegistry::class);
 
     expect($registry->find(ProductProviderRegistry::DOMAIN_REGISTRAR, 'demo-registrar'))->not->toBeNull()
@@ -170,11 +126,7 @@ it('lists the demo registrar and DNS provider of the Domains Module', function (
 
 it('ships native product provider sources from Domains 1.1.5', function (): void {
     installAndEnableModules(['domains']);
-
-    // Released Modules before 1.1.5 are served by the Core fallback instead.
-    if (! moduleIsAtLeast('domains', '1.1.5')) {
-        $this->markTestSkipped('The installed Domains Module predates ProductProviderSource.');
-    }
+    skipWhenModuleOlderThan('domains', '1.1.5', 'Domains providers registered with the Core product provider registry');
 
     expect(class_exists('Agovena\\Modules\\Domains\\ProductProviders\\DomainRegistrarProductSource'))->toBeTrue()
         ->and(class_exists('Agovena\\Modules\\Domains\\ProductProviders\\DomainDnsProviderProductSource'))->toBeTrue();
