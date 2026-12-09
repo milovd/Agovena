@@ -11,12 +11,15 @@ use App\Agovena\Maintenance\MaintenanceMode;
 use App\Agovena\Payments\RecordManualPayment;
 use App\Livewire\Admin\CreditNotes\Create as AdminCreditNoteCreate;
 use App\Livewire\Admin\Extensions\Index as AdminExtensionsIndex;
+use App\Livewire\Admin\Modules\Index as AdminModulesIndex;
 use App\Livewire\Admin\System\ApiTokens as AdminApiTokens;
 use App\Livewire\Admin\System\Maintenance as AdminMaintenance;
+use App\Models\AgovenaPackage;
 use App\Models\Customer;
 use App\Models\ExtensionSetting;
 use App\Models\Invoice;
 use App\Models\Product;
+use Illuminate\Http\UploadedFile;
 use Livewire\Livewire;
 use Tests\Support\CreatesStaff;
 
@@ -33,7 +36,7 @@ uses(CreatesStaff::class);
  * - setting the base currency
  * - domain register and renew
  * - revealing and revoking a delivered digital secret
- * - package purge
+ * - package install (monorepo, ZIP upload, Composer/VCS) and package purge
  * - create/update users, roles/permissions delete
  * - disable/regenerate 2FA
  * - extension secret credential saves (Mollie/Stripe/PostNL/Pterodactyl keys)
@@ -187,4 +190,81 @@ test('a confirmed password stays valid for three hours by default', function () 
 
     session([ConfirmsRecentPassword::SESSION_KEY => time() - 10801]);
     expect($confirmations->confirmed())->toBeFalse();
+});
+
+// Installing a package runs its PHP code (providers, migrations) on the server, so every install
+// path asks for the password like purge and update already did.
+test('installing a package from a ZIP upload requires a recent password', function (string $component) {
+    $staff = $this->createStaff();
+    $before = AgovenaPackage::query()->count();
+
+    $zipPath = tempnam(sys_get_temp_dir(), 'sec1zip');
+    $zip = new ZipArchive;
+    $zip->open($zipPath, ZipArchive::OVERWRITE);
+    $zip->addFromString('README.md', 'not a package');
+    $zip->close();
+
+    Livewire::actingAs($staff)
+        ->test($component)
+        ->set('packageZip', UploadedFile::fake()->createWithContent('package.zip', (string) file_get_contents($zipPath)))
+        ->call('installFromZip')
+        ->assertSet('showingPasswordConfirmation', true)
+        ->assertSet('pendingPasswordAction', 'installFromZip');
+
+    @unlink($zipPath);
+    expect(AgovenaPackage::query()->count())->toBe($before)
+        ->and(session('error'))->toBeNull();
+})->with([
+    'modules' => [AdminModulesIndex::class],
+    'extensions' => [AdminExtensionsIndex::class],
+]);
+
+test('installing a package from Composer or a VCS repository requires a recent password', function () {
+    $staff = $this->createStaff();
+
+    Livewire::actingAs($staff)
+        ->test(AdminExtensionsIndex::class)
+        ->set('packageName', 'vendor/agovena-extension')
+        ->set('repositoryUrl', 'https://github.com/example/agovena-extension')
+        ->call('installRemote')
+        ->assertSet('showingPasswordConfirmation', true)
+        ->assertSet('pendingPasswordAction', 'installRemote');
+
+    expect(session('error'))->toBeNull()->and(session('status'))->toBeNull();
+});
+
+test('installing a package from the monorepo requires a recent password', function () {
+    $staff = $this->createStaff();
+
+    Livewire::actingAs($staff)
+        ->test(AdminModulesIndex::class)
+        ->call('installFromMonorepo', 'downloads')
+        ->assertSet('showingPasswordConfirmation', true)
+        ->assertSet('pendingPasswordAction', 'installFromMonorepo')
+        ->assertSet('pendingPasswordArgs', ['packageKey' => 'downloads']);
+
+    expect(session('error'))->toBeNull()->and(session('status'))->toBeNull();
+});
+
+test('wrong recent-password attempts are throttled per user', function () {
+    $staff = $this->createStaff();
+    $component = Livewire::actingAs($staff)
+        ->test(AdminApiTokens::class)
+        ->set('token_name', 'ops')
+        ->call('createToken')
+        ->assertSet('showingPasswordConfirmation', true);
+
+    foreach (range(1, 5) as $attempt) {
+        $component->set('recentPassword', 'wrong-'.$attempt)
+            ->call('confirmRecentPassword')
+            ->assertHasErrors('recentPassword');
+    }
+
+    // Even the right password is refused once the limit is hit.
+    $component->set('recentPassword', 'password')
+        ->call('confirmRecentPassword')
+        ->assertHasErrors('recentPassword');
+
+    expect(app(ConfirmsRecentPassword::class)->confirmed())->toBeFalse()
+        ->and($staff->fresh()->tokens()->count())->toBe(0);
 });

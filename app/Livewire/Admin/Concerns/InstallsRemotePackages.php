@@ -32,9 +32,14 @@ trait InstallsRemotePackages
 
     abstract protected function packageManagePermission(): string;
 
+    // Installing runs the package's PHP code (providers, migrations), so every install path asks for the password.
     public function installFromMonorepo(string $packageKey, PackageInstaller $installer): void
     {
         $this->authorize($this->packageManagePermission());
+
+        if (! $this->requireRecentPassword('installFromMonorepo', ['packageKey' => $packageKey])) {
+            return;
+        }
 
         try {
             $ref = (string) config('agovena.packages.monorepo.default_ref', 'main');
@@ -70,6 +75,10 @@ trait InstallsRemotePackages
             return;
         }
 
+        if (! $this->requireRecentPassword('installFromZip')) {
+            return;
+        }
+
         try {
             $installer->install(new PackageSource(
                 kind: $this->packageKind(),
@@ -93,6 +102,10 @@ trait InstallsRemotePackages
             'versionConstraint' => ['required', 'string', 'max:64'],
             'repositoryUrl' => ['nullable', 'string', 'max:255'],
         ]);
+
+        if (! $this->requireRecentPassword('installRemote')) {
+            return;
+        }
 
         $repository = trim($this->repositoryUrl);
         $sourceType = $repository === '' ? PackageSourceType::Composer : PackageSourceType::Vcs;

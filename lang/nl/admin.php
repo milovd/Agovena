@@ -352,6 +352,7 @@ return [
         'confirm_password_account' => 'Ingelogd als',
         'password' => 'Wachtwoord',
         'password_invalid' => 'Dat wachtwoord is onjuist.',
+        'password_throttled' => 'Te vaak een verkeerd wachtwoord. Probeer het over :seconds seconden opnieuw.',
     ],
 
     'settings' => [

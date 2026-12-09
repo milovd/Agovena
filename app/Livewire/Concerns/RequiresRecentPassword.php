@@ -7,11 +7,14 @@ namespace App\Livewire\Concerns;
 use App\Agovena\Auth\ConfirmsRecentPassword;
 use App\Models\User;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Locked;
 
 trait RequiresRecentPassword
 {
+    private const RECENT_PASSWORD_MAX_ATTEMPTS = 5;
+
     public bool $showingPasswordConfirmation = false;
 
     public string $recentPassword = '';
@@ -51,11 +54,23 @@ trait RequiresRecentPassword
             'recentPassword' => ['required', 'string'],
         ]);
 
+        // A hijacked session must not be able to guess the password that unlocks sensitive actions.
+        $throttleKey = 'recent-password:'.$user->getAuthIdentifier();
+        if (RateLimiter::tooManyAttempts($throttleKey, self::RECENT_PASSWORD_MAX_ATTEMPTS)) {
+            $this->recentPassword = '';
+            throw ValidationException::withMessages([
+                'recentPassword' => __('admin.security.password_throttled', ['seconds' => RateLimiter::availableIn($throttleKey)]),
+            ]);
+        }
+
         if (! app(ConfirmsRecentPassword::class)->confirm($user, $this->recentPassword)) {
+            RateLimiter::hit($throttleKey, 300);
             throw ValidationException::withMessages([
                 'recentPassword' => __('admin.security.password_invalid'),
             ]);
         }
+
+        RateLimiter::clear($throttleKey);
 
         $action = $this->pendingPasswordAction;
         $args = $this->pendingPasswordArgs;

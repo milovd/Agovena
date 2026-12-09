@@ -352,6 +352,7 @@ return [
         'confirm_password_account' => 'Signed in as',
         'password' => 'Password',
         'password_invalid' => 'That password is incorrect.',
+        'password_throttled' => 'Too many wrong passwords. Try again in :seconds seconds.',
     ],
 
     'settings' => [
