@@ -18,8 +18,9 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 /**
- * Backfills the WebP variants that uploads create, for images stored before the pipeline existed
- * or while it could not run. Safe to repeat: images with current variants are left alone.
+ * Backfills the WebP variants that uploads create, for images stored before the pipeline existed,
+ * while it could not run or with older width steps. Safe to repeat: images with current variants
+ * are left alone.
  */
 #[Signature('agovena:image-variants
     {--all : Every JPEG, PNG, GIF and WebP image on the public disk, not only catalog photos}
@@ -58,7 +59,8 @@ final class ImageVariantsCommand extends Command
                 continue;
             }
 
-            if (! $force && $variants->find($path) !== null) {
+            $set = $force ? null : $variants->find($path);
+            if ($set !== null && $variants->isCurrent($set)) {
                 $current++;
 
                 continue;

@@ -47,14 +47,58 @@ test('variants are written as webp at the fixed widths below the original width'
 });
 
 test('variants never exceed the original width or the largest fixed width', function () {
-    Storage::disk('public')->put('big.jpg', imageVariantsFixture(2000, 1000));
+    Storage::disk('public')->put('huge.jpg', imageVariantsFixture(3000, 1500));
     Storage::disk('public')->put('small.png', imageVariantsFixture(200, 100, 'png'));
 
-    $big = app(ImageVariants::class)->generate('big.jpg');
+    $huge = app(ImageVariants::class)->generate('huge.jpg');
     $small = app(ImageVariants::class)->generate('small.png');
 
-    expect(array_column($big->variants, 'width'))->toBe([320, 640, 1024, 1600])
+    expect(array_column($huge->variants, 'width'))->toBe([320, 640, 1024, 1600, 2400])
+        ->and(array_column($huge->variants, 'height'))->toBe([160, 320, 512, 800, 1200])
         ->and(array_column($small->variants, 'width'))->toBe([200]);
+});
+
+test('an original wider than 1600 px up to the widest step gets a webp at its own width', function () {
+    // Without it the original JPEG is the only candidate above 1600 px, which a cover photo at DPR 2 or 3 picks.
+    Storage::disk('public')->put('wide.jpg', imageVariantsFixture(2000, 1000));
+
+    $set = app(ImageVariants::class)->generate('wide.jpg');
+
+    expect(array_column($set->variants, 'width'))->toBe([320, 640, 1024, 1600, 2000]);
+    $info = getimagesizefromstring((string) Storage::disk('public')->get(ImageVariants::DIRECTORY.'/wide.jpg.2000w.webp'));
+    expect($info['mime'])->toBe('image/webp')
+        ->and([$info[0], $info[1]])->toBe([2000, 1000]);
+});
+
+test('the manifest records the width steps it was made with so a new step marks it out of date', function () {
+    Storage::disk('public')->put('wide.jpg', imageVariantsFixture(2000, 1000));
+    Storage::disk('public')->put('narrow.jpg', imageVariantsFixture(1200, 600));
+    $variants = app(ImageVariants::class);
+    $variants->generate('wide.jpg');
+    $variants->generate('narrow.jpg');
+
+    $manifest = json_decode((string) Storage::disk('public')->get(ImageVariants::DIRECTORY.'/wide.jpg.json'), true);
+    expect($manifest['widths'])->toBe(ImageVariants::WIDTHS)
+        ->and($variants->isCurrent($variants->find('wide.jpg')))->toBeTrue()
+        ->and($variants->isCurrent($variants->find('narrow.jpg')))->toBeTrue();
+
+    // A manifest from before the 2400 px step: no `widths` and no own-width variant above 1600 px.
+    foreach (['wide.jpg' => 2000, 'narrow.jpg' => null] as $path => $dropWidth) {
+        $file = ImageVariants::DIRECTORY.'/'.$path.'.json';
+        $data = json_decode((string) Storage::disk('public')->get($file), true);
+        unset($data['widths']);
+        $data['variants'] = array_values(array_filter($data['variants'], static fn (array $v): bool => $v['width'] !== $dropWidth));
+        Storage::disk('public')->put($file, (string) json_encode($data, JSON_UNESCAPED_SLASHES));
+    }
+
+    $wide = $variants->find('wide.jpg');
+    $narrow = $variants->find('narrow.jpg');
+
+    // Still served as before until the backfill catches up, but only the wide one needs new variants.
+    expect($wide)->not->toBeNull()
+        ->and(array_column($wide->variants, 'width'))->toBe([320, 640, 1024, 1600])
+        ->and($variants->isCurrent($wide))->toBeFalse()
+        ->and($variants->isCurrent($narrow))->toBeTrue();
 });
 
 test('a variant that would not be smaller than the original file is dropped', function () {

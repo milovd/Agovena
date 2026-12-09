@@ -23,7 +23,7 @@ beforeEach(function () {
     Storage::fake('public');
 });
 
-test('the image component lists the webp variants and the larger original in srcset', function () {
+test('the image component lists the webp variants in srcset and a webp at the own width replaces the original', function () {
     Storage::disk('public')->put('products/9/tee.jpg', responsiveImageJpeg(1800, 1200));
     app(ImageVariants::class)->generate('products/9/tee.jpg');
 
@@ -31,7 +31,8 @@ test('the image component lists the webp variants and the larger original in src
 
     $base = '/storage/image-variants/products/9/tee.jpg.';
     expect($html)->toContain('src="/storage/products/9/tee.jpg"')
-        ->toContain('srcset="'.$base.'320w.webp 320w, '.$base.'640w.webp 640w, '.$base.'1024w.webp 1024w, '.$base.'1600w.webp 1600w, /storage/products/9/tee.jpg 1800w"')
+        ->toContain('srcset="'.$base.'320w.webp 320w, '.$base.'640w.webp 640w, '.$base.'1024w.webp 1024w, '.$base.'1600w.webp 1600w, '.$base.'1800w.webp 1800w"')
+        ->not->toContain('tee.jpg 1800w')
         ->toContain('sizes="(min-width: 64rem) 25vw, 50vw"')
         ->toContain('width="1800"')
         ->toContain('height="1200"')
@@ -39,6 +40,16 @@ test('the image component lists the webp variants and the larger original in src
         ->toContain('class="card-photo"')
         ->toContain('loading="lazy"')
         ->toContain('decoding="async"');
+});
+
+test('an original wider than the widest step stays the sharpest candidate above it', function () {
+    Storage::disk('public')->put('products/9/camera.jpg', responsiveImageJpeg(3000, 2000));
+    app(ImageVariants::class)->generate('products/9/camera.jpg');
+
+    $html = Blade::render('<x-ag.image path="products/9/camera.jpg" sizes="100vw" alt="" />');
+
+    $base = '/storage/image-variants/products/9/camera.jpg.';
+    expect($html)->toContain($base.'1600w.webp 1600w, '.$base.'2400w.webp 2400w, /storage/products/9/camera.jpg 3000w"');
 });
 
 test('without variants the component renders the plain original and no srcset', function () {

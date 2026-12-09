@@ -20,8 +20,22 @@ use Throwable;
  */
 final class ImageVariants
 {
-    /** @var list<int> */
-    public const WIDTHS = [320, 640, 1024, 1600];
+    /**
+     * Width steps in pixels. An original up to the widest step also gets a variant at its own width, so the
+     * original file is only a `srcset` candidate above the widest step (a cover photo at DPR 2 or 3 asks for
+     * more than 1600 px, and without the 2400 step the browser would pick the original JPEG there).
+     *
+     * @var list<int>
+     */
+    public const WIDTHS = [320, 640, 1024, 1600, 2400];
+
+    /**
+     * The steps of manifests written before they recorded their own `widths`. A manifest is out of date when
+     * its steps give the original other widths than the current steps would (see isCurrent()).
+     *
+     * @var list<int>
+     */
+    private const PREVIOUS_WIDTHS = [320, 640, 1024, 1600];
 
     public const DIRECTORY = 'image-variants';
 
@@ -133,10 +147,11 @@ final class ImageVariants
             $variants[] = ['width' => $targetWidth, 'height' => $targetHeight, 'path' => $variantPath];
         }
 
-        $set = new ImageVariantSet($width, $height, strlen($bytes), $variants);
+        $set = new ImageVariantSet($width, $height, strlen($bytes), $variants, self::WIDTHS);
         $disk->put($this->manifestPath($path), (string) json_encode([
             'version' => 1,
             'source' => ['width' => $width, 'height' => $height, 'bytes' => strlen($bytes)],
+            'widths' => self::WIDTHS,
             'variants' => $variants,
         ], JSON_UNESCAPED_SLASHES));
 
@@ -172,7 +187,25 @@ final class ImageVariants
             $variants[] = ['width' => (int) ($variant['width'] ?? 0), 'height' => (int) ($variant['height'] ?? 0), 'path' => $variant['path']];
         }
 
-        return new ImageVariantSet((int) ($source['width'] ?? 0), (int) ($source['height'] ?? 0), (int) $source['bytes'], $variants);
+        $steps = self::PREVIOUS_WIDTHS;
+        if (is_array($data['widths'] ?? null)) {
+            $steps = array_values(array_map(intval(...), $data['widths']));
+        }
+
+        return new ImageVariantSet((int) ($source['width'] ?? 0), (int) ($source['height'] ?? 0), (int) $source['bytes'], $variants, $steps);
+    }
+
+    /**
+     * Whether a set was made with steps that give its original the same widths as the current steps. Sets
+     * from older steps keep working as they are; the backfill (and so agovena:upgrade) regenerates them.
+     */
+    public function isCurrent(ImageVariantSet $set): bool
+    {
+        if ($set->sourceWidth < 1) {
+            return false;
+        }
+
+        return $this->targetWidths($set->sourceWidth, $set->steps) === $this->targetWidths($set->sourceWidth);
     }
 
     /**
@@ -359,12 +392,13 @@ final class ImageVariants
 
     /**
      * @param  int<1, max>  $sourceWidth
+     * @param  list<int>  $steps
      * @return list<int<1, max>>
      */
-    private function targetWidths(int $sourceWidth): array
+    private function targetWidths(int $sourceWidth, array $steps = self::WIDTHS): array
     {
-        $widths = array_values(array_filter(self::WIDTHS, static fn (int $w): bool => $w < $sourceWidth));
-        if ($sourceWidth <= max(self::WIDTHS)) {
+        $widths = array_values(array_filter($steps, static fn (int $w): bool => $w > 0 && $w < $sourceWidth));
+        if ($steps === [] || $sourceWidth <= max($steps)) {
             $widths[] = $sourceWidth;
         }
 

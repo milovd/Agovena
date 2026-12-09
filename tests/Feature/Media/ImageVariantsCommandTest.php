@@ -24,6 +24,36 @@ function backfillImage(string $path, int $width = 900, int $height = 600): strin
     return $path;
 }
 
+/** A striped JPEG, so every WebP variant is smaller than the original and none is dropped. */
+function backfillPhoto(string $path, int $width, int $height): string
+{
+    $image = imagecreatetruecolor($width, $height);
+    for ($x = 0; $x < $width; $x += 16) {
+        imagefilledrectangle($image, $x, 0, $x + 7, $height - 1, (int) imagecolorallocate($image, ($x * 7) % 255, 90, 160));
+    }
+    ob_start();
+    imagejpeg($image, null, 90);
+    Storage::disk('public')->put($path, (string) ob_get_clean());
+
+    return $path;
+}
+
+/** Rewrites a manifest the way the previous ladder (320 to 1600 px) left it: no `widths`, nothing above 1600 px. */
+function backfillPreviousLadder(string $path): void
+{
+    $file = ImageVariants::DIRECTORY.'/'.$path.'.json';
+    $data = json_decode((string) Storage::disk('public')->get($file), true);
+    unset($data['widths']);
+    foreach ($data['variants'] as $index => $variant) {
+        if ($variant['width'] > 1600) {
+            Storage::disk('public')->delete($variant['path']);
+            unset($data['variants'][$index]);
+        }
+    }
+    $data['variants'] = array_values($data['variants']);
+    Storage::disk('public')->put($file, (string) json_encode($data, JSON_UNESCAPED_SLASHES));
+}
+
 function backfillCatalog(): void
 {
     $product = Product::factory()->create(['image_path' => backfillImage('products/1/main.jpg')]);
@@ -50,6 +80,42 @@ test('the backfill generates variants for catalog images and is a no-op on a sec
     $this->artisan('agovena:image-variants')
         ->expectsOutputToContain('Generated variants for 0 images, 3 already current, 1 skipped.')
         ->assertSuccessful();
+});
+
+test('the backfill regenerates sets made before the 2400 px step only for originals wider than 1600 px', function () {
+    $variants = app(ImageVariants::class);
+    $product = Product::factory()->create(['image_path' => backfillPhoto('products/1/wide.jpg', 2000, 1000)]);
+    ProductImage::query()->create(['product_id' => $product->id, 'path' => backfillPhoto('products/1/narrow.jpg', 1200, 800), 'sort' => 1]);
+    foreach (['products/1/wide.jpg', 'products/1/narrow.jpg'] as $path) {
+        $variants->generate($path);
+        backfillPreviousLadder($path);
+    }
+    Storage::disk('public')->assertMissing(ImageVariants::DIRECTORY.'/products/1/wide.jpg.2000w.webp');
+
+    $this->artisan('agovena:image-variants')
+        ->expectsOutputToContain('Generated variants for 1 image, 1 already current, 0 skipped.')
+        ->assertSuccessful();
+
+    expect(array_column($variants->find('products/1/wide.jpg')->variants, 'width'))->toBe([320, 640, 1024, 1600, 2000]);
+    Storage::disk('public')->assertExists(ImageVariants::DIRECTORY.'/products/1/wide.jpg.2000w.webp');
+
+    $this->artisan('agovena:image-variants')
+        ->expectsOutputToContain('Generated variants for 0 images, 2 already current, 0 skipped.')
+        ->assertSuccessful();
+});
+
+test('agovena:upgrade queues the sets that predate the current width steps', function () {
+    $variants = app(ImageVariants::class);
+    $variants->generate(backfillPhoto('products/3/wide.jpg', 2000, 1000));
+    backfillPreviousLadder('products/3/wide.jpg');
+    Product::factory()->create(['image_path' => 'products/3/wide.jpg']);
+    Bus::fake([GenerateImageVariants::class]);
+
+    $this->artisan('agovena:upgrade', ['--without-package-updates' => true])
+        ->expectsOutputToContain('Queued variants for 1 image, 0 already current')
+        ->assertSuccessful();
+
+    Bus::assertDispatched(GenerateImageVariants::class, static fn (GenerateImageVariants $job): bool => $job->path === 'products/3/wide.jpg');
 });
 
 test('the backfill can scan the whole public disk and regenerate on request', function () {
