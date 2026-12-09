@@ -76,6 +76,8 @@
                         <p class="ag-alert ag-alert--success ag-modal-settings__connection" role="status">{{ __('admin.extensions.settings_connection_label', ['message' => $settingsConnectionMessage]) }}</p>
                     @elseif ($settingsConnectionState === 'error')
                         <p class="ag-alert ag-alert--danger ag-modal-settings__connection" role="alert">{{ __('admin.extensions.settings_connection_label', ['message' => $settingsConnectionMessage]) }}</p>
+                    @elseif ($settingsConnectionState === 'warning')
+                        <p class="ag-alert ag-alert--warning ag-modal-settings__connection" role="status">{{ $settingsConnectionMessage }}</p>
                     @endif
                 </div>
                 <form wire:submit.prevent="saveSettings" class="ag-modal-settings__form">
@@ -87,6 +89,7 @@
                                     $settingType = 'string';
                                     $settingSecret = false;
                                     $settingConnection = false;
+                                    $settingConnectionTarget = false;
                                     $settingHelp = '';
                                     if ($settingsManifest !== null) {
                                         foreach ($settingsManifest->settings as $definition) {
@@ -96,6 +99,7 @@
                                                 $settingSecret = (bool) ($definition['secret'] ?? false);
                                                 $settingConnection = (bool) ($definition['connection'] ?? false)
                                                     || (bool) ($definition['connection_context'] ?? false);
+                                                $settingConnectionTarget = \App\Agovena\Extensions\ExtensionManifest::isConnectionTarget($definition);
                                                 $settingHelp = (string) ($definition['help'] ?? '');
                                                 break;
                                             }
@@ -169,6 +173,10 @@
                                     @if ($settingHelp !== '')
                                         <p class="ag-field__hint">{{ __($settingHelp) }}</p>
                                     @endif
+                                    @if ($settingConnectionTarget)
+                                        <p class="ag-field__hint">{{ __('admin.extensions.settings_connection_target_help') }}</p>
+                                    @endif
+                                    @error('settingsForm.'.$key) <p class="ag-field__error" role="alert">{{ $message }}</p> @enderror
                                 </div>
                             @endforeach
                         </div>

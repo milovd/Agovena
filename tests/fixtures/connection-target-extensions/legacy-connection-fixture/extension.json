@@ -1,0 +1,41 @@
+{
+    "id": "legacy-connection-fixture",
+    "name": "Legacy connection fixture",
+    "version": "1.0.0",
+    "description": "Fixture Extension written before the connection_target marker existed.",
+    "author": "Agovena",
+    "category": "other",
+    "production_ready": true,
+    "agovena": "*",
+    "provider": "Agovena\\Extensions\\LegacyConnectionFixture\\LegacyConnectionFixtureServiceProvider",
+    "dependencies": [],
+    "autoload": {
+        "psr-4": {
+            "Agovena\\Extensions\\LegacyConnectionFixture\\": "src/"
+        }
+    },
+    "settings": [
+        {
+            "key": "api_url",
+            "label": "API URL",
+            "required": true,
+            "connection_context": true
+        },
+        {
+            "key": "api_token",
+            "label": "API token",
+            "secret": true,
+            "required": true,
+            "connection": true
+        },
+        {
+            "key": "docs_url",
+            "label": "Documentation URL",
+            "connection_target": false
+        },
+        {
+            "key": "display_name",
+            "label": "Display name"
+        }
+    ]
+}

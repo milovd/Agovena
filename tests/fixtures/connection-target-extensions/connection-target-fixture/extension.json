@@ -1,0 +1,50 @@
+{
+    "id": "connection-target-fixture",
+    "name": "Connection target fixture",
+    "version": "1.0.0",
+    "description": "Fixture Extension whose settings mark the panel address as connection target.",
+    "author": "Agovena",
+    "category": "other",
+    "production_ready": true,
+    "agovena": "*",
+    "provider": "Agovena\\Extensions\\ConnectionTargetFixture\\ConnectionTargetFixtureServiceProvider",
+    "dependencies": [],
+    "autoload": {
+        "psr-4": {
+            "Agovena\\Extensions\\ConnectionTargetFixture\\": "src/"
+        }
+    },
+    "settings": [
+        {
+            "key": "panel_url",
+            "label": "Panel URL",
+            "required": true,
+            "connection_context": true,
+            "connection_target": true
+        },
+        {
+            "key": "api_key",
+            "label": "API key",
+            "secret": true,
+            "required": true,
+            "connection": true
+        },
+        {
+            "key": "webhook_secret",
+            "label": "Webhook secret",
+            "secret": true
+        },
+        {
+            "key": "verify_tls",
+            "label": "Verify TLS",
+            "type": "boolean",
+            "default": true,
+            "connection_context": true,
+            "connection_target": true
+        },
+        {
+            "key": "display_name",
+            "label": "Display name"
+        }
+    ]
+}

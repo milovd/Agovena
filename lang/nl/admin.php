@@ -2010,6 +2010,9 @@ return [
         ],
         'secret_configured' => 'Er is een geheim opgeslagen. Laat leeg om het te behouden.',
         'secret_placeholder' => '••••••••',
+        'settings_secret_reenter' => 'Vul dit geheim opnieuw in omdat het verbindingsadres is gewijzigd.',
+        'settings_connection_secret_reenter' => 'Vul de opgeslagen geheimen opnieuw in om het gewijzigde verbindingsadres te testen.',
+        'settings_connection_target_help' => 'Als je dit wijzigt, vragen we het geheim opnieuw.',
         'flash' => [
             'installed' => 'Extensie :extension geïnstalleerd.',
             'enabled' => 'Extensie :extension ingeschakeld.',

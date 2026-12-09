@@ -7,6 +7,7 @@ namespace App\Livewire\Admin\Extensions;
 use App\Agovena\Admin\AdminRegistrar;
 use App\Agovena\Extensions\ExtensionCategory;
 use App\Agovena\Extensions\ExtensionManager;
+use App\Agovena\Extensions\ExtensionManifest;
 use App\Agovena\Extensions\ExtensionSettingsRepository;
 use App\Agovena\Packages\PackageCatalog;
 use App\Agovena\Packages\PackageUpdateChecker;
@@ -226,7 +227,20 @@ final class Index extends Component
             return;
         }
 
-        if ($this->settingsTouchSecrets($manifest->settings) && ! $this->requireRecentPassword('saveSettings')) {
+        $this->resetErrorBag();
+        $targetChanged = $this->settingsConnectionTargetChanged($manifest, $settings);
+        if ($targetChanged) {
+            $missingSecrets = $this->settingsSecretsToReenter($manifest, $settings);
+            if ($missingSecrets !== []) {
+                foreach ($missingSecrets as $key) {
+                    $this->addError('settingsForm.'.$key, __('admin.extensions.settings_secret_reenter'));
+                }
+
+                return;
+            }
+        }
+
+        if (($targetChanged || $this->settingsTouchSecrets($manifest->settings)) && ! $this->requireRecentPassword('saveSettings')) {
             return;
         }
 
@@ -293,6 +307,78 @@ final class Index extends Component
                 app(PaymentGatewayRegistry::class),
             );
         }
+    }
+
+    /**
+     * Whether the form points the stored credentials somewhere else than the saved settings do.
+     * A setting that has never been stored is a first setup, not a change.
+     */
+    private function settingsConnectionTargetChanged(ExtensionManifest $manifest, ExtensionSettingsRepository $settings): bool
+    {
+        if ($this->settingsExtensionId === null) {
+            return false;
+        }
+
+        foreach ($manifest->settings as $definition) {
+            if (! ExtensionManifest::isConnectionTarget($definition)) {
+                continue;
+            }
+
+            $boolean = ($definition['type'] ?? 'string') === 'boolean';
+            $stored = $this->normalisedConnectionTargetValue($settings->get($this->settingsExtensionId, $definition['key']), $boolean);
+            if ($stored === null) {
+                continue;
+            }
+
+            $typed = $this->normalisedConnectionTargetValue($this->settingsForm[$definition['key']] ?? null, $boolean);
+            if ($typed !== $stored) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private function normalisedConnectionTargetValue(mixed $value, bool $boolean): ?string
+    {
+        if ($value === null || (is_string($value) && trim($value) === '')) {
+            return null;
+        }
+        if ($boolean) {
+            return filter_var($value, FILTER_VALIDATE_BOOLEAN) ? '1' : '0';
+        }
+
+        return is_scalar($value) ? trim((string) $value) : (string) json_encode($value);
+    }
+
+    /**
+     * Stored secrets the form leaves empty. With a changed connection target each of them must be
+     * typed again, so a stored secret never follows the address to a new host.
+     *
+     * @return list<string>
+     */
+    private function settingsSecretsToReenter(ExtensionManifest $manifest, ExtensionSettingsRepository $settings): array
+    {
+        if ($this->settingsExtensionId === null) {
+            return [];
+        }
+
+        $secretKeys = [];
+        foreach ($manifest->settings as $definition) {
+            if ((bool) ($definition['secret'] ?? false)) {
+                $secretKeys[] = $definition['key'];
+            }
+        }
+
+        $missing = [];
+        foreach ($settings->filledKeys($this->settingsExtensionId, $secretKeys) as $key) {
+            $value = $this->settingsForm[$key] ?? null;
+            if (! is_string($value) || trim($value) === '') {
+                $missing[] = $key;
+            }
+        }
+
+        return $missing;
     }
 
     /**
@@ -392,6 +478,17 @@ final class Index extends Component
         PaymentGatewayRegistry $gateways,
         bool $force = false,
     ): void {
+        // The check stores the typed settings for a moment: a changed address must not receive the stored secrets.
+        $manifest = $extensions->manifest($extensionId);
+        if ($manifest !== null
+            && $this->settingsConnectionTargetChanged($manifest, $settings)
+            && $this->settingsSecretsToReenter($manifest, $settings) !== []) {
+            $this->settingsConnectionState = 'warning';
+            $this->settingsConnectionMessage = __('admin.extensions.settings_connection_secret_reenter');
+
+            return;
+        }
+
         $context = $extensions->context($extensionId);
         $callback = $context?->healthCallback();
         $gateway = $gateways->get($extensionId);

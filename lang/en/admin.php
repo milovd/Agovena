@@ -2010,6 +2010,9 @@ return [
         ],
         'secret_configured' => 'A secret is saved. Leave blank to keep it.',
         'secret_placeholder' => '••••••••',
+        'settings_secret_reenter' => 'Enter this secret again because the connection address changed.',
+        'settings_connection_secret_reenter' => 'Enter the saved secrets again to test the changed connection address.',
+        'settings_connection_target_help' => 'Changing this asks for the secret again.',
         'flash' => [
             'installed' => 'Extension :extension installed.',
             'enabled' => 'Extension :extension enabled.',
