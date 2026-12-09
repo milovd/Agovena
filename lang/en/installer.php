@@ -144,6 +144,7 @@ return [
         'bootstrap_cache_writable' => 'Bootstrap cache writable',
         'database' => 'Database connection',
         'migrations' => 'Application schema is current',
+        'storage_link_ok' => 'Public storage link',
         'storage_link' => 'Uploaded images may not display',
         'storage_link_message' => 'Store logos and other public images may not appear until public file access is available on this server.',
         'storage_link_technical' => 'Could not create the public/storage link to storage/app/public.',

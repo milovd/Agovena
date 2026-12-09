@@ -144,6 +144,7 @@ return [
         'bootstrap_cache_writable' => 'Bootstrap-cache schrijfbaar',
         'database' => 'Databaseverbinding',
         'migrations' => 'Applicatieschema is actueel',
+        'storage_link_ok' => 'Openbare opslagkoppeling',
         'storage_link' => 'Geüploade afbeeldingen worden mogelijk niet getoond',
         'storage_link_message' => 'Winkellogo’s en andere openbare afbeeldingen verschijnen mogelijk niet totdat openbare bestanden op deze server beschikbaar zijn.',
         'storage_link_technical' => 'Kon de public/storage-koppeling naar storage/app/public niet maken.',

@@ -106,7 +106,7 @@ class InstallationRequirements
         if ($ok) {
             return $this->check(
                 'storage_link',
-                'installer.checks.storage_link',
+                'installer.checks.storage_link_ok',
                 true,
                 false,
                 null,
