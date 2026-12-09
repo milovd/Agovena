@@ -210,7 +210,7 @@ jobs:
           echo "AGOVENA_OPTIONAL_PACKAGES_PATH=optional-packages" >> .env
           echo "AGOVENA_DEV_INSTANT_PAY=true" >> .env
           php artisan migrate --force
-          php artisan agovena:install --no-interaction --name="E2E Owner" --email="e2e-owner@example.test" --password="password" --site-name="Agovena" --locale=en --timezone=UTC --currency=EUR --theme=default --presets=physical,digital,hosting,subscriptions,events
+          php artisan agovena:install --no-interaction --name="E2E Owner" --email="e2e-owner@example.test" --password="E2E-Owner-Pass-2026!" --site-name="Agovena" --locale=en --timezone=UTC --currency=EUR --theme=default --presets=physical,digital,hosting,subscriptions,events
           php e2e/prepare.php
 
       - name: Browser tests

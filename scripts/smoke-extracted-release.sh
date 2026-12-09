@@ -94,7 +94,7 @@ if ! grep -Fq 'Packages bootstrapped (profile=smoke).' <<< "$BOOTSTRAP_OUTPUT"; 
   echo "::error::package bootstrap did not report success" >&2
   exit 1
 fi
-SMOKE_PASSWORD="$(php -r 'echo bin2hex(random_bytes(24));')"
+SMOKE_PASSWORD="$(php -r 'echo bin2hex(random_bytes(24)), "-Aa1";')"
 run_artisan "agovena:install" agovena:install --no-interaction \
   --name="Release Smoke Owner" \
   --email="release-smoke@example.test" \

@@ -144,7 +144,7 @@ set_env AGOVENA_PRIVILEGED_2FA false
 touch "$DB"
 artisan key:generate --force > /dev/null
 log_artisan 01-migrate migrate --force > /dev/null
-INSTALL_PW="$(python3 -c 'import secrets; print(secrets.token_urlsafe(24))')"
+INSTALL_PW="$(python3 -c 'import secrets; print(secrets.token_urlsafe(24) + "-Aa1")')"
 [[ -n "${GITHUB_ACTIONS:-}" ]] && echo "::add-mask::${INSTALL_PW}"
 log_artisan 02-install agovena:install --no-interaction --name="Upgrade Owner" --email=upgrade-owner@example.test \
   --password="$INSTALL_PW" --site-name="Upgrade Test Shop" --locale=en --timezone=UTC --currency=EUR \
