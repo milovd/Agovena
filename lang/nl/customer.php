@@ -367,6 +367,8 @@ return [
         'session_revoked' => 'Sessie ingetrokken.',
         'revoke_others' => 'Andere sessies afmelden',
         'sessions_revoked' => ':count andere sessie(s) afgemeld.',
+        'logout_others_hint' => 'Vul je wachtwoord in om alle andere apparaten af te melden, ook apparaten die hier niet staan.',
+        'other_devices_logged_out' => 'Je bent nu afgemeld op alle andere apparaten.',
     ],
     'privacy' => [
         'heading' => 'Privacy',

@@ -237,13 +237,16 @@ test('customers who gain admin access after login must complete privileged totp'
 
 test('remembered privileged sessions must pass totp before admin', function () {
     $staff = $this->createStaff();
+    $staff->forceFill(['remember_token' => 'remembered-staff-token'])->save();
     $this->actingAs($staff);
 
     $guard = Auth::guard('web');
     $property = new ReflectionProperty($guard, 'viaRemember');
     $property->setValue($guard, true);
 
-    $this->get(route('admin.dashboard'))
+    // AuthenticateSession checks the password hash in the remember-me cookie, so send a real one.
+    $this->withCookie($guard->getRecallerName(), $staff->id.'|remembered-staff-token|'.$guard->hashPasswordForCookie((string) $staff->password))
+        ->get(route('admin.dashboard'))
         ->assertRedirect(route('two-factor.challenge'));
 
     $this->assertGuest();

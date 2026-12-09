@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Livewire\Customer\Account;
 
+use App\Agovena\Auth\ManageUserSessions;
 use App\Agovena\Auth\ThrottledPasswordCheck;
 use App\Agovena\Customer\ChangeCustomerPassword;
 use App\Agovena\Customer\Properties\CustomerPropertyService;
@@ -98,7 +99,7 @@ final class Profile extends Component
         }
     }
 
-    public function changePassword(ChangeCustomerPassword $changePassword): void
+    public function changePassword(ChangeCustomerPassword $changePassword, ManageUserSessions $sessions): void
     {
         $data = $this->validate([
             'current_password' => ['required', 'string'],
@@ -108,6 +109,10 @@ final class Profile extends Component
         /** @var Customer $customer */
         $customer = authenticated_customer();
         $changePassword->handle($customer, $data['current_password'], $data['password']);
+        $user = $customer->user?->fresh();
+        if ($user instanceof User) {
+            $sessions->keepCurrentAfterPasswordChange($user);
+        }
 
         $this->reset(['current_password', 'password', 'password_confirmation']);
 

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Livewire\Customer\Account;
 
 use App\Agovena\Auth\ManageUserSessions;
+use App\Agovena\Auth\ThrottledPasswordCheck;
 use App\Agovena\Auth\TotpTwoFactor;
 use App\Agovena\Theme\ThemeManager;
 use App\Livewire\Concerns\RequiresRecentPassword;
@@ -24,6 +25,18 @@ final class Security extends Component
     public array $recoveryCodes = [];
 
     public bool $showingRecoveryCodes = false;
+
+    public string $logoutPassword = '';
+
+    /**
+     * @return array<string, string>
+     */
+    protected function validationAttributes(): array
+    {
+        return [
+            'logoutPassword' => __('customer.profile.current_password'),
+        ];
+    }
 
     public function startSetup(TotpTwoFactor $totp): void
     {
@@ -128,15 +141,27 @@ final class Security extends Component
         }
     }
 
-    public function revokeOtherSessions(ManageUserSessions $sessions): void
+    /**
+     * Signs the account out everywhere else. Laravel rehashes the password with the typed
+     * value, so every other session fails AuthenticateSession whatever the session driver;
+     * rows of the database driver are removed as well.
+     */
+    public function logoutOtherDevices(ManageUserSessions $sessions, ThrottledPasswordCheck $passwords): void
     {
         $user = $this->accountUser();
-        if (! $this->requireRecentPassword('revokeOtherSessions')) {
-            return;
-        }
+        $this->validate([
+            'logoutPassword' => ['required', 'string'],
+        ]);
 
-        $count = $sessions->revokeOthers($user);
-        session()->flash('status', __('customer.security.sessions_revoked', ['count' => $count]));
+        $password = $this->logoutPassword;
+        $this->logoutPassword = '';
+        $passwords->verify($user, $password, 'logoutPassword');
+
+        Auth::logoutOtherDevices($password);
+        $sessions->storeCurrentPasswordHash($user);
+        $sessions->revokeOthers($user);
+
+        session()->flash('status', __('customer.security.other_devices_logged_out'));
     }
 
     public function render(ThemeManager $themes, TotpTwoFactor $totp, ManageUserSessions $sessions): View

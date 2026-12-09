@@ -142,14 +142,28 @@
                                 </li>
                             @endforeach
                         </ul>
-                        @if ($sessions->contains(fn (array $row): bool => ! $row['is_current']))
-                            <div class="store-form-actions">
-                                <button type="button" class="store-btn store-btn--outline" wire:click="revokeOtherSessions">
-                                    {{ __('customer.security.revoke_others') }}
-                                </button>
-                            </div>
-                        @endif
                     @endif
+
+                    <form class="store-auth__form store-security-logout-others" wire:submit="logoutOtherDevices">
+                        <div class="store-field">
+                            <label class="store-label" for="logout-others-password">{{ __('customer.profile.current_password') }}</label>
+                            <input
+                                id="logout-others-password"
+                                class="store-input"
+                                type="password"
+                                wire:model="logoutPassword"
+                                autocomplete="current-password"
+                                required
+                                aria-describedby="logout-others-password-hint @error('logoutPassword') logout-others-password-error @enderror"
+                                @error('logoutPassword') aria-invalid="true" @enderror
+                            >
+                            <p id="logout-others-password-hint" class="store-field__hint">{{ __('customer.security.logout_others_hint') }}</p>
+                            @error('logoutPassword') <p id="logout-others-password-error" class="store-field__error" role="alert">{{ $message }}</p> @enderror
+                        </div>
+                        <div class="store-form-actions">
+                            <button type="submit" class="store-btn store-btn--outline">{{ __('customer.security.revoke_others') }}</button>
+                        </div>
+                    </form>
                 </x-ag.card.content>
             </x-ag.card>
         </div>

@@ -367,6 +367,8 @@ return [
         'session_revoked' => 'Session revoked.',
         'revoke_others' => 'Sign out other sessions',
         'sessions_revoked' => 'Signed out :count other session(s).',
+        'logout_others_hint' => 'Enter your password to sign out every other device, also devices that are not listed here.',
+        'other_devices_logged_out' => 'You are now signed out on all other devices.',
     ],
     'privacy' => [
         'heading' => 'Privacy',

@@ -7,6 +7,7 @@ namespace App\Agovena\Customer;
 use App\Models\Customer;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
 
@@ -27,8 +28,11 @@ final class ChangeCustomerPassword
 
         Validator::make(['password' => $newPassword], ['password' => ['required', 'string', Password::defaults()]])->validate();
 
+        // A new password hash ends the other sessions (AuthenticateSession) and a new
+        // remember token ends remember-me cookies issued before the change.
         $user->forceFill([
             'password' => $newPassword,
+            'remember_token' => Str::random(60),
         ])->save();
     }
 }

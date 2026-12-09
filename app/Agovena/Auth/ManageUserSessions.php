@@ -6,6 +6,7 @@ namespace App\Agovena\Auth;
 
 use App\Models\User;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -80,6 +81,31 @@ final class ManageUserSessions
             ->where('user_id', $user->id)
             ->where('id', '!=', $currentSessionId)
             ->delete();
+    }
+
+    /**
+     * Call after the signed-in user changed their own password hash. Other sessions then fail
+     * the password check of AuthenticateSession on any driver; this keeps the current one
+     * valid under a fresh id and also drops the other rows when sessions live in the database.
+     */
+    public function keepCurrentAfterPasswordChange(User $user): void
+    {
+        session()->regenerate(true);
+        // AuthenticateSession stores the hash of the guard's user after the request, so the
+        // guard must hold the model with the new hash, not a copy loaded before the change.
+        if ((string) Auth::id() === (string) $user->getAuthIdentifier()) {
+            Auth::setUser($user);
+        }
+        $this->storeCurrentPasswordHash($user);
+        $this->revokeOthers($user);
+    }
+
+    public function storeCurrentPasswordHash(User $user): void
+    {
+        session()->put(
+            'password_hash_'.Auth::getDefaultDriver(),
+            Auth::guard()->hashPasswordForCookie((string) $user->getAuthPassword()),
+        );
     }
 
     public function revokeAll(User $user): int

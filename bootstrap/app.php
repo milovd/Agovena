@@ -84,6 +84,9 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->web(prepend: [
             EnsureAgovenaInstalled::class,
         ]);
+        // A session whose stored password hash no longer matches the user ends, on every
+        // session driver: changing or resetting a password signs out the other devices.
+        $middleware->authenticateSessions();
         $middleware->web(append: [
             SetLocale::class,
             ApplyThemePreview::class,
