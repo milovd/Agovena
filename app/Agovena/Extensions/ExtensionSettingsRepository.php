@@ -43,17 +43,13 @@ final class ExtensionSettingsRepository
         return json_last_error() === JSON_ERROR_NONE ? $decoded : $row->value;
     }
 
+    /**
+     * Whether the key holds a value. A secret installed with its empty default is stored as an
+     * encrypted empty string, so presence of a row is not enough: the value must be filled.
+     */
     public function isConfigured(string $extensionId, string $key): bool
     {
-        $row = ExtensionSetting::query()
-            ->where('extension_id', $extensionId)
-            ->where('key', $key)
-            ->where('is_corrupt', false)
-            ->whereNotNull('value')
-            ->where('value', '!=', '')
-            ->first();
-
-        return $row !== null || $this->envOverride($extensionId, $key) !== null;
+        return $this->filledKeys($extensionId, [$key]) !== [];
     }
 
     /**
