@@ -23,6 +23,7 @@ use App\Models\ProductOption;
 use App\Models\ProductOptionChoice;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Storage;
 
 require __DIR__.'/../vendor/autoload.php';
@@ -221,6 +222,9 @@ EventTicketType::query()->firstOrCreate(
         'name' => 'Stalls',
     ],
 );
+
+// Every checkout spec places orders from this address; a rerun within the hour starts with a fresh allowance.
+RateLimiter::clear('checkout-place-ip:127.0.0.1');
 
 fwrite(STDOUT, "E2E catalog ready (digital, physical, vps, ticket).\n");
 

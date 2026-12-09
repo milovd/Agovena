@@ -84,4 +84,5 @@ return [
     'calendar' => 'Kalender',
     'previous_month' => 'Vorige maand',
     'next_month' => 'Volgende maand',
+    'too_many_attempts' => 'Te veel pogingen. Probeer het opnieuw over :seconds seconden.',
 ];

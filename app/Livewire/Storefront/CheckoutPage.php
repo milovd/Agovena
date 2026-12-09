@@ -46,6 +46,7 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Url;
@@ -367,6 +368,14 @@ final class CheckoutPage extends Component
         CustomerCreditLedger $creditLedger,
         PaymentGatewayRegistry $gateways,
     ): void {
+        // Guest orders send mail to any address and open payment sessions, so every attempt counts.
+        if ($this->throttled('place_order', [
+            'checkout-place:'.$this->visitorKey() => [10, 60],
+            'checkout-place-ip:'.request()->ip() => [30, 3600],
+        ])) {
+            return;
+        }
+
         if ($registration->requiresAccountForCheckout() && ! Auth::check()) {
             session()->put('url.intended', route('storefront.checkout'));
             $this->redirect(route('login'), navigate: true);
@@ -543,6 +552,11 @@ final class CheckoutPage extends Component
 
     public function applyCoupon(CartService $cart, DiscountApplicator $discounts): void
     {
+        // Distinct refusal reasons make the coupon form an oracle for valid codes.
+        if ($this->throttled('discount_code', ['checkout-coupon:'.$this->visitorKey() => [10, 60]])) {
+            return;
+        }
+
         $subtotal = $cart->subtotal();
         if ($subtotal === null) {
             return;
@@ -730,6 +744,34 @@ final class CheckoutPage extends Component
         }
 
         return array_values(array_unique($messages));
+    }
+
+    /**
+     * Counts one attempt against every limiter, or refuses it with a visible error when
+     * one of them is exhausted.
+     *
+     * @param  array<string, array{int, int}>  $limits  key => [max attempts, decay seconds]
+     */
+    private function throttled(string $errorKey, array $limits): bool
+    {
+        foreach ($limits as $key => [$max]) {
+            if (RateLimiter::tooManyAttempts($key, $max)) {
+                $this->addError($errorKey, __('common.too_many_attempts', ['seconds' => RateLimiter::availableIn($key)]));
+
+                return true;
+            }
+        }
+
+        foreach ($limits as $key => [, $decay]) {
+            RateLimiter::hit($key, $decay);
+        }
+
+        return false;
+    }
+
+    private function visitorKey(): string
+    {
+        return hash('sha256', session()->getId()).'|'.request()->ip();
     }
 
     private function cartHasProvisioningSubscription(CartService $cart): bool
