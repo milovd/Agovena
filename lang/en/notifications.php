@@ -18,6 +18,13 @@ return [
         'time' => 'Changed on :time.',
         'not_you' => 'If this was not you, contact the store right away. Until then, this address no longer receives messages for your account.',
     ],
+    'two_factor_attempts_limited' => [
+        'subject' => 'Several wrong two-factor codes for your account',
+        'line' => 'Several wrong two-factor codes were entered for your account. Signing in with two-factor is paused for :minutes minutes.',
+        'time' => 'Time: :time',
+        'advice' => 'Whoever entered them knew your password. If this was not you, change your password now.',
+        'action' => 'Open account security',
+    ],
     'order_placed' => [
         'subject' => 'Order :number received',
         'line' => 'We received your order :number.',

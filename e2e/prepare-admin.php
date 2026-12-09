@@ -13,6 +13,7 @@ declare(strict_types=1);
  */
 
 use App\Agovena\Auth\TotpTwoFactor;
+use App\Agovena\Auth\TwoFactorThrottle;
 use App\Agovena\Extensions\ExtensionManager;
 use App\Agovena\Extensions\ExtensionSettingsRepository;
 use App\Agovena\Invoices\IssueInvoiceFromOrder;
@@ -26,7 +27,6 @@ use App\Models\Payment;
 use App\Models\Product;
 use App\Models\User;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\RateLimiter;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 
@@ -63,7 +63,7 @@ $makeIdentity = function (string $key, string $name, ?array $roles, bool $twoFac
         $user->syncRoles($roles);
     }
 
-    RateLimiter::clear('two-factor:'.$user->id.'|127.0.0.1');
+    app(TwoFactorThrottle::class)->succeeded($user, '127.0.0.1');
     $identities[$key] = ['email' => $email, 'password' => $password, 'secret' => $secret, 'name' => $name];
 
     return $user;

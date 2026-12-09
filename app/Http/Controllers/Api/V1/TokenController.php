@@ -10,6 +10,7 @@ use App\Agovena\Api\ApiTokenAbilities;
 use App\Agovena\Audit\AuditLogger;
 use App\Agovena\Auth\LoginThrottle;
 use App\Agovena\Auth\TotpTwoFactor;
+use App\Agovena\Auth\TwoFactorThrottle;
 use App\Http\Resources\Api\V1\AccountResource;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
@@ -66,12 +67,22 @@ final class TokenController
                 return ApiError::json('two_factor_required', __('api.auth.two_factor_required'), 403);
             }
 
-            if (! $totp->verify((string) $user->two_factor_secret, $code)) {
-                $throttle->failed($email, $ip);
+            // Shares the limit of the login challenge, so a correct code is refused once it trips.
+            $twoFactorThrottle = app(TwoFactorThrottle::class);
+            if ($twoFactorThrottle->availableIn($user, $ip) !== null) {
                 throw ValidationException::withMessages([
                     'two_factor_code' => [__('api.auth.two_factor_invalid')],
                 ]);
             }
+
+            if (! $totp->verify((string) $user->two_factor_secret, $code)) {
+                $twoFactorThrottle->failed($user, $ip);
+                throw ValidationException::withMessages([
+                    'two_factor_code' => [__('api.auth.two_factor_invalid')],
+                ]);
+            }
+
+            $twoFactorThrottle->succeeded($user, $ip);
         }
 
         $throttle->succeeded($email, $ip);

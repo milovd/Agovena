@@ -5,12 +5,12 @@ declare(strict_types=1);
 namespace App\Livewire\Auth;
 
 use App\Agovena\Auth\TotpTwoFactor;
+use App\Agovena\Auth\TwoFactorThrottle;
 use App\Agovena\Theme\ThemeManager;
 use App\Models\User;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\ValidationException;
 use Livewire\Component;
 
@@ -35,14 +35,13 @@ final class TwoFactorChallenge extends Component
         }
     }
 
-    public function authenticate(TotpTwoFactor $totp): void
+    public function authenticate(TotpTwoFactor $totp, TwoFactorThrottle $throttle): void
     {
         $user = $this->pendingUser();
-        $key = 'two-factor:'.$user->id.'|'.request()->ip();
+        $ip = request()->ip();
 
-        if (RateLimiter::tooManyAttempts($key, 5)) {
-            $seconds = RateLimiter::availableIn($key);
-
+        $seconds = $throttle->availableIn($user, $ip);
+        if ($seconds !== null) {
             throw ValidationException::withMessages([
                 $this->recovery ? 'recovery_code' : 'code' => __('customer.auth.two_factor.throttle', ['seconds' => $seconds]),
             ]);
@@ -53,14 +52,14 @@ final class TwoFactorChallenge extends Component
             : $totp->verify((string) $user->two_factor_secret, $this->code);
 
         if (! $ok) {
-            RateLimiter::hit($key, 60);
+            $throttle->failed($user, $ip);
 
             throw ValidationException::withMessages([
                 $this->recovery ? 'recovery_code' : 'code' => __('customer.auth.two_factor.invalid'),
             ]);
         }
 
-        RateLimiter::clear($key);
+        $throttle->succeeded($user, $ip);
 
         $remember = (bool) session()->pull(TotpTwoFactor::SESSION_PENDING_REMEMBER, false);
         $intended = (string) session()->pull(TotpTwoFactor::SESSION_PENDING_INTENDED, '');

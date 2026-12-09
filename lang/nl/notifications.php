@@ -18,6 +18,13 @@ return [
         'time' => 'Gewijzigd op :time.',
         'not_you' => 'Was jij dit niet? Neem dan contact op met de winkel. Tot dan ontvangt dit adres geen berichten meer voor je account.',
     ],
+    'two_factor_attempts_limited' => [
+        'subject' => 'Meerdere verkeerde tweestapscodes voor je account',
+        'line' => 'Er zijn meerdere verkeerde tweestapscodes ingevoerd voor je account. Inloggen met tweestapsverificatie is :minutes minuten gepauzeerd.',
+        'time' => 'Tijdstip: :time',
+        'advice' => 'Wie ze invoerde, kende je wachtwoord. Was jij dit niet? Wijzig dan nu je wachtwoord.',
+        'action' => 'Accountbeveiliging openen',
+    ],
     'order_placed' => [
         'subject' => 'Bestelling :number ontvangen',
         'line' => 'We hebben je bestelling :number ontvangen.',
