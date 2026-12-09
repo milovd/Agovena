@@ -82,6 +82,28 @@ test('package installer collaborators are final and marked internal', function (
     }
 });
 
+test('OpenAPI document builders are only used by OpenApiDocument', function () {
+    $violations = filesReferencingNamespace('App\\Agovena\\Api\\OpenApi\\', [
+        base_path('app/Agovena/Api/OpenApiDocument.php'),
+        base_path('app/Agovena/Api/OpenApi'.DIRECTORY_SEPARATOR),
+    ]);
+
+    expect($violations)->toBe([]);
+});
+
+test('OpenAPI document builders are final or interfaces and marked internal', function () {
+    $files = phpFilesUnder(base_path('app/Agovena/Api/OpenApi'));
+
+    expect($files)->not->toBeEmpty();
+
+    foreach ($files as $path) {
+        $contents = (string) file_get_contents($path);
+
+        expect($contents)->toContain('@internal Used by OpenApiDocument only.')
+            ->and($contents)->toMatch('/^(final class|interface) \\w+/m');
+    }
+});
+
 test('Core service registrars are only used by AgovenaServiceProvider', function () {
     $violations = filesReferencingNamespace('App\\Providers\\Agovena\\', [
         base_path('app/Providers/AgovenaServiceProvider.php'),
