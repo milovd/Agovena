@@ -35,6 +35,7 @@ final class SubscriptionShow extends Component
     {
         /** @var Customer $customer */
         $customer = authenticated_customer();
+        abort_unless($this->owns($this->subscription, $customer), 404);
         $from = $this->subscription->product()->firstOrFail();
         $to = Product::query()->active()->findOrFail($targetProductId);
         $change = $request->handle($customer, $from, $to, $this->subscription->id);

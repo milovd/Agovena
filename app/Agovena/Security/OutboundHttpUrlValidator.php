@@ -61,7 +61,7 @@ final class OutboundHttpUrlValidator
         );
 
         foreach ($addresses as $address) {
-            if ($address !== '' && filter_var($address, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) !== false) {
+            if ($address !== '' && PublicIpAddress::isPublic($address)) {
                 return $address;
             }
         }
@@ -72,7 +72,7 @@ final class OutboundHttpUrlValidator
     private function assertPublicAddress(string $host): void
     {
         if (str_contains($host, ':') || filter_var($host, FILTER_VALIDATE_IP) !== false) {
-            if (filter_var($host, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) === false) {
+            if (! PublicIpAddress::isPublic($host)) {
                 $this->reject();
             }
 
@@ -88,7 +88,7 @@ final class OutboundHttpUrlValidator
         );
 
         foreach ($addresses as $address) {
-            if ($address !== '' && filter_var($address, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) === false) {
+            if ($address !== '' && ! PublicIpAddress::isPublic($address)) {
                 $this->reject();
             }
         }

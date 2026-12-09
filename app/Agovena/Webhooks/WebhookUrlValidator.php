@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Agovena\Webhooks;
 
+use App\Agovena\Security\PublicIpAddress;
+
 final class WebhookUrlValidator
 {
     public static function isAllowed(string $url): bool
@@ -33,11 +35,7 @@ final class WebhookUrlValidator
 
         $ip = trim($host, '[]');
         if (filter_var($ip, FILTER_VALIDATE_IP) !== false) {
-            return filter_var(
-                $ip,
-                FILTER_VALIDATE_IP,
-                FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE,
-            ) !== false ? $ip : null;
+            return PublicIpAddress::isPublic($ip) ? $ip : null;
         }
 
         $records = @dns_get_record($host, DNS_A | DNS_AAAA) ?: [];
@@ -48,11 +46,7 @@ final class WebhookUrlValidator
         $publicIp = null;
         foreach ($records as $record) {
             $resolvedIp = $record['ip'] ?? $record['ipv6'] ?? null;
-            if (! is_string($resolvedIp) || filter_var(
-                $resolvedIp,
-                FILTER_VALIDATE_IP,
-                FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE,
-            ) === false) {
+            if (! is_string($resolvedIp) || ! PublicIpAddress::isPublic($resolvedIp)) {
                 return null;
             }
             $publicIp ??= $resolvedIp;

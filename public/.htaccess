@@ -14,7 +14,7 @@
     RewriteRule ^ - [E=HTTP_X_XSRF_TOKEN:%{HTTP:X-XSRF-Token}]
 
     # Never execute uploaded PHP under the public storage symlink.
-    RewriteRule ^storage/.*\.php$ - [F,L]
+    RewriteRule ^storage/.*\.(?:php[0-9]*|phtml|phar|pht|phps)$ - [F,NC,L]
 
     # Hide environment files if they were ever placed in the document root.
     RewriteRule (^|/)\.env - [F,L]
@@ -28,4 +28,9 @@
     RewriteCond %{REQUEST_FILENAME} !-d
     RewriteCond %{REQUEST_FILENAME} !-f
     RewriteRule ^ index.php [L]
+</IfModule>
+
+# Static files (uploads under /storage, build assets) bypass the app's security headers.
+<IfModule mod_headers.c>
+    Header always set X-Content-Type-Options "nosniff"
 </IfModule>

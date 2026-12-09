@@ -223,3 +223,28 @@ test('subscription-only cart does not require shipping', function () {
 
     expect(app(CartService::class)->requiresShipping())->toBeFalse();
 });
+
+// The page only checked ownership on mount; a subscription moved to another customer while the
+// tab stays open must not accept plan change requests from the previous owner.
+test('a plan change request re-checks that the subscription still belongs to the customer', function () {
+    $customer = Customer::factory()->create();
+    $other = Customer::factory()->create();
+    $product = makeSubscribableProduct();
+    $target = makeSubscribableProduct(attrs: ['price_amount' => 2999]);
+
+    app(CartService::class)->add($product->id, 1);
+    $order = app(PlaceOrder::class)->handle([
+        'customer_name' => $customer->name,
+        'customer_email' => $customer->email,
+        'customer_id' => $customer->id,
+        'billing' => billingForSubscription(),
+    ]);
+    app(RecordManualPayment::class)->handle($order, $this->createStaff());
+    $subscription = Subscription::query()->firstOrFail();
+
+    $page = Livewire::actingAs($customer->user)
+        ->test(CustomerSubscriptionShow::class, ['subscription' => $subscription]);
+    $subscription->forceFill(['customer_id' => $other->id, 'customer_email' => $other->email])->save();
+
+    $page->call('requestPlanChange', $target->id)->assertNotFound();
+});

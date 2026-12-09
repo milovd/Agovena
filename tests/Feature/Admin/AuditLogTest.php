@@ -172,3 +172,18 @@ test('retention command prunes expired audit entries without removing recent ent
     expect(DB::table('audit_logs')->where('id', $old->id)->exists())->toBeFalse()
         ->and(DB::table('audit_logs')->where('id', $recent->id)->exists())->toBeTrue();
 });
+
+// Spreadsheet apps also run a formula that follows a leading tab or carriage return.
+test('audit CSV export neutralises formulas behind a leading tab or carriage return', function () {
+    $staff = $this->createStaff();
+    app(AuditLogger::class)->log("\t=HYPERLINK(\"https://example.com\")", $staff, category: 'payment');
+    app(AuditLogger::class)->log("\r=1+1", $staff, category: 'payment');
+
+    $response = app(AuditLogExporter::class)->download(['category' => 'payment']);
+    ob_start();
+    $response->sendContent();
+    $csv = (string) ob_get_clean();
+
+    expect($csv)->toContain("'\t=HYPERLINK")
+        ->and($csv)->toContain("'\r=1+1");
+});

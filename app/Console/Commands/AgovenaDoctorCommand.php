@@ -62,6 +62,15 @@ final class AgovenaDoctorCommand extends Command
         return self::SUCCESS;
     }
 
+    private function isLocalUrl(string $url): bool
+    {
+        $host = strtolower((string) parse_url($url, PHP_URL_HOST));
+
+        return in_array($host, ['', 'localhost', '127.0.0.1', '::1', '[::1]'], true)
+            || str_ends_with($host, '.localhost')
+            || str_ends_with($host, '.test');
+    }
+
     private function formatCheck(RequirementCheck $check): string
     {
         $status = $check->passed ? '<info>PASS</info>' : ($check->required ? '<error>FAIL</error>' : '<comment>WARN</comment>');
@@ -78,7 +87,8 @@ final class AgovenaDoctorCommand extends Command
         $queue = (string) config('queue.default', '');
         $mail = (string) config('mail.default', '');
         $env = (string) config('app.env');
-        $debugOff = $env !== 'production' || ! (bool) config('app.debug');
+        // Debug output is a leak on any public URL, also when APP_ENV was left at local.
+        $debugOff = ! (bool) config('app.debug') || ($env !== 'production' && $this->isLocalUrl((string) config('app.url')));
         $last = $scheduler->lastHeartbeat();
         $marker = $state->markerFile();
         $dbInstalled = $state->installed();

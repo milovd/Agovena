@@ -403,3 +403,22 @@ test('installer branding rejects svg uploads', function () {
         ->call('next')
         ->assertHasErrors(['logo']);
 });
+
+// A public store left in local mode with debug on shows stack traces and environment details.
+test('doctor warns about debug mode on a public URL even outside production', function () {
+    Cache::put('agovena:scheduler:heartbeat', now()->toIso8601String(), now()->addMinutes(5));
+    config(['app.env' => 'local', 'app.debug' => true, 'app.url' => 'https://shop.example.com']);
+
+    $this->artisan('agovena:doctor')
+        ->expectsOutputToContain('WARN '.__('installer.checks.production_debug'))
+        ->assertSuccessful();
+});
+
+test('doctor does not warn about debug mode on a local development URL', function () {
+    Cache::put('agovena:scheduler:heartbeat', now()->toIso8601String(), now()->addMinutes(5));
+    config(['app.env' => 'local', 'app.debug' => true, 'app.url' => 'http://127.0.0.1:8000']);
+
+    $this->artisan('agovena:doctor')
+        ->doesntExpectOutputToContain('WARN '.__('installer.checks.production_debug'))
+        ->assertSuccessful();
+});
