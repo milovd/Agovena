@@ -39,7 +39,8 @@ PW_FILE="$WORK/secrets/demo-password"
 SERVER_PID=""
 # Tables whose row count may change: the migration log, the database cache store and the queue.
 ALLOW_UPGRADE="migrations,cache,cache_locks,jobs"
-ALLOW_RESTORE="cache,cache_locks,jobs"
+# A restore records itself in the restored audit log (backup.restored), so that table gains one row.
+ALLOW_RESTORE="cache,cache_locks,jobs,audit_logs"
 
 group() { if [[ -n "${GITHUB_ACTIONS:-}" ]]; then echo "::group::$*"; else echo "==> $*"; fi; }
 endgroup() { if [[ -n "${GITHUB_ACTIONS:-}" ]]; then echo "::endgroup::"; fi; }
@@ -243,6 +244,9 @@ $CHECK restore --base "$BASE" --email "$OWNER_EMAIL" --password-file "$PW_FILE" 
 $CHECK snapshot --db "$DB" --public "$SHOP/storage/app/public" --out "$REPORT_DIR/snapshot-5-restored.json"
 $CHECK compare "$REPORT_DIR/snapshot-3-at-backup.json" "$REPORT_DIR/snapshot-5-restored.json" --allow-count "$ALLOW_RESTORE" \
   | tee "$REPORT_DIR/compare-restore.txt"
+restored_audit="$(python3 -c 'import sqlite3,sys; print(sqlite3.connect(sys.argv[1]).execute("select count(*) from audit_logs where action = ?", ("backup.restored",)).fetchone()[0])' "$DB")"
+[[ "$restored_audit" == "1" ]] || die "expected one backup.restored audit entry after the restore, found ${restored_audit}"
+echo "audit: backup.restored recorded"
 $CHECK probe --base "$BASE" --email "$OWNER_EMAIL" --password-file "$PW_FILE" --db "$DB" "${SRCSET[@]}" --out "$REPORT_DIR/probe-3-after-restore.json"
 stop_server
 endgroup
