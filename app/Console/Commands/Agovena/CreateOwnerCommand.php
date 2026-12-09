@@ -9,6 +9,7 @@ use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rules\Password;
 
 #[Signature('agovena:create-owner {email?} {--name=} {--password=}')]
 #[Description('Create the first Owner with all registered permissions')]
@@ -27,7 +28,7 @@ final class CreateOwnerCommand extends Command
         ], [
             'email' => ['required', 'email', 'max:255'],
             'name' => ['required', 'string', 'max:255'],
-            'password' => ['required', 'string', 'min:8'],
+            'password' => ['required', 'string', Password::defaults()],
         ]);
 
         if ($validator->fails()) {
