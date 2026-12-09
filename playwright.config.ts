@@ -2,6 +2,8 @@ import { defineConfig, devices } from '@playwright/test';
 
 const baseURL = process.env.E2E_BASE_URL ?? 'http://127.0.0.1:8000';
 const headed = process.env.E2E_HEADED === '1';
+// Hosts without Playwright's bundled browser (for example a container) point this at a Chromium binary.
+const chromiumPath = process.env.E2E_CHROMIUM_PATH;
 
 export default defineConfig({
     testDir: './e2e',
@@ -18,11 +20,18 @@ export default defineConfig({
         trace: 'retain-on-failure',
         screenshot: 'only-on-failure',
         video: 'off',
+        launchOptions: chromiumPath ? { executablePath: chromiumPath } : {},
     },
     projects: [
         {
             name: 'chromium-ci',
             testMatch: /images\.spec|cart\.spec|digital-checkout\.spec|responsive\.spec|storefront-regressions\.spec/,
+            use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } },
+        },
+        {
+            // Admin specs share one seeded database and sign in as their own account, so they can run in parallel.
+            name: 'chromium-admin',
+            testMatch: /admin-.*\.spec/,
             use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } },
         },
         {
@@ -38,7 +47,7 @@ export default defineConfig({
     webServer: process.env.E2E_NO_SERVER
         ? undefined
         : {
-              command: 'php artisan serve --host=127.0.0.1 --port=8000',
+              command: 'php artisan serve --host=127.0.0.1 --port=8000 --no-reload',
               url: baseURL,
               reuseExistingServer: !process.env.CI,
               timeout: 120_000,

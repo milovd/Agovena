@@ -223,3 +223,5 @@ EventTicketType::query()->firstOrCreate(
 );
 
 fwrite(STDOUT, "E2E catalog ready (digital, physical, vps, ticket).\n");
+
+require __DIR__.'/prepare-admin.php';
