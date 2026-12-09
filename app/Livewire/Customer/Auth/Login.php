@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Livewire\Customer\Auth;
 
 use App\Agovena\Auth\ConfirmsRecentPassword;
+use App\Agovena\Auth\LoginAudit;
 use App\Agovena\Auth\LoginThrottle;
 use App\Agovena\Auth\OAuth\OAuthProviderAvailability;
 use App\Agovena\Auth\OAuth\OAuthProviderRegistry;
@@ -59,7 +60,12 @@ final class Login extends Component
             ['email' => $credentials['email'], 'password' => $credentials['password']],
             $credentials['remember'],
         )) {
-            $throttle->failed($credentials['email'], $ip);
+            $audit = app(LoginAudit::class);
+            $audit->failed($credentials['email'], 'web');
+            $tripped = $throttle->failed($credentials['email'], $ip);
+            if ($tripped !== []) {
+                $audit->lockedOut($credentials['email'], 'web', $tripped);
+            }
 
             throw ValidationException::withMessages([
                 'email' => __('customer.auth.failed'),
@@ -87,6 +93,10 @@ final class Login extends Component
             $this->redirect(route('two-factor.challenge'), navigate: true);
 
             return;
+        }
+
+        if ($user instanceof User) {
+            app(LoginAudit::class)->succeeded($user, 'password');
         }
 
         // Authentication can cross from the storefront layout into Admin; reload its assets.

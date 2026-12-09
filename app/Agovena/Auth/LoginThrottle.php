@@ -34,14 +34,18 @@ final class LoginThrottle
         return $wait;
     }
 
-    /** Count a failure; true when this failure exhausted one of the limits. */
-    public function failed(string $email, ?string $ip): bool
+    /**
+     * Count a failure.
+     *
+     * @return list<string> the limiters this failure exhausted, for the lockout audit entry
+     */
+    public function failed(string $email, ?string $ip): array
     {
-        $tripped = false;
+        $tripped = [];
         foreach ($this->keys($email, $ip) as $limiter => $key) {
             [$max, $decay] = self::LIMITS[$limiter];
             if (RateLimiter::hit($key, $decay) >= $max) {
-                $tripped = true;
+                $tripped[] = $limiter;
             }
         }
 

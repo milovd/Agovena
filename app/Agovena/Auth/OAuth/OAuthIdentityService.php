@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Agovena\Auth\OAuth;
 
 use App\Agovena\Auth\ConfirmsRecentPassword;
+use App\Agovena\Auth\LoginAudit;
 use App\Agovena\Auth\TotpTwoFactor;
 use App\Models\OAuthIdentity;
 use App\Models\User;
@@ -122,6 +123,7 @@ final class OAuthIdentityService
         }
         app(ConfirmsRecentPassword::class)->forget();
         session([TotpTwoFactor::SESSION_PRIVILEGED_AT_LOGIN => $user->canAccessAdmin()]);
+        app(LoginAudit::class)->succeeded($user, 'oauth', ['provider' => $provider->id]);
 
         return new OAuthCallbackResult($statePayload['redirect'], (int) $user->id, $linked);
     }

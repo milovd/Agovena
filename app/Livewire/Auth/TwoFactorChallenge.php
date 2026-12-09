@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Livewire\Auth;
 
+use App\Agovena\Auth\LoginAudit;
 use App\Agovena\Auth\TotpTwoFactor;
 use App\Agovena\Auth\TwoFactorThrottle;
 use App\Agovena\Theme\ThemeManager;
@@ -68,6 +69,7 @@ final class TwoFactorChallenge extends Component
         Auth::login($user, $remember);
         session()->regenerate();
         $totp->markVerified($user);
+        app(LoginAudit::class)->succeeded($user, 'two_factor', ['factor' => $this->recovery ? 'recovery' : 'totp']);
 
         // Authentication can cross from the storefront layout into Admin; reload its assets.
         $this->redirect($this->destination($user, $intended), navigate: false);

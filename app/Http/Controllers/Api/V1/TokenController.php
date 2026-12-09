@@ -8,6 +8,7 @@ use App\Agovena\Api\AdminApiAbilities;
 use App\Agovena\Api\ApiError;
 use App\Agovena\Api\ApiTokenAbilities;
 use App\Agovena\Audit\AuditLogger;
+use App\Agovena\Auth\LoginAudit;
 use App\Agovena\Auth\LoginThrottle;
 use App\Agovena\Auth\TotpTwoFactor;
 use App\Agovena\Auth\TwoFactorThrottle;
@@ -43,7 +44,12 @@ final class TokenController
 
         $user = User::query()->where('email', $email)->first();
         if ($user === null || ! Hash::check($data['password'], (string) $user->password)) {
-            $throttle->failed($email, $ip);
+            $loginAudit = app(LoginAudit::class);
+            $loginAudit->failed($email, 'api');
+            $tripped = $throttle->failed($email, $ip);
+            if ($tripped !== []) {
+                $loginAudit->lockedOut($email, 'api', $tripped);
+            }
             throw ValidationException::withMessages([
                 'email' => [__('api.auth.invalid')],
             ]);

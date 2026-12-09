@@ -51,6 +51,7 @@ final class TwoFactorThrottle
         }
 
         if (Cache::add('two-factor-alert:'.$user->getKey(), true, now()->addSeconds(self::ACCOUNT_DECAY))) {
+            app(LoginAudit::class)->twoFactorLimitReached($user);
             $user->notify(new TwoFactorAttemptsLimited(now()));
         }
 
