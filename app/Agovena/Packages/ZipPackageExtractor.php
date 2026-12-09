@@ -65,14 +65,78 @@ final class ZipPackageExtractor
         try {
             $this->assertArchiveSafe($zip);
             File::ensureDirectoryExists($target);
-            if (! is_dir($target) || ! $zip->extractTo($target)) {
+            if (! is_dir($target)) {
                 throw ValidationException::withMessages([
                     'package' => __('admin.packages.zip_extract_failed'),
                 ]);
             }
+            $this->extractCounted($zip, $target);
             $this->assertExtractionTree($target);
         } finally {
             $zip->close();
+        }
+    }
+
+    /**
+     * Extracts entry by entry and counts the bytes actually written. The sizes in the central
+     * directory are attacker-controlled, so an entry may not write more than it declared and the
+     * archive as a whole may not exceed the uncompressed cap.
+     */
+    private function extractCounted(ZipArchive $zip, string $target): void
+    {
+        $remaining = max(1, (int) config('agovena.packages.zip_max_uncompressed_bytes', 100 * 1024 * 1024));
+
+        for ($index = 0; $index < $zip->numFiles; $index++) {
+            $name = (string) $zip->getNameIndex($index);
+            $relative = $this->normalizeEntryName($name);
+            $destination = $target.DIRECTORY_SEPARATOR.str_replace('/', DIRECTORY_SEPARATOR, $relative);
+
+            if (str_ends_with(str_replace('\\', '/', $name), '/')) {
+                File::ensureDirectoryExists($destination);
+
+                continue;
+            }
+
+            File::ensureDirectoryExists(dirname($destination));
+            $stat = $zip->statIndex($index);
+            $declared = is_array($stat) ? $this->archiveStatSize($stat, 'size') : 0;
+            $input = $zip->getStreamIndex($index);
+            $output = @fopen($destination, 'xb');
+            if ($input === false || $output === false) {
+                if (is_resource($input)) {
+                    fclose($input);
+                }
+                throw ValidationException::withMessages([
+                    'package' => __('admin.packages.zip_extract_failed'),
+                ]);
+            }
+
+            $written = 0;
+            try {
+                while (! feof($input)) {
+                    $chunk = fread($input, 65536);
+                    if ($chunk === false) {
+                        throw ValidationException::withMessages([
+                            'package' => __('admin.packages.zip_extract_failed'),
+                        ]);
+                    }
+                    $written += strlen($chunk);
+                    if ($written > $declared || $written > $remaining) {
+                        throw ValidationException::withMessages([
+                            'package' => __('admin.packages.zip_too_large'),
+                        ]);
+                    }
+                    if ($chunk !== '' && fwrite($output, $chunk) !== strlen($chunk)) {
+                        throw ValidationException::withMessages([
+                            'package' => __('admin.packages.zip_extract_failed'),
+                        ]);
+                    }
+                }
+            } finally {
+                fclose($input);
+                fclose($output);
+            }
+            $remaining -= $written;
         }
     }
 
