@@ -8,20 +8,20 @@ use App\Agovena\Api\AdminApiAbilities;
 use App\Agovena\Api\ApiError;
 use App\Agovena\Api\ApiTokenAbilities;
 use App\Agovena\Audit\AuditLogger;
+use App\Agovena\Auth\LoginThrottle;
 use App\Agovena\Auth\TotpTwoFactor;
 use App\Http\Resources\Api\V1\AccountResource;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Laravel\Sanctum\PersonalAccessToken;
 
 final class TokenController
 {
-    public function store(Request $request, AuditLogger $audit, TotpTwoFactor $totp): JsonResponse
+    public function store(Request $request, AuditLogger $audit, TotpTwoFactor $totp, LoginThrottle $throttle): JsonResponse
     {
         $data = $request->validate([
             'email' => ['required', 'email'],
@@ -33,8 +33,8 @@ final class TokenController
         ]);
 
         $email = mb_strtolower($data['email']);
-        $rateKey = 'api-token-account:'.$email;
-        if (RateLimiter::tooManyAttempts($rateKey, 10)) {
+        $ip = $request->ip();
+        if ($throttle->availableIn($email, $ip) !== null) {
             throw ValidationException::withMessages([
                 'email' => [__('api.auth.invalid')],
             ]);
@@ -42,7 +42,7 @@ final class TokenController
 
         $user = User::query()->where('email', $email)->first();
         if ($user === null || ! Hash::check($data['password'], (string) $user->password)) {
-            RateLimiter::hit($rateKey, 600);
+            $throttle->failed($email, $ip);
             throw ValidationException::withMessages([
                 'email' => [__('api.auth.invalid')],
             ]);
@@ -67,13 +67,14 @@ final class TokenController
             }
 
             if (! $totp->verify((string) $user->two_factor_secret, $code)) {
-                RateLimiter::hit($rateKey, 600);
+                $throttle->failed($email, $ip);
                 throw ValidationException::withMessages([
                     'two_factor_code' => [__('api.auth.two_factor_invalid')],
                 ]);
             }
         }
 
+        $throttle->succeeded($email, $ip);
         $new = $user->createToken($data['name'], $abilities);
         $new->accessToken->forceFill(['ip_allowlist' => []])->save();
         $audit->log('api_token.created', $user, [

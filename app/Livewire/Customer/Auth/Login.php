@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Livewire\Customer\Auth;
 
 use App\Agovena\Auth\ConfirmsRecentPassword;
+use App\Agovena\Auth\LoginThrottle;
 use App\Agovena\Auth\OAuth\OAuthProviderAvailability;
 use App\Agovena\Auth\OAuth\OAuthProviderRegistry;
 use App\Agovena\Auth\TotpTwoFactor;
@@ -13,7 +14,6 @@ use App\Agovena\Theme\ThemeManager;
 use App\Models\User;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\ValidationException;
 use Livewire\Component;
 
@@ -46,14 +46,12 @@ final class Login extends Component
             'remember' => ['boolean'],
         ]);
 
-        $key = 'login:'.mb_strtolower($credentials['email']).'|'.request()->ip();
-        $accountKey = 'login-account:'.mb_strtolower($credentials['email']);
-
-        if (RateLimiter::tooManyAttempts($key, 5) || RateLimiter::tooManyAttempts($accountKey, 10)) {
-            $seconds = max(RateLimiter::availableIn($key), RateLimiter::availableIn($accountKey));
-
+        $throttle = app(LoginThrottle::class);
+        $ip = request()->ip();
+        $wait = $throttle->availableIn($credentials['email'], $ip);
+        if ($wait !== null) {
             throw ValidationException::withMessages([
-                'email' => __('customer.auth.throttle', ['seconds' => $seconds]),
+                'email' => __('customer.auth.throttle', ['seconds' => $wait]),
             ]);
         }
 
@@ -61,16 +59,14 @@ final class Login extends Component
             ['email' => $credentials['email'], 'password' => $credentials['password']],
             $credentials['remember'],
         )) {
-            RateLimiter::hit($key, 60);
-            RateLimiter::hit($accountKey, 600);
+            $throttle->failed($credentials['email'], $ip);
 
             throw ValidationException::withMessages([
                 'email' => __('customer.auth.failed'),
             ]);
         }
 
-        RateLimiter::clear($key);
-        RateLimiter::clear($accountKey);
+        $throttle->succeeded($credentials['email'], $ip);
         app(ConfirmsRecentPassword::class)->forget();
         session()->regenerate();
 
