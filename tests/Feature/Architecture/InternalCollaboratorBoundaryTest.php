@@ -104,6 +104,28 @@ test('OpenAPI document builders are final or interfaces and marked internal', fu
     }
 });
 
+test('subscription collaborators are only used by SubscriptionService', function () {
+    $violations = filesReferencingNamespace('App\\Agovena\\Recurring\\Subscriptions\\', [
+        base_path('app/Agovena/Recurring/SubscriptionService.php'),
+        base_path('app/Agovena/Recurring/Subscriptions'.DIRECTORY_SEPARATOR),
+    ]);
+
+    expect($violations)->toBe([]);
+});
+
+test('subscription collaborators are final and marked internal', function () {
+    $files = phpFilesUnder(base_path('app/Agovena/Recurring/Subscriptions'));
+
+    expect($files)->not->toBeEmpty();
+
+    foreach ($files as $path) {
+        $contents = (string) file_get_contents($path);
+
+        expect($contents)->toContain('@internal Used by SubscriptionService only.')
+            ->and($contents)->toMatch('/^final class \w+/m');
+    }
+});
+
 test('Core service registrars are only used by AgovenaServiceProvider', function () {
     $violations = filesReferencingNamespace('App\\Providers\\Agovena\\', [
         base_path('app/Providers/AgovenaServiceProvider.php'),
