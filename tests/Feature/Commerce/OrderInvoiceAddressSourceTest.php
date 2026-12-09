@@ -179,7 +179,8 @@ test('credit note keeps and exposes the invoice snapshot', function () {
         ->assertJsonPath('data.billing.line1', 'Historical Street 5')
         ->assertJsonPath('data.custom_properties.0.value', 'NL333333333B03');
 
-    $this->actingAs($customer->user)
+    // Sanctum::actingAs above switched the default guard; the web route uses the session guard.
+    $this->actingAs($customer->user, 'web')
         ->get(route('customer.credit-notes.print', $creditNote))
         ->assertOk()
         ->assertSee('Historical Billing')
