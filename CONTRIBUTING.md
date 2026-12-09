@@ -122,6 +122,10 @@ Upgrades: deploy the new Core release, then run `php artisan agovena:upgrade`. I
 
 Core still ships 14 legacy Module Admin views (`livewire.admin.{digital,digital-delivery,domains,events,provisioning}.*`) for Modules older than 1.1.0. Remove them in the release that sets `minimum_versions` to `1.1.0` for downloads, digital-delivery, domains, events and provisioning; `ModuleViewCompatibilityTest` fails until both happen together.
 
+## Releases
+
+Maintainers follow [RELEASING.md](RELEASING.md): the release gates (green CI on the tagged commit, tag equals version, upgrade and restore test), the order of optional-packages and Core, and the security advisory step.
+
 ## Security
 
 See [SECURITY.md](SECURITY.md). Do not file public issues for vulnerabilities.
