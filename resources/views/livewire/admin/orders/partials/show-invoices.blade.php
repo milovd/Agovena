@@ -52,7 +52,7 @@
                                 <td><span class="ag-badge ag-badge--warning">{{ __('admin.orders.show.credit_note') }}</span></td>
                                 <td>{{ $note->issued_at?->format('Y-m-d') ?? __('common.em_dash') }}</td>
                                 <td>{{ __('common.em_dash') }}</td>
-                                <td class="admin-order__invoice-amount">{{ \App\Support\MoneyFormatter::format(-1 * (int) $note->total_amount, $note->currency) }}</td>
+                                <td class="admin-order__invoice-amount">{{ '-'.\App\Support\MoneyFormatter::format((int) $note->total_amount, $note->currency) }}</td>
                                 <td class="admin-order__invoice-actions">
                                     <a class="ag-icon-btn" href="{{ route('admin.credit-notes.show', $note) }}" title="{{ $note->number }}" aria-label="{{ $note->number }}">
                                         <x-ag.icon name="eye" :size="16" />
