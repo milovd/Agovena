@@ -11,7 +11,9 @@ use App\Agovena\Packages\PackageCompatibility;
  * real break: the legacy Core copies of the Downloads, Digital delivery and Events Admin
  * lists need a search property that the 1.0.0 components do not have, so those pages fail.
  * Core therefore requires 1.1.0 of those three Modules, the first release that renders its
- * own Admin views; agovena:upgrade updates them.
+ * own Admin views; agovena:upgrade updates them. Core later removed the legacy copies of the
+ * Domains and Provisioning Admin views as well, which the 1.0.0 releases of those Modules
+ * still render by name, so Core requires 1.1.0 of them too.
  */
 
 const RELEASED_V001_PACKAGES = [
@@ -22,7 +24,7 @@ const RELEASED_V001_PACKAGES = [
     'postnl',
 ];
 
-const V001_PACKAGES_WITH_A_BROKEN_CONTRACT = ['digital-delivery', 'downloads', 'events'];
+const V001_PACKAGES_WITH_A_BROKEN_CONTRACT = ['digital-delivery', 'domains', 'downloads', 'events', 'provisioning'];
 
 test('a v0.0.1 package release keeps running on this Core unless it uses a broken contract', function (string $package) {
     $problem = app(PackageCompatibility::class)->problem($package, '1.0.0', '^0.0.1');

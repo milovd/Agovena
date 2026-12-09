@@ -75,8 +75,10 @@ return [
          */
         'minimum_versions' => [
             'digital-delivery' => '1.1.0',
+            'domains' => '1.1.0',
             'downloads' => '1.1.0',
             'events' => '1.1.0',
+            'provisioning' => '1.1.0',
         ],
         /*
          * GitHub monorepo distribution (option B). Core installs individual packages
