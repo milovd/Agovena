@@ -39,7 +39,9 @@ for (const scheme of ['light', 'dark'] as Scheme[]) {
 
         test('the product edit page has no accessibility violations', async ({ page }) => {
             await page.goto('/admin/products');
-            await page.getByRole('link', { name: /E2E Desk lamp|E2E Digital|E2E/ }).first().click();
+            // Scope to the product table and use a fixture from e2e/prepare.php. A name pattern on the whole page
+            // also matches the sidebar brand link while the settings spec has renamed the store to "Agovena E2E ...".
+            await page.getByRole('region', { name: 'Products' }).getByRole('link', { name: 'Edit E2E Desk lamp', exact: true }).click();
             await expect(page).toHaveURL(/\/admin\/products\/\d+\/edit$/);
             await expect(page.locator('html')).toHaveAttribute('data-theme', scheme);
             await expect(page.getByRole('textbox', { name: 'Name *' })).toBeVisible();

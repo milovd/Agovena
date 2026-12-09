@@ -28,6 +28,7 @@ E2E_NO_SERVER=1 E2E_BASE_URL=http://127.0.0.1:8156 \
 
 - Every spec file uses its own account (`adminTest('owner-...')`). The server accepts one two-factor code per secret and throttles failures, so accounts are not shared between files. Credentials live in the git-ignored `storage/framework/testing/e2e-identities.json`, never in the repository.
 - No fixed waits. Use role and label selectors, `expect` auto-waiting and `livewireUpdate()` for Livewire round trips.
+- Scope locators to a region or `#main` and use exact names. Specs run in parallel and one of them renames the store, so a loose pattern such as `/E2E/` on the whole page can match the sidebar brand link.
 - No provider calls: specs never press "Test connection" and never enable a payment Extension.
 - Specs that change global settings put them back in a `finally` block.
 - `admin-accessibility.spec.ts` runs axe (WCAG 2.1 A and AA) on the dashboard, orders, settings and product edit pages in light and dark mode.
