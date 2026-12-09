@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Agovena\Customer;
 
+use App\Agovena\Admin\StaffAccountGuard;
 use App\Agovena\Privacy\AnonymizeCustomer;
 use App\Models\Customer;
 use App\Models\User;
@@ -13,13 +14,17 @@ use Throwable;
 /**
  * Bulk counterpart of deleting one customer in Admin: every customer goes through the same
  * AnonymizeCustomer action, so order and invoice history stays intact. Bulk never touches the
- * acting staff member or other staff accounts; those are managed one by one.
+ * acting staff member or any account with Admin access, with or without a role (StaffAccountGuard);
+ * those are managed one by one.
  */
 final class DeleteSelectedCustomers
 {
     public const MAX_SELECTION = 500;
 
-    public function __construct(private readonly AnonymizeCustomer $anonymize) {}
+    public function __construct(
+        private readonly AnonymizeCustomer $anonymize,
+        private readonly StaffAccountGuard $accounts,
+    ) {}
 
     /**
      * @param  list<int>  $ids
@@ -41,7 +46,7 @@ final class DeleteSelectedCustomers
             }
 
             $user = $customer->user;
-            if ($user === null || $user->anonymized_at !== null || $user->is($staff) || $user->roles->isNotEmpty()) {
+            if ($user === null || $user->anonymized_at !== null || $user->is($staff) || $user->roles->isNotEmpty() || ! $this->accounts->canRemove($staff, $customer)) {
                 $result['kept']++;
 
                 continue;

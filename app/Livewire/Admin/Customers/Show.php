@@ -138,13 +138,15 @@ final class Show extends Component
         ];
     }
 
-    public function saveProperties(CustomerPropertyService $properties): void
+    public function saveProperties(CustomerPropertyService $properties, StaffAccountGuard $accounts): void
     {
         $this->authorize('customers.manage');
 
         if ($this->customer->anonymized_at !== null) {
             return;
         }
+
+        $accounts->assertCanManage($this->actor(), $this->customer);
 
         $definitions = $properties->definitionsFor('staff');
         $data = $this->validate($properties->livewireRules($definitions));
@@ -228,9 +230,10 @@ final class Show extends Component
         session()->flash('status', __('admin.customers.two_factor_disabled'));
     }
 
-    public function adjustCredit(CustomerCreditLedger $ledger): void
+    public function adjustCredit(CustomerCreditLedger $ledger, StaffAccountGuard $accounts): void
     {
         $this->authorize('customers.manage');
+        $accounts->assertCanManage($this->actor(), $this->customer);
 
         if (! $this->requireRecentPassword('adjustCredit')) {
             return;
@@ -303,6 +306,7 @@ final class Show extends Component
         $this->customer->loadMissing(['user.roles', 'addresses']);
         $account = CustomerCreditAccount::query()->where('customer_id', $this->customer->id)->first();
         $user = $this->customer->user;
+        $accountManageable = $accounts->canManage($this->actor(), $user);
 
         $recentOrders = $this->customer->orders()->latest('id')->limit(6)->get();
         $recentInvoices = $this->customer->invoices()->latest('id')->limit(6)->get();
@@ -340,8 +344,8 @@ final class Show extends Component
             'propertyDefinitions' => $properties->definitionsFor('staff'),
             'fullDeleteBlockers' => $deletion->blockingReasons($this->customer),
             'actor' => 'staff',
-            'propertyEditable' => auth()->user()?->can('customers.manage') ?? false,
-            'accountManageable' => $accounts->canManage($this->actor(), $user),
+            'propertyEditable' => (auth()->user()?->can('customers.manage') ?? false) && $accountManageable,
+            'accountManageable' => $accountManageable,
             'accountRemovable' => $accounts->canRemove($this->actor(), $user),
             'fieldClass' => 'ag-field',
             'labelClass' => 'ag-field__label',

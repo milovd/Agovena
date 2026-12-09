@@ -2210,6 +2210,8 @@ return [
         'cannot_change_staff_account' => 'This account has Admin permissions you do not have, so you cannot change it.',
         'cannot_remove_own_account' => 'You cannot anonymize or delete your own account here.',
         'account_protected' => 'Only staff with at least the same Admin permissions can change this account.',
+        'contact_protected' => 'Only staff with at least the same Admin permissions can change these contact details.',
+        'credit_protected' => 'Only staff with at least the same Admin permissions can adjust the store credit of this account.',
         'last_owner' => 'At least one owner account must remain.',
         'save_roles' => 'Save roles',
         'roles_saved' => 'Customer roles saved.',

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Agovena\Credits;
 
+use App\Agovena\Admin\StaffAccountGuard;
 use App\Agovena\Audit\AuditLogger;
 use App\Agovena\Settings\SettingsRepository;
 use App\Models\Customer;
@@ -20,6 +21,7 @@ final class CustomerCreditLedger
     public function __construct(
         private readonly SettingsRepository $settings,
         private readonly AuditLogger $audit,
+        private readonly StaffAccountGuard $accounts,
     ) {}
 
     /**
@@ -213,6 +215,12 @@ final class CustomerCreditLedger
     ): CustomerCreditEntry {
         if ($amount < 1) {
             throw ValidationException::withMessages(['amount' => __('admin.customers.credit_amount_positive')]);
+        }
+
+        // Entries made by a staff member follow the same rule as every other change to an account
+        // with Admin access. System entries (referral rewards, order captures) carry no staff member.
+        if ($staff !== null) {
+            $this->accounts->assertCanManage($staff, $customer);
         }
 
         $entry = DB::transaction(function () use ($customer, $type, $amount, $reason, $reference, $staff, $meta): CustomerCreditEntry {

@@ -57,7 +57,7 @@
             <h2 id="contact-details-heading" class="ag-card__title">{{ __('admin.customers.contact_details_heading') }}</h2>
             <p class="ag-card__description">{{ __('admin.customers.contact_details_lede') }}</p>
         </header>
-        @can('customers.manage')
+        @if ($propertyEditable)
             <form wire:submit="saveProperties" novalidate>
                 <div class="ag-card__content">
                     <div class="customer-workspace__field-grid customer-workspace__field-grid--properties">
@@ -69,12 +69,15 @@
                 </footer>
             </form>
         @else
-            <div class="ag-card__content">
+            <div class="ag-card__content customer-workspace__stack">
                 <div class="customer-workspace__field-grid customer-workspace__field-grid--properties">
                     @include('partials.custom-property-fields', ['propertyEditable' => false])
                 </div>
+                @can('customers.manage')
+                    <p class="customer-workspace__locked">{{ __('admin.customers.contact_protected') }}</p>
+                @endcan
             </div>
-        @endcan
+        @endif
     </section>
 @endif
 

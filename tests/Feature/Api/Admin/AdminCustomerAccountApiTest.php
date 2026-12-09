@@ -16,6 +16,8 @@ use App\Models\Product;
 use App\Models\User;
 use App\Notifications\ResetCustomerPassword;
 use Illuminate\Support\Facades\Notification;
+use Spatie\Permission\Models\Permission;
+use Spatie\Permission\Models\Role;
 use Tests\Support\ApiTokenRequests;
 use Tests\Support\CreatesStaff;
 
@@ -170,4 +172,104 @@ test('management api edits invoice contact, billing and merchant details', funct
         ->and($invoice->billing_line2)->toBeNull()
         ->and($invoice->merchant_name)->toBe('Agovena Store')
         ->and(AuditLog::query()->where('action', 'invoice.updated')->where('subject_id', $invoice->id)->exists())->toBeTrue();
+});
+
+/**
+ * An account with Admin access and a given set of permissions, as a customer record.
+ *
+ * @param  list<string>  $permissions
+ */
+function apiProtectedCustomer(array $permissions): Customer
+{
+    $role = Role::findOrCreate('qa-fix-o1-'.uniqid(), User::GUARD);
+    foreach ($permissions as $permission) {
+        Permission::findOrCreate($permission, User::GUARD);
+    }
+    $role->syncPermissions($permissions);
+    $user = User::factory()->create(['email' => 'qa-fix-o1-'.uniqid().'@example.com']);
+    $user->forceFill(['email_verified_at' => now()])->save();
+    $user->syncRoles([$role]);
+
+    return $user->ensureCustomer()->load('user');
+}
+
+/**
+ * @return array<string, mixed>
+ */
+function apiCustomerData(Customer $customer): array
+{
+    $customer->refresh();
+
+    return [
+        'name' => $customer->name,
+        'email' => $customer->email,
+        'anonymized_at' => $customer->anonymized_at,
+        'user_email' => $customer->user?->email,
+        'entries' => CustomerCreditEntry::query()->where('customer_id', $customer->id)->count(),
+        'two_factor' => (string) $customer->user?->two_factor_confirmed_at,
+    ];
+}
+
+dataset('protected customer api actions', [
+    'credit' => ['POST', '/credit-adjustments', ['type' => 'credit', 'amount' => 2500, 'reason' => 'Qa fix o1 goodwill']],
+    'debit' => ['POST', '/credit-adjustments', ['type' => 'debit', 'amount' => 100, 'reason' => 'Qa fix o1 correction']],
+    'profile update' => ['PATCH', '', ['name' => 'Qa Fix O1 Renamed', 'email' => 'qa-fix-o1-renamed@example.com']],
+    'password reset' => ['POST', '/password-reset', []],
+    'two factor disable' => ['POST', '/two-factor/disable', []],
+    'email verification' => ['POST', '/email-verification', ['verified' => false]],
+    'anonymize' => ['POST', '/anonymize', []],
+    'delete' => ['DELETE', '', []],
+]);
+
+test('management api refuses account and store credit changes on an owner account for a non-owner token', function (string $method, string $suffix, array $payload) {
+    $owner = $this->createStaff();
+    $customer = $owner->ensureCustomer()->load('user');
+    $before = apiCustomerData($customer);
+    $staff = $this->createStaff([], ['customers.view', 'customers.manage']);
+    $token = $staff->createToken('Customers', ['customers.manage'])->plainTextToken;
+
+    $this->asToken($token)->json($method, '/api/v1/admin/customers/'.$customer->id.$suffix, $payload)
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('customer');
+
+    expect(apiCustomerData($customer))->toBe($before);
+})->with('protected customer api actions');
+
+test('management api refuses account and store credit changes on a staff account with more permissions for a customer manager token', function (string $method, string $suffix, array $payload) {
+    $customer = apiProtectedCustomer(['customers.view', 'customers.manage', 'settings.update']);
+    $before = apiCustomerData($customer);
+    $staff = $this->createStaff([], ['customers.view', 'customers.manage']);
+    $token = $staff->createToken('Customers', ['customers.manage'])->plainTextToken;
+
+    $this->asToken($token)->json($method, '/api/v1/admin/customers/'.$customer->id.$suffix, $payload)
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('customer');
+
+    expect(apiCustomerData($customer))->toBe($before);
+})->with('protected customer api actions');
+
+test('management api lets an owner token adjust store credit on an owner and a staff account', function () {
+    $owner = $this->createStaff();
+    $token = $owner->createToken('Owner', ['customers.manage'])->plainTextToken;
+    $staffCustomer = apiProtectedCustomer(['customers.view', 'customers.manage', 'settings.update']);
+
+    $this->asToken($token)->postJson('/api/v1/admin/customers/'.$staffCustomer->id.'/credit-adjustments', ['type' => 'credit', 'amount' => 1200, 'reason' => 'Qa fix o1 goodwill'])
+        ->assertCreated()
+        ->assertJsonPath('meta.balance', 1200);
+    $this->asToken($token)->postJson('/api/v1/admin/customers/'.$owner->ensureCustomer()->id.'/credit-adjustments', ['type' => 'credit', 'amount' => 300, 'reason' => 'Qa fix o1 goodwill'])
+        ->assertCreated()
+        ->assertJsonPath('meta.balance', 300);
+});
+
+test('management api lets a customer manager token adjust store credit and update a staff account with fewer permissions', function () {
+    $customer = apiProtectedCustomer(['customers.view']);
+    $staff = $this->createStaff([], ['customers.view', 'customers.manage']);
+    $token = $staff->createToken('Customers', ['customers.manage'])->plainTextToken;
+
+    $this->asToken($token)->postJson('/api/v1/admin/customers/'.$customer->id.'/credit-adjustments', ['type' => 'credit', 'amount' => 800, 'reason' => 'Qa fix o1 goodwill'])
+        ->assertCreated()
+        ->assertJsonPath('meta.balance', 800);
+    $this->asToken($token)->patchJson('/api/v1/admin/customers/'.$customer->id, ['name' => 'Qa Fix O1 Junior'])
+        ->assertOk()
+        ->assertJsonPath('data.name', 'Qa Fix O1 Junior');
 });

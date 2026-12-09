@@ -2210,6 +2210,8 @@ return [
         'cannot_change_staff_account' => 'Dit account heeft Admin-rechten die jij niet hebt, dus je kunt het niet wijzigen.',
         'cannot_remove_own_account' => 'Je kunt je eigen account hier niet anonimiseren of verwijderen.',
         'account_protected' => 'Alleen staf met minstens dezelfde Admin-rechten kan dit account wijzigen.',
+        'contact_protected' => 'Alleen staf met minstens dezelfde Admin-rechten kan deze contactgegevens wijzigen.',
+        'credit_protected' => 'Alleen staf met minstens dezelfde Admin-rechten kan het winkeltegoed van dit account aanpassen.',
         'last_owner' => 'Er moet ten minste één owner-account overblijven.',
         'save_roles' => 'Rollen opslaan',
         'roles_saved' => 'Klantrollen opgeslagen.',

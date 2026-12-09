@@ -3,8 +3,8 @@ import { adminTest, identity, signIn } from './admin';
 
 /**
  * Permission boundary: a staff member who holds customers.manage but is not an owner must not be
- * able to change an owner account (profile, password or two-factor), neither through the page nor
- * by calling the Livewire actions directly.
+ * able to change an owner account (profile, password, two-factor, contact details or store credit),
+ * neither through the page nor by calling the Livewire actions directly. Ordinary customers stay editable.
  */
 const test = adminTest('staff-manager');
 
@@ -17,7 +17,7 @@ async function openCustomer(page: Page, email: string, name: string): Promise<vo
 }
 
 /** Run Livewire actions of the customer page the way a forged request would, bypassing the hidden controls. */
-async function forgeOnCustomerPage(page: Page, state: Record<string, string>, action: string): Promise<void> {
+async function forgeOnCustomerPage(page: Page, state: Record<string, unknown>, action: string): Promise<void> {
     await page.evaluate(async ({ state, action }) => {
         const livewire = (window as unknown as { Livewire: { all: () => Array<{ name: string; $wire: Record<string, unknown> }> } }).Livewire;
         const component = livewire.all().find(candidate => candidate.name === 'admin.customers.show');
@@ -78,4 +78,43 @@ test('forged password change and two-factor removal on an owner account are refu
     } finally {
         await context.close();
     }
+});
+
+test('staff with customers.manage sees owner contact details and store credit as read-only', async ({ page }) => {
+    const owner = identity('owner-target');
+    await openCustomer(page, owner.email, owner.name);
+
+    await expect(page.getByText('Only staff with at least the same Admin permissions can change these contact details.')).toBeVisible();
+    await expect(page.getByText('Only staff with at least the same Admin permissions can adjust the store credit of this account.')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Adjust credit' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Save contact details' })).toHaveCount(0);
+    await expect(page.locator('#propertyValues-phone')).toBeDisabled();
+});
+
+test('forged contact details and store credit changes on an owner account are refused', async ({ page }) => {
+    const owner = identity('owner-target');
+    await openCustomer(page, owner.email, owner.name);
+    const phoneBefore = await page.locator('#propertyValues-phone').inputValue();
+    const creditBefore = await page.locator('.customer-workspace__balance').innerText();
+
+    await forgeOnCustomerPage(
+        page,
+        { propertyValues: { phone: '+31 20 000 0000', company_name: 'Hijacked BV', country: 'NL', address: 'Forged Street 1', city: 'Forgeville', state: 'Forged', zip: '1000 AA' } },
+        'saveProperties',
+    );
+    await forgeOnCustomerPage(page, { entry_type: 'credit', amount: 500000, reason: 'Forged goodwill' }, 'adjustCredit');
+
+    await openCustomer(page, owner.email, owner.name);
+    await expect(page.locator('#propertyValues-phone')).toHaveValue(phoneBefore);
+    await expect(page.locator('.customer-workspace__balance')).toHaveText(creditBefore);
+    await expect(page.getByText('Forged goodwill')).toHaveCount(0);
+});
+
+test('contact details and store credit stay editable for an ordinary customer', async ({ page }) => {
+    await openCustomer(page, 'e2e-listing-01@example.test', 'Listing Customer 01');
+
+    await expect(page.getByRole('button', { name: 'Save contact details' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Adjust credit' })).toBeVisible();
+    await expect(page.getByText('Only staff with at least the same Admin permissions can adjust the store credit of this account.')).toHaveCount(0);
+    await expect(page.getByText('Only staff with at least the same Admin permissions can change these contact details.')).toHaveCount(0);
 });

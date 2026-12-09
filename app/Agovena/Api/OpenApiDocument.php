@@ -1645,7 +1645,7 @@ final class OpenApiDocument
                     'amount' => $int, 'balance_after' => $int, 'reason' => ['type' => 'string'], 'staff_user_id' => $int,
                     'created_at' => ['type' => 'string', 'format' => 'date-time'],
                 ], ['currency' => ['type' => 'string'], 'balance' => $int, 'available' => $int]),
-                '422' => $invalid('Validation error or debit above the available balance'),
+                '422' => $invalid('Validation error, debit above the available balance, or an account with Admin access that the token holder may not change (owner accounts and accounts with permissions the holder lacks)'),
             ], [
                 'requestBody' => $this->jsonBody([
                     'type' => ['type' => 'string', 'enum' => ['credit', 'debit']],

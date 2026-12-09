@@ -4,10 +4,15 @@ declare(strict_types=1);
 
 use App\Agovena\Auth\ConfirmsRecentPassword;
 use App\Agovena\Auth\TotpTwoFactor;
+use App\Agovena\Credits\CustomerCreditLedger;
+use App\Agovena\Customer\DeleteSelectedCustomers;
+use App\Agovena\Customer\Properties\CustomerPropertyService;
 use App\Agovena\Privacy\AnonymizeCustomer;
 use App\Livewire\Admin\Customers\Index as AdminCustomerIndex;
 use App\Livewire\Admin\Customers\Show as AdminCustomerShow;
 use App\Models\Customer;
+use App\Models\CustomerCreditEntry;
+use App\Models\CustomerPropertyValue;
 use App\Models\User;
 use Illuminate\Validation\ValidationException;
 use Livewire\Livewire;
@@ -275,4 +280,214 @@ it('refuses anonymizing a protected account in the domain action itself', functi
     expect(fn () => app(AnonymizeCustomer::class)->handle($customer, $manager))
         ->toThrow(ValidationException::class);
     expect(staffAccountSnapshot($owner))->toBe($before);
+});
+
+/**
+ * Everything staff can change on a customer besides the account itself: contact details,
+ * saved addresses and the store credit balance.
+ *
+ * @return array<string, mixed>
+ */
+function staffAccountCustomerData(Customer $customer): array
+{
+    $customer->refresh();
+
+    return [
+        'name' => $customer->name,
+        'email' => $customer->email,
+        'properties' => CustomerPropertyValue::query()->where('customer_id', $customer->id)->orderBy('definition_id')->pluck('value', 'definition_id')->all(),
+        'addresses' => $customer->addresses()->orderBy('id')->get(['label', 'line1', 'city', 'postal_code', 'company'])->toArray(),
+        'credit_entries' => CustomerCreditEntry::query()->where('customer_id', $customer->id)->count(),
+        'credit_balance' => app(CustomerCreditLedger::class)->balance($customer),
+    ];
+}
+
+dataset('protected customer data actions', [
+    'save contact details' => [fn ($component) => $component
+        ->set('propertyValues.phone', '+31 20 000 0000')
+        ->set('propertyValues.company_name', 'Qa Fix O1 BV')
+        ->set('propertyValues.country', 'NL')
+        ->set('propertyValues.address', 'Qa Street 1')
+        ->set('propertyValues.city', 'Amsterdam')
+        ->set('propertyValues.state', 'Qa State')
+        ->set('propertyValues.zip', '1000 AA')
+        ->call('saveProperties')],
+    'credit the store balance' => [fn ($component) => $component
+        ->set('entry_type', 'credit')->set('amount', 5000)->set('reason', 'Qa fix o1 goodwill')->call('adjustCredit')],
+    'debit the store balance' => [fn ($component) => $component
+        ->set('entry_type', 'debit')->set('amount', 100)->set('reason', 'Qa fix o1 correction')->call('adjustCredit')],
+]);
+
+it('refuses contact details and store credit changes on an owner account for a non-owner', function (Closure $action): void {
+    $owner = staffAccountOwner();
+    $customer = $owner->ensureCustomer();
+    app(CustomerCreditLedger::class)->credit($customer, 1000, 'Qa fix o1 opening balance');
+    $before = staffAccountCustomerData($customer);
+    $manager = staffAccountManager();
+
+    $action(Livewire::actingAs($manager)->test(AdminCustomerShow::class, ['customer' => $customer]))->assertHasErrors('customer');
+
+    expect(staffAccountCustomerData($customer))->toBe($before);
+})->with('protected customer data actions');
+
+it('refuses contact details and store credit changes on a staff account with more permissions than the actor', function (Closure $action): void {
+    $senior = staffAccountWithRole('qa-fix-o1-senior', ['customers.view', 'customers.manage', 'settings.update']);
+    $customer = $senior->ensureCustomer();
+    app(CustomerCreditLedger::class)->credit($customer, 1000, 'Qa fix o1 opening balance');
+    $before = staffAccountCustomerData($customer);
+    $manager = staffAccountManager();
+
+    $action(Livewire::actingAs($manager)->test(AdminCustomerShow::class, ['customer' => $customer]))->assertHasErrors('customer');
+
+    expect(staffAccountCustomerData($customer))->toBe($before);
+})->with('protected customer data actions');
+
+it('does not ask a non-owner for a password before refusing a store credit change on an owner account', function (): void {
+    $owner = staffAccountOwner();
+    $customer = $owner->ensureCustomer();
+    $manager = $this->createStaff(['email' => 'qa-fix-o1-unconfirmed@example.com'], ['customers.view', 'customers.manage']);
+
+    Livewire::actingAs($manager)
+        ->test(AdminCustomerShow::class, ['customer' => $customer])
+        ->set('amount', 100)->set('reason', 'Qa fix o1 unconfirmed')
+        ->call('adjustCredit')
+        ->assertHasErrors('customer')
+        ->assertSet('showingPasswordConfirmation', false);
+});
+
+it('lets an owner change contact details and store credit of a staff account', function (): void {
+    $owner = staffAccountOwner();
+    staffAccountConfirmedPassword($owner);
+    $senior = staffAccountWithRole('qa-fix-o1-senior', ['customers.view', 'customers.manage', 'settings.update']);
+    $customer = $senior->ensureCustomer();
+
+    Livewire::actingAs($owner)
+        ->test(AdminCustomerShow::class, ['customer' => $customer])
+        ->set('propertyValues.phone', '+31 20 111 1111')
+        ->set('propertyValues.company_name', 'Qa Fix O1 BV')
+        ->set('propertyValues.country', 'NL')
+        ->set('propertyValues.address', 'Qa Street 2')
+        ->set('propertyValues.city', 'Utrecht')
+        ->set('propertyValues.state', 'Qa State')
+        ->set('propertyValues.zip', '3500 AA')
+        ->call('saveProperties')
+        ->assertHasNoErrors()
+        ->set('entry_type', 'credit')->set('amount', 2500)->set('reason', 'Qa fix o1 goodwill')
+        ->call('adjustCredit')
+        ->assertHasNoErrors();
+
+    expect(app(CustomerPropertyService::class)->valuesMap($customer)['phone'] ?? null)->toBe('+31 20 111 1111')
+        ->and(app(CustomerCreditLedger::class)->balance($customer))->toBe(2500);
+});
+
+it('lets a customer manager change contact details and store credit of a staff account with fewer permissions', function (): void {
+    $junior = staffAccountWithRole('qa-fix-o1-junior', ['customers.view']);
+    $customer = $junior->ensureCustomer();
+    $manager = staffAccountManager();
+
+    Livewire::actingAs($manager)
+        ->test(AdminCustomerShow::class, ['customer' => $customer])
+        ->set('propertyValues.phone', '+31 20 222 2222')
+        ->set('propertyValues.company_name', 'Qa Fix O1 BV')
+        ->set('propertyValues.country', 'NL')
+        ->set('propertyValues.address', 'Qa Street 3')
+        ->set('propertyValues.city', 'Utrecht')
+        ->set('propertyValues.state', 'Qa State')
+        ->set('propertyValues.zip', '3500 AA')
+        ->call('saveProperties')
+        ->assertHasNoErrors()
+        ->set('amount', 700)->set('reason', 'Qa fix o1 goodwill')
+        ->call('adjustCredit')
+        ->assertHasNoErrors();
+
+    expect(app(CustomerCreditLedger::class)->balance($customer))->toBe(700);
+});
+
+it('keeps contact details and store credit editable for ordinary customer accounts', function (): void {
+    $customer = Customer::factory()->create();
+    $manager = staffAccountManager();
+
+    Livewire::actingAs($manager)
+        ->test(AdminCustomerShow::class, ['customer' => $customer])
+        ->set('propertyValues.phone', '+31 20 333 3333')
+        ->set('propertyValues.company_name', 'Qa Fix O1 BV')
+        ->set('propertyValues.country', 'NL')
+        ->set('propertyValues.address', 'Qa Street 4')
+        ->set('propertyValues.city', 'Utrecht')
+        ->set('propertyValues.state', 'Qa State')
+        ->set('propertyValues.zip', '3500 AA')
+        ->call('saveProperties')
+        ->assertHasNoErrors()
+        ->set('amount', 900)->set('reason', 'Qa fix o1 goodwill')
+        ->call('adjustCredit')
+        ->assertHasNoErrors();
+
+    expect(app(CustomerCreditLedger::class)->balance($customer))->toBe(900);
+});
+
+it('shows contact details and store credit read-only on a protected account and explains why', function (): void {
+    $owner = staffAccountOwner();
+    $customer = $owner->ensureCustomer();
+    $manager = staffAccountManager();
+
+    Livewire::actingAs($manager)
+        ->test(AdminCustomerShow::class, ['customer' => $customer])
+        ->assertOk()
+        ->assertSee(__('admin.customers.contact_protected'), false)
+        ->assertSee(__('admin.customers.credit_protected'), false)
+        ->assertDontSeeHtml('wire:submit="saveProperties"')
+        ->assertDontSeeHtml('wire:submit="adjustCredit"');
+});
+
+it('keeps contact details and store credit forms for ordinary customer accounts', function (): void {
+    $customer = Customer::factory()->create();
+    $manager = staffAccountManager();
+
+    Livewire::actingAs($manager)
+        ->test(AdminCustomerShow::class, ['customer' => $customer])
+        ->assertSeeHtml('wire:submit="saveProperties"')
+        ->assertSeeHtml('wire:submit="adjustCredit"')
+        ->assertDontSee(__('admin.customers.contact_protected'), false)
+        ->assertDontSee(__('admin.customers.credit_protected'), false);
+});
+
+it('refuses staff attributed store credit entries on a protected account in the ledger itself', function (): void {
+    $owner = staffAccountOwner();
+    $customer = $owner->ensureCustomer();
+    $before = staffAccountCustomerData($customer);
+    $manager = staffAccountManager();
+
+    expect(fn () => app(CustomerCreditLedger::class)->credit($customer, 500, 'Qa fix o1 forged', staff: $manager))
+        ->toThrow(ValidationException::class);
+    expect(fn () => app(CustomerCreditLedger::class)->debit($customer, 1, 'Qa fix o1 forged', staff: $manager))
+        ->toThrow(ValidationException::class);
+    expect(staffAccountCustomerData($customer))->toBe($before);
+});
+
+it('keeps system credit entries without a staff member possible on a protected account', function (): void {
+    $owner = staffAccountOwner();
+    $customer = $owner->ensureCustomer();
+
+    app(CustomerCreditLedger::class)->credit($customer, 500, 'Qa fix o1 referral reward');
+
+    expect(app(CustomerCreditLedger::class)->balance($customer))->toBe(500);
+});
+
+it('keeps owner and staff accounts out of a bulk delete, including staff with direct permissions only', function (): void {
+    $owner = staffAccountOwner();
+    $ownerCustomer = $owner->ensureCustomer();
+    $direct = User::factory()->create(['email' => 'qa-fix-o1-direct-'.uniqid().'@example.com']);
+    $direct->forceFill(['email_verified_at' => now()])->save();
+    $direct->givePermissionTo(Permission::findOrCreate('settings.update', User::GUARD));
+    $directCustomer = $direct->ensureCustomer();
+    $ordinary = Customer::factory()->create();
+    $manager = staffAccountManager();
+
+    $result = app(DeleteSelectedCustomers::class)->handle([$ownerCustomer->id, $directCustomer->id, $ordinary->id], $manager);
+
+    expect($result['deleted'])->toBe(1)
+        ->and($result['kept'])->toBe(2)
+        ->and($ownerCustomer->fresh()?->anonymized_at)->toBeNull()
+        ->and($directCustomer->fresh()?->anonymized_at)->toBeNull()
+        ->and($ordinary->fresh()?->anonymized_at)->not->toBeNull();
 });

@@ -11,7 +11,7 @@
             <div><dt>{{ __('admin.customers.reserved_credit') }}</dt><dd>{{ $formatMoney($reservedAmount, $currency) }}</dd></div>
         </dl>
     </div>
-    @can('customers.manage')
+    @if ($accountManageable && auth()->user()?->can('customers.manage'))
         <form wire:submit="adjustCredit" novalidate>
             <div class="ag-card__content customer-workspace__subsection customer-workspace__stack">
                 <div class="customer-workspace__field-grid customer-workspace__field-grid--compact">
@@ -39,7 +39,11 @@
                 <button class="ag-btn ag-btn--secondary" type="submit" wire:loading.attr="disabled" wire:target="adjustCredit">{{ __('admin.customers.adjust_credit') }}</button>
             </footer>
         </form>
-    @endcan
+    @elseif (auth()->user()?->can('customers.manage'))
+        <div class="ag-card__content customer-workspace__subsection">
+            <p class="customer-workspace__locked">{{ __('admin.customers.credit_protected') }}</p>
+        </div>
+    @endif
     <div class="ag-card__content customer-workspace__subsection">
         <h3 class="customer-workspace__minor-heading">{{ __('admin.customers.credit_history') }}</h3>
         @forelse ($entries as $entry)
