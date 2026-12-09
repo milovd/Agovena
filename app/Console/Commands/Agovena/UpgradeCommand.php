@@ -59,6 +59,8 @@ final class UpgradeCommand extends Command
         $modules->migrateInstalled();
         $extensions->migrateInstalled();
 
+        $this->clearCompiledViews();
+
         $schema->refresh();
 
         if (! $schema->isCurrent()) {
@@ -91,6 +93,24 @@ final class UpgradeCommand extends Command
         $this->info('Application schema is current. Existing data was not rebuilt.');
 
         return self::SUCCESS;
+    }
+
+    /**
+     * An update from a release archive keeps storage/ and copies the new templates with the archive
+     * timestamps, so compiled views of the previous release can look newer than the new templates and
+     * would keep being served. Clearing them makes Blade compile the templates that are installed now.
+     */
+    private function clearCompiledViews(): void
+    {
+        if (! is_dir((string) config('view.compiled'))) {
+            return;
+        }
+
+        try {
+            $this->call('view:clear');
+        } catch (\Throwable $e) {
+            $this->warn('Compiled views were not cleared: '.$e->getMessage().' Run php artisan view:clear.');
+        }
     }
 
     /**
