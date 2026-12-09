@@ -11,6 +11,7 @@ use App\Enums\TicketPriority;
 use App\Models\Customer;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Locked;
@@ -59,6 +60,16 @@ final class TicketCreate extends Component
 
             return;
         }
+
+        // Each ticket notifies staff and may store attachments, so a customer opens a few at a time.
+        $throttleKey = 'ticket-create:'.$customer->id;
+        if (RateLimiter::tooManyAttempts($throttleKey, 5)) {
+            Cache::forget($claim);
+            $this->addError('body', __('common.too_many_attempts', ['seconds' => RateLimiter::availableIn($throttleKey)]));
+
+            return;
+        }
+        RateLimiter::hit($throttleKey, 600);
 
         try {
             $ticket = $createTicket->handle(

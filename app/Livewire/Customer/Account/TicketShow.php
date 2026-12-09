@@ -11,6 +11,7 @@ use App\Enums\TicketStatus;
 use App\Models\Customer;
 use App\Models\Ticket;
 use Illuminate\Contracts\View\View;
+use Illuminate\Support\Facades\RateLimiter;
 use Livewire\Component;
 use Livewire\WithFileUploads;
 
@@ -42,6 +43,15 @@ final class TicketShow extends Component
         ));
         /** @var Customer $customer */
         $customer = authenticated_customer();
+
+        $throttleKey = 'ticket-reply:'.$customer->id;
+        if (RateLimiter::tooManyAttempts($throttleKey, 10)) {
+            $this->addError('reply', __('common.too_many_attempts', ['seconds' => RateLimiter::availableIn($throttleKey)]));
+
+            return;
+        }
+        RateLimiter::hit($throttleKey, 600);
+
         $replyToTicket->byCustomer($this->ticket, $customer, $this->reply, array_values($this->attachments));
         $this->reset(['reply', 'attachments']);
         session()->flash('status', __('customer.tickets.reply_sent'));
