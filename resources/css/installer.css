@@ -7,5 +7,6 @@
 @import './admin/components/_controls.css';
 @import './admin/components/_badge.css';
 @import './admin/components/_alert.css';
+@import './admin/components/_password-checklist.css';
 @import './admin/utilities/_a11y.css';
 @import './installer/_shell.css';

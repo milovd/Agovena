@@ -10,8 +10,9 @@
 
         <div class="store-field">
             <label class="store-label" for="customer-password">{{ __('customer.auth.password') }}</label>
-            <input id="customer-password" class="store-input" type="password" wire:model="password" autocomplete="new-password" required>
+            <input id="customer-password" class="store-input" type="password" wire:model="password" autocomplete="new-password" required aria-describedby="customer-password-requirements">
             @error('password') <p class="store-field__error">{{ $message }}</p> @enderror
+            <x-ag.password-checklist for="customer-password" />
         </div>
 
         <div class="store-field">

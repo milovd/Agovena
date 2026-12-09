@@ -32,8 +32,9 @@
                         </div>
                         <div class="ag-field">
                             <label class="ag-field__label" for="customer-user-password">{{ __('common.password') }}</label>
-                            <input id="customer-user-password" class="ag-input" type="password" wire:model="userPassword" required autocomplete="new-password">
+                            <input id="customer-user-password" class="ag-input" type="password" wire:model="userPassword" required autocomplete="new-password" aria-describedby="customer-user-password-requirements">
                             @error('userPassword') <p class="ag-field__error" role="alert">{{ $message }}</p> @enderror
+                            <x-ag.password-checklist for="customer-user-password" />
                         </div>
                         <div class="ag-field">
                             <label class="ag-field__label" for="customer-user-role">{{ __('admin.customers.roles') }}</label>

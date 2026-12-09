@@ -46,8 +46,9 @@
                         </div>
                         <div class="ag-field">
                             <label class="ag-field__label" for="customer-password">{{ __('admin.customers.new_password') }}</label>
-                            <input id="customer-password" class="ag-input" type="password" wire:model="password" autocomplete="new-password" required>
+                            <input id="customer-password" class="ag-input" type="password" wire:model="password" autocomplete="new-password" required aria-describedby="customer-password-requirements">
                             @error('password') <p class="ag-field__error" role="alert">{{ $message }}</p> @enderror
+                            <x-ag.password-checklist for="customer-password" />
                         </div>
                         <div class="ag-field">
                             <label class="ag-field__label" for="customer-password-confirmation">{{ __('admin.customers.confirm_password') }}</label>

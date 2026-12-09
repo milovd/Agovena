@@ -18,12 +18,14 @@ import { listenForSavedThemeColors } from './admin/theme-colors.js';
 import { initAdminPreviewFrame } from './admin/preview-frame.js';
 import { initApiAccessPicker } from './admin/api-access.js';
 import { fileUploadState } from './shared/file-upload.js';
+import { initPasswordChecklists } from './shared/password-checklist.js';
 
 preserveAdminThemeAcrossNavigation();
 listenForSavedThemeColors();
 initAdminPreviewFrame();
 initApiAccessPicker();
 registerCalendar();
+initPasswordChecklists();
 
 document.addEventListener('alpine:init', () => {
     registerChartComponents(Alpine);

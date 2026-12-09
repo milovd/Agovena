@@ -42,9 +42,10 @@
             autocomplete="new-password"
             required
             aria-invalid="{{ $errors->has('ownerPassword') ? 'true' : 'false' }}"
-            @if ($errors->has('ownerPassword')) aria-describedby="ownerPassword-error" @endif
+            aria-describedby="{{ $errors->has('ownerPassword') ? 'ownerPassword-error ' : '' }}ownerPassword-requirements"
         >
         @error('ownerPassword') <p id="ownerPassword-error" class="ag-field__error" role="alert">{{ $message }}</p> @enderror
+        <x-ag.password-checklist for="ownerPassword" />
     </div>
 
     <div class="ag-field">

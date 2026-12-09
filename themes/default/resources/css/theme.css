@@ -6,5 +6,7 @@
 @import './generic/_reset.css';
 /* Shared Agovena card primitive (Admin + account); uses --theme-* fallbacks. */
 @import '../../../../resources/css/admin/components/_card.css';
+/* Shared live password checklist (register, reset, account); uses --theme-* fallbacks. */
+@import '../../../../resources/css/admin/components/_password-checklist.css';
 @import './components/_store.css';
 @import './utilities/_a11y.css';

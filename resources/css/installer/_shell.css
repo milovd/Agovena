@@ -25,6 +25,10 @@
   --ag-color-border-strong: #475569;
   --ag-color-text: #e5edf8;
   --ag-color-text-muted: #9fb0c7;
+  --ag-color-success: #34d399;
+  /* Controls resolve their colours at :root, so dark fields need their own values here. */
+  --ag-color-control-bg: #111827;
+  --ag-color-input: #475569;
   --ag-color-primary: #6ea8ff;
   --ag-color-primary-hover: #8ab8ff;
   --ag-color-primary-soft: rgb(110 168 255 / 0.16);

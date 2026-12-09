@@ -1,5 +1,9 @@
 // Installer interactions stay in the external bundle for CSP compatibility.
 
+import { initPasswordChecklists } from './shared/password-checklist.js';
+
+initPasswordChecklists();
+
 const copyInstallerCommand = async (button) => {
     const command = button.closest('[data-install-command]')?.querySelector('code')?.textContent?.trim();
 
