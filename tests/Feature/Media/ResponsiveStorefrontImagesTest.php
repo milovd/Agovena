@@ -105,9 +105,8 @@ test('an uploaded logo gets variants, the header serves the small one and the fa
     $this->get('/')->assertOk()
         ->assertSee('/storage/image-variants/'.$logo.'.320w.webp 320w', false)
         ->assertSee('sizes="40px"', false)
-        // The preload must fetch the same candidate as the <img>, or the logo is downloaded twice.
-        ->assertSee('imagesrcset="/storage/image-variants/'.$logo.'.320w.webp 320w', false)
-        ->assertSee('imagesizes="40px"', false)
+        // The small logo is not preloaded: the preload slot belongs to the LCP image.
+        ->assertDontSee('imagesizes="40px"', false)
         // The logo doubles as favicon: a 64 px PNG instead of the full upload.
         ->assertSee('<link rel="icon" href="/storage/image-variants/'.$logo.'.icon.png">', false)
         ->assertDontSee('<link rel="icon" href="/storage/'.$logo.'">', false);

@@ -124,8 +124,8 @@ test('homepage cover photos size for the height of their box', function () {
     ]);
 
     // Ratios per sizes entry come from the measured boxes; a ratio above the photo's keeps the length.
-    expect($sizes['cover'])->toBe('(min-width: 900px) calc(22rem * 1.579), (min-width: 640px) calc(60vw * 1.305), calc(100vw * 1.25)')
-        ->and($sizes['product'])->toBe('(min-width: 900px) calc(15rem * 1.75), (min-width: 640px) calc(37vw * 1.556), calc(44vw * 1.334)')
+    expect($sizes['cover'])->toBe('(min-width: 900px) calc(22rem * 1.579), (min-width: 640px) calc(60vw * 1.305), max(100vw - 3rem, 24rem)')
+        ->and($sizes['product'])->toBe('(min-width: 900px) calc(15rem * 1.75), (min-width: 640px) calc(37vw * 1.556), max(50vw - 2.875rem, 12rem)')
         ->and($sizes['tile'])->toBe('(min-width: 960px) calc(10rem * 1.5), calc(25vw * 1.5)')
         ->and($sizes['promo'])->toBe('(min-width: 1216px) calc(37rem * 1.143), (min-width: 768px) calc(48vw * 1.819), calc(92vw * 1.667)')
         ->and($sizes['highlights'])->toBe('(min-width: 1216px) calc(30rem * 1.905), (min-width: 1024px) calc(39vw * 2.223), (min-width: 768px) 96vw, calc(96vw * 2.106)');

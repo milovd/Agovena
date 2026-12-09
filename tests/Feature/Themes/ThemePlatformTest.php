@@ -63,7 +63,7 @@ test('homepage renders announcement hero and featured sections', function () {
         ->assertSeeText('Easy returns')
         ->assertSee('store-usp__cta', false)
         ->assertSee('store-hero', false)
-        ->assertSee('x-data="storefrontHero"', false)
+        ->assertDontSee('x-data="storefrontHero"', false)
         ->assertDontSee('x-data="{ ready: false }"', false)
         ->assertSee('Categories', false)
         ->assertSee('store-cats', false)

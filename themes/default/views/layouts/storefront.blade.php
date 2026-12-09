@@ -60,14 +60,8 @@
     @if (! empty($brandingFaviconUrl))
         <link rel="icon" href="{{ $brandingFaviconUrl }}">
     @endif
-    @php
-        $storefrontLogoUrl = $brandingLogoUrl ?? app(\App\Agovena\Theme\StorefrontBrand::class)->logoUrl();
-        $storefrontLogo = \App\Agovena\Media\ResponsiveImage::fromUrl($storefrontLogoUrl);
-    @endphp
-    @if ($storefrontLogoUrl)
-        {{-- Same srcset and sizes as the header logo, so the preload fetches the candidate the <img> uses. --}}
-        <link rel="preload" as="image" href="{{ $storefrontLogoUrl }}" @if ($storefrontLogo?->srcset) imagesrcset="{{ $storefrontLogo->srcset }}" imagesizes="40px" @endif fetchpriority="high">
-    @endif
+    {{-- The page's LCP image (<x-ag.image preload>), before the stylesheet. The small header logo needs no preload. --}}
+    @stack('ag-image-preload')
     @php
         $config = $themeConfig ?? null;
         if ($config === null && isset($theme)) {

@@ -574,28 +574,27 @@ a.store-hero__tile--spotlight:hover .store-hero__cover {
   }
 }
 
-/* Entrance */
+/* Entrance: pure CSS on first paint. It used to wait for JavaScript (an Alpine class), which kept the hero,
+   its heading and its LCP cover invisible until the scripts had loaded, or for good when they failed. */
+
+@keyframes store-hero-enter {
+  from {
+    opacity: 0;
+    transform: translateY(0.75rem);
+  }
+}
 
 .store-hero__intro,
 .store-hero__promises,
 .store-hero__tile {
-  opacity: 0;
-  transform: translateY(0.75rem);
-  transition: opacity 0.55s ease, transform 0.55s ease;
+  animation: store-hero-enter 0.55s ease backwards;
 }
 
-.store-hero.is-ready .store-hero__intro,
-.store-hero.is-ready .store-hero__promises,
-.store-hero.is-ready .store-hero__tile {
-  opacity: 1;
-  transform: none;
-}
-
-.store-hero__promises { transition-delay: 0.12s; }
-.store-hero__tile--spotlight { transition-delay: 0.08s; }
-.store-hero__tile--product { transition-delay: 0.14s; }
-.store-hero__tile--account { transition-delay: 0.2s; }
-.store-hero__tile--catalog { transition-delay: 0.26s; }
+.store-hero__promises { animation-delay: 0.12s; }
+.store-hero__tile--spotlight { animation-delay: 0.08s; }
+.store-hero__tile--product { animation-delay: 0.14s; }
+.store-hero__tile--account { animation-delay: 0.2s; }
+.store-hero__tile--catalog { animation-delay: 0.26s; }
 
 @media (prefers-reduced-motion: reduce) {
   .store-hero__intro,
@@ -606,6 +605,7 @@ a.store-hero__tile--spotlight:hover .store-hero__cover {
     opacity: 1;
     transform: none;
     transition: none;
+    animation: none;
   }
 }
 

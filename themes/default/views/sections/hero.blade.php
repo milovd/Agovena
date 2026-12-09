@@ -91,7 +91,6 @@
 <section
     class="store-hero{{ $featured === null ? ' store-hero--no-product' : '' }}"
     aria-labelledby="hero-heading"
-    x-data="storefrontHero"
 >
     <div class="store-hero__copy">
         <div class="store-hero__intro">
@@ -139,8 +138,10 @@
     <div class="store-hero__bento">
         @if ($spotlight !== null)
             <a class="store-hero__tile store-hero__tile--spotlight" href="{{ $spotlight['href'] }}">
-                {{-- The cover fills the tile (object-fit: cover). Box ratios per sizes entry are the narrowest measured: at most 22rem x 23rem from 900px, 60vw x 20.25rem from 640px, 16rem high below. --}}
-                <x-ag.image class="store-hero__cover" :src="$spotlight['image']" sizes="(min-width: 900px) 22rem, (min-width: 640px) 60vw, 100vw" :cover-ratio="[0.95, 1.15, 1.2]" alt="" loading="eager" fetchpriority="high" />
+                {{-- The cover fills the tile (object-fit: cover). Box ratios per sizes entry are the narrowest measured: at most 22rem x 23rem from 900px, 60vw x 20.25rem from 640px.
+                     Below 640px the box is 100vw - 3rem wide and 16rem high, so a 3:2 box of max(100vw - 3rem, 24rem) covers it.
+                     As the first section this cover is the LCP image, so its download starts from the <head>. --}}
+                <x-ag.image class="store-hero__cover" :src="$spotlight['image']" sizes="(min-width: 900px) 22rem, (min-width: 640px) 60vw, max(100vw - 3rem, 24rem)" :cover-ratio="[0.95, 1.15, 1.5]" alt="" loading="eager" fetchpriority="high" :preload="($sectionIndex ?? null) === 0" />
                 <span class="store-hero__tile-foot">
                     @if (isset($spotlight['category']))
                         <span class="store-hero__tile-title">{{ $spotlight['title'] }}</span>
@@ -166,8 +167,9 @@
             @endphp
             <a class="store-hero__tile store-hero__tile--product" href="{{ route('storefront.product', $featuredProduct->slug) }}">
                 <span class="store-hero__product-media">
-                    {{-- Covers its box: at most 15rem x 18.25rem from 900px, 37vw x 15.5rem from 640px, 44vw x 8rem to 11.5rem below. --}}
-                    <x-ag.image :src="$featured['image']" sizes="(min-width: 900px) 15rem, (min-width: 640px) 37vw, 44vw" :cover-ratio="[0.8, 0.9, 1.05]" alt="" loading="eager" />
+                    {{-- Covers its box: at most 15rem x 18.25rem from 900px, 37vw x 15.5rem from 640px. Below 640px the box is
+                         50vw - 2.875rem wide and at least 8rem high, so a 3:2 box of max(50vw - 2.875rem, 12rem) covers it. --}}
+                    <x-ag.image :src="$featured['image']" sizes="(min-width: 900px) 15rem, (min-width: 640px) 37vw, max(50vw - 2.875rem, 12rem)" :cover-ratio="[0.8, 0.9, 1.5]" alt="" loading="eager" />
                 </span>
                 <span class="store-hero__tile-foot store-hero__tile-foot--product">
                     <span class="store-hero__product-meta">
