@@ -224,10 +224,3 @@ parameters:
 			identifier: argument.type
 			count: 1
 			path: app/Livewire/Storefront/ProductShow.php
-
-		# Category D (1): selectRaw() with the session table name from config. Needs a decision on how config-derived identifiers are quoted.
-		-
-			rawMessage: 'Parameter #1 $expression of method Illuminate\Database\Query\Builder::selectRaw() expects literal-string, non-falsy-string given.'
-			identifier: argument.type
-			count: 1
-			path: app/Agovena/Admin/DashboardMetrics.php

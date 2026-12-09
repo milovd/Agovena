@@ -19,6 +19,7 @@ use App\Models\Ticket;
 use App\Support\MoneyFormatter;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -197,19 +198,23 @@ final class DashboardMetrics
             }
 
             $cutoff = now()->subMinutes(max(1, (int) config('session.lifetime', 120)))->getTimestamp();
-            $query = $connection->table($table)
-                ->join('users', 'users.id', '=', "{$table}.user_id")
-                ->whereNotNull("{$table}.user_id")
+            // Users with a session inside the lifetime window. The table name comes from config,
+            // so every reference goes through the query builder, which quotes and prefixes it.
+            $hasActiveSession = static fn (QueryBuilder $sessions): QueryBuilder => $sessions
+                ->from($table)
+                ->whereColumn("{$table}.user_id", 'users.id')
                 ->where("{$table}.last_activity", '>=', $cutoff);
-            $count = (clone $query)->distinct()->count("{$table}.user_id");
-            $rows = (clone $query)
-                ->select([
-                    'users.id',
-                    'users.name',
-                    'users.email',
-                ])
-                ->selectRaw("MAX({$table}.last_activity) as last_activity")
-                ->groupBy('users.id', 'users.name', 'users.email')
+            $count = $connection->table('users')->whereExists($hasActiveSession)->count();
+            $rows = $connection->table('users')
+                ->select(['users.id', 'users.name', 'users.email'])
+                ->selectSub(
+                    $hasActiveSession($connection->query())
+                        ->select("{$table}.last_activity")
+                        ->orderByDesc("{$table}.last_activity")
+                        ->limit(1),
+                    'last_activity',
+                )
+                ->whereExists($hasActiveSession)
                 ->orderByDesc('last_activity')
                 ->limit(self::ACTIVE_USER_PREVIEW_LIMIT + 1)
                 ->get();
