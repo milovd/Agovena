@@ -10,10 +10,12 @@ use App\Http\Middleware\EnforceAbusePolicy;
 use App\Http\Middleware\EnforceApiIpAllowlist;
 use App\Http\Middleware\EnforceStorefrontMaintenance;
 use App\Http\Middleware\EnsureAgovenaInstalled;
+use App\Http\Middleware\EnsureApiEmailIsVerified;
 use App\Http\Middleware\EnsureApiTokenAbility;
 use App\Http\Middleware\EnsureApiTokenPermission;
 use App\Http\Middleware\EnsureCanAccessAdmin;
 use App\Http\Middleware\EnsureCustomerEmailIsVerified;
+use App\Http\Middleware\EnsurePrivilegedApiSession;
 use App\Http\Middleware\EnsurePrivilegedTwoFactor;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\SetLocale;
@@ -103,6 +105,8 @@ return Application::configure(basePath: dirname(__DIR__))
             'api.ability' => EnsureApiTokenAbility::class,
             'api.permission' => EnsureApiTokenPermission::class,
             'api.audit-sensitive' => AuditSensitiveApiRequest::class,
+            'api.admin-session' => EnsurePrivilegedApiSession::class,
+            'api.verified' => EnsureApiEmailIsVerified::class,
             'customer.verified' => EnsureCustomerEmailIsVerified::class,
             'admin.access' => EnsureCanAccessAdmin::class,
             'admin.2fa' => EnsurePrivilegedTwoFactor::class,

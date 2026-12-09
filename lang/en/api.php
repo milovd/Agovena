@@ -24,6 +24,10 @@ return [
     'auth' => [
         'invalid' => 'Those credentials do not match our records.',
         'unavailable' => 'This account cannot use the API.',
+        'email_unverified' => 'Verify your email address in your account before using this part of the API.',
+        'two_factor_required' => 'This account uses two-factor authentication. Send the current code from your authenticator app as two_factor_code.',
+        'two_factor_invalid' => 'That two-factor code is not valid.',
+        'two_factor_session_required' => 'Complete two-factor authentication in Admin before using the management API from this session, or use an API token.',
         'sensitive_requires_admin' => 'Tokens with sensitive access are created in Admin under API tokens. Request only the abilities you need.',
     ],
     'customers' => [

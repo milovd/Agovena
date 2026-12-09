@@ -16,6 +16,10 @@ return [
     'auth' => [
         'invalid' => 'Deze inloggegevens komen niet overeen.',
         'unavailable' => 'Dit account kan de API niet gebruiken.',
+        'email_unverified' => 'Bevestig eerst je e-mailadres in je account voordat je dit deel van de API gebruikt.',
+        'two_factor_required' => 'Dit account gebruikt tweestapsverificatie. Stuur de huidige code uit je authenticator-app mee als two_factor_code.',
+        'two_factor_invalid' => 'Die tweestapscode is niet geldig.',
+        'two_factor_session_required' => 'Rond eerst tweestapsverificatie af in Admin voordat je de beheer-API vanuit deze sessie gebruikt, of gebruik een API-token.',
         'sensitive_requires_admin' => 'Tokens met gevoelige toegang maak je in Admin onder API-tokens. Vraag alleen de rechten aan die je nodig hebt.',
     ],
     'http' => [

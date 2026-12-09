@@ -8,6 +8,7 @@ use App\Agovena\Api\AdminApiAbilities;
 use App\Agovena\Api\ApiError;
 use App\Agovena\Api\ApiTokenAbilities;
 use App\Agovena\Audit\AuditLogger;
+use App\Agovena\Auth\TotpTwoFactor;
 use App\Http\Resources\Api\V1\AccountResource;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
@@ -20,7 +21,7 @@ use Laravel\Sanctum\PersonalAccessToken;
 
 final class TokenController
 {
-    public function store(Request $request, AuditLogger $audit): JsonResponse
+    public function store(Request $request, AuditLogger $audit, TotpTwoFactor $totp): JsonResponse
     {
         $data = $request->validate([
             'email' => ['required', 'email'],
@@ -28,6 +29,7 @@ final class TokenController
             'name' => ['required', 'string', 'max:80'],
             'abilities' => ['sometimes', 'array', 'max:50'],
             'abilities.*' => ['string', Rule::in(ApiTokenAbilities::keys())],
+            'two_factor_code' => ['sometimes', 'nullable', 'string', 'max:16'],
         ]);
 
         $email = mb_strtolower($data['email']);
@@ -51,10 +53,25 @@ final class TokenController
         }
 
         $abilities = ApiTokenAbilities::normalize($data['abilities'] ?? [ApiTokenAbilities::ALL]);
-        // A password grant skips two-factor, sudo confirmation and expiry, so it never issues a
+        // A password grant skips sudo confirmation and expiry, so it never issues a
         // token that can act on a sensitive permission the user holds; those come from Admin.
         if ($this->grantsSensitivePermission($user, $abilities)) {
             return ApiError::json('sensitive_abilities_require_admin', __('api.auth.sensitive_requires_admin'), 403);
+        }
+
+        // The password alone must not mint a token for an account protected by two-factor.
+        if ($user->hasTwoFactorEnabled()) {
+            $code = trim((string) ($data['two_factor_code'] ?? ''));
+            if ($code === '') {
+                return ApiError::json('two_factor_required', __('api.auth.two_factor_required'), 403);
+            }
+
+            if (! $totp->verify((string) $user->two_factor_secret, $code)) {
+                RateLimiter::hit($rateKey, 600);
+                throw ValidationException::withMessages([
+                    'two_factor_code' => [__('api.auth.two_factor_invalid')],
+                ]);
+            }
         }
 
         $new = $user->createToken($data['name'], $abilities);

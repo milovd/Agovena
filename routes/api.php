@@ -98,7 +98,7 @@ Route::prefix('v1')->name('v1.')->group(function (): void {
      * Management API. Every route needs a staff token whose abilities include the
      * named permission AND a staff user who holds that permission (api.permission).
      */
-    Route::prefix('admin')->name('admin.')->middleware(['auth:sanctum', 'throttle:api-admin', 'api.audit-sensitive'])->group(function (): void {
+    Route::prefix('admin')->name('admin.')->middleware(['auth:sanctum', 'api.admin-session', 'throttle:api-admin', 'api.audit-sensitive'])->group(function (): void {
         Route::middleware('api.permission:products.view')->group(function (): void {
             Route::get('/products', [AdminProductsController::class, 'index'])->name('products.index');
             Route::get('/products/{product}', [AdminProductsController::class, 'show'])->name('products.show');

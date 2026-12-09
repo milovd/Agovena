@@ -14,6 +14,7 @@ use App\Models\Payment;
 use App\Notifications\SensitiveApiTokenIssued;
 use Illuminate\Support\Facades\Notification;
 use Livewire\Livewire;
+use PragmaRX\Google2FA\Google2FA;
 use Tests\Support\ApiTokenRequests;
 use Tests\Support\CreatesStaff;
 
@@ -220,8 +221,13 @@ test('the password grant does not issue sensitive tokens to staff', function () 
         ->assertForbidden();
     expect($staff->tokens()->count())->toBe(0);
 
-    $this->postJson('/api/v1/auth/tokens', ['email' => $staff->email, 'password' => 'password', 'name' => 'Reader', 'abilities' => ['products.view']])
-        ->assertCreated();
+    $this->postJson('/api/v1/auth/tokens', [
+        'email' => $staff->email,
+        'password' => 'password',
+        'name' => 'Reader',
+        'abilities' => ['products.view'],
+        'two_factor_code' => (new Google2FA)->getCurrentOtp((string) $staff->two_factor_secret),
+    ])->assertCreated();
 
     // Customers hold no sensitive permission, so their full access token is unchanged.
     $customer = Customer::factory()->create();
