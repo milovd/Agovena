@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 /**
  * Fixtures for the Admin browser specs. Included by e2e/prepare.php after the bootstrap, so the
- * application is already booted. Everything here is idempotent and prefixed with `e2e-` so a
- * rerun against the same database refreshes the fixtures instead of duplicating them.
+ * application is already booted. Everything here is prefixed with `e2e-` so a rerun against the
+ * same database refreshes the fixtures (and rotates the credentials) instead of duplicating them.
  *
  * The generated identities (email, password, TOTP secret) are written to
  * storage/framework/testing/e2e-identities.json, which is git-ignored. The specs read that file;
@@ -13,6 +13,8 @@ declare(strict_types=1);
  */
 
 use App\Agovena\Auth\TotpTwoFactor;
+use App\Agovena\Extensions\ExtensionManager;
+use App\Agovena\Extensions\ExtensionSettingsRepository;
 use App\Agovena\Invoices\IssueInvoiceFromOrder;
 use App\Agovena\Permissions\SyncRegisteredPermissions;
 use App\Enums\OrderStatus;
@@ -24,6 +26,7 @@ use App\Models\Payment;
 use App\Models\Product;
 use App\Models\User;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\RateLimiter;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 
@@ -31,9 +34,6 @@ $app->make(SyncRegisteredPermissions::class)(force: true);
 $totp = $app->make(TotpTwoFactor::class);
 
 $identitiesPath = storage_path('framework/testing/e2e-identities.json');
-$previous = is_file($identitiesPath)
-    ? (json_decode((string) file_get_contents($identitiesPath), true, 512, JSON_THROW_ON_ERROR) ?: [])
-    : [];
 
 /** @var array<string, array{email: string, password: string, secret: ?string, name: string}> $identities */
 $identities = [];
@@ -41,10 +41,12 @@ $identities = [];
 /**
  * @param  list<string>|null  $roles  Role names to assign; null leaves the account without Admin access.
  */
-$makeIdentity = function (string $key, string $name, ?array $roles, bool $twoFactor = true) use (&$identities, $previous, $totp): User {
+$makeIdentity = function (string $key, string $name, ?array $roles, bool $twoFactor = true) use (&$identities, $totp): User {
     $email = 'e2e-'.$key.'@example.test';
-    $password = $previous[$key]['password'] ?? bin2hex(random_bytes(10)).'-Aa1';
-    $secret = $twoFactor ? ($previous[$key]['secret'] ?? $totp->generateSecret()) : null;
+    // Credentials are rotated on every run. A TOTP code is accepted once per secret and failed codes are
+    // throttled per account, so a fresh secret is what lets the specs be rerun straight away.
+    $password = bin2hex(random_bytes(10)).'-Aa1';
+    $secret = $twoFactor ? $totp->generateSecret() : null;
 
     $user = User::query()->updateOrCreate(['email' => $email], [
         'name' => $name,
@@ -61,6 +63,7 @@ $makeIdentity = function (string $key, string $name, ?array $roles, bool $twoFac
         $user->syncRoles($roles);
     }
 
+    RateLimiter::clear('two-factor:'.$user->id.'|127.0.0.1');
     $identities[$key] = ['email' => $email, 'password' => $password, 'secret' => $secret, 'name' => $name];
 
     return $user;
@@ -163,5 +166,18 @@ foreach (['E2E-PAY', 'E2E-CANCEL'] as $prefix) {
         $makeOrder($prefix.'-'.now()->format('mdHis').'-'.$i, OrderStatus::Pending, false);
     }
 }
+
+// A provisioning Extension with fake secrets for the Extensions spec. It is enabled so its Settings dialog is
+// reachable, but it has no provisioning Product and the specs never use "Test connection", so no provider is
+// contacted. It is not a payment Extension, which keeps it out of the storefront checkout.
+$extensions = $app->make(ExtensionManager::class);
+if (! $extensions->isInstalled('pterodactyl')) {
+    $extensions->install('pterodactyl');
+}
+$extensions->enable('pterodactyl');
+$extensionSettings = $app->make(ExtensionSettingsRepository::class);
+$extensionSettings->set('pterodactyl', 'panel_url', 'https://panel.example.test');
+$extensionSettings->set('pterodactyl', 'application_api_key', 'e2e-fake-application-secret-4f9c1d', secret: true);
+$extensionSettings->set('pterodactyl', 'client_api_key', 'e2e-fake-client-secret-77ab20', secret: true);
 
 fwrite(STDOUT, "E2E admin identities and billing fixtures ready.\n");

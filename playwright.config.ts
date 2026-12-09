@@ -29,13 +29,22 @@ export default defineConfig({
             use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } },
         },
         {
-            // Admin specs share one seeded database and sign in as their own account, so they can run in parallel.
+            // Signs every Admin account in once and stores the sessions for the specs.
+            name: 'admin-setup',
+            testMatch: /admin\.setup\.ts/,
+            use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } },
+        },
+        {
+            // Admin specs share one seeded database and use their own account, so they can run in parallel.
             name: 'chromium-admin',
             testMatch: /admin-.*\.spec/,
+            dependencies: ['admin-setup'],
             use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } },
         },
         {
             name: 'chromium-desktop',
+            // The Admin specs need the sessions of the admin-setup project and run in chromium-admin.
+            testIgnore: /admin-.*\.spec/,
             use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } },
         },
         {

@@ -2,7 +2,7 @@ import { createHmac } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { test as base, type BrowserContext, type Locator, type Page } from '@playwright/test';
+import { test as base, type Locator, type Page } from '@playwright/test';
 import { chooseEssentialCookies } from './helpers';
 
 /**
@@ -83,12 +83,25 @@ export function totpCode(secret: string, stepOffset = 0): string {
  * Sign in through the real form. Staff land on the two-factor challenge, which is completed with
  * a computed code. The server accepts each code once, so after a refusal (a rerun against the same
  * database within the replay window) the whole sign in restarts with the neighbouring 30 second
- * step, which the server also accepts.
+ * step, which the server also accepts. When even those are used up, the last attempts wait for the
+ * next window, whose code is new.
  */
 export async function signIn(page: Page, who: Identity): Promise<void> {
-    const steps = who.secret === null ? [0] : [0, 1, -1];
+    const attempts = who.secret === null
+        ? [{ step: 0, nextWindow: false }]
+        : [
+            { step: 0, nextWindow: false },
+            { step: 1, nextWindow: false },
+            { step: -1, nextWindow: false },
+            { step: 1, nextWindow: true },
+        ];
 
-    for (const step of steps) {
+    for (const { step, nextWindow } of attempts) {
+        if (nextWindow) {
+            // A code is only new once the 30 second window has rolled over.
+            await new Promise(resolve => setTimeout(resolve, 30_000 - (Date.now() % 30_000) + 500));
+        }
+
         // A refused attempt leaves a pending challenge in the session, so every attempt starts from a clean one.
         await page.context().clearCookies();
         await page.goto('/login');
@@ -98,7 +111,7 @@ export async function signIn(page: Page, who: Identity): Promise<void> {
         await page.getByRole('button', { name: 'Sign in' }).click();
 
         if (who.secret !== null) {
-            await page.getByLabel('Authentication code').fill(totpCode(who.secret, step));
+            await page.getByLabel('Authentication code').fill(totpCode(who.secret, nextWindow ? 0 : step));
             await page.getByRole('button', { name: 'Continue' }).click();
         }
 
@@ -112,31 +125,37 @@ export async function signIn(page: Page, who: Identity): Promise<void> {
         }
     }
 
-    throw new Error(`Sign in was refused for ${who.email}.`);
+    throw new Error(`Sign in was refused for ${who.email}. Credentials are single use per window: run "php e2e/prepare.php" (or "npm run test:e2e:admin") before rerunning.`);
 }
 
-const sessions = new Map<IdentityKey, StorageState>();
+/** Accounts the `admin-setup` project signs in once per run, so a spec file starts from a stored session. */
+export const SESSION_KEYS: IdentityKey[] = [
+    'owner-orders',
+    'owner-billing',
+    'owner-products',
+    'owner-customers',
+    'owner-packages',
+    'owner-settings',
+    'owner-pages',
+    'owner-a11y',
+    'staff-viewer',
+    'staff-manager',
+];
 
-type StorageState = Awaited<ReturnType<BrowserContext['storageState']>>;
+export function sessionPath(key: IdentityKey): string {
+    return resolve(dirname(fileURLToPath(import.meta.url)), `../storage/framework/testing/e2e-session-${key}.json`);
+}
 
 /**
- * A `test` whose pages start signed in as the given account. The sign in runs once per worker and
- * account and the session is reused, so a spec file pays for one login, not one per test.
+ * A `test` whose pages start signed in as the given account. The sign in happens once per run, in the
+ * `admin-setup` project (e2e/admin.setup.ts), and the stored session is reused. That keeps a spec file
+ * independent of how many workers run it, and a retry or a restarted worker does not sign in again with
+ * a two-factor code the server has already seen.
  */
 export function adminTest(key: IdentityKey) {
     return base.extend({
-        storageState: async ({ browser, baseURL }, use) => {
-            let state = sessions.get(key);
-            if (!state) {
-                const context = await browser.newContext({ baseURL });
-                const page = await context.newPage();
-                await signIn(page, identity(key));
-                state = await context.storageState();
-                await context.close();
-                sessions.set(key, state);
-            }
-
-            await use(state);
+        storageState: async ({}, use) => {
+            await use(sessionPath(key));
         },
     });
 }
