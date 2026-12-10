@@ -125,6 +125,9 @@ return [
          * REMOTE_ADDR) trusts no proxy at all.
          */
         'trusted_proxies' => env('TRUSTED_PROXIES'),
+        // Order attempts per IP address per hour at checkout, across sessions. Raise it when many
+        // customers share one address (offices, schools, mobile carriers).
+        'checkout_ip_limit_per_hour' => (int) env('AGOVENA_CHECKOUT_IP_LIMIT_PER_HOUR', 60),
         'headers' => [
             'enabled' => filter_var(env('AGOVENA_SECURITY_HEADERS', true), FILTER_VALIDATE_BOOLEAN),
             'csp' => env('AGOVENA_CSP'),

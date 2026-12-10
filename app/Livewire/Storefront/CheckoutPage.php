@@ -371,7 +371,7 @@ final class CheckoutPage extends Component
         // Guest orders send mail to any address and open payment sessions, so every attempt counts.
         if ($this->throttled('place_order', [
             'checkout-place:'.$this->visitorKey() => [10, 60],
-            'checkout-place-ip:'.request()->ip() => [30, 3600],
+            'checkout-place-ip:'.request()->ip() => [max(1, (int) config('agovena.security.checkout_ip_limit_per_hour', 60)), 3600],
         ])) {
             return;
         }

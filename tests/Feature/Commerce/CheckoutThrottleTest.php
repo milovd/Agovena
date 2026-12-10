@@ -48,7 +48,8 @@ test('placing orders is limited per session and IP and every attempt counts', fu
 });
 
 test('placing orders is limited per IP across sessions within an hour', function () {
-    foreach (range(1, 3) as $session) {
+    // Default: 60 attempts per IP per hour, so six sessions of ten attempts each.
+    foreach (range(1, 6) as $session) {
         session()->migrate(true);
         $checkout = throttledCheckoutOnPaymentStep();
         foreach (range(1, 10) as $attempt) {
@@ -64,6 +65,40 @@ test('placing orders is limited per IP across sessions within an hour', function
         ->assertSee('Too many attempts.');
 
     expect(Order::query()->count())->toBe($before);
+});
+
+test('the per IP checkout limit is configurable', function () {
+    config(['agovena.security.checkout_ip_limit_per_hour' => 20]);
+
+    foreach (range(1, 2) as $session) {
+        session()->migrate(true);
+        $checkout = throttledCheckoutOnPaymentStep();
+        foreach (range(1, 10) as $attempt) {
+            $checkout->set('customer_email', '')->call('placeOrder')->assertHasErrors('customer_email');
+        }
+    }
+
+    session()->migrate(true);
+    throttledCheckoutOnPaymentStep()
+        ->call('placeOrder')
+        ->assertNoRedirect()
+        ->assertSee('Too many attempts.');
+});
+
+test('the default per IP limit still lets a third session order', function () {
+    foreach (range(1, 3) as $session) {
+        session()->migrate(true);
+        $checkout = throttledCheckoutOnPaymentStep();
+        foreach (range(1, 10) as $attempt) {
+            $checkout->set('customer_email', '')->call('placeOrder');
+        }
+    }
+
+    session()->migrate(true);
+    throttledCheckoutOnPaymentStep()
+        ->call('placeOrder')
+        ->assertHasNoErrors()
+        ->assertRedirect();
 });
 
 test('a new session from the same IP can still place an order after one session hits its limit', function () {
