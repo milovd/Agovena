@@ -43,6 +43,11 @@ services:
       QUEUE_CONNECTION: redis
       CACHE_STORE: redis
       SESSION_DRIVER: redis
+      # The TLS reverse proxy in front of `web` (see "Behind a reverse proxy" in the Docker
+      # docs): its address or range, comma-separated, never *. No value here on purpose: when
+      # it is unset in the deployment environment, the variable stays out of the container and
+      # TRUSTED_PROXIES from .env applies. An empty value would hide the .env one.
+      TRUSTED_PROXIES:
     depends_on:
       mariadb:
         condition: service_healthy

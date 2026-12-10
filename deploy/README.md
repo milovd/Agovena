@@ -42,7 +42,7 @@ PHP `upload_max_filesize` / `post_max_size` and Nginx `client_max_body_size` / A
 9. Open `/install` or run `php artisan agovena:install`.
 10. Enable `deploy/systemd/agovena-queue.service`.
 11. Install `deploy/cron` for `schedule:run`.
-12. Terminate TLS at Nginx/Apache. Set `APP_URL=https://…`. Optionally `TRUSTED_PROXIES` for a reverse proxy you control - never `*` on the public internet.
+12. Terminate TLS at Nginx/Apache. Set `APP_URL=https://…`. When another reverse proxy or load balancer sits in front of Agovena, set `TRUSTED_PROXIES` in `.env` to its address or range (comma-separated). Without it, every visitor shares the proxy address, so the per-IP limits (login, registration, password reset, checkout) apply shop-wide and `https` is not detected. Never use `*`: a list with `*` trusts no proxy at all.
 
 ## Release artifacts
 
@@ -106,3 +106,5 @@ Preserve: MariaDB dump, `storage/app/private`, `storage/app/public`, and `.env`.
 ## Docker
 
 `docker-compose.prod.yml` remains an optional convenience stack. It does not auto-migrate.
+
+Behind a TLS reverse proxy, set `TRUSTED_PROXIES` to the address the proxy reaches the `web` container from (often the Docker network gateway or its range). The `app` service passes the variable through from the deployment environment; when it is unset there, the value in `.env` applies.
