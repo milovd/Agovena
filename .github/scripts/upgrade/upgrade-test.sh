@@ -38,7 +38,8 @@ OWNER_EMAIL="admin@agovena.com"
 PW_FILE="$WORK/secrets/demo-password"
 SERVER_PID=""
 # Tables whose row count may change: the migration log, the database cache store and the queue.
-ALLOW_UPGRADE="migrations,cache,cache_locks,jobs"
+# A package update records itself in the audit log; only package actions may appear (checked below).
+ALLOW_UPGRADE="migrations,cache,cache_locks,jobs,audit_logs"
 # A restore records itself in the restored audit log (backup.restored), so that table gains one row.
 ALLOW_RESTORE="cache,cache_locks,jobs,audit_logs"
 
@@ -213,6 +214,10 @@ fi
 echo "migrations: $(grep -c 'Ran' "$REPORT_DIR/15-migrate-status.log") ran, 0 pending"
 failed_jobs="$(python3 -c 'import sqlite3,sys; print(sqlite3.connect(sys.argv[1]).execute("select count(*) from failed_jobs").fetchone()[0])' "$DB")"
 [[ "$failed_jobs" == "0" ]] || die "${failed_jobs} failed job(s) after the upgrade"
+before_audit="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["counts"].get("audit_logs", 0))' "$REPORT_DIR/snapshot-1-before.json")"
+other_audit="$(python3 -c 'import sqlite3,sys; print(sqlite3.connect(sys.argv[1]).execute("select count(*) from audit_logs where action not in (?, ?, ?)", ("package.updated", "package.enabled", "package.disabled")).fetchone()[0])' "$DB")"
+(( other_audit <= before_audit )) || die "the upgrade wrote audit entries other than package updates (${before_audit} before, ${other_audit} now)"
+echo "audit log: $(python3 -c 'import sqlite3,sys; print(", ".join(f"{a} x{n}" for a, n in sqlite3.connect(sys.argv[1]).execute("select action, count(*) from audit_logs group by action order by action")) or "empty")' "$DB")"
 endgroup
 
 group "Check the upgraded store over HTTP"

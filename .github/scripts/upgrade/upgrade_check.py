@@ -35,6 +35,9 @@ KEY_TABLES = [
     "subscriptions", "agovena_modules", "agovena_extensions",
 ]
 
+# Columns of a package row that a package update rewrites (see compare()).
+PACKAGE_UPDATE_COLUMNS = {"version", "updated_at", "enabled_at"}
+
 ERROR_MARKERS = re.compile(
     r"Internal Server Error|Whoops|ErrorException|ViewException|QueryException|Undefined variable|"
     r"Undefined array key|Call to undefined|Class \"[^\"]+\" not found|Server Error"
@@ -131,6 +134,13 @@ def compare(a: dict, b: dict, allow_count: set[str]) -> tuple[list[str], list[st
     same = sum(1 for t, c in a["counts"].items() if b["counts"].get(t) == c)
     notes.append(f"identical row counts: {same} of {len(a['counts'])} tables")
 
+    # agovena:upgrade moves packages that this Core can no longer run to a newer version and
+    # enables them again, which rewrites version and timestamps of exactly those package rows.
+    moved = {
+        "agovena_modules": {m[0] for m in b["modules"]} & {m[0] for m in a["modules"] if (m[0], m[1]) not in {(x[0], x[1]) for x in b["modules"]}},
+        "agovena_extensions": {e[0] for e in b["extensions"]} & {e[0] for e in a["extensions"] if (e[0], e[1]) not in {(x[0], x[1]) for x in b["extensions"]}},
+    }
+
     checked = 0
     for table, cols in sorted(a["columns"].items()):
         other = b["columns"].get(table)
@@ -141,7 +151,10 @@ def compare(a: dict, b: dict, allow_count: set[str]) -> tuple[list[str], list[st
             if col not in other:
                 diffs.append(f"column {table}.{col} disappeared")
             elif other[col] != digest:
-                diffs.append(f"checksum {table}.{col} changed")
+                if moved.get(table) and col in PACKAGE_UPDATE_COLUMNS:
+                    notes.append(f"package row {table}.{col} changed with the package update of {sorted(moved[table])}")
+                else:
+                    diffs.append(f"checksum {table}.{col} changed")
             else:
                 checked += 1
         new_cols = sorted(set(other) - set(cols))

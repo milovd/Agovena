@@ -97,6 +97,20 @@ class SnapshotCompareTest(unittest.TestCase):
         self.assertEqual(self.diffs({"cache", "migrations"}), [])
         self.assertIn("row count cache: 1 -> 2", self.diffs({"migrations"}))
 
+    def test_package_update_may_change_its_own_row(self) -> None:
+        # agovena:upgrade moves a package below the Core minimum: version and timestamps change.
+        self.sql("update agovena_modules set version = '1.1.5' where module_id = 'downloads'; "
+                 "update agovena_packages set installed_version = '1.1.5' where agovena_id = 'downloads';")
+        diffs, notes = check.compare(self.before, check.snapshot(self.db, self.public), set())
+        self.assertEqual(diffs, [])
+        self.assertTrue(any("package row agovena_modules.version changed with the package update" in n for n in notes))
+
+    def test_package_row_change_without_a_version_move_is_a_difference(self) -> None:
+        self.sql("update agovena_modules set enabled = 0 where module_id = 'downloads'")
+        diffs = self.diffs()
+        self.assertIn("checksum agovena_modules.enabled changed", diffs)
+        self.assertIn("packages no longer enabled: ['downloads']", diffs)
+
     def test_disappearing_migration_is_a_difference(self) -> None:
         self.sql("delete from migrations where id = 2")
         self.assertIn("migrations disappeared: ['0002_create_users']", self.diffs({"migrations"}))
@@ -121,7 +135,7 @@ class SnapshotCompareTest(unittest.TestCase):
         self.sql("update agovena_packages set installed_version = '1.1.4', version_constraint = 'main';"
                  "update agovena_modules set version = '1.1.4'")
         diffs, notes = check.compare(self.before, check.snapshot(self.db, self.public), set())
-        self.assertEqual(diffs, ["checksum agovena_modules.version changed"])
+        self.assertEqual(diffs, [])
         self.assertIn("package downloads: 1.1.2 (v0.0.2) -> 1.1.4 (main)", notes)
 
     def test_cli_compare_exit_codes(self) -> None:
