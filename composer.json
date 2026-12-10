@@ -21,7 +21,7 @@
         "livewire/livewire": "^4.4",
         "minishlink/web-push": "^11.0",
         "mollie/mollie-api-php": "^3.13",
-        "pragmarx/google2fa": "^8.0",
+        "pragmarx/google2fa": "^9.1",
         "spatie/laravel-permission": "^6.0",
         "stripe/stripe-php": "^17.0",
         "symfony/html-sanitizer": "~7.4.0"
