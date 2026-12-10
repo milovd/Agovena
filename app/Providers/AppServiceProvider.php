@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Agovena\Auth\PasswordPolicy;
+use App\Agovena\Security\TrustedProxyList;
 use App\Agovena\Theme\ViteTags;
 use App\Http\Middleware\EnforceAbusePolicy;
 use App\Http\Middleware\EnforceStorefrontMaintenance;
@@ -31,6 +32,9 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         config(['livewire.csp_safe' => true]);
+
+        // After the environment and config are loaded, so TRUSTED_PROXIES in .env or a cached config counts.
+        TrustedProxyList::apply();
 
         ViteTags::withoutStylePreload();
 

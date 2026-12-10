@@ -119,6 +119,12 @@ return [
     'security' => [
         'privileged_two_factor' => filter_var(env('AGOVENA_PRIVILEGED_2FA', true), FILTER_VALIDATE_BOOLEAN),
         'password_timeout' => (int) env('AGOVENA_PASSWORD_TIMEOUT', 10800),
+        /*
+         * Comma-separated reverse proxy addresses or CIDR ranges whose X-Forwarded-* headers
+         * are believed (client IP and https). A list with a trust-all value (*, ** or
+         * REMOTE_ADDR) trusts no proxy at all.
+         */
+        'trusted_proxies' => env('TRUSTED_PROXIES'),
         'headers' => [
             'enabled' => filter_var(env('AGOVENA_SECURITY_HEADERS', true), FILTER_VALIDATE_BOOLEAN),
             'csp' => env('AGOVENA_CSP'),

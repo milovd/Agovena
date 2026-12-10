@@ -73,14 +73,8 @@ return Application::configure(basePath: dirname(__DIR__))
     })
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->statefulApi();
-        $proxies = env('TRUSTED_PROXIES');
-        if (is_string($proxies) && $proxies !== '') {
-            $proxyAddresses = array_values(array_filter(array_map('trim', explode(',', $proxies))));
-            // Wildcard proxy trust would let clients spoof the IP allowlist.
-            if ($proxyAddresses !== [] && ! in_array('*', $proxyAddresses, true)) {
-                $middleware->trustProxies(at: $proxyAddresses);
-            }
-        }
+        // Trusted proxies come from config in AppServiceProvider (TrustedProxyList): this
+        // callback runs before .env is loaded, so env() here would miss a value from .env.
         $middleware->web(prepend: [
             EnsureAgovenaInstalled::class,
         ]);
