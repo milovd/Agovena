@@ -56,7 +56,12 @@ export default defineConfig({
     webServer: process.env.E2E_NO_SERVER
         ? undefined
         : {
-              command: 'php artisan serve --host=127.0.0.1 --port=8000 --no-reload',
+              // On Linux, Laravel's serve command puts PHP CLI workers in a separate process group.
+              // Playwright cannot stop that group, so the workers keep its output pipe open at teardown.
+              // Run the same Laravel router directly in Playwright's process group instead.
+              command: process.platform === 'win32'
+                  ? 'php artisan serve --host=127.0.0.1 --port=8000 --no-reload'
+                  : 'cd public && exec php -S 127.0.0.1:8000 ../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php',
               url: baseURL,
               reuseExistingServer: !process.env.CI,
               timeout: 120_000,

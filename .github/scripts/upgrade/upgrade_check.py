@@ -84,6 +84,7 @@ def _snapshot(con: sqlite3.Connection, public_dir: str) -> dict:
     counts = {t: con.execute(f'select count(*) from "{t}"').fetchone()[0] for t in tables}
 
     columns: dict[str, dict[str, str]] = {}
+    package_row_columns: dict[str, dict[str, dict[str, str]]] = {}
     for table in KEY_TABLES:
         if table not in counts:
             continue
@@ -95,6 +96,14 @@ def _snapshot(con: sqlite3.Connection, public_dir: str) -> dict:
             name: _digest([[row[key_index] if key_index is not None else i, row[col]] for i, row in enumerate(rows)])
             for col, name in enumerate(names)
         }
+        package_key = {"agovena_modules": "module_id", "agovena_extensions": "extension_id"}.get(table)
+        if package_key and package_key in names:
+            package_row_columns[table] = {
+                row[names.index(package_key)]: {
+                    name: _digest(row[names.index(name)]) for name in PACKAGE_UPDATE_COLUMNS if name in names
+                }
+                for row in rows
+            }
 
     migrations = [r[0] for r in con.execute("select migration from migrations order by id")] if "migrations" in counts else []
     packages = []
@@ -112,7 +121,8 @@ def _snapshot(con: sqlite3.Connection, public_dir: str) -> dict:
             path = os.path.join(root, name)
             files[os.path.relpath(path, public_dir)] = os.path.getsize(path)
 
-    return {"counts": counts, "columns": columns, "migrations": migrations, "packages": packages,
+    return {"counts": counts, "columns": columns, "package_row_columns": package_row_columns,
+            "migrations": migrations, "packages": packages,
             "modules": modules, "extensions": extensions, "public_files": dict(sorted(files.items()))}
 
 
@@ -152,6 +162,12 @@ def compare(a: dict, b: dict, allow_count: set[str]) -> tuple[list[str], list[st
                 diffs.append(f"column {table}.{col} disappeared")
             elif other[col] != digest:
                 if moved.get(table) and col in PACKAGE_UPDATE_COLUMNS:
+                    for package_id, old_cols in a["package_row_columns"][table].items():
+                        if package_id in moved[table]:
+                            continue
+                        new_digest = b["package_row_columns"].get(table, {}).get(package_id, {}).get(col)
+                        if new_digest != old_cols.get(col):
+                            diffs.append(f"checksum {table}.{col} changed for unchanged package {package_id}")
                     notes.append(f"package row {table}.{col} changed with the package update of {sorted(moved[table])}")
                 else:
                     diffs.append(f"checksum {table}.{col} changed")

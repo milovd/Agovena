@@ -35,7 +35,7 @@ class SnapshotCompareTest(unittest.TestCase):
             create table cache (key text primary key, value text);
             create table migrations (id integer primary key, migration text);
             create table agovena_packages (kind text, agovena_id text, installed_version text, version_constraint text);
-            create table agovena_modules (module_id text, version text, enabled integer);
+            create table agovena_modules (module_id text, version text, enabled integer, enabled_at text);
             create table agovena_extensions (extension_id text, version text, enabled integer);
             insert into orders values (1, 'A-1', 1000), (2, 'A-2', 2500);
             insert into users values (1, 'owner@example.test', '{SECRET_HASH}');
@@ -43,7 +43,8 @@ class SnapshotCompareTest(unittest.TestCase):
             insert into cache values ('a', '1');
             insert into migrations values (1, '0001_create_orders'), (2, '0002_create_users');
             insert into agovena_packages values ('module', 'downloads', '1.1.2', 'v0.0.2');
-            insert into agovena_modules values ('downloads', '1.1.2', 1);
+            insert into agovena_modules values ('downloads', '1.1.2', 1, '2026-12-01'),
+                                               ('events', '1.1.2', 0, null);
         """)
         con.commit()
         con.close()
@@ -104,6 +105,12 @@ class SnapshotCompareTest(unittest.TestCase):
         diffs, notes = check.compare(self.before, check.snapshot(self.db, self.public), set())
         self.assertEqual(diffs, [])
         self.assertTrue(any("package row agovena_modules.version changed with the package update" in n for n in notes))
+
+    def test_package_update_cannot_mask_a_different_package_timestamp_change(self) -> None:
+        self.sql("update agovena_modules set version = '1.1.5', enabled_at = '2026-12-10' "
+                 "where module_id = 'downloads'; "
+                 "update agovena_modules set enabled_at = '2026-12-10' where module_id = 'events'")
+        self.assertIn("checksum agovena_modules.enabled_at changed for unchanged package events", self.diffs())
 
     def test_package_row_change_without_a_version_move_is_a_difference(self) -> None:
         self.sql("update agovena_modules set enabled = 0 where module_id = 'downloads'")
