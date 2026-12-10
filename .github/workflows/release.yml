@@ -21,7 +21,7 @@ jobs:
       contents: read
       actions: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Tag matches config/agovena.php
         run: python3 .github/scripts/release_gate.py version --tag "${GITHUB_REF_NAME}" --config config/agovena.php
@@ -39,10 +39,10 @@ jobs:
     needs: gate
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Checkout optional packages at the same tag
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: milovd/optional-packages
           path: optional-packages
@@ -57,7 +57,7 @@ jobs:
           tools: composer:v2
 
       - name: Setup Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: "22"
           cache: npm

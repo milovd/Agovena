@@ -14,10 +14,10 @@ jobs:
         php: ["8.3", "8.4"]
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Checkout optional packages
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: milovd/optional-packages
           path: optional-packages
@@ -32,7 +32,7 @@ jobs:
           tools: composer:v2
 
       - name: Setup Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: "22"
           cache: npm
@@ -98,7 +98,7 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Resolve coordinated optional packages ref
         id: packages
@@ -112,7 +112,7 @@ jobs:
           echo "Testing against optional-packages ${ref}"
 
       - name: Checkout optional packages
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: milovd/optional-packages
           path: optional-packages
@@ -130,7 +130,7 @@ jobs:
           tools: composer:v2
 
       - name: Setup Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: "22"
           cache: npm
@@ -164,10 +164,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Checkout optional packages
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: milovd/optional-packages
           path: optional-packages
@@ -182,7 +182,7 @@ jobs:
           tools: composer:v2
 
       - name: Setup Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: "22"
           cache: npm
@@ -229,7 +229,7 @@ jobs:
 
       - name: Upload browser test results
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: browser-test-results
           path: test-results/
@@ -261,10 +261,10 @@ jobs:
           --health-retries=12
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Checkout optional packages
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: milovd/optional-packages
           path: optional-packages
@@ -350,7 +350,7 @@ jobs:
 
       - name: Upload MariaDB test report
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: mariadb-junit-${{ matrix.shard }}
           path: |
@@ -373,10 +373,10 @@ jobs:
   release-artifact:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Checkout optional packages
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: milovd/optional-packages
           path: optional-packages
@@ -391,7 +391,7 @@ jobs:
           tools: composer:v2
 
       - name: Setup Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: "22"
           cache: npm
@@ -418,7 +418,7 @@ jobs:
           bash -x scripts/smoke-extracted-release.sh "$ARCHIVE"
 
       - name: Upload release artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: agovena-release-tarball
           path: dist/agovena-*.tar.gz
@@ -444,7 +444,7 @@ jobs:
           --health-retries=12
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Install Nginx + PHP-FPM
         run: |
@@ -458,7 +458,7 @@ jobs:
           curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/local/bin --filename=composer
 
       - name: Download release artifact
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: agovena-release-tarball
           path: dist
@@ -514,7 +514,7 @@ jobs:
     needs: [release-artifact]
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
@@ -525,7 +525,7 @@ jobs:
           tools: none
 
       - name: Download release artifact
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: agovena-release-tarball
           path: dist
@@ -543,7 +543,7 @@ jobs:
 
       - name: Upload upgrade test report
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: upgrade-test-report
           path: ${{ runner.temp }}/upgrade-report
@@ -553,7 +553,7 @@ jobs:
   release-tooling:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Release tooling tests
         run: python3 -m unittest discover -s .github/scripts/tests -v
