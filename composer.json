@@ -104,6 +104,12 @@
         "allow-plugins": {
             "pestphp/pest-plugin": true,
             "php-http/discovery": true
+        },
+        "audit": {
+            "ignore": {
+                "PKSA-8qx3-n5y5-vvnd": "Packagist range for GHSA-78fx-h6xr-vch4 reads <11.44.1|>=12|<12.1.1 and matches every later release; GitHub lists >=11.0.0,<11.44.1 and >=12.0.0,<12.1.1, so this Core is not affected.",
+                "PKSA-4hy6-m98j-dz9f": "Packagist range for GHSA-5wcm-3v2w-8362 reads >=12.45.0|<13.27.0 and matches every release; GitHub lists >=12.45.0,<12.68.0 and >=13.0.0,<13.27.0, so this Core is not affected."
+            }
         }
     },
     "minimum-stability": "stable",
