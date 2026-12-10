@@ -6,7 +6,7 @@ return [
     /*
      * Platform version for Extension/Module compatibility constraints.
      */
-    'version' => '0.0.2',
+    'version' => '0.0.3',
 
     'admin' => [
         'support_links' => [
@@ -66,19 +66,20 @@ return [
         /*
          * Minimum package versions this Core release needs, keyed by Module or
          * Extension id. Raise an entry when Core removes something older versions
-         * of that package still use; agovena:upgrade then updates the package, and
-         * an older installed copy is not booted until it is updated.
+         * of that package still use, or when a security fix lives only in the
+         * package; agovena:upgrade then updates the package, and an older installed
+         * copy is not booted until it is updated.
          *
-         * Downloads, Digital Delivery and Events 1.0.0 render Admin lists through
-         * legacy Core views that now need a search property those releases lack;
-         * 1.1.0 renders its own views.
+         * Downloads 1.1.0: first release with its own Admin views. Domains 1.1.5:
+         * registers its providers (Core dropped the legacy fallback). Provisioning
+         * 1.1.5, Digital Delivery 1.1.3 and Events 1.1.3: security fixes in the Module.
          */
         'minimum_versions' => [
-            'digital-delivery' => '1.1.0',
-            'domains' => '1.1.0',
+            'digital-delivery' => '1.1.3',
+            'domains' => '1.1.5',
             'downloads' => '1.1.0',
-            'events' => '1.1.0',
-            'provisioning' => '1.1.0',
+            'events' => '1.1.3',
+            'provisioning' => '1.1.5',
         ],
         /*
          * GitHub monorepo distribution (option B). Core installs individual packages
