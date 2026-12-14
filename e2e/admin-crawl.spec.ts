@@ -22,11 +22,8 @@ const routes = JSON.parse(
     readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), '../storage/framework/testing/e2e-admin-routes.json'), 'utf8'),
 ) as AdminRoute[];
 
-/** Routes the fixtures cannot reach, with the reason. Each one still has Pest feature tests. */
-const GAPS: Record<string, string> = {
-    'admin.shipping.returns.show': 'A return request is created by a customer from an order that was shipped; no fixture does that.',
-    'admin.ticket-attachments.download': 'A ticket attachment is uploaded with a customer reply; no fixture holds a file.',
-};
+/** Routes the fixtures cannot reach, with the reason. Each one still has Pest feature tests. Empty: every route has a fixture. */
+const GAPS: Record<string, string> = {};
 
 const SIGN_IN_ROUTE = 'admin.login';
 

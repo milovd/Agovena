@@ -25,6 +25,8 @@ use App\Agovena\Invoices\IssueCreditNote;
 use App\Agovena\Invoices\IssueDebitNote;
 use App\Agovena\Invoices\IssueInvoiceFromOrder;
 use App\Agovena\Permissions\SyncRegisteredPermissions;
+use App\Agovena\Physical\Models\ReturnRequest;
+use App\Agovena\Physical\ReturnRequestService;
 use App\Agovena\Recurring\Models\Subscription;
 use App\Agovena\Recurring\SubscriptionService;
 use App\Agovena\Support\CreateTicket;
@@ -43,7 +45,9 @@ use App\Models\Page;
 use App\Models\Payment;
 use App\Models\Product;
 use App\Models\Ticket;
+use App\Models\TicketMessageAttachment;
 use App\Models\User;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Hash;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
@@ -238,6 +242,31 @@ if (! Ticket::query()->where('subject', 'E2E Where is my order')->exists()) {
     $app->make(CreateTicket::class)->handle($orderCustomer, 'E2E Where is my order', 'Hello, when does my order arrive?');
 }
 
+// A ticket whose first message carries an image, for the attachment download route. Created once, after the
+// ticket above so that one stays the first ticket the specs open.
+if (! Ticket::query()->where('subject', 'E2E Photo of the damage')->exists()) {
+    $photo = tempnam(sys_get_temp_dir(), 'e2e-ticket-photo');
+    $canvas = imagecreatetruecolor(8, 8);
+    imagepng($canvas, $photo);
+    $app->make(CreateTicket::class)->handle(
+        $orderCustomer,
+        'E2E Photo of the damage',
+        'The box arrived dented, see the photo.',
+        attachments: [new UploadedFile($photo, 'e2e-damage.png', 'image/png', null, true)],
+    );
+    @unlink($photo);
+}
+
+// A paid order with one open return request, for the return detail page. Created once and never consumed.
+if (! Order::query()->where('number', 'E2E-ORDER-RETURN')->exists()) {
+    $returnOrder = $makeOrder('E2E-ORDER-RETURN', OrderStatus::Paid, true);
+    $app->make(ReturnRequestService::class)->requestFromCustomer(
+        $returnOrder,
+        [['order_item_id' => (int) $returnOrder->items()->value('id'), 'quantity' => 1]],
+        'E2E fixture return: wrong colour',
+    );
+}
+
 // A product with the inventory capability for the Inventory page. It stays a draft, so it never shows on the storefront.
 $stockProduct = Product::query()->updateOrCreate(['slug' => 'e2e-stock-mug'], [
     'name' => 'E2E Stock mug',
@@ -357,9 +386,8 @@ $parameterValues = [
     'subscription' => $firstKey(Subscription::class),
     'ticket' => $firstKey(Ticket::class),
     'kind' => 'module',
-    // No fixture: return requests and ticket attachments are created by customers.
-    'returnRequest' => null,
-    'attachment' => null,
+    'returnRequest' => $firstKey(ReturnRequest::class),
+    'attachment' => $firstKey(TicketMessageAttachment::class),
 ];
 // The artwork route takes the kind and the id of a package.
 $artworkIds = ['module' => 'downloads'];
