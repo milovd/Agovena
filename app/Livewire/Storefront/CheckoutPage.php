@@ -397,7 +397,7 @@ final class CheckoutPage extends Component
         $requiresShipping = $requirements->requiresShipping();
         $requiresRenewalMode = $this->cartHasProvisioningSubscription($cart);
         $checkoutProperties = $properties->nonAddressDefinitionsFor('checkout');
-        $amountDue = $this->estimatedAmountDue($cart, $composer, $creditLedger);
+        $amountDue = $this->estimatedAmountDue($cart, $creditLedger);
         if ($usingBalance) {
             $paymentRules = ['required', 'string', Rule::in(['account_balance'])];
         } elseif ($amountDue > 0) {
@@ -916,8 +916,6 @@ final class CheckoutPage extends Component
      */
     private function rulesForStep(CheckoutStep $step, CustomerPropertyService $properties): array
     {
-        $allowed = app(AvailablePaymentMethods::class)->ids();
-
         return match ($step) {
             CheckoutStep::Details => [
                 'customer_name' => ['required', 'string', 'max:255'],
@@ -1024,7 +1022,6 @@ final class CheckoutPage extends Component
 
     private function estimatedAmountDue(
         CartService $cart,
-        CartRequirementComposer $composer,
         CustomerCreditLedger $creditLedger,
     ): int {
         $subtotal = $cart->subtotal();
@@ -1032,14 +1029,8 @@ final class CheckoutPage extends Component
             return 0;
         }
 
-        $requirements = $composer->compose($cart);
-        $shippingAmount = 0;
-        if ($requirements->requiresShipping()) {
-            // Match place-order totals loosely; exact shipping is validated later.
-            $shippingAmount = 0;
-        }
-
-        $orderTotal = $subtotal->amount + $shippingAmount;
+        // Shipping is left out of this estimate; exact shipping is validated at place-order time.
+        $orderTotal = $subtotal->amount;
         $customer = current_customer();
         $applyCredit = $this->apply_credit || $this->payment_method === 'account_balance';
         if ($applyCredit && $customer !== null) {

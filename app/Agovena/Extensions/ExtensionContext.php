@@ -92,6 +92,7 @@ final class ExtensionContext
         $this->cartRequirements->add($contributor);
     }
 
+    /** @param view-string $view */
     public function invoiceDocument(string $view): void
     {
         $this->invoiceDocumentView->use($view);

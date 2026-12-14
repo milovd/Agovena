@@ -84,7 +84,6 @@ final class PackageMaterializer
         $destinationBackedUp = false;
         $backupMode = 'rename';
         $destinationActivated = false;
-        $journal = null;
 
         try {
             if (File::exists($staging) && ! $this->filesystem->deletePath($staging)) {

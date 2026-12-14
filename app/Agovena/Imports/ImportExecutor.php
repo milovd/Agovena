@@ -449,7 +449,7 @@ final class ImportExecutor
                     'currency' => $currency,
                     'status' => RefundStatus::Completed,
                     'reason' => 'Historical refund imported.',
-                    'completed_at' => $this->parseDate($candidate->payload['refunded_at'] ?? null, 'Refund date') ?? $paidAt ?? Carbon::now(),
+                    'completed_at' => $this->parseDate($candidate->payload['refunded_at'] ?? null, 'Refund date') ?? Carbon::now(),
                 ]);
             }
 

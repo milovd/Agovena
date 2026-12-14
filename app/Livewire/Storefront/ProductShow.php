@@ -105,7 +105,6 @@ final class ProductShow extends Component
             FILTER_VALIDATE_BOOLEAN
         );
 
-        $configuredPrice = null;
         try {
             $configuredPrice = $pricer->unitPrice($product, []);
         } catch (\InvalidArgumentException) {

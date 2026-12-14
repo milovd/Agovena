@@ -95,7 +95,7 @@ final class RenewalChargeProcessor
         if ($waiting) {
             if ($this->hasReconcileableAttempt($order)) {
                 $result = $this->chargeRecurring->handle($order);
-                $this->applyChargeResult($subscription, $order, $renewal->fresh() ?? $renewal, $result, false, $now);
+                $this->applyChargeResult($order, $renewal->fresh() ?? $renewal, $result, false, $now);
 
                 return $result;
             }
@@ -104,7 +104,7 @@ final class RenewalChargeProcessor
         }
 
         $result = $this->chargeRecurring->handle($order);
-        $this->applyChargeResult($subscription, $order, $renewal->fresh() ?? $renewal, $result, $isNewOrder, $now);
+        $this->applyChargeResult($order, $renewal->fresh() ?? $renewal, $result, $isNewOrder, $now);
 
         return $result;
     }
@@ -260,7 +260,6 @@ final class RenewalChargeProcessor
     }
 
     private function applyChargeResult(
-        Subscription $subscription,
         Order $order,
         SubscriptionRenewal $renewal,
         RecurringChargeResult $result,

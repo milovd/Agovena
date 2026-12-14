@@ -26,7 +26,7 @@ final class MaintenanceCommand extends Command
     public function handle(MaintenanceMode $maintenance): int
     {
         $action = $this->argument('action');
-        $action = strtolower(trim(is_string($action) ? $action : ''));
+        $action = strtolower(trim($action));
         if (! in_array($action, ['on', 'off', 'status'], true)) {
             $this->error('Unknown action. Use on, off or status.');
 

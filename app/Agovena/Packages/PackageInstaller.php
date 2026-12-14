@@ -209,7 +209,6 @@ final class PackageInstaller
             ]);
         }
         $destination = null;
-        $package = null;
         $migrationJournal = null;
 
         try {
@@ -433,7 +432,6 @@ final class PackageInstaller
             ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES)),
         ]);
         $composerSnapshot = null;
-        $purgeJournal = null;
         $operationCommitted = false;
 
         try {

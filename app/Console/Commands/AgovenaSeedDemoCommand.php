@@ -243,7 +243,7 @@ final class AgovenaSeedDemoCommand extends Command
         }
 
         $this->info('Official Agovena demo data seeded: catalog, capabilities, customer journeys, orders, invoices, pages and menus.');
-        if ($generatedPasswords && $passwords !== null) {
+        if ($generatedPasswords) {
             $this->warn('Save these credentials in a password manager. They are shown once and replaced on the next reseed.');
             $this->newLine();
             $this->line('Demo customer');

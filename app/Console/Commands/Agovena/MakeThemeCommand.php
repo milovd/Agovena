@@ -23,7 +23,7 @@ final class MakeThemeCommand extends Command
 
         try {
             $root = $generator->theme(
-                is_string($id) ? $id : '',
+                $id,
                 (bool) $this->option('force'),
                 is_string($path) && $path !== '' ? $path : null,
             );

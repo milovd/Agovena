@@ -90,7 +90,7 @@ final class CompleteDirectPayment
                 ->first();
 
             if ($attempt === null) {
-                $attempt = PaymentAttempt::query()->create([
+                PaymentAttempt::query()->create([
                     'payment_id' => $payment->id,
                     'order_id' => $lockedOrder->id,
                     'gateway_id' => $gatewayId,

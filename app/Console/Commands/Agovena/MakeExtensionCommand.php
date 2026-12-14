@@ -25,7 +25,7 @@ final class MakeExtensionCommand extends Command
 
         try {
             $root = $generator->extension(
-                is_string($id) ? $id : '',
+                $id,
                 (bool) $this->option('force'),
                 is_string($category) ? $category : '',
                 is_string($path) && $path !== '' ? $path : null,

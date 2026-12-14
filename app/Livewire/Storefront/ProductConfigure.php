@@ -141,8 +141,6 @@ final class ProductConfigure extends Component
                 $optionChoiceErrors[$option->key] = __('storefront.errors.product_option_choices_unavailable');
             }
         }
-        $configuredPrice = null;
-
         try {
             $configuredPrice = $pricer->unitPrice($product, $this->optionSelections);
         } catch (\InvalidArgumentException) {

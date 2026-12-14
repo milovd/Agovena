@@ -154,7 +154,7 @@ final class SeedLoadCommand extends Command
     {
         $now = now();
         $leaves = [];
-        foreach (self::CATEGORY_NAMES as $index => $name) {
+        foreach (self::CATEGORY_NAMES as $name) {
             $parentSlug = self::CATEGORY_SLUG_PREFIX.Str::slug($name);
             $parentId = (int) DB::table('categories')->insertGetId([
                 'name' => 'Load '.$name,
@@ -179,7 +179,6 @@ final class SeedLoadCommand extends Command
                 ]);
             }
 
-            unset($index);
         }
 
         return $leaves;

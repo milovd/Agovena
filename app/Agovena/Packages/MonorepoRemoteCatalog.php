@@ -121,7 +121,7 @@ final class MonorepoRemoteCatalog
     private function readManifest(string $packageKey, PackageKind $expectedKind, ?string $ref): ModuleManifest|ExtensionManifest
     {
         $directory = $this->packageDirectory($packageKey, $expectedKind, $ref);
-        $data = $this->manifests->read($directory);
+        $this->manifests->read($directory);
 
         if ($expectedKind === PackageKind::Module) {
             $file = $directory.DIRECTORY_SEPARATOR.'module.json';

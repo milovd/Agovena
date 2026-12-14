@@ -12,15 +12,18 @@ use App\Agovena\Theme\ThemeManager;
  */
 final class InvoiceDocumentView
 {
+    /** @var view-string|null */
     private ?string $override = null;
 
     public function __construct(private readonly ThemeManager $themes) {}
 
+    /** @param view-string $view */
     public function use(string $view): void
     {
         $this->override = $view;
     }
 
+    /** @return view-string */
     public function name(): string
     {
         if ($this->override !== null) {
@@ -30,7 +33,11 @@ final class InvoiceDocumentView
         return $this->themeOverride() ?? 'invoices.document';
     }
 
-    /** The active Theme's own invoice view, when it ships one. */
+    /**
+     * The active Theme's own invoice view, when it ships one.
+     *
+     * @return view-string|null
+     */
     public function themeOverride(): ?string
     {
         $name = $this->themes->active()->view('invoices.document');

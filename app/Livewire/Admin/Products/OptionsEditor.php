@@ -295,11 +295,9 @@ final class OptionsEditor extends Component
             if ($line === '') {
                 continue;
             }
-            $pricePart = null;
             if (str_contains($line, '=')) {
-                [$line, $pricePart] = array_map('trim', explode('=', $line, 2));
+                $line = trim(explode('=', $line, 2)[0]);
             }
-            unset($pricePart);
             if (str_contains($line, ':')) {
                 [$value, $label] = array_map('trim', explode(':', $line, 2));
             } else {

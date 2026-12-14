@@ -48,7 +48,6 @@ final class StorefrontMaintenanceException extends HttpException
 
     private function html(): Response
     {
-        $themed = null;
         try {
             $themed = app(ThemeErrorRenderer::class)->renderMaintenance(
                 $this->state->message,

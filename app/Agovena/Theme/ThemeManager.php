@@ -29,7 +29,6 @@ final class ThemeManager
             return $this->active;
         }
 
-        $id = 'default';
         try {
             $id = (string) $this->settings->get('appearance', 'active_theme', 'default');
         } catch (\Throwable) {

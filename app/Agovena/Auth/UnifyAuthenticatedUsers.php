@@ -405,9 +405,7 @@ final class UnifyAuthenticatedUsers
     private function hasUniqueIndex(string $table, string $column): bool
     {
         foreach (Schema::getIndexes($table) as $index) {
-            $columns = $index['columns'] ?? [];
-            $unique = (bool) ($index['unique'] ?? false);
-            if ($unique && $columns === [$column]) {
+            if ($index['unique'] && $index['columns'] === [$column]) {
                 return true;
             }
         }
@@ -456,12 +454,12 @@ final class UnifyAuthenticatedUsers
     }
 
     /**
-     * @return array{name: string|null, columns: list<string>, foreign_table: string}|null
+     * @return array{name: string|null, columns: list<string>, foreign_schema: string|null, foreign_table: string, foreign_columns: list<string>, on_update: string|null, on_delete: string|null}|null
      */
     private function foreignKeyOn(string $table, string $column): ?array
     {
         foreach (Schema::getForeignKeys($table) as $foreign) {
-            if (($foreign['columns'] ?? []) === [$column]) {
+            if ($foreign['columns'] === [$column]) {
                 return $foreign;
             }
         }

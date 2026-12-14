@@ -374,7 +374,7 @@ final class ThemeConfig
      * Cleans a list of items. An item may point at a theme default (preset) and then only keeps
      * the languages the merchant changed; an item without preset needs its own first text.
      *
-     * @param  array<string, int>  $fields
+     * @param  non-empty-array<string, int>  $fields
      * @param  list<string>|null  $icons
      * @return list<array<string, mixed>>
      */

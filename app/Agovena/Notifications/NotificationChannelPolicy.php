@@ -50,11 +50,11 @@ final class NotificationChannelPolicy
             return true;
         }
 
+        // Any other channel was rejected above, so only push remains.
         return match ($channel) {
             'mail' => $preference->mail_enabled,
             'in_app' => $preference->in_app_enabled,
-            'push' => $preference->push_enabled,
-            default => false,
+            default => $preference->push_enabled,
         };
     }
 

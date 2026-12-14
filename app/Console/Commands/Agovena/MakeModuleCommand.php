@@ -19,7 +19,7 @@ final class MakeModuleCommand extends Command
         $id = $this->argument('id');
 
         try {
-            $path = $generator->module(is_string($id) ? $id : '', (bool) $this->option('force'));
+            $path = $generator->module($id, (bool) $this->option('force'));
         } catch (Throwable $exception) {
             $this->error($exception->getMessage());
 

@@ -63,8 +63,6 @@ final class DeliverWebhook implements ShouldQueue
 
         $body = json_encode(WebhookPayloadFormatter::format($endpoint->destination ?? 'http', $delivery->payload), JSON_THROW_ON_ERROR);
         $timestamp = now()->getTimestamp();
-        $response = null;
-
         try {
             $parts = parse_url($endpoint->url);
             $host = (string) ($parts['host'] ?? '');

@@ -40,7 +40,6 @@ final class CoreViewComposers
         });
 
         View::composer(['theme::layouts.storefront', 'theme::layouts.checkout', 'theme::layouts.error', 'layouts.error'], function ($view): void {
-            $cartCount = 0;
             try {
                 $cartCount = $this->app->make(CartService::class)->itemCount();
             } catch (\Throwable) {
@@ -58,7 +57,7 @@ final class CoreViewComposers
                         ->count();
                 }
             } catch (\Throwable) {
-                $notificationUnreadCount = 0;
+                // Keep the zero count when the notification table is unavailable.
             }
 
             $view->with('notificationUnreadCount', $notificationUnreadCount);
@@ -86,7 +85,6 @@ final class CoreViewComposers
                 $view->with('themeConfig', $this->app->make(ThemeManager::class)->config());
             }
 
-            $discoveryCategories = collect();
             try {
                 $discoveryCategories = $this->app->make(ListStorefrontCategories::class)->handle();
             } catch (\Throwable) {
