@@ -8,6 +8,7 @@ use App\Agovena\Admin\AdminRegistrar;
 use App\Agovena\Audit\PackageAuditTrail;
 use App\Agovena\Modules\ModuleManager;
 use App\Agovena\Packages\PackageCatalog;
+use App\Agovena\Packages\PackageStates;
 use App\Agovena\Packages\PackageUpdateChecker;
 use App\Agovena\Permissions\SyncRegisteredPermissions;
 use App\Agovena\Store\ApplyStorePresets;
@@ -15,6 +16,7 @@ use App\Agovena\Store\StorePreset;
 use App\Agovena\Store\StorePresetCatalog;
 use App\Enums\PackageKind;
 use App\Livewire\Admin\Concerns\InstallsRemotePackages;
+use App\Models\AgovenaModule;
 use Illuminate\Contracts\View\View;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Validation\ValidationException;
@@ -162,7 +164,7 @@ final class Index extends Component
             $existingPresetIds = $this->selectedPresets !== []
                 ? $this->selectedPresets
                 : [
-                    ...$this->installedPresetIds($catalog, $modules),
+                    ...$this->installedPresetIds($catalog, $modules, $modules->states()),
                     ...($this->customModuleIds !== [] ? ['custom'] : []),
                 ];
 
@@ -255,9 +257,11 @@ final class Index extends Component
 
         $availablePresets = [];
         $installedPresetRows = [];
-        $installedPresetIds = $this->installedPresetIds($presets, $modules);
+        // One read of the install state for every preset and Module check on this page.
+        $states = $modules->states();
+        $installedPresetIds = $this->installedPresetIds($presets, $modules, $states);
 
-        $customStatus = $this->customPresetStatus($modules);
+        $customStatus = $this->customPresetStatus($modules, $states);
         $hasCustomModules = $customStatus !== 'missing';
         $showCustomRemove = ! $hasCustomModules && in_array('custom', $this->selectedPresets, true);
         $customModuleRows = [];
@@ -282,7 +286,7 @@ final class Index extends Component
                 continue;
             }
 
-            $row = $this->buildPresetRow($preset, $modules, $catalogById);
+            $row = $this->buildPresetRow($preset, $modules, $states, $catalogById);
 
             if (in_array($preset->id, $installedPresetIds, true)) {
                 $row['moduleRows'] = array_map(
@@ -297,7 +301,7 @@ final class Index extends Component
                 );
                 $row['uninstallConfirm'] = $this->buildPresetUninstallConfirm(
                     $preset,
-                    $this->presetUninstallSummary($preset, $installedPresetIds, $presets, $modules, $this->customModuleIds),
+                    $this->presetUninstallSummary($preset, $installedPresetIds, $presets, $modules, $states, $this->customModuleIds),
                 );
                 $installedPresetRows[] = $row;
             } else {
@@ -311,7 +315,7 @@ final class Index extends Component
             if ($customPreset !== null) {
                 $customUninstallConfirm = $this->buildPresetUninstallConfirm(
                     $customPreset,
-                    $this->presetUninstallSummary($customPreset, $installedPresetIds, $presets, $modules, $this->customModuleIds),
+                    $this->presetUninstallSummary($customPreset, $installedPresetIds, $presets, $modules, $states, $this->customModuleIds),
                 );
             }
         }
@@ -446,19 +450,20 @@ final class Index extends Component
     }
 
     /**
+     * @param  PackageStates<AgovenaModule>  $states
      * @return list<string>
      */
-    private function installedPresetIds(StorePresetCatalog $catalog, ModuleManager $modules): array
+    private function installedPresetIds(StorePresetCatalog $catalog, ModuleManager $modules, PackageStates $states): array
     {
         if ($this->selectedPresets !== []) {
             return array_values(array_filter(
                 $this->selectedPresets,
-                function (string $id) use ($catalog, $modules): bool {
+                function (string $id) use ($catalog, $modules, $states): bool {
                     $preset = $catalog->find($id);
 
                     return $preset !== null && ! $preset->isCustom && $preset->moduleIds !== []
                         && collect($preset->moduleIds)->every(
-                            fn (string $moduleId): bool => $modules->manifest($moduleId) !== null && $modules->isEnabled($moduleId),
+                            fn (string $moduleId): bool => $modules->manifest($moduleId) !== null && $states->isEnabled($moduleId),
                         );
                 },
             ));
@@ -472,7 +477,7 @@ final class Index extends Component
 
             $enabledCount = 0;
             foreach ($preset->moduleIds as $moduleId) {
-                if ($modules->manifest($moduleId) !== null && $modules->isEnabled($moduleId)) {
+                if ($modules->manifest($moduleId) !== null && $states->isEnabled($moduleId)) {
                     $enabledCount++;
                 }
             }
@@ -486,10 +491,11 @@ final class Index extends Component
     }
 
     /**
+     * @param  PackageStates<AgovenaModule>  $states
      * @param  array<string, array<string, mixed>>  $catalogById
      * @return array<string, mixed>
      */
-    private function buildPresetRow(StorePreset $preset, ModuleManager $modules, array $catalogById): array
+    private function buildPresetRow(StorePreset $preset, ModuleManager $modules, PackageStates $states, array $catalogById): array
     {
         $moduleRows = [];
         $displayModules = [];
@@ -506,7 +512,7 @@ final class Index extends Component
             ];
         }
 
-        $status = $this->presetStatus($preset, $modules);
+        $status = $this->presetStatus($preset, $modules, $states);
 
         return [
             'preset' => $preset,
@@ -536,7 +542,10 @@ final class Index extends Component
         return $moduleRows === [];
     }
 
-    private function presetStatus(StorePreset $preset, ModuleManager $modules): string
+    /**
+     * @param  PackageStates<AgovenaModule>  $states
+     */
+    private function presetStatus(StorePreset $preset, ModuleManager $modules, PackageStates $states): string
     {
         if ($preset->moduleIds === []) {
             return in_array($preset->id, $this->selectedPresets, true) ? 'active' : 'missing';
@@ -549,10 +558,10 @@ final class Index extends Component
                 continue;
             }
 
-            if ($modules->isEnabled($moduleId)) {
+            if ($states->isEnabled($moduleId)) {
                 $enabled++;
             }
-            if ($modules->isInstalled($moduleId)) {
+            if ($states->isInstalled($moduleId)) {
                 $installed++;
             }
         }
@@ -568,7 +577,10 @@ final class Index extends Component
         return 'missing';
     }
 
-    private function customPresetStatus(ModuleManager $modules): string
+    /**
+     * @param  PackageStates<AgovenaModule>  $states
+     */
+    private function customPresetStatus(ModuleManager $modules, PackageStates $states): string
     {
         if ($this->customModuleIds === []) {
             return in_array('custom', $this->selectedPresets, true) ? 'active' : 'missing';
@@ -576,7 +588,7 @@ final class Index extends Component
 
         $enabled = 0;
         foreach ($this->customModuleIds as $moduleId) {
-            if ($modules->manifest($moduleId) !== null && $modules->isEnabled($moduleId)) {
+            if ($modules->manifest($moduleId) !== null && $states->isEnabled($moduleId)) {
                 $enabled++;
             }
         }
@@ -623,6 +635,7 @@ final class Index extends Component
 
     /**
      * @param  list<string>  $installedPresetIds
+     * @param  PackageStates<AgovenaModule>  $states
      * @param  list<string>  $customModuleIds
      * @return array{disable: list<string>, keep: list<string>}
      */
@@ -631,6 +644,7 @@ final class Index extends Component
         array $installedPresetIds,
         StorePresetCatalog $catalog,
         ModuleManager $modules,
+        PackageStates $states,
         array $customModuleIds,
     ): array {
         $remaining = array_values(array_filter(
@@ -662,7 +676,7 @@ final class Index extends Component
                 continue;
             }
 
-            if ($modules->isEnabled($moduleId)) {
+            if ($states->isEnabled($moduleId)) {
                 $disable[] = $name;
             }
         }

@@ -15,6 +15,7 @@ use App\Agovena\Packages\OptionalPackagesPath;
 use App\Agovena\Packages\PackageAutoload;
 use App\Agovena\Packages\PackageCompatibility;
 use App\Agovena\Packages\PackageMigrationRunner;
+use App\Agovena\Packages\PackageStates;
 use App\Models\AgovenaModule;
 use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Contracts\Foundation\Application;
@@ -101,6 +102,23 @@ final class ModuleManager
         }
 
         return AgovenaModule::query()->where('module_id', $moduleId)->exists();
+    }
+
+    /**
+     * Install state of every Module in one query, for screens that check many Modules.
+     *
+     * @return PackageStates<AgovenaModule>
+     */
+    public function states(): PackageStates
+    {
+        if (! $this->modulesTableReady()) {
+            return new PackageStates([]);
+        }
+
+        /** @var array<string, AgovenaModule> $records */
+        $records = AgovenaModule::query()->get()->keyBy('module_id')->all();
+
+        return new PackageStates($records);
     }
 
     /**
@@ -260,14 +278,17 @@ final class ModuleManager
     }
 
     /**
+     * @param  PackageStates<AgovenaModule>|null  $states  A snapshot from states() to read the record from instead of querying it.
      * @return array{manifest: ModuleManifest, record: AgovenaModule|null, enabled: bool, installed: bool, compatible: bool, compatibility_error: string|null}
      */
-    public function status(string $moduleId): array
+    public function status(string $moduleId, ?PackageStates $states = null): array
     {
         $manifest = $this->requireManifest($moduleId);
-        $record = $this->modulesTableReady()
-            ? AgovenaModule::query()->where('module_id', $moduleId)->first()
-            : null;
+        $record = match (true) {
+            $states !== null => $states->record($moduleId),
+            $this->modulesTableReady() => AgovenaModule::query()->where('module_id', $moduleId)->first(),
+            default => null,
+        };
 
         $compatible = true;
         $compatibilityError = null;

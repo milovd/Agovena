@@ -11,6 +11,8 @@ use App\Agovena\Modules\ModuleManifest;
 use App\Enums\PackageKind;
 use App\Enums\PackageLifecycle;
 use App\Enums\PackageSourceType;
+use App\Models\AgovenaExtension;
+use App\Models\AgovenaModule;
 use App\Models\AgovenaPackage;
 
 final class PackageCatalog
@@ -98,10 +100,13 @@ final class PackageCatalog
 
         $rows = [];
         $seen = [];
+        // One read of install state and package records for the whole list, not one per Module.
+        $states = $this->modules->states();
+        $packages = $this->packageRows(PackageKind::Module);
 
         foreach ($this->modules->discover() as $manifest) {
             $seen[$manifest->id] = true;
-            $rows[] = $this->moduleRow($manifest);
+            $rows[] = $this->moduleRow($manifest, $states, $packages[$manifest->id] ?? null);
         }
 
         foreach ($this->monorepo->entries(PackageKind::Module) as $entry) {
@@ -162,10 +167,13 @@ final class PackageCatalog
 
         $rows = [];
         $seen = [];
+        // One read of install state and package records for the whole list, not one per Extension.
+        $states = $this->extensions->states();
+        $packages = $this->packageRows(PackageKind::Extension);
 
         foreach ($this->extensions->discover() as $manifest) {
             $seen[$manifest->id] = true;
-            $rows[] = $this->extensionRow($manifest);
+            $rows[] = $this->extensionRow($manifest, $states, $packages[$manifest->id] ?? null);
         }
 
         foreach ($this->monorepo->entries(PackageKind::Extension) as $entry) {
@@ -191,6 +199,7 @@ final class PackageCatalog
     }
 
     /**
+     * @param  PackageStates<AgovenaModule>  $states
      * @return array{
      *     kind: PackageKind,
      *     id: string,
@@ -211,10 +220,9 @@ final class PackageCatalog
      *     manifest: ModuleManifest
      * }
      */
-    private function moduleRow(ModuleManifest $manifest): array
+    private function moduleRow(ModuleManifest $manifest, PackageStates $states, ?AgovenaPackage $package): array
     {
-        $status = $this->modules->status($manifest->id);
-        $package = $this->packageRow(PackageKind::Module, $manifest->id);
+        $status = $this->modules->status($manifest->id, $states);
         $problem = $this->compatibility->problem($manifest->id, $manifest->version, $manifest->agovena);
         $compatible = $problem === null;
 
@@ -293,6 +301,7 @@ final class PackageCatalog
     }
 
     /**
+     * @param  PackageStates<AgovenaExtension>  $states
      * @return array{
      *     kind: PackageKind,
      *     id: string,
@@ -313,10 +322,9 @@ final class PackageCatalog
      *     manifest: ExtensionManifest
      * }
      */
-    private function extensionRow(ExtensionManifest $manifest): array
+    private function extensionRow(ExtensionManifest $manifest, PackageStates $states, ?AgovenaPackage $package): array
     {
-        $status = $this->extensions->status($manifest->id);
-        $package = $this->packageRow(PackageKind::Extension, $manifest->id);
+        $status = $this->extensions->status($manifest->id, $states);
         $compatible = $status['compatible'];
 
         return [
@@ -393,12 +401,15 @@ final class PackageCatalog
         ];
     }
 
-    private function packageRow(PackageKind $kind, string $id): ?AgovenaPackage
+    /**
+     * @return array<string, AgovenaPackage> Keyed by package id.
+     */
+    private function packageRows(PackageKind $kind): array
     {
-        return AgovenaPackage::query()
-            ->where('kind', $kind)
-            ->where('agovena_id', $id)
-            ->first();
+        /** @var array<string, AgovenaPackage> $rows */
+        $rows = AgovenaPackage::query()->where('kind', $kind)->get()->keyBy('agovena_id')->all();
+
+        return $rows;
     }
 
     private function monorepoKey(?AgovenaPackage $package, string $fallback): string

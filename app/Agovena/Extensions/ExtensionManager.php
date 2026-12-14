@@ -13,6 +13,7 @@ use App\Agovena\Packages\OptionalPackagesPath;
 use App\Agovena\Packages\PackageAutoload;
 use App\Agovena\Packages\PackageCompatibility;
 use App\Agovena\Packages\PackageMigrationRunner;
+use App\Agovena\Packages\PackageStates;
 use App\Agovena\Payments\PaymentGatewayRegistry;
 use App\Agovena\Provisioning\ProvisionerRegistry;
 use App\Agovena\Shipping\ShippingCarrierRegistry;
@@ -109,6 +110,23 @@ final class ExtensionManager
         }
 
         return AgovenaExtension::query()->where('extension_id', $extensionId)->exists();
+    }
+
+    /**
+     * Install state of every Extension in one query, for screens that check many Extensions.
+     *
+     * @return PackageStates<AgovenaExtension>
+     */
+    public function states(): PackageStates
+    {
+        if (! $this->extensionsTableReady()) {
+            return new PackageStates([]);
+        }
+
+        /** @var array<string, AgovenaExtension> $records */
+        $records = AgovenaExtension::query()->get()->keyBy('extension_id')->all();
+
+        return new PackageStates($records);
     }
 
     public function bootEnabled(): void
@@ -313,6 +331,7 @@ final class ExtensionManager
     }
 
     /**
+     * @param  PackageStates<AgovenaExtension>|null  $states  A snapshot from states() to read the record from instead of querying it.
      * @return array{
      *     manifest: ExtensionManifest,
      *     record: AgovenaExtension|null,
@@ -322,12 +341,14 @@ final class ExtensionManager
      *     compatibility_error: string|null
      * }
      */
-    public function status(string $extensionId): array
+    public function status(string $extensionId, ?PackageStates $states = null): array
     {
         $manifest = $this->requireManifest($extensionId);
-        $record = $this->extensionsTableReady()
-            ? AgovenaExtension::query()->where('extension_id', $extensionId)->first()
-            : null;
+        $record = match (true) {
+            $states !== null => $states->record($extensionId),
+            $this->extensionsTableReady() => AgovenaExtension::query()->where('extension_id', $extensionId)->first(),
+            default => null,
+        };
 
         $compatible = true;
         $compatibilityError = null;
