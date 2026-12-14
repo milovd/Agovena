@@ -663,13 +663,13 @@ test('admin content width follows the page type through tokens and a page-root m
     $dashboard = file_get_contents(resource_path('css/admin/screens/_dashboard.css'));
 
     expect($tokens)->toContain('--ag-content-max: 80rem;')
-        ->and($tokens)->toContain('--ag-content-max-wide: 112rem;')
+        // No second, wider cap exists: lists and the dashboard are not capped at all.
+        ->and($tokens)->not->toContain('--ag-content-max-wide')
+        ->and($shell)->not->toContain('--ag-content-max-wide')
         // Forms and settings keep the readable default width.
         ->and($shell)->toMatch('/\.admin-content \{[^}]*max-width: var\(--ag-content-max\)/s')
-        // Lists and the dashboard use the wide cap.
-        ->and($shell)->toMatch('/\.admin-content:has\(> \.ag-list-page\),\s*\.admin-content:has\(> \.admin-dashboard\) \{[^}]*max-width: var\(--ag-content-max-wide\)/s')
-        // Workspaces with a preview or canvas fill the screen.
-        ->and($shell)->toMatch('/\.admin-content:has\(> \.theme-editor\),\s*\.admin-content:has\(> \.admin-page--page-form\) \{[^}]*max-width: none/s')
+        // Lists, the dashboard and workspaces with a preview or canvas fill the screen.
+        ->and($shell)->toMatch('/\\.admin-content:has\\(> \\.ag-list-page\\),\\s*\\.admin-content:has\\(> \\.admin-dashboard\\),\\s*\\.admin-content:has\\(> \\.theme-editor\\),\\s*\\.admin-content:has\\(> \\.admin-page--page-form\\) \\{[^}]*max-width: none/s')
         // The dashboard stylesheet no longer overrides the cap with its own max-width.
         ->and($dashboard)->not->toMatch('/\.admin-content:has\(> \.admin-dashboard\)\s*\{[^}]*max-width/s');
 });
