@@ -192,6 +192,7 @@ final class Show extends Component
     public function startRefund(): void
     {
         $this->authorize('payments.refund');
+        $this->resetErrorBag();
         $this->confirmingRefund = true;
     }
 
@@ -211,6 +212,8 @@ final class Show extends Component
         $payment = $this->invoice->order?->payment;
         abort_unless($payment !== null, 404);
 
+        $this->resetErrorBag();
+
         try {
             $amount = MoneyFormatter::minorFromMajorInput($this->refundAmount, $payment->currency);
         } catch (InvalidArgumentException $e) {
@@ -223,13 +226,30 @@ final class Show extends Component
         $staff = Auth::user();
         $creditNoteId = $this->refundCreditNoteId !== '' ? (int) $this->refundCreditNoteId : null;
 
-        $action->handle(
-            $payment,
-            $staff,
-            $amount,
-            $this->refundReason,
-            $creditNoteId,
-        );
+        try {
+            $action->handle(
+                $payment,
+                $staff,
+                $amount,
+                $this->refundReason,
+                $creditNoteId,
+            );
+        } catch (ValidationException $e) {
+            // The action names its fields for the API ("amount", "reason"). The dialog names them after its
+            // own inputs, and anything else (the payment cannot be refunded) is shown at the top of the dialog.
+            $fields = [
+                'amount' => 'refundAmount',
+                'reason' => 'refundReason',
+                'credit_note_id' => 'refundCreditNoteId',
+            ];
+            foreach ($e->errors() as $key => $messages) {
+                foreach ($messages as $message) {
+                    $this->addError($fields[$key] ?? 'refundPayment', $message);
+                }
+            }
+
+            return;
+        }
 
         $this->refreshInvoice($this->invoice);
         $this->confirmingRefund = false;

@@ -276,6 +276,7 @@
                                     <div class="ag-confirm" role="dialog" aria-labelledby="confirm-refund-title" aria-modal="true">
                                         <h4 id="confirm-refund-title">{{ __('admin.refunds.confirm_title') }}</h4>
                                         <p>{{ __('admin.refunds.confirm_text') }}</p>
+                                        @error('refundPayment') <p class="ag-field__error" role="alert">{{ $message }}</p> @enderror
                                         <div class="ag-field">
                                             <label class="ag-field__label" for="refund-amount">{{ __('admin.refunds.amount') }}</label>
                                             <input id="refund-amount" class="ag-input" type="text" wire:model="refundAmount" inputmode="decimal">
@@ -284,6 +285,7 @@
                                         <div class="ag-field">
                                             <label class="ag-field__label" for="refund-reason">{{ __('admin.refunds.reason') }}</label>
                                             <textarea id="refund-reason" class="ag-input" rows="3" wire:model="refundReason"></textarea>
+                                            @error('refundReason') <p class="ag-field__error" role="alert">{{ $message }}</p> @enderror
                                         </div>
                                         @if ($invoice->creditNotes->isNotEmpty())
                                             <div class="ag-field">
@@ -294,6 +296,7 @@
                                                         <option value="{{ $note->id }}">{{ $note->number }}</option>
                                                     @endforeach
                                                 </select>
+                                                @error('refundCreditNoteId') <p class="ag-field__error" role="alert">{{ $message }}</p> @enderror
                                             </div>
                                         @endif
                                         <div class="ag-confirm__actions">
