@@ -16,22 +16,25 @@
                 </x-slot:icon>
             </x-ag.empty>
         @else
-            <ul class="store-order-items" role="list">
+            <div class="store-account-card-list" role="list">
                 @foreach ($registrations as $registration)
-                    <li class="store-order-items__row" wire:key="customer-domain-{{ $registration->id }}">
-                        <div>
-                            <strong><a href="{{ route('customer.domains.show', $registration) }}">{{ $registration->domain_name ?? __('domains::customer.awaiting_domain') }}</a></strong>
-                            <p>{{ __('domains::customer.status') }}: {{ __('domains::status.'.$registration->status->value) }}</p>
-                            @if ($registration->expires_at)
-                                <p>{{ __('domains::customer.expires') }}: {{ $registration->expires_at->toDateString() }}</p>
-                            @endif
-                        </div>
-                        @if ($registration->status->value === 'active')
-                            <a class="store-btn store-btn--secondary" href="{{ route('customer.domains.show', $registration) }}">{{ __('domains::customer.open') }}</a>
-                        @endif
-                    </li>
+                    @php
+                        $statusKey = 'domains::customer.statuses.'.$registration->status->value;
+                    @endphp
+                    @include('theme::account.partials.entry', [
+                        'title' => $registration->domain_name ?? __('domains::customer.awaiting_domain'),
+                        'meta' => [$registration->expires_at ? __('domains::customer.expires').': '.$registration->expires_at->timezone(config('app.timezone'))->locale(app()->getLocale())->translatedFormat('j F Y') : null],
+                        'status' => trans()->has($statusKey) ? __($statusKey) : \Illuminate\Support\Str::headline($registration->status->value),
+                        'tone' => match ($registration->status->value) {
+                            'active' => 'success',
+                            'expired', 'cancelled' => 'muted',
+                            default => 'warning',
+                        },
+                        'url' => route('customer.domains.show', $registration),
+                        'linkLabel' => __('domains::customer.open'),
+                    ])
                 @endforeach
-            </ul>
+            </div>
         @endif
     </section>
 </div>

@@ -273,8 +273,8 @@ button.store-account__link:focus-visible {
 }
 
 .store-account-entry {
+  position: relative;
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--theme-space-3);
@@ -284,28 +284,21 @@ button.store-account__link:focus-visible {
   background: var(--theme-color-surface);
   color: inherit;
   text-decoration: none;
-}
-
-.store-account-entry--link {
   transition: border-color var(--theme-ease), box-shadow var(--theme-ease);
 }
 
-.store-account-entry--link:hover,
-.store-account-entry--link:focus-visible {
+/* The chevron link covers the card, so the whole entry opens the record. */
+.store-account-entry:has(.store-account-entry__action):hover,
+.store-account-entry:has(.store-account-entry__action:focus-visible) {
   border-color: color-mix(in srgb, var(--theme-color-accent) 35%, var(--theme-color-border));
   box-shadow: var(--theme-shadow-sm);
-  outline: none;
-}
-
-.store-account-entry--form {
-  align-items: flex-end;
 }
 
 .store-account-entry__body {
   display: grid;
   gap: 0.25rem;
   min-width: 0;
-  flex: 1 1 12rem;
+  flex: 1 1 auto;
 }
 
 .store-account-entry__title {
@@ -313,6 +306,7 @@ button.store-account__link:focus-visible {
   font-size: 0.975rem;
   font-weight: 700;
   line-height: 1.35;
+  overflow-wrap: anywhere;
 }
 
 .store-account-entry__meta {
@@ -320,6 +314,12 @@ button.store-account__link:focus-visible {
   color: var(--theme-color-text-muted);
   font-size: 0.8125rem;
   line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.store-account-entry__code {
+  margin: 0.25rem 0 0;
+  overflow-wrap: anywhere;
 }
 
 .store-account-entry__lines {
@@ -329,10 +329,23 @@ button.store-account__link:focus-visible {
   font-size: 0.875rem;
 }
 
+/* Amount, date and action never wrap below the body: one place at every width. */
 .store-account-entry__end {
   display: inline-flex;
+  flex-shrink: 0;
   align-items: center;
   gap: 0.75rem;
+}
+
+.store-account-entry__amount,
+.store-account-entry__note {
+  font-size: 0.975rem;
+  white-space: nowrap;
+}
+
+.store-account-entry__note {
+  color: var(--theme-color-text-muted);
+  font-size: 0.8125rem;
 }
 
 .store-account-entry__action {
@@ -346,10 +359,21 @@ button.store-account__link:focus-visible {
   text-decoration: none;
 }
 
-.store-account-entry__action:hover,
+.store-account-entry__action::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: var(--theme-radius);
+}
+
+.store-account-entry:hover .store-account-entry__action,
 .store-account-entry__action:focus-visible {
   background: color-mix(in srgb, var(--theme-color-accent) 12%, transparent);
   outline: none;
+}
+
+.store-account-entry__action:focus-visible::after {
+  box-shadow: var(--theme-focus);
 }
 
 .store-account-form {

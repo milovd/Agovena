@@ -16,29 +16,21 @@
                 </x-slot:icon>
             </x-ag.empty>
         @else
-            <ul class="store-order-items" role="list">
+            <div class="store-account-card-list" role="list">
                 @foreach ($entitlements as $entitlement)
-                    <li class="store-order-items__row" wire:key="entitlement-{{ $entitlement->id }}">
-                        <div>
-                            <strong>{{ $entitlement->asset?->label ?? __('digital::customer.file') }}</strong>
-                            <p>
-                                {{ __('digital::customer.order') }}:
-                                {{ $entitlement->order?->number }}
-                            </p>
-                            @if ($entitlement->download_limit !== null)
-                                <p>{{ __('digital::customer.remaining', ['count' => $entitlement->remainingDownloads()]) }}</p>
-                            @endif
-                        </div>
-                        @if ($entitlement->canDownload())
-                            <a class="store-btn store-btn--secondary" href="{{ route('customer.downloads.file', $entitlement->token) }}">
-                                {{ __('digital::customer.download') }}
-                            </a>
-                        @else
-                            <span class="store-muted">{{ __('digital::customer.exhausted') }}</span>
-                        @endif
-                    </li>
+                    @include('theme::account.partials.entry', [
+                        'title' => $entitlement->asset?->label ?? __('digital::customer.file'),
+                        'meta' => [
+                            __('digital::customer.order').': '.$entitlement->order?->number,
+                            $entitlement->download_limit !== null ? __('digital::customer.remaining', ['count' => $entitlement->remainingDownloads()]) : null,
+                        ],
+                        'endText' => $entitlement->canDownload() ? null : __('digital::customer.exhausted'),
+                        'url' => $entitlement->canDownload() ? route('customer.downloads.file', $entitlement->token) : null,
+                        'icon' => 'download',
+                        'linkLabel' => __('digital::customer.download'),
+                    ])
                 @endforeach
-            </ul>
+            </div>
         @endif
     </section>
 </div>

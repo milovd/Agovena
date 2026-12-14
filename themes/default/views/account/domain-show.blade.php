@@ -1,3 +1,7 @@
+@php
+    $statusKey = 'domains::customer.statuses.'.$registration->status->value;
+    $statusLabel = trans()->has($statusKey) ? __($statusKey) : \Illuminate\Support\Str::headline($registration->status->value);
+@endphp
 <div class="store-account">
     @include('theme::account.partials.nav', ['accountSection' => $accountSection])
 
@@ -8,7 +12,7 @@
                 ['label' => $registration->domain_name ?? __('domains::customer.awaiting_domain')],
             ],
             'title' => $registration->domain_name ?? __('domains::customer.awaiting_domain'),
-            'lede' => __('domains::customer.workspace_title').' · '.__('domains::customer.status').': '.__('domains::status.'.$registration->status->value),
+            'lede' => __('domains::customer.workspace_title').' · '.__('domains::customer.status').': '.$statusLabel,
             'icon' => 'globe',
         ])
 

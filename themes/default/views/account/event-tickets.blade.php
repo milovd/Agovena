@@ -16,22 +16,25 @@
                 </x-slot:icon>
             </x-ag.empty>
         @else
-            <ul class="store-order-items" role="list">
+            <div class="store-account-card-list" role="list">
                 @foreach ($tickets as $ticket)
-                    <li class="store-order-items__row" wire:key="event-ticket-{{ $ticket->id }}">
-                        <div>
-                            <strong>
-                                <a href="{{ route('customer.event-tickets.show', $ticket) }}">{{ $ticket->event?->name }}</a>
-                            </strong>
-                            <p>{{ $ticket->performance?->starts_at?->timezone(config('app.timezone'))->format('Y-m-d H:i') }}</p>
-                            <p>{{ $ticket->number }} · {{ __('events::customer.status_'.$ticket->status->value) }}</p>
-                        </div>
-                        <a class="store-btn store-btn--secondary" href="{{ route('customer.event-tickets.show', $ticket) }}">
-                            {{ __('events::customer.view') }}
-                        </a>
-                    </li>
+                    @include('theme::account.partials.entry', [
+                        'title' => $ticket->event?->name,
+                        'meta' => [
+                            $ticket->performance?->starts_at?->timezone(config('app.timezone'))->format('Y-m-d H:i'),
+                            $ticket->number,
+                        ],
+                        'status' => __('events::customer.status_'.$ticket->status->value),
+                        'tone' => match ($ticket->status->value) {
+                            'issued' => 'success',
+                            'void' => 'muted',
+                            default => 'warning',
+                        },
+                        'url' => route('customer.event-tickets.show', $ticket),
+                        'linkLabel' => __('events::customer.view'),
+                    ])
                 @endforeach
-            </ul>
+            </div>
         @endif
     </section>
 </div>

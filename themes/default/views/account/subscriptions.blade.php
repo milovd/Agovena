@@ -20,30 +20,26 @@
                 </x-slot:icon>
             </x-ag.empty>
         @else
-            <ul class="store-order-items" role="list">
+            <div class="store-account-card-list" role="list">
                 @foreach ($subscriptions as $subscription)
-                    <li class="store-order-items__row" wire:key="customer-sub-{{ $subscription->id }}">
-                        <div>
-                            <strong>
-                                <a href="{{ route('customer.subscriptions.show', $subscription) }}">
-                                    {{ $subscription->product?->name ?? $subscription->number }}
-                                </a>
-                            </strong>
-                            <p>{{ __('subscriptions::customer.status') }}: {{ __('subscriptions::status.'.$subscription->status->value) }}</p>
-                            <p>{{ __('subscriptions::customer.next_renewal') }}: {{ $subscription->next_billing_at?->toDateString() ?? '-' }}</p>
-                            <p>{{ __('subscriptions::customer.price') }}:
-                                {{ \App\Support\MoneyFormatter::formatDisplay($subscription->price_amount * $subscription->quantity, $subscription->currency) }}
-                            </p>
-                            @if ($subscription->cancel_at_period_end)
-                                <p class="store-muted">{{ __('subscriptions::customer.ends_at_period') }}</p>
-                            @endif
-                        </div>
-                        <a class="store-btn store-btn--secondary" href="{{ route('customer.subscriptions.show', $subscription) }}">
-                            {{ __('subscriptions::customer.manage') }}
-                        </a>
-                    </li>
+                    @include('theme::account.partials.entry', [
+                        'title' => $subscription->product?->name ?? $subscription->number,
+                        'meta' => [
+                            __('subscriptions::customer.next_renewal').': '.($subscription->next_billing_at?->toDateString() ?? '-'),
+                            $subscription->cancel_at_period_end ? __('subscriptions::customer.ends_at_period') : null,
+                        ],
+                        'status' => __('subscriptions::status.'.$subscription->status->value),
+                        'tone' => match ($subscription->status->value) {
+                            'active' => 'success',
+                            'cancelled', 'ended' => 'muted',
+                            default => 'warning',
+                        },
+                        'amount' => \App\Support\MoneyFormatter::formatDisplay($subscription->price_amount * $subscription->quantity, $subscription->currency),
+                        'url' => route('customer.subscriptions.show', $subscription),
+                        'linkLabel' => __('subscriptions::customer.manage'),
+                    ])
                 @endforeach
-            </ul>
+            </div>
         @endif
     </section>
 </div>

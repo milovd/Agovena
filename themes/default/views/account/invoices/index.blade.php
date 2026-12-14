@@ -19,31 +19,19 @@
         @else
             <div class="store-account-card-list" role="list">
                 @foreach ($invoices as $invoice)
-                    @php
-                        $statusClass = match ($invoice->status->value) {
-                            'paid' => 'is-success',
-                            'void' => 'is-muted',
-                            default => 'is-warning',
-                        };
-                    @endphp
-                    <article class="store-account-entry" role="listitem">
-                        <div class="store-account-entry__body">
-                            <p class="store-account-entry__title">{{ $invoice->number }}</p>
-                            <p class="store-account-entry__meta">
-                                {{ $invoice->issued_at?->timezone(config('app.timezone'))?->locale(app()->getLocale())->translatedFormat('j F Y') }}
-                            </p>
-                            <p class="store-order-card__status {{ $statusClass }}">
-                                {{ __('customer.account.invoice_statuses.'.$invoice->status->value) }}
-                            </p>
-                        </div>
-                        <div class="store-account-entry__end">
-                            <strong>{{ \App\Support\MoneyFormatter::formatDisplay($invoice->total_amount, $invoice->currency) }}</strong>
-                            <a class="store-account-entry__action" href="{{ route('customer.invoices.show', $invoice) }}">
-                                <x-ag.icon name="chevron-right" :size="16" />
-                                <span class="visually-hidden">{{ __('customer.account.view_invoice') }}</span>
-                            </a>
-                        </div>
-                    </article>
+                    @include('theme::account.partials.entry', [
+                        'title' => $invoice->number,
+                        'meta' => [$invoice->issued_at?->timezone(config('app.timezone'))?->locale(app()->getLocale())->translatedFormat('j F Y')],
+                        'status' => __('customer.account.invoice_statuses.'.$invoice->status->value),
+                        'tone' => match ($invoice->status->value) {
+                            'paid' => 'success',
+                            'void' => 'muted',
+                            default => 'warning',
+                        },
+                        'amount' => \App\Support\MoneyFormatter::formatDisplay($invoice->total_amount, $invoice->currency),
+                        'url' => route('customer.invoices.show', $invoice),
+                        'linkLabel' => __('customer.account.view_invoice'),
+                    ])
                 @endforeach
             </div>
             <div class="store-account-panel__pagination">{{ $invoices->links() }}</div>
@@ -59,21 +47,13 @@
             @else
                 <div class="store-account-card-list" role="list">
                     @foreach ($creditNotes as $creditNote)
-                        <article class="store-account-entry" role="listitem">
-                            <div class="store-account-entry__body">
-                                <p class="store-account-entry__title">{{ $creditNote->number }}</p>
-                                <p class="store-account-entry__meta">
-                                    {{ $creditNote->issued_at?->timezone(config('app.timezone'))?->locale(app()->getLocale())->translatedFormat('j F Y') }}
-                                </p>
-                            </div>
-                            <div class="store-account-entry__end">
-                                <strong>{{ \App\Support\MoneyFormatter::formatDisplay($creditNote->total_amount, $creditNote->currency) }}</strong>
-                                <a class="store-account-entry__action" href="{{ route('customer.credit-notes.show', $creditNote) }}">
-                                    <x-ag.icon name="chevron-right" :size="16" />
-                                    <span class="visually-hidden">{{ __('customer.account.view_credit_note') }}</span>
-                                </a>
-                            </div>
-                        </article>
+                        @include('theme::account.partials.entry', [
+                            'title' => $creditNote->number,
+                            'meta' => [$creditNote->issued_at?->timezone(config('app.timezone'))?->locale(app()->getLocale())->translatedFormat('j F Y')],
+                            'amount' => \App\Support\MoneyFormatter::formatDisplay($creditNote->total_amount, $creditNote->currency),
+                            'url' => route('customer.credit-notes.show', $creditNote),
+                            'linkLabel' => __('customer.account.view_credit_note'),
+                        ])
                     @endforeach
                 </div>
                 <div class="store-account-panel__pagination">{{ $creditNotes->links() }}</div>

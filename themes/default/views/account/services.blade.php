@@ -20,26 +20,22 @@
                 </x-slot:icon>
             </x-ag.empty>
         @else
-            <ul class="store-order-items" role="list">
+            <div class="store-account-card-list" role="list">
                 @foreach ($instances as $instance)
-                    <li class="store-order-items__row" wire:key="customer-svc-{{ $instance->id }}">
-                        <div>
-                            <strong>
-                                <a href="{{ route('customer.services.show', $instance) }}">
-                                    {{ $instance->product?->name ?? $instance->number }}
-                                </a>
-                            </strong>
-                            <p>{{ __('provisioning::customer.status') }}: {{ __('provisioning::status.'.$instance->status->value) }}</p>
-                            @if ($instance->external_ref)
-                                <p>{{ __('provisioning::customer.reference') }}: {{ $instance->external_ref }}</p>
-                            @endif
-                        </div>
-                        <a class="store-btn store-btn--secondary" href="{{ route('customer.services.show', $instance) }}">
-                            {{ __('provisioning::customer.manage') }}
-                        </a>
-                    </li>
+                    @include('theme::account.partials.entry', [
+                        'title' => $instance->product?->name ?? $instance->number,
+                        'meta' => [$instance->external_ref ? __('provisioning::customer.reference').': '.$instance->external_ref : null],
+                        'status' => __('provisioning::status.'.$instance->status->value),
+                        'tone' => match ($instance->status->value) {
+                            'active' => 'success',
+                            'terminated' => 'muted',
+                            default => 'warning',
+                        },
+                        'url' => route('customer.services.show', $instance),
+                        'linkLabel' => __('provisioning::customer.manage'),
+                    ])
                 @endforeach
-            </ul>
+            </div>
         @endif
     </section>
 </div>

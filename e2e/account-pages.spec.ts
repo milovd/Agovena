@@ -80,6 +80,52 @@ async function expectPagePattern(page: Page, path: string, detail: boolean): Pro
 
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     expect(overflow, `${path} has no horizontal scroll`).toBeLessThanOrEqual(1);
+
+    // A missing translation renders as its raw key ("domains::status.active"): never on a customer page.
+    const text = (await main.innerText()).replace(/\s+/g, ' ');
+    expect(text.match(/\b[a-z][a-z-]*::[a-z_]+\.[\w.]+/i), `${path} shows a raw translation key`).toBeNull();
+}
+
+/**
+ * List pages share the entry card: the record on the left, the amount, date or action on the right, side by side
+ * at every width. A value that drops under the title for longer amounts is the jump this guards against.
+ */
+const ENTRY_PAGES = [
+    '/account/invoices',
+    '/account/subscriptions',
+    '/account/services',
+    '/account/domains',
+    '/account/downloads',
+    '/account/digital-secrets',
+    '/account/event-tickets',
+    '/account/tickets',
+    '/account/credits',
+];
+
+async function expectEntryCards(page: Page, path: string): Promise<void> {
+    await page.goto(path);
+    const entries = page.locator('.store-account__main .store-account-entry');
+    const count = await entries.count();
+    expect(count, `${path} lists its records as entry cards`).toBeGreaterThan(0);
+    await expect(page.locator('.store-account__main .store-order-items__row'), `${path} has no bare row list`).toHaveCount(0);
+
+    const rights: number[] = [];
+    for (let index = 0; index < count; index++) {
+        const entry = entries.nth(index);
+        const body = await entry.locator('.store-account-entry__body').boundingBox();
+        const end = await entry.locator('.store-account-entry__end').boundingBox();
+        const card = await entry.boundingBox();
+        if (!body || !card) {
+            continue;
+        }
+        if (end) {
+            expect(end.x, `${path} entry ${index}: the end column sits beside the body`).toBeGreaterThanOrEqual(body.x + body.width - 1);
+            expect(end.y, `${path} entry ${index}: the end column does not drop under the body`).toBeLessThan(body.y + body.height);
+            rights.push(Math.round(end.x + end.width));
+        }
+    }
+    // Every end column of one list ends at the same edge.
+    expect(new Set(rights).size, `${path} end columns share one right edge`).toBeLessThanOrEqual(1);
 }
 
 async function firstRecordPath(page: Page, listPath: string, pattern: RegExp): Promise<string | null> {
@@ -121,6 +167,12 @@ for (const [label, viewport] of [['desktop', { width: 1440, height: 900 }], ['mo
                 const record = await firstRecordPath(page, listPath, pattern);
                 expect(record, `${listPath} lists a record to open`).not.toBeNull();
                 await expectPagePattern(page, record as string, true);
+            });
+        }
+
+        for (const path of ENTRY_PAGES) {
+            test(`${path} uses the shared entry card with a fixed end column`, async () => {
+                await expectEntryCards(page, path);
             });
         }
 

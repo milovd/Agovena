@@ -23,44 +23,26 @@
                 <x-slot:description>{{ __('customer.tickets.empty_hint') }}</x-slot:description>
             </x-ag.empty>
         @else
-            <div class="store-support-list" role="list">
+            <div class="store-account-card-list" role="list">
                 @foreach ($tickets as $ticket)
                     @php
-                        $statusClass = match ($ticket->status->value) {
-                            'answered' => 'is-success',
-                            'closed' => 'is-muted',
-                            'pending' => 'is-warning',
-                            default => 'is-open',
-                        };
                         $when = $ticket->last_reply_at ?? $ticket->updated_at ?? $ticket->created_at;
                     @endphp
-                    <a
-                        class="store-support-card"
-                        href="{{ route('customer.tickets.show', $ticket) }}"
-                        role="listitem"
-                    >
-                        <span class="store-support-card__icon" aria-hidden="true">
-                            <x-ag.icon name="mail" :size="18" />
-                        </span>
-                        <div class="store-support-card__body">
-                            <p class="store-support-card__title">{{ $ticket->subject }}</p>
-                            <p class="store-support-card__meta">
-                                {{ $ticket->number }}
-                                ·
-                                {{ __('customer.tickets.priority.'.$ticket->priority->value) }}
-                                @if ($when)
-                                    ·
-                                    {{ $when->timezone(config('app.timezone'))->locale(app()->getLocale())->translatedFormat('j M Y H:i') }}
-                                @endif
-                            </p>
-                        </div>
-                        <span class="store-support-card__status {{ $statusClass }}">
-                            {{ __('customer.tickets.status.'.$ticket->status->value) }}
-                        </span>
-                        <span class="store-support-card__chevron" aria-hidden="true">
-                            <x-ag.icon name="chevron-right" :size="16" />
-                        </span>
-                    </a>
+                    @include('theme::account.partials.entry', [
+                        'title' => $ticket->subject,
+                        'meta' => [
+                            $ticket->number.' · '.__('customer.tickets.priority.'.$ticket->priority->value),
+                            $when?->timezone(config('app.timezone'))->locale(app()->getLocale())->translatedFormat('j M Y H:i'),
+                        ],
+                        'status' => __('customer.tickets.status.'.$ticket->status->value),
+                        'tone' => match ($ticket->status->value) {
+                            'answered' => 'success',
+                            'closed' => 'muted',
+                            default => 'warning',
+                        },
+                        'url' => route('customer.tickets.show', $ticket),
+                        'linkLabel' => $ticket->subject,
+                    ])
                 @endforeach
             </div>
             <div class="store-account-panel__pagination">{{ $tickets->links() }}</div>

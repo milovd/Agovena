@@ -20,12 +20,16 @@
                 </x-slot:icon>
             </x-ag.empty>
         @else
-            <div role="list">
+            <div class="store-account-card-list" role="list">
                 @foreach ($entries as $entry)
-                    <div class="store-account-row" role="listitem">
-                        <span><strong>{{ __('customer.credits.'.$entry->entry_type) }}</strong><small>{{ $entry->reason }}</small></span>
-                        <span>{{ $entry->entry_type === 'debit' ? '−' : '+' }}{{ \App\Support\MoneyFormatter::format(\App\Agovena\Money\Money::of($entry->amount, $balance->currency)) }}</span>
-                    </div>
+                    @include('theme::account.partials.entry', [
+                        'title' => __('customer.credits.'.$entry->entry_type),
+                        'meta' => [
+                            $entry->reason,
+                            $entry->created_at?->timezone(config('app.timezone'))->locale(app()->getLocale())->translatedFormat('j F Y'),
+                        ],
+                        'amount' => ($entry->entry_type === 'debit' ? '−' : '+').\App\Support\MoneyFormatter::format(\App\Agovena\Money\Money::of($entry->amount, $balance->currency)),
+                    ])
                 @endforeach
             </div>
 
