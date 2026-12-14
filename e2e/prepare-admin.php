@@ -253,6 +253,27 @@ $keysProduct = Product::query()->updateOrCreate(['slug' => 'e2e-keys'], [
 ]);
 $app->make(ProductCapabilityManager::class)->enable($keysProduct, 'digital_secret', ['source' => 'pool']);
 
+// One credit note and one debit note that exist from the start, so the crawl spec and the document pages have
+// something to open before any other spec has issued one.
+$docsInvoice = \App\Models\Invoice::query()->whereHas('order', fn ($q) => $q->where('number', 'E2E-ORDER-DOCS'))->first();
+$fixtureStaff = \App\Models\User::query()->where('email', 'e2e-owner-target@example.test')->firstOrFail();
+if ($docsInvoice !== null && ! \App\Models\CreditNote::query()->where('invoice_id', $docsInvoice->id)->exists()) {
+    $app->make(\App\Agovena\Invoices\IssueCreditNote::class)->handle(
+        $docsInvoice,
+        $fixtureStaff,
+        'E2E fixture credit note',
+        [(int) $docsInvoice->items()->value('id') => 1],
+    );
+}
+if ($docsInvoice !== null && ! \App\Models\DebitNote::query()->where('invoice_id', $docsInvoice->id)->exists()) {
+    $app->make(\App\Agovena\Invoices\IssueDebitNote::class)->handle(
+        $docsInvoice,
+        $fixtureStaff,
+        'E2E fixture debit note',
+        [['label' => 'E2E fixture fee', 'quantity' => 1, 'unit_amount' => 500]],
+    );
+}
+
 // Pending orders the status specs consume (record payment, cancel). Topped up on every run so a rerun
 // against the same database always finds fresh ones.
 foreach (['E2E-PAY', 'E2E-CANCEL'] as $prefix) {
@@ -278,5 +299,73 @@ $extensionSettings = $app->make(ExtensionSettingsRepository::class);
 $extensionSettings->set('pterodactyl', 'panel_url', 'https://panel.example.test');
 $extensionSettings->set('pterodactyl', 'application_api_key', 'e2e-fake-application-secret-4f9c1d', secret: true);
 $extensionSettings->set('pterodactyl', 'client_api_key', 'e2e-fake-client-secret-77ab20', secret: true);
+
+// Every GET route of the Admin, with a concrete URL for the ones that take parameters. The route crawl spec reads
+// this file, so a page added later is crawled without anyone listing it. A route whose parameter has no fixture is
+// written with a null URL, and the spec then asks for it to be named in its list of known gaps.
+$firstKey = static fn (string $model, ?callable $scope = null): ?string => (function () use ($model, $scope): ?string {
+    if (! class_exists($model)) {
+        return null;
+    }
+    $query = $model::query()->orderBy('id');
+    if ($scope !== null) {
+        $scope($query);
+    }
+    $record = $query->first();
+
+    return $record === null ? null : (string) $record->getRouteKey();
+})();
+
+$parameterValues = [
+    'page' => $firstKey(\App\Models\Page::class),
+    'id' => 'default',
+    'auditLog' => $firstKey(\App\Models\AuditLog::class),
+    'creditNote' => $firstKey(\App\Models\CreditNote::class),
+    'customer' => (string) $orderCustomer->getRouteKey(),
+    'debitNote' => $firstKey(\App\Models\DebitNote::class),
+    'event' => $firstKey(\Agovena\Modules\Events\Models\Event::class),
+    'invoice' => $firstKey(\App\Models\Invoice::class),
+    'key' => 'order_placed',
+    'order' => $firstKey(Order::class, fn ($q) => $q->where('number', 'E2E-ORDER-PAID')),
+    'product' => $firstKey(Product::class, fn ($q) => $q->where('slug', 'e2e-physical')),
+    'instance' => $firstKey(\Agovena\Modules\Provisioning\Models\ServiceInstance::class),
+    'group' => 'general',
+    'subscription' => $firstKey(\App\Agovena\Recurring\Models\Subscription::class),
+    'ticket' => $firstKey(\App\Models\Ticket::class),
+    'kind' => 'module',
+    // No fixture: return requests and ticket attachments are created by customers.
+    'returnRequest' => null,
+    'attachment' => null,
+];
+// The artwork route takes the kind and the id of a package.
+$artworkIds = ['module' => 'downloads'];
+
+$routes = [];
+foreach ($app->make('router')->getRoutes()->getRoutes() as $route) {
+    $uri = $route->uri();
+    if (! in_array('GET', $route->methods(), true) || ! ($uri === 'admin' || str_starts_with($uri, 'admin/'))) {
+        continue;
+    }
+
+    $url = '/'.$uri;
+    $resolved = true;
+    foreach ($route->parameterNames() as $name) {
+        $value = $name === 'id' && str_contains($uri, 'packages/artwork')
+            ? $artworkIds['module']
+            : ($parameterValues[$name] ?? null);
+        if ($value === null) {
+            $resolved = false;
+            break;
+        }
+        $url = str_replace('{'.$name.'}', rawurlencode($value), $url);
+    }
+
+    $routes[] = ['name' => $route->getName(), 'uri' => $uri, 'url' => $resolved ? $url : null];
+}
+usort($routes, static fn (array $a, array $b): int => strcmp($a['uri'], $b['uri']));
+file_put_contents(
+    storage_path('framework/testing/e2e-admin-routes.json'),
+    json_encode($routes, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR),
+);
 
 fwrite(STDOUT, "E2E admin identities and billing fixtures ready.\n");
