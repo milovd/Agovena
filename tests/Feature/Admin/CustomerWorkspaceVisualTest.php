@@ -64,3 +64,15 @@ test('view only customer staff retains context without editing or lifecycle cont
         ->assertDontSee('wire:click="anonymize"', false)
         ->assertDontSee('id="actions-heading"', false);
 });
+
+test('the customer workspace does not nest a second main landmark inside the Admin content area', function (): void {
+    $customer = Customer::factory()->create(['email' => 'landmark@example.test']);
+
+    $html = Livewire::actingAs($this->createStaff())
+        ->test(AdminCustomerShow::class, ['customer' => $customer])
+        ->html();
+
+    // The Admin layout owns the single <main>. A second one breaks the landmark outline for screen readers.
+    expect(substr_count($html, '<main'))->toBe(0)
+        ->and($html)->toContain('class="customer-workspace__main"');
+});

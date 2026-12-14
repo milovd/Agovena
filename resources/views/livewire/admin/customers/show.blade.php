@@ -47,7 +47,7 @@
     </div>
 
     <div class="customer-workspace__layout">
-        <main class="customer-workspace__main">
+        <div class="customer-workspace__main">
             @include('livewire.admin.customers.partials.show-profile')
 
             @include('livewire.admin.customers.partials.show-activity')
@@ -68,7 +68,7 @@
                     @endforelse
                 </div>
             </section>
-        </main>
+        </div>
 
         <aside class="customer-workspace__sidebar">
             @include('livewire.admin.customers.partials.show-security')
