@@ -1,14 +1,3 @@
-.store-referral-hero {
-  padding: var(--theme-space-8);
-  border: 1px solid color-mix(in srgb, var(--theme-color-accent) 18%, var(--theme-color-border));
-  border-radius: var(--theme-radius-lg);
-  background: var(--theme-color-surface);
-}
-
-.store-referral-hero__copy {
-  max-width: 44rem;
-}
-
 .store-referral-stats {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -126,10 +115,6 @@
 }
 
 @media (max-width: 680px) {
-  .store-referral-hero {
-    padding: var(--theme-space-6);
-  }
-
   .store-referral-link__control {
     display: grid;
     grid-template-columns: 1fr;

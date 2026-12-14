@@ -226,17 +226,6 @@ button.store-account__link:focus-visible {
   box-shadow: var(--theme-focus);
 }
 
-.store-account-panel__header {
-  margin-bottom: var(--theme-space-5);
-}
-
-.store-account-panel__title {
-  margin: 0;
-  font-size: 1.75rem;
-  letter-spacing: -0.02em;
-}
-
-.store-account-panel__lede,
 .store-account-panel__empty {
   margin: 0.35rem 0 0;
   color: var(--theme-color-text-muted);
