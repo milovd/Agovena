@@ -165,5 +165,32 @@ class SnapshotCompareTest(unittest.TestCase):
                 sys.stdout, sys.stderr = stdout, stderr
 
 
+class CapabilityProductsTest(unittest.TestCase):
+    """The probe opens the page of every active product with stored capability config."""
+
+    def setUp(self) -> None:
+        self.con = sqlite3.connect(":memory:")
+
+    def tearDown(self) -> None:
+        self.con.close()
+
+    def test_active_products_with_plain_or_encrypted_config_are_listed_once(self) -> None:
+        self.con.executescript("""
+            create table products (id integer primary key, slug text, status text);
+            create table product_capabilities (id integer primary key, product_id integer, config text, config_encrypted text);
+            insert into products values (1, 'vps-small', 'active'), (2, 'domain-com', 'active'), (3, 'tee', 'active'),
+                                        (4, 'old-plan', 'draft'), (5, 'license', 'active');
+            insert into product_capabilities values (1, 1, '{"plan":"s"}', 'eyJpdiI6'), (2, 1, null, 'eyJpdiI6'),
+                                                    (3, 2, null, 'eyJpdiI6'), (4, 4, '{}', 'eyJpdiI6'),
+                                                    (5, 5, null, ''), (6, 3, null, null);
+        """)
+        self.assertEqual(check._capability_products(self.con), ["vps-small", "domain-com"])
+        self.assertEqual(check._capability_products(self.con, limit=1), ["vps-small"])
+
+    def test_a_store_without_capability_tables_has_none(self) -> None:
+        self.con.executescript("create table products (id integer primary key, slug text, status text);")
+        self.assertEqual(check._capability_products(self.con), [])
+
+
 if __name__ == "__main__":
     unittest.main()

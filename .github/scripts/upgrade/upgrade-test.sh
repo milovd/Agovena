@@ -15,6 +15,10 @@
 #   REPO           GitHub repository for the previous release archive (default milovd/Agovena)
 #   PACKAGES_REPO  optional-packages clone source (default https://github.com/milovd/optional-packages)
 #   PACKAGES_REF   optional-packages ref after the upgrade; default: none (the pin is removed, Core default)
+#   INSTALL_REF    optional-packages ref the previous release installs its packages from (default FROM_TAG);
+#                  main installs like a store that follows the Core default ref
+#   PACKAGES_MAIN_UPDATE  optional-packages commit that main moves to after the install, like a packages
+#                  release published before the Core update (local runs; needs a PACKAGES_REPO that has it)
 #   RSYNC          rsync binary (default rsync)
 #   GITHUB_TOKEN   optional, raises the GitHub API rate limit
 
@@ -140,7 +144,8 @@ set_env DB_CONNECTION sqlite
 set_env DB_DATABASE "$DB"
 set_env APP_URL "$BASE"
 set_env QUEUE_CONNECTION database
-set_env AGOVENA_PACKAGES_MONOREPO_REF "$FROM_TAG"
+INSTALL_REF="${INSTALL_REF:-$FROM_TAG}"
+set_env AGOVENA_PACKAGES_MONOREPO_REF "$INSTALL_REF"
 # Staff TOTP would block Admin over plain HTTP in this scratch store.
 set_env AGOVENA_PRIVILEGED_2FA false
 touch "$DB"
@@ -168,6 +173,11 @@ $CHECK probe --base "$BASE" --email "$OWNER_EMAIL" --password-file "$PW_FILE" --
 stop_server
 $CHECK snapshot --db "$DB" --public "$SHOP/storage/app/public" --out "$REPORT_DIR/snapshot-1-before.json"
 endgroup
+
+if [[ -n "${PACKAGES_MAIN_UPDATE:-}" ]]; then
+  git -C "$WORK/op.git" update-ref refs/heads/main "$(git -C "$WORK/op.git" rev-parse --verify "${PACKAGES_MAIN_UPDATE}^{commit}")"
+  echo "optional-packages main moved to $(git -C "$WORK/op.git" rev-parse --short main) before the Core update"
+fi
 
 # --------------------------------------------------------------------------- upgrade (docs/updates)
 group "Upgrade to $(basename "$NEW_ARCHIVE") following docs/updates"
@@ -197,6 +207,10 @@ log_artisan 13-doctor agovena:doctor || true
 if grep -E '^FAIL ' "$REPORT_DIR/13-doctor.log" | grep -vq '^FAIL Scheduler heartbeat'; then
   die "agovena:doctor reports a failing check besides the scheduler heartbeat"
 fi
+# The storefront hides products whose capability config can no longer be read; an upgrade must not cause that.
+if grep -q '^WARN Products with unreadable capability config' "$REPORT_DIR/13-doctor.log"; then
+  die "agovena:doctor reports products with unreadable capability config after the upgrade"
+fi
 # 6. Restart services: a worker does nothing while the store is in maintenance mode.
 artisan up
 log_artisan 14-queue-after queue:work --stop-when-empty --tries=1
@@ -222,10 +236,12 @@ endgroup
 
 group "Check the upgraded store over HTTP"
 WEBP="$(php -r 'echo function_exists("imagewebp") ? "yes" : "no";')"
-SRCSET=()
-[[ "$WEBP" == "yes" ]] && SRCSET=(--expect-srcset)
+PROBE_AFTER=()
+[[ "$WEBP" == "yes" ]] && PROBE_AFTER=(--expect-srcset)
+# From v0.0.4 the Admin dashboard opens with a row of four KPI cards built from the store's orders and customers.
+PROBE_AFTER+=(--expect-dashboard-kpis)
 start_server new
-$CHECK probe --base "$BASE" --email "$OWNER_EMAIL" --password-file "$PW_FILE" --db "$DB" "${SRCSET[@]}" --out "$REPORT_DIR/probe-2-after-upgrade.json"
+$CHECK probe --base "$BASE" --email "$OWNER_EMAIL" --password-file "$PW_FILE" --db "$DB" "${PROBE_AFTER[@]}" --out "$REPORT_DIR/probe-2-after-upgrade.json"
 if [[ "$WEBP" == "yes" ]]; then
   log_artisan 16-image-variants agovena:image-variants
   grep -qE 'for 0 images' "$REPORT_DIR/16-image-variants.log" || die "agovena:image-variants is not idempotent after the upgrade"
@@ -252,13 +268,14 @@ $CHECK compare "$REPORT_DIR/snapshot-3-at-backup.json" "$REPORT_DIR/snapshot-5-r
 restored_audit="$(python3 -c 'import sqlite3,sys; print(sqlite3.connect(sys.argv[1]).execute("select count(*) from audit_logs where action = ?", ("backup.restored",)).fetchone()[0])' "$DB")"
 [[ "$restored_audit" == "1" ]] || die "expected one backup.restored audit entry after the restore, found ${restored_audit}"
 echo "audit: backup.restored recorded"
-$CHECK probe --base "$BASE" --email "$OWNER_EMAIL" --password-file "$PW_FILE" --db "$DB" "${SRCSET[@]}" --out "$REPORT_DIR/probe-3-after-restore.json"
+$CHECK probe --base "$BASE" --email "$OWNER_EMAIL" --password-file "$PW_FILE" --db "$DB" "${PROBE_AFTER[@]}" --out "$REPORT_DIR/probe-3-after-restore.json"
 stop_server
 endgroup
 
 note() { sed -n "s/^  $1: //p" "$2" | head -n1; }
 packages="$(python3 -c 'import json,sys; print(", ".join("%s %s (%s)" % (p["id"], p["installed_version"], p["ref"]) for p in json.load(open(sys.argv[1]))["packages"]))' "$REPORT_DIR/snapshot-2-after-upgrade.json")"
-summary="${FROM_TAG} to $(basename "$NEW_ARCHIVE"): row counts $(note 'identical row counts' "$REPORT_DIR/compare-upgrade.txt"), column checksums $(note 'equal column checksums' "$REPORT_DIR/compare-upgrade.txt") equal, migrations added $(note 'migrations added' "$REPORT_DIR/compare-upgrade.txt"), packages ${packages}, srcset and image variants checked: ${WEBP}. Restore: row counts $(note 'identical row counts' "$REPORT_DIR/compare-restore.txt"), checksums $(note 'equal column checksums' "$REPORT_DIR/compare-restore.txt") equal to the backup."
+capability_pages="$(python3 -c 'import json,sys; print(next((l for l in json.load(open(sys.argv[1]))["lines"] if l.startswith("capability products checked")), "capability products checked: 0"))' "$REPORT_DIR/probe-2-after-upgrade.json")"
+summary="${FROM_TAG} to $(basename "$NEW_ARCHIVE"): row counts $(note 'identical row counts' "$REPORT_DIR/compare-upgrade.txt"), column checksums $(note 'equal column checksums' "$REPORT_DIR/compare-upgrade.txt") equal, migrations added $(note 'migrations added' "$REPORT_DIR/compare-upgrade.txt"), packages ${packages}, srcset and image variants checked: ${WEBP}, ${capability_pages}, dashboard KPI row checked. Restore: row counts $(note 'identical row counts' "$REPORT_DIR/compare-restore.txt"), checksums $(note 'equal column checksums' "$REPORT_DIR/compare-restore.txt") equal to the backup."
 echo "::notice title=Upgrade and restore test::${summary}"
 [[ -n "${GITHUB_STEP_SUMMARY:-}" ]] && printf '### Upgrade and restore test\n\n%s\n' "$summary" >> "$GITHUB_STEP_SUMMARY"
 echo "Upgrade ${FROM_TAG} -> $(basename "$NEW_ARCHIVE"), backup and restore: OK"

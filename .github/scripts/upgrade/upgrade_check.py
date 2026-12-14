@@ -285,10 +285,32 @@ def _lookup(one, con: sqlite3.Connection) -> dict:
         "product": one("select id from products where slug = 'upgrade-probe-product'") or one("select max(id) from products"),
         "customer": one("select id from customers where email = 'upgrade-customer@example.test'") or one("select max(id) from customers"),
         "modules": [r[0] for r in con.execute("select module_id from agovena_modules where enabled = 1 order by module_id")],
+        "capability_products": _capability_products(con),
     }
 
 
-def probe(base: str, email: str, password: str, db_path: str, expect_srcset: bool) -> tuple[list[str], list[str]]:
+# Products whose capability config is stored (hosting plans, domains, digital goods). The storefront hides a
+# product when that config cannot be read any more (for example after an APP_KEY change), so their pages
+# answering 200 proves the upgrade and the restore kept the config readable.
+CAPABILITY_PRODUCTS_SQL = """
+    select distinct p.slug from products p
+    join product_capabilities c on c.product_id = p.id
+    where p.status = 'active' and p.slug is not null
+      and (c.config is not null or coalesce(c.config_encrypted, '') != '')
+    order by p.id
+    limit ?
+"""
+
+
+def _capability_products(con: sqlite3.Connection, limit: int = 12) -> list[str]:
+    try:
+        return [r[0] for r in con.execute(CAPABILITY_PRODUCTS_SQL, (limit,))]
+    except sqlite3.OperationalError:
+        return []
+
+
+def probe(base: str, email: str, password: str, db_path: str, expect_srcset: bool,
+          expect_dashboard_kpis: bool = False) -> tuple[list[str], list[str]]:
     problems: list[str] = []
     lines: list[str] = []
     ids = _ids(db_path)
@@ -305,6 +327,18 @@ def probe(base: str, email: str, password: str, db_path: str, expect_srcset: boo
             problems.append(f"anonymous {path}: error page markers")
         if expect_srcset and path in srcset_pages and srcset == 0:
             problems.append(f"anonymous {path}: no srcset with image-variants")
+
+    extra_pages = [f"/products/{slug}" for slug in ids["capability_products"]]
+    if "domains" in ids["modules"]:
+        extra_pages.append("/domains")
+    for path in extra_pages:
+        status, body, location = anon.get(path)
+        lines.append(f"anonymous {path} {status} {location or ''}")
+        if status != 200:
+            problems.append(f"anonymous {path}: HTTP {status}, expected 200")
+        elif ERROR_MARKERS.search(body):
+            problems.append(f"anonymous {path}: error page markers")
+    lines.append(f"capability products checked: {len(ids['capability_products'])}")
 
     staff = Browser(base)
     try:
@@ -328,6 +362,11 @@ def probe(base: str, email: str, password: str, db_path: str, expect_srcset: boo
             problems.append(f"staff {path}: error page markers")
         if path in ("/admin/modules", "/admin/extensions") and re.search(r">\s*Incompatible\s*<", body):
             problems.append(f"staff {path}: a package is shown as Incompatible")
+        if path == "/admin" and expect_dashboard_kpis:
+            kpis = body.count("data-kpi-summary")
+            lines.append(f"dashboard KPI summaries: {kpis}")
+            if kpis < 4:
+                problems.append(f"staff /admin: {kpis} dashboard KPI summaries, expected 4")
     return problems, lines
 
 
@@ -383,6 +422,7 @@ def main(argv: list[str] | None = None) -> int:
         if name == "probe":
             p.add_argument("--db", required=True)
             p.add_argument("--expect-srcset", action="store_true")
+            p.add_argument("--expect-dashboard-kpis", action="store_true")
             p.add_argument("--out")
         else:
             p.add_argument("--artifact", required=True)
@@ -427,7 +467,7 @@ def main(argv: list[str] | None = None) -> int:
         password = handle.read().strip()
 
     if args.command == "probe":
-        problems, lines = probe(args.base, args.email, password, args.db, args.expect_srcset)
+        problems, lines = probe(args.base, args.email, password, args.db, args.expect_srcset, args.expect_dashboard_kpis)
         for line in lines:
             print(f"  {line}")
         if args.out:
