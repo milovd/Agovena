@@ -28,7 +28,8 @@
                 {{ $state->enabled ? __('admin.maintenance.status_on') : __('admin.maintenance.status_off') }}
             </span>
         </header>
-        <form wire:submit="enable">
+        {{-- Livewire asks wire:confirm on the element that owns the action. The action is the form's submit, so the confirmation belongs on the form (and only while turning maintenance on, not when saving the message of a closed shop). --}}
+        <form wire:submit="enable" @if (! $state->enabled) wire:confirm="{{ __('admin.maintenance.turn_on_confirm') }}" @endif>
             <div class="ag-card__content ag-form">
                 <div class="ag-field">
                     <label class="ag-field__label" for="maintenance-message">{{ __('admin.maintenance.message_label') }}</label>
@@ -80,7 +81,6 @@
                     <button
                         type="submit"
                         class="ag-btn ag-btn--danger"
-                        wire:confirm="{{ __('admin.maintenance.turn_on_confirm') }}"
                         wire:loading.attr="disabled"
                         wire:target="enable"
                     >

@@ -44,7 +44,7 @@ test('maintenance mode is one compact card with a footer action and a short reco
     expect($off)->not->toContain('maintenance-reachable-heading')
         ->not->toContain('class="ag-dl"')
         ->toContain('class="ag-card__footer"')
-        ->toContain('wire:confirm="'.e(__('admin.maintenance.turn_on_confirm')).'"')
+        ->toMatch('/<form wire:submit="enable"\s+wire:confirm="'.preg_quote(e(__('admin.maintenance.turn_on_confirm')), '/').'"/')
         ->toContain('php artisan agovena:maintenance off')
         ->toContain(e(__('admin.maintenance.status_off')));
 
@@ -54,7 +54,9 @@ test('maintenance mode is one compact card with a footer action and a short reco
 
     expect($on)->toContain(e(__('admin.maintenance.status_on')))
         ->toContain(e(__('admin.maintenance.turn_off')))
-        ->toContain(e(__('admin.maintenance.save')));
+        ->toContain(e(__('admin.maintenance.save')))
+        // Saving the message of a closed shop must not ask "close the storefront now?" again.
+        ->not->toContain('wire:confirm=');
 });
 
 test('the audit log uses the shared list toolbar, a header export action and direct view icons', function (): void {
