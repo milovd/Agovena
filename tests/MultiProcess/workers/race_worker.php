@@ -16,6 +16,7 @@ use App\Agovena\Imports\ImportExecutor;
 use App\Agovena\Invoices\IssueCreditNote;
 use App\Agovena\Modules\ModuleManager;
 use App\Agovena\Payments\RecordRefund;
+use App\Agovena\Permissions\SyncRegisteredPermissions;
 use App\Agovena\Recurring\SubscriptionService;
 use App\Models\Invoice;
 use App\Models\Payment;
@@ -67,6 +68,10 @@ try {
                 (string) $payload['reason'],
                 $payload['quantities'] ?? null,
             );
+            $result['ok'] = true;
+            break;
+        case 'permission-sync':
+            app(SyncRegisteredPermissions::class)();
             $result['ok'] = true;
             break;
         case 'role-sync':

@@ -29,9 +29,11 @@ use App\Models\Product;
 use App\Models\Refund;
 use App\Models\User;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Spatie\Permission\Models\Role;
+use Spatie\Permission\PermissionRegistrar;
 use Symfony\Component\Process\Process;
 use Tests\Support\CreatesStaff;
 
@@ -325,6 +327,21 @@ test('two owners editing the same role both finish and leave one consistent resu
             'race-role-a' => ['users.view'],
             'race-role-b' => ['users.update'],
         ][$role->name] ?? null)->toBe($role->permissions()->pluck('name')->sort()->values()->all());
+});
+
+test('parallel permission syncs after registry drift all succeed and leave the owner complete', function () {
+    app(SyncRegisteredPermissions::class)(force: true);
+
+    $owner = Role::findByName('owner', User::GUARD);
+    $registered = $owner->permissions()->count();
+    $owner->permissions()->detach($owner->permissions()->limit(3)->pluck('permissions.id')->all());
+    app(PermissionRegistrar::class)->forgetCachedPermissions();
+    Cache::forget('agovena.registered_permissions.fingerprint');
+
+    $results = runRaceWorkers('permission-sync', [], 6);
+
+    expect(collect($results)->where('ok', true)->count())->toBe(6, json_encode($results, JSON_THROW_ON_ERROR))
+        ->and(Role::findByName('owner', User::GUARD)->permissions()->count())->toBe($registered);
 });
 
 test('two renewal processors create one renewal order only', function () {

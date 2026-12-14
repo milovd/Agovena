@@ -50,10 +50,14 @@ return [
             'database' => env('DB_DATABASE', database_path('database.sqlite')),
             'prefix' => '',
             'foreign_key_constraints' => env('DB_FOREIGN_KEYS', true),
-            'busy_timeout' => null,
-            'journal_mode' => null,
+            // Several PHP workers can write at once. A DEFERRED transaction that reads first and writes
+            // later fails at once with "database is locked" when another worker wrote in between, and
+            // no busy timeout helps. IMMEDIATE takes the write lock up front, so workers queue up and
+            // wait up to the busy timeout instead of failing with a 500.
+            'busy_timeout' => env('DB_BUSY_TIMEOUT', 10000),
+            'journal_mode' => env('DB_JOURNAL_MODE'),
             'synchronous' => null,
-            'transaction_mode' => 'DEFERRED',
+            'transaction_mode' => env('DB_TRANSACTION_MODE', 'IMMEDIATE'),
         ],
 
         'mysql' => [

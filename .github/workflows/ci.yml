@@ -228,12 +228,17 @@ jobs:
           E2E_BASE_URL: http://127.0.0.1:8000
           PHP_CLI_SERVER_WORKERS: 4
 
+      # A 500 from the app only shows its cause in the Laravel log, so the log travels with the Playwright results.
       - name: Upload browser test results
         if: failure()
         uses: actions/upload-artifact@v4
         with:
           name: browser-test-results
-          path: test-results/
+          path: |
+            test-results/
+            playwright-report/
+            storage/logs/*.log
+          if-no-files-found: ignore
           retention-days: 7
 
   mariadb:
