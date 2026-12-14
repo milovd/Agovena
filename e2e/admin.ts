@@ -196,6 +196,11 @@ export function guardedAdminTest(key: IdentityKey) {
             async ({ page }, use) => {
                 const problems: string[] = [];
                 page.on('console', message => {
+                    // Playwright's own trace recorder injects a script into every frame. The sandboxed
+                    // invoice preview (srcdoc) refuses it, and Chrome logs that refusal as an error.
+                    if (message.text().startsWith("Blocked script execution in 'about:srcdoc'")) {
+                        return;
+                    }
                     if (message.type() === 'error') {
                         problems.push(`console: ${message.text()} (${message.location().url})`);
                     }

@@ -236,6 +236,12 @@ $stockCapabilities->enable($stockProduct, 'physical');
 $stockCapabilities->enable($stockProduct, 'inventory');
 $app->make(InventoryService::class)->setQuantity($stockProduct, 25, true, false);
 
+// A second paid order with an invoice, for the refund and debit note specs. Those consume its refundable
+// amount, so the invoice and credit note specs keep the first one untouched. Never consumed completely.
+if (! Order::query()->where('number', 'E2E-ORDER-DOCS')->exists()) {
+    $app->make(IssueInvoiceFromOrder::class)->handle($makeOrder('E2E-ORDER-DOCS', OrderStatus::Paid, true));
+}
+
 // Pending orders the status specs consume (record payment, cancel). Topped up on every run so a rerun
 // against the same database always finds fresh ones.
 foreach (['E2E-PAY', 'E2E-CANCEL'] as $prefix) {
