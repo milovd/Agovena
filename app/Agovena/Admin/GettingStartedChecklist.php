@@ -4,8 +4,9 @@ declare(strict_types=1);
 
 namespace App\Agovena\Admin;
 
+use App\Agovena\Extensions\ExtensionCategory;
+use App\Agovena\Extensions\ExtensionConfigurationStatus;
 use App\Agovena\Extensions\ExtensionManager;
-use App\Agovena\Extensions\ExtensionSettingsRepository;
 use App\Agovena\Settings\SettingsRepository;
 use App\Models\Product;
 use Illuminate\Support\Facades\DB;
@@ -22,7 +23,7 @@ final class GettingStartedChecklist
         private readonly SettingsRepository $settings,
         private readonly GettingStartedSteps $moduleSteps,
         private readonly ExtensionManager $extensions,
-        private readonly ExtensionSettingsRepository $extensionSettings,
+        private readonly ExtensionConfigurationStatus $extensionStatus,
     ) {}
 
     public function dismissed(): bool
@@ -56,7 +57,7 @@ final class GettingStartedChecklist
                 id: 'payment',
                 labelKey: 'admin.dashboard.getting_started.payment',
                 href: route('admin.extensions.index'),
-                done: $this->hostedPaymentConfigured(),
+                done: $this->paymentConfigured(),
                 descriptionKey: 'admin.dashboard.getting_started.payment_description',
             ),
         ];
@@ -102,10 +103,20 @@ final class GettingStartedChecklist
         return [];
     }
 
-    private function hostedPaymentConfigured(): bool
+    /**
+     * True once an enabled payment Extension has every required setting of its manifest, by the
+     * same definition Admin Extensions and `agovena:verify-providers` use. No Extension ids are
+     * named here, so third-party payment Extensions count as well.
+     */
+    private function paymentConfigured(): bool
     {
-        return ($this->extensions->isEnabled('mollie') && $this->extensionSettings->isConfigured('mollie', 'api_key'))
-            || ($this->extensions->isEnabled('stripe') && $this->extensionSettings->isConfigured('stripe', 'secret_key'));
+        foreach ($this->extensionStatus->all() as $id => $configuration) {
+            if ($this->extensions->manifest($id)?->category === ExtensionCategory::PaymentGateway && $configuration->configured()) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private function hasConfiguredShippingMethod(): bool
