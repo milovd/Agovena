@@ -6,14 +6,34 @@ use Agovena\Modules\Provisioning\Models\ServiceInstance;
 use App\Agovena\Imports\ImportAdapterRegistry;
 use App\Agovena\Imports\ImportExecutor;
 use App\Agovena\Imports\ImportRollback;
+use App\Agovena\Imports\ImportTargets;
+use App\Agovena\Modules\Compatibility\LegacyModuleContributions;
 use App\Agovena\Recurring\Models\Subscription;
 use App\Models\ImportRun;
 
 /*
  * Service instance imports and their rollback, end to end through the import framework.
- * These pin the behaviour whichever side creates the service: the Provisioning Module's
- * own import target or Core's fallback for Provisioning releases that predate it.
+ * Every case runs twice: through the import target the installed Provisioning Module
+ * registers (Core's fallback when the Module predates the registry), and through Core's
+ * fallback alone, so both sides keep the same rules.
  */
+
+dataset('service import targets', [
+    'installed Provisioning' => [false],
+    'legacy fallback' => [true],
+]);
+
+/** Call after the Modules are installed: replaces what they registered with Core's fallback alone. */
+function useServiceImportTarget(bool $legacyFallback): void
+{
+    if (! $legacyFallback) {
+        return;
+    }
+
+    $targets = new ImportTargets;
+    LegacyModuleContributions::registerImportTargets($targets);
+    app()->instance(ImportTargets::class, $targets);
+}
 
 /** @param list<string> $headers @param list<list<string|int>> $rows */
 function serviceImportCsv(array $headers, array $rows): string
@@ -50,8 +70,9 @@ function importServiceCustomerAndProduct(string $suffix): void
     runServiceImport('product', ['external_id', 'name', 'price_amount'], [["P-{$suffix}", "Service product {$suffix}", 2500]]);
 }
 
-it('imports a service linked to the matching imported subscription and redacts secrets in its metadata', function (): void {
+it('imports a service linked to the matching imported subscription and redacts secrets in its metadata', function (bool $legacyFallback): void {
     installAndEnableModules(['subscriptions', 'provisioning']);
+    useServiceImportTarget($legacyFallback);
     importServiceCustomerAndProduct('LINK');
     runServiceImport(
         'subscription',
@@ -78,10 +99,11 @@ it('imports a service linked to the matching imported subscription and redacts s
         ->and($service->provider_key)->toBe('manual')
         ->and($service->external_ref)->toBe('remote-42')
         ->and($service->meta)->toBe(['plan' => 'basic', 'password' => '[REDACTED]']);
-});
+})->with('service import targets');
 
-it('numbers a service from its source identifier when the source has no number', function (): void {
+it('numbers a service from its source identifier when the source has no number', function (bool $legacyFallback): void {
     installAndEnableModules(['provisioning']);
+    useServiceImportTarget($legacyFallback);
     importServiceCustomerAndProduct('NUM');
 
     $run = runServiceImport('service_instance', ['external_id', 'customer_external_id', 'product_external_id'], [['S-NUM', 'C-NUM', 'P-NUM']]);
@@ -89,10 +111,11 @@ it('numbers a service from its source identifier when the source has no number',
     $expected = 'IMP-SVC-'.strtoupper(substr(hash('sha256', 'csv:S-NUM'), 0, 16));
     expect($run->errors)->toBe(0)
         ->and(ServiceInstance::query()->where('number', $expected)->value('status')?->value)->toBe('pending');
-});
+})->with('service import targets');
 
-it('rejects a service with an unknown status, a taken number or no customer', function (): void {
+it('rejects a service with an unknown status, a taken number or no customer', function (bool $legacyFallback): void {
     installAndEnableModules(['provisioning']);
+    useServiceImportTarget($legacyFallback);
     importServiceCustomerAndProduct('BAD');
     runServiceImport('service_instance', ['external_id', 'customer_external_id', 'number'], [['S-FIRST', 'C-BAD', 'SVC-TAKEN']]);
 
@@ -114,10 +137,11 @@ it('rejects a service with an unknown status, a taken number or no customer', fu
         ])
         ->and(ServiceInstance::query()->whereIn('number', ['SVC-STATUS', 'SVC-NOBODY'])->exists())->toBeFalse()
         ->and(ServiceInstance::query()->where('number', 'SVC-TAKEN')->count())->toBe(1);
-});
+})->with('service import targets');
 
-it('rolls back a pending imported service that has no lifecycle history', function (): void {
+it('rolls back a pending imported service that has no lifecycle history', function (bool $legacyFallback): void {
     installAndEnableModules(['provisioning']);
+    useServiceImportTarget($legacyFallback);
     importServiceCustomerAndProduct('UNDO');
     $run = runServiceImport('service_instance', ['external_id', 'customer_external_id', 'product_external_id', 'number', 'status'], [['S-UNDO', 'C-UNDO', 'P-UNDO', 'SVC-UNDO', 'pending']]);
 
@@ -126,10 +150,11 @@ it('rolls back a pending imported service that has no lifecycle history', functi
     expect($rolledBack->status)->toBe('rolled_back')
         ->and($rolledBack->rows()->where('external_id', 'csv:S-UNDO')->value('status'))->toBe('rolled_back')
         ->and(ServiceInstance::query()->where('number', 'SVC-UNDO')->exists())->toBeFalse();
-});
+})->with('service import targets');
 
-it('keeps an imported service that already points at a remote resource', function (): void {
+it('keeps an imported service that already points at a remote resource', function (bool $legacyFallback): void {
     installAndEnableModules(['provisioning']);
+    useServiceImportTarget($legacyFallback);
     importServiceCustomerAndProduct('KEEP');
     $run = runServiceImport('service_instance', ['external_id', 'customer_external_id', 'number', 'status', 'external_ref'], [['S-KEEP', 'C-KEEP', 'SVC-KEEP', 'pending', 'remote-7']]);
 
@@ -138,4 +163,4 @@ it('keeps an imported service that already points at a remote resource', functio
 
     expect(ServiceInstance::query()->where('number', 'SVC-KEEP')->exists())->toBeTrue()
         ->and($run->fresh()?->status)->toBe('completed');
-});
+})->with('service import targets');

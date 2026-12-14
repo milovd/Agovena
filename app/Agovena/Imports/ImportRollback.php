@@ -16,13 +16,14 @@ use App\Models\Payment;
 use App\Models\Product;
 use App\Models\ProductImage;
 use App\Models\User;
-use BackedEnum;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
 final class ImportRollback
 {
+    public function __construct(private readonly ImportTargets $targets) {}
+
     public function handle(ImportRun $run): ImportRun
     {
         if ($run->status !== 'completed') {
@@ -165,35 +166,9 @@ final class ImportRollback
             throw new RuntimeException('Imported subscriptions are not rollbackable because their service history must be retained.');
         }
 
-        $serviceClass = 'Agovena\\Modules\\Provisioning\\Models\\ServiceInstance';
-        if ($type === $serviceClass && class_exists($serviceClass)) {
-            $service = $serviceClass::query()->lockForUpdate()->find($id);
-            if ($service === null) {
-                return;
-            }
-
-            $status = $service->getAttribute('status');
-            $statusValue = $status instanceof BackedEnum ? $status->value : (string) $status;
-            if (
-                $statusValue !== 'pending'
-                || $service->getAttribute('order_id') !== null
-                || $service->getAttribute('order_item_id') !== null
-                || $service->getAttribute('subscription_id') !== null
-                || $service->getAttribute('external_ref') !== null
-                || $service->getAttribute('provisioning_server_id') !== null
-                || $service->getAttribute('provisioning_at') !== null
-                || $service->getAttribute('activated_at') !== null
-                || $service->getAttribute('suspended_at') !== null
-                || $service->getAttribute('terminated_at') !== null
-                || $service->getAttribute('failed_at') !== null
-                || $service->getAttribute('failure_message') !== null
-                || ($service->getAttribute('customer_id') !== null && ! $service->customer()->exists())
-                || ($service->getAttribute('product_id') !== null && ! $service->product()->exists())
-            ) {
-                throw new RuntimeException('Imported service instance has dependencies or lifecycle history and cannot be rolled back safely.');
-            }
-
-            $service->delete();
+        $target = $this->targets->forModelType($type);
+        if ($target !== null) {
+            $target->rollback($type, $id);
 
             return;
         }

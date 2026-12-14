@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Agovena\Imports;
 
 use App\Agovena\Imports\Contracts\ImportAdapter;
-use App\Agovena\Modules\ModuleManager;
 use App\Agovena\Security\SensitiveDataRedactor;
 use App\Enums\InvoiceItemKind;
 use App\Enums\InvoiceStatus;
@@ -14,7 +13,6 @@ use App\Enums\PaymentAttemptStatus;
 use App\Enums\PaymentStatus;
 use App\Enums\ProductStatus;
 use App\Enums\RefundStatus;
-use App\Models\Customer;
 use App\Models\DiscountCode;
 use App\Models\ImportIdentityReservation;
 use App\Models\ImportRow;
@@ -40,7 +38,8 @@ final class ImportExecutor
 {
     public function __construct(
         private readonly CsvImportRunner $runner,
-        private readonly ModuleManager $modules,
+        private readonly ImportReferences $references,
+        private readonly ImportTargets $targets,
     ) {}
 
     public function run(
@@ -151,8 +150,8 @@ final class ImportExecutor
             'payment', 'transaction' => $this->createPayment($candidate),
             'discount', 'discount_code' => $this->createDiscountCode($candidate),
             'media', 'product_image' => $this->createProductImage($candidate),
-            'service_instance', 'service' => $this->createServiceInstance($candidate),
-            default => throw new InvalidArgumentException('This entity requires a dedicated dependency mapping.'),
+            default => $this->targets->forEntity($candidate->entity)?->create($candidate, $this->references)
+                ?? throw new InvalidArgumentException('This entity requires a dedicated dependency mapping.'),
         };
     }
 
@@ -165,15 +164,15 @@ final class ImportExecutor
         }
 
         $source = Str::before($candidate->externalId, ':');
-        $customerKey = $this->sourceKey((string) ($candidate->payload['customer_external_id'] ?? ''), $source);
-        $customerRow = $this->findImportedRow($customerKey, User::class, $source);
+        $customerKey = $this->references->key((string) ($candidate->payload['customer_external_id'] ?? ''), $source);
+        $customerRow = $this->references->importedRow($customerKey, User::class, $source);
         $customer = User::query()->find((int) $customerRow->imported_model_id)?->customer;
         if ($customer === null) {
             throw new InvalidArgumentException('Imported customer mapping is unavailable.');
         }
 
-        $productKey = $this->sourceKey((string) ($candidate->payload['product_external_id'] ?? ''), $source);
-        $productRow = $this->findImportedRow($productKey, Product::class, $source);
+        $productKey = $this->references->key((string) ($candidate->payload['product_external_id'] ?? ''), $source);
+        $productRow = $this->references->importedRow($productKey, Product::class, $source);
         $product = Product::query()->find((int) $productRow->imported_model_id);
         if ($product === null) {
             throw new InvalidArgumentException('Imported product mapping is unavailable.');
@@ -249,9 +248,8 @@ final class ImportExecutor
     private function createInvoice(ImportCandidate $candidate): array
     {
         return DB::transaction(function () use ($candidate): array {
-            $source = Str::before($candidate->externalId, ':');
-            $customer = $this->importedCustomer($candidate, $source);
-            $order = $this->optionalImportedOrder($candidate, $source);
+            $customer = $this->references->customer($candidate);
+            $order = $this->references->optionalOrder($candidate);
             if ($order !== null && (int) $order->customer_id !== (int) $customer->id) {
                 throw new InvalidArgumentException('Imported invoice customer does not match its order.');
             }
@@ -376,8 +374,7 @@ final class ImportExecutor
     private function createPayment(ImportCandidate $candidate): array
     {
         return DB::transaction(function () use ($candidate): array {
-            $source = Str::before($candidate->externalId, ':');
-            $order = $this->requiredImportedOrder($candidate, $source);
+            $order = $this->references->order($candidate);
             if ($order->payment()->exists()) {
                 throw new InvalidArgumentException('Imported order already has a payment transaction.');
             }
@@ -503,8 +500,7 @@ final class ImportExecutor
     /** @return array{0: class-string, 1: int} */
     private function createProductImage(ImportCandidate $candidate): array
     {
-        $source = Str::before($candidate->externalId, ':');
-        $product = $this->requiredImportedProduct($candidate, $source);
+        $product = $this->references->product($candidate);
         $path = trim((string) ($candidate->payload['path'] ?? ''));
         $segments = explode('/', $path);
         if ($path === '' || str_contains($path, '\\') || str_contains($path, '//') || in_array('', $segments, true) || in_array('.', $segments, true) || in_array('..', $segments, true) || preg_match('/\A[A-Za-z0-9][A-Za-z0-9._\/-]{0,511}\z/', $path) !== 1) {
@@ -520,156 +516,9 @@ final class ImportExecutor
         return [ProductImage::class, (int) $image->getKey()];
     }
 
-    /** @return array{0: class-string, 1: int} */
-    private function createServiceInstance(ImportCandidate $candidate): array
-    {
-        $serviceClass = 'Agovena\\Modules\\Provisioning\\Models\\ServiceInstance';
-        if (! $this->modules->isEnabled('provisioning') || ! class_exists($serviceClass) || ! $this->isEloquentModelClass($serviceClass)) {
-            throw new InvalidArgumentException('The provisioning module must be enabled before importing service instances.');
-        }
-
-        return DB::transaction(function () use ($candidate, $serviceClass): array {
-            $source = Str::before($candidate->externalId, ':');
-            $customer = $this->importedCustomer($candidate, $source);
-            $order = $this->optionalImportedOrder($candidate, $source);
-            if ($order !== null && (int) $order->customer_id !== (int) $customer->id) {
-                throw new InvalidArgumentException('Imported service customer does not match its order.');
-            }
-            $product = $this->optionalImportedProduct($candidate, $source);
-            $status = strtolower(trim((string) ($candidate->payload['status'] ?? 'pending')));
-            if (! in_array($status, ['pending', 'provisioning', 'active', 'suspended', 'terminated', 'failed', 'manual_review'], true)) {
-                throw new InvalidArgumentException('Service instance status is invalid.');
-            }
-            $subscriptionId = null;
-            $subscriptionExternalId = trim((string) ($candidate->payload['subscription_external_id'] ?? ''));
-            if ($subscriptionExternalId !== '') {
-                $subscriptionClass = 'App\\Agovena\\Recurring\\Models\\Subscription';
-                if (! class_exists($subscriptionClass)) {
-                    throw new InvalidArgumentException('The Core recurring capability must be available before mapping a service subscription.');
-                }
-                $subscriptionId = $this->findImportedRow($this->sourceKey($subscriptionExternalId, $source), $subscriptionClass, $source)->imported_model_id;
-                $subscription = $this->findImportedModel($subscriptionClass, (int) $subscriptionId);
-                if (! $subscription instanceof Model) {
-                    throw new InvalidArgumentException('Imported subscription mapping is unavailable.');
-                }
-                if ((int) $subscription->getAttribute('customer_id') !== (int) $customer->id) {
-                    throw new InvalidArgumentException('Imported service subscription customer does not match the service customer.');
-                }
-                if ($product === null || (int) $subscription->getAttribute('product_id') !== (int) $product->id) {
-                    throw new InvalidArgumentException('Imported service subscription product does not match the service product.');
-                }
-            }
-            $number = trim((string) ($candidate->payload['number'] ?? ''));
-            if ($number === '') {
-                $number = 'IMP-SVC-'.strtoupper(substr(hash('sha256', $candidate->externalId), 0, 16));
-            }
-            if (DB::table('service_instances')->where('number', $number)->exists()) {
-                throw new InvalidArgumentException('Imported service instance number already exists.');
-            }
-            $model = $this->resolveImportedModel($serviceClass);
-            if (! $model instanceof Model) {
-                throw new InvalidArgumentException('The provisioning provider is invalid.');
-            }
-            $model->fill([
-                'number' => $number,
-                'order_id' => $order?->id,
-                'order_item_id' => null,
-                'product_id' => $product?->id,
-                'customer_id' => $customer->id,
-                'customer_email' => $customer->email,
-                'customer_name' => $customer->name,
-                'subscription_id' => $subscriptionId,
-                'status' => $status,
-                'provider_key' => trim((string) ($candidate->payload['provider_key'] ?? '')) ?: null,
-                'external_ref' => trim((string) ($candidate->payload['external_ref'] ?? '')) ?: null,
-                'meta' => SensitiveDataRedactor::redact(
-                    $this->decodeJsonObject($candidate->payload['meta_json'] ?? null, 'Service metadata'),
-                ),
-            ]);
-            $model->save();
-
-            return [get_class($model), (int) $model->getKey()];
-        });
-    }
-
     private function resolveImportedModel(string $class): mixed
     {
         return app($class);
-    }
-
-    private function findImportedModel(string $class, int $id): mixed
-    {
-        return $class::query()->find($id);
-    }
-
-    private function isEloquentModelClass(string $class): bool
-    {
-        return is_a($class, Model::class, true);
-    }
-
-    private function importedCustomer(ImportCandidate $candidate, string $source): Customer
-    {
-        $externalId = trim((string) ($candidate->payload['customer_external_id'] ?? ''));
-        if ($externalId === '') {
-            throw new InvalidArgumentException('Imported customer mapping is required.');
-        }
-        $row = $this->findImportedRow($this->sourceKey($externalId, $source), User::class, $source);
-        $customer = User::query()->find((int) $row->imported_model_id)?->customer;
-        if ($customer === null) {
-            throw new InvalidArgumentException('Imported customer mapping is unavailable.');
-        }
-
-        return $customer;
-    }
-
-    private function requiredImportedOrder(ImportCandidate $candidate, string $source): Order
-    {
-        $externalId = trim((string) ($candidate->payload['order_external_id'] ?? ''));
-        if ($externalId === '') {
-            throw new InvalidArgumentException('Imported order mapping is required.');
-        }
-        $row = $this->findImportedRow($this->sourceKey($externalId, $source), Order::class, $source);
-        $order = Order::query()->find((int) $row->imported_model_id);
-        if ($order === null) {
-            throw new InvalidArgumentException('Imported order mapping is unavailable.');
-        }
-
-        return $order;
-    }
-
-    private function optionalImportedOrder(ImportCandidate $candidate, string $source): ?Order
-    {
-        $externalId = trim((string) ($candidate->payload['order_external_id'] ?? ''));
-        if ($externalId === '') {
-            return null;
-        }
-
-        return $this->requiredImportedOrder($candidate, $source);
-    }
-
-    private function requiredImportedProduct(ImportCandidate $candidate, string $source): Product
-    {
-        $externalId = trim((string) ($candidate->payload['product_external_id'] ?? ''));
-        if ($externalId === '') {
-            throw new InvalidArgumentException('Imported product mapping is required.');
-        }
-        $row = $this->findImportedRow($this->sourceKey($externalId, $source), Product::class, $source);
-        $product = Product::query()->find((int) $row->imported_model_id);
-        if ($product === null) {
-            throw new InvalidArgumentException('Imported product mapping is unavailable.');
-        }
-
-        return $product;
-    }
-
-    private function optionalImportedProduct(ImportCandidate $candidate, string $source): ?Product
-    {
-        $externalId = trim((string) ($candidate->payload['product_external_id'] ?? ''));
-        if ($externalId === '') {
-            return null;
-        }
-
-        return $this->requiredImportedProduct($candidate, $source);
     }
 
     private function nullableString(mixed $value): ?string
@@ -708,7 +557,7 @@ final class ImportExecutor
     /** @return list<array<string, mixed>> */
     private function decodeJsonList(mixed $value, string $label): array
     {
-        $decoded = $this->decodeJsonObject($value, $label);
+        $decoded = $this->references->jsonObject($value, $label);
         if ($decoded === null || ! array_is_list($decoded) || $decoded === []) {
             throw new InvalidArgumentException($label.' must be a non-empty JSON list.');
         }
@@ -722,25 +571,6 @@ final class ImportExecutor
         }
 
         return $items;
-    }
-
-    /** @return array<int|string, mixed>|null */
-    private function decodeJsonObject(mixed $value, string $label): ?array
-    {
-        $json = trim((string) ($value ?? ''));
-        if ($json === '') {
-            return null;
-        }
-        try {
-            $decoded = json_decode($json, true, 512, JSON_THROW_ON_ERROR);
-        } catch (Throwable) {
-            throw new InvalidArgumentException($label.' contains invalid JSON.');
-        }
-        if (! is_array($decoded)) {
-            throw new InvalidArgumentException($label.' must be a JSON object or list.');
-        }
-
-        return $decoded;
     }
 
     private function amount(mixed $value, string $label, int $minimum = 0, ?int $maximum = null): int
@@ -843,8 +673,8 @@ final class ImportExecutor
     {
         return DB::transaction(function () use ($candidate): array {
             $source = Str::before($candidate->externalId, ':');
-            $customerKey = $this->sourceKey((string) ($candidate->payload['customer_external_id'] ?? ''), $source);
-            $customerRow = $this->findImportedRow($customerKey, User::class, $source);
+            $customerKey = $this->references->key((string) ($candidate->payload['customer_external_id'] ?? ''), $source);
+            $customerRow = $this->references->importedRow($customerKey, User::class, $source);
             $user = User::query()->find((int) $customerRow->imported_model_id);
             $customer = $user?->customer;
             if ($customer === null) {
@@ -868,8 +698,8 @@ final class ImportExecutor
                 if (! is_array($item)) {
                     throw new InvalidArgumentException('Order line item is invalid.');
                 }
-                $productKey = $this->sourceKey((string) ($item['product_external_id'] ?? ''), $source);
-                $productRow = $this->findImportedRow($productKey, Product::class, $source);
+                $productKey = $this->references->key((string) ($item['product_external_id'] ?? ''), $source);
+                $productRow = $this->references->importedRow($productKey, Product::class, $source);
                 $product = Product::query()->find((int) $productRow->imported_model_id);
                 $quantity = filter_var($item['quantity'] ?? null, FILTER_VALIDATE_INT);
                 $unitAmount = filter_var($item['unit_amount'] ?? null, FILTER_VALIDATE_INT);
@@ -970,35 +800,6 @@ final class ImportExecutor
 
             return [Order::class, (int) $order->id];
         });
-    }
-
-    private function sourceKey(string $value, string $source): string
-    {
-        if (! str_contains($value, ':')) {
-            return $source.':'.$value;
-        }
-
-        if (Str::before($value, ':') !== $source) {
-            throw new InvalidArgumentException('Imported dependency source does not match the current import.');
-        }
-
-        return $value;
-    }
-
-    private function findImportedRow(string $externalId, string $modelType, string $source): ImportRow
-    {
-        $row = ImportRow::query()
-            ->where('external_id', $externalId)
-            ->where('status', 'imported')
-            ->where('imported_model_type', $modelType)
-            ->whereHas('run', fn ($query) => $query->where('source', $source))
-            ->latest('id')
-            ->first();
-        if ($row === null) {
-            throw new InvalidArgumentException('Imported dependency mapping is unavailable.');
-        }
-
-        return $row;
     }
 
     private function safeError(string $message): string

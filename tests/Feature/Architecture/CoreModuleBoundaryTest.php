@@ -19,10 +19,8 @@ function knownCoreToPackageCouplings(): array
         'Agovena/Scaffolding/ExtensionBlueprint.php' => 'Names the Domains Module registrar contracts the domain extension scaffold implements.',
         // Follow-ups.
         'Agovena/Admin/GettingStartedChecklist.php' => 'Mollie/Stripe payment step.',
-        'Agovena/Imports/ImportExecutor.php' => 'Imports provisioning service instances by class name.',
-        'Agovena/Imports/ImportRollback.php' => 'Rolls back imported provisioning service instances by class name.',
         'Console/Commands/AgovenaVerifyProvidersCommand.php' => 'Refuses a live Mollie key in sandbox verification.',
-        'Agovena/Modules/Compatibility/LegacyModuleContributions.php' => 'Dashboard, getting started and subscription service contributions of Provisioning, Downloads and Digital Delivery releases that predate the Core contribution registries; remove once Core requires versions that register them.',
+        'Agovena/Modules/Compatibility/LegacyModuleContributions.php' => 'Dashboard, getting started, subscription service and service instance import contributions of Provisioning, Downloads and Digital Delivery releases that predate the Core contribution registries; remove once Core requires versions that register them (Provisioning 1.1.6, Downloads 1.1.4, Digital Delivery 1.1.5).',
     ];
 }
 
