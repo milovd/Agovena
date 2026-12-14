@@ -67,20 +67,20 @@ for (const route of reachable) {
     });
 }
 
-for (const route of reachable) {
-    staffTest(`staff without permissions is refused ${route.uri}`, async ({ page }) => {
+// One test for all routes: nothing here needs a browser page, so it costs a few seconds instead of one test each.
+staffTest('staff without permissions is refused every Admin route', async ({ page }) => {
+    for (const route of reachable) {
         const response = await page.request.get(route.url as string);
 
         if (route.name === SIGN_IN_ROUTE) {
-            expect(new URL(response.url()).pathname, 'The Admin sign in route sends signed in staff on').not.toMatch(/^\/admin\/login/);
-
-            return;
+            expect.soft(new URL(response.url()).pathname, 'The Admin sign in route sends signed in staff on').not.toMatch(/^\/admin\/login/);
+            continue;
         }
 
-        expect(response.status(), `${route.url} answered ${response.status()}`).toBe(403);
-        expect(await response.text(), 'The refusal must not carry the Admin layout').not.toContain('admin-content');
-    });
-}
+        expect.soft(response.status(), `${route.url} answered ${response.status()}`).toBe(403);
+        expect.soft(await response.text(), `${route.url}: the refusal must not carry the Admin layout`).not.toContain('admin-content');
+    }
+});
 
 test('a visitor without a session reaches no Admin page', async ({ baseURL }) => {
     // A context made inside a test inherits the signed in session of the test, so the visitor starts empty.

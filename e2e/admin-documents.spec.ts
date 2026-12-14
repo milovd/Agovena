@@ -78,11 +78,8 @@ test('a credit note opens with its PDF, and the invoice list links to the design
     await expect(page.getByRole('heading', { name: 'Invoices', level: 1 })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Design' }).first()).toHaveAttribute('href', /\/admin\/invoices\/design$/);
 
-    // The first paid order has credit notes from the billing spec and is never refunded.
-    await page.goto('/admin/orders');
-    await livewireUpdate(page, () => page.getByRole('searchbox').fill('E2E-ORDER-PAID'));
-    await page.getByRole('link', { name: 'E2E-ORDER-PAID' }).first().click();
-    await page.getByRole('link', { name: /^View invoice INV-/ }).click();
+    // The documents order has a credit note from the fixtures, whatever order the specs run in.
+    await openDocsInvoice(page);
     await page.getByRole('link', { name: /^CN-\d{4}-\d+$/ }).first().click();
 
     await expect(page.getByRole('heading', { name: /^CN-/, level: 1 })).toBeVisible();

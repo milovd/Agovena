@@ -6,9 +6,11 @@ import { adminTest, identity, livewireUpdate } from './admin';
 const test = adminTest('owner-billing');
 
 test('a credit note for selected lines asks to confirm and then to re-enter the password', async ({ page }) => {
-    await page.goto('/admin/invoices');
-    await livewireUpdate(page, () => page.getByRole('searchbox').fill('e2e-order-customer@example.test'));
-    await page.getByRole('link', { name: /INV-\d{4}-\d+/ }).first().click();
+    // The paid order of the first fixture. Another fixture order has an invoice of its own for the refund spec.
+    await page.goto('/admin/orders');
+    await livewireUpdate(page, () => page.getByRole('searchbox').fill('E2E-ORDER-PAID'));
+    await page.getByRole('link', { name: 'E2E-ORDER-PAID' }).first().click();
+    await page.getByRole('link', { name: /^View invoice INV-/ }).click();
     await page.getByRole('link', { name: 'Issue credit note' }).click();
     await expect(page.getByRole('heading', { name: /Credit note for INV-/, level: 1 })).toBeVisible();
 
@@ -21,17 +23,23 @@ test('a credit note for selected lines asks to confirm and then to re-enter the 
     await expect(confirm).toBeVisible();
     await confirm.getByRole('button', { name: 'Confirm' }).click();
 
+    // The server remembers a correct password for hours, so a rerun with the same session goes straight through.
     const password = page.getByRole('dialog', { name: "Confirm it's you" });
-    await expect(password).toBeVisible();
+    const next = await Promise.race([
+        password.waitFor({ state: 'visible' }).then(() => 'password' as const),
+        page.waitForURL(/\/admin\/credit-notes\/\d+$/).then(() => 'issued' as const),
+    ]);
 
-    // A wrong password keeps the dialog open and issues nothing.
-    await password.getByLabel('Password').fill('not-the-password');
-    await password.locator('button[type=submit]').click();
-    await expect(password).toBeVisible();
-    await expect(page).toHaveURL(/\/invoices\/\d+\/credit$/);
+    if (next === 'password') {
+        // A wrong password keeps the dialog open and issues nothing.
+        await password.getByLabel('Password').fill('not-the-password');
+        await password.locator('button[type=submit]').click();
+        await expect(password).toBeVisible();
+        await expect(page).toHaveURL(/\/invoices\/\d+\/credit$/);
 
-    await password.getByLabel('Password').fill(identity('owner-billing').password);
-    await password.locator('button[type=submit]').click();
+        await password.getByLabel('Password').fill(identity('owner-billing').password);
+        await password.locator('button[type=submit]').click();
+    }
 
     await expect(page).toHaveURL(/\/admin\/credit-notes\/\d+$/);
     await expect(page.getByText('Credit note issued.')).toBeVisible();

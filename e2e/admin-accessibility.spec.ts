@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect } from '@playwright/test';
-import { adminTest } from './admin';
+import { adminTest, livewireUpdate } from './admin';
 
 const test = adminTest('owner-a11y');
 
@@ -39,6 +39,8 @@ for (const scheme of ['light', 'dark'] as Scheme[]) {
 
         test('the product edit page has no accessibility violations', async ({ page }) => {
             await page.goto('/admin/products');
+            // The list grows with every product the products spec creates, so search for the fixture first.
+            await livewireUpdate(page, () => page.getByRole('searchbox').fill('E2E Desk lamp'));
             // Scope to the product table and use a fixture from e2e/prepare.php. A name pattern on the whole page
             // also matches the sidebar brand link while the settings spec has renamed the store to "Agovena E2E ...".
             await page.getByRole('region', { name: 'Products' }).getByRole('link', { name: 'Edit E2E Desk lamp', exact: true }).click();

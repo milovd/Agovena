@@ -49,7 +49,6 @@ export default defineConfig({
             name: 'chromium-admin-exclusive',
             testMatch: /admin-exclusive-.*\.spec/,
             dependencies: ['chromium-admin'],
-            workers: 1,
             use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } },
         },
         {

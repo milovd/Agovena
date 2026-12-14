@@ -221,8 +221,9 @@ jobs:
 
       # Own step after the storefront specs: the Admin specs change shared state (settings, orders), and a
       # server with several PHP workers lets them run in parallel under their own accounts.
+      # The exclusive project runs after the parallel one: its specs, such as maintenance mode, change what every other spec sees.
       - name: Admin browser tests
-        run: npx playwright test --project=chromium-admin --workers=4
+        run: npx playwright test --project=chromium-admin --project=chromium-admin-exclusive --workers=4
         env:
           E2E_BASE_URL: http://127.0.0.1:8000
           PHP_CLI_SERVER_WORKERS: 4

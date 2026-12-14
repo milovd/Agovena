@@ -274,6 +274,14 @@ if ($docsInvoice !== null && ! \App\Models\DebitNote::query()->where('invoice_id
     );
 }
 
+// A published page for the Pages list and the route crawl, so they do not depend on the page spec having run.
+\App\Models\Page::query()->updateOrCreate(['slug' => 'e2e-fixture-page'], [
+    'title' => 'E2E Page fixture',
+    'body' => '<p>Fixture page for the Admin browser specs.</p>',
+    'body_format' => 'html',
+    'status' => 'published',
+]);
+
 // Pending orders the status specs consume (record payment, cancel). Topped up on every run so a rerun
 // against the same database always finds fresh ones.
 foreach (['E2E-PAY', 'E2E-CANCEL'] as $prefix) {
