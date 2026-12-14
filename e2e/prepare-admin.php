@@ -12,14 +12,20 @@ declare(strict_types=1);
  * no credential is committed.
  */
 
+use Agovena\Modules\Provisioning\ProvisioningService;
 use App\Agovena\Auth\TotpTwoFactor;
 use App\Agovena\Auth\TwoFactorThrottle;
 use App\Agovena\Extensions\ExtensionManager;
 use App\Agovena\Extensions\ExtensionSettingsRepository;
+use App\Agovena\Availability\InventoryService;
+use App\Agovena\Catalog\Capabilities\ProductCapabilityManager;
 use App\Agovena\Invoices\IssueInvoiceFromOrder;
+use App\Agovena\Recurring\SubscriptionService;
+use App\Agovena\Support\CreateTicket;
 use App\Agovena\Permissions\SyncRegisteredPermissions;
 use App\Enums\OrderStatus;
 use App\Enums\PaymentStatus;
+use App\Enums\ProductStatus;
 use App\Models\Customer;
 use App\Models\Order;
 use App\Models\OrderItem;
@@ -156,6 +162,61 @@ $makeOrder = function (string $number, OrderStatus $status, bool $paid) use ($or
 if (! Order::query()->where('number', 'E2E-ORDER-PAID')->exists()) {
     $app->make(IssueInvoiceFromOrder::class)->handle($makeOrder('E2E-ORDER-PAID', OrderStatus::Paid, true));
 }
+
+// A paid subscription order with its subscription and service instance, for the subscription and provisioning
+// pages. Created once and never consumed.
+if (! Order::query()->where('number', 'E2E-ORDER-SUB')->exists()) {
+    $vps = Product::query()->where('slug', 'e2e-vps')->firstOrFail();
+    $subOrder = Order::query()->create([
+        'number' => 'E2E-ORDER-SUB',
+        'status' => OrderStatus::Paid,
+        'customer_id' => $orderCustomer->id,
+        'customer_name' => $orderCustomer->name,
+        'customer_email' => $orderCustomer->email,
+        'subtotal_amount' => 4000,
+        'total_amount' => 4000,
+        'currency' => 'EUR',
+    ]);
+    OrderItem::query()->create([
+        'order_id' => $subOrder->id,
+        'product_id' => $vps->id,
+        'label' => 'E2E Nova VPS',
+        'quantity' => 1,
+        'unit_amount' => 4000,
+        'line_total_amount' => 4000,
+        'currency' => 'EUR',
+    ]);
+    Payment::query()->create([
+        'order_id' => $subOrder->id,
+        'amount' => 4000,
+        'currency' => 'EUR',
+        'method' => 'manual',
+        'status' => PaymentStatus::Paid,
+        'paid_at' => now(),
+    ]);
+    $subOrder = $subOrder->fresh(['items', 'payment']);
+    $app->make(SubscriptionService::class)->createFromPaidOrder($subOrder);
+    $app->make(ProvisioningService::class)->createFromPaidOrder($subOrder);
+}
+
+// An open support ticket that the support spec answers. Created once.
+if (! \App\Models\Ticket::query()->where('subject', 'E2E Where is my order')->exists()) {
+    $app->make(CreateTicket::class)->handle($orderCustomer, 'E2E Where is my order', 'Hello, when does my order arrive?');
+}
+
+// A product with the inventory capability for the Inventory page. It stays a draft, so it never shows on the storefront.
+$stockProduct = Product::query()->updateOrCreate(['slug' => 'e2e-stock-mug'], [
+    'name' => 'E2E Stock mug',
+    'sku' => 'E2E-STOCK-MUG',
+    'description' => 'Inventory page fixture',
+    'status' => ProductStatus::Draft,
+    'price_amount' => 900,
+    'currency' => 'EUR',
+]);
+$stockCapabilities = $app->make(ProductCapabilityManager::class);
+$stockCapabilities->enable($stockProduct, 'physical');
+$stockCapabilities->enable($stockProduct, 'inventory');
+$app->make(InventoryService::class)->setQuantity($stockProduct, 25, true, false);
 
 // Pending orders the status specs consume (record payment, cancel). Topped up on every run so a rerun
 // against the same database always finds fresh ones.

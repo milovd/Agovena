@@ -260,3 +260,14 @@ export async function answerConfirm(page: Page, accept: boolean, action: () => P
 
     return asked;
 }
+
+/**
+ * Set a switch (a checkbox styled as a toggle, whose track sits on top of the input) the way a person
+ * does, by clicking its label, and only when it is not in the wanted state already.
+ */
+export async function setSwitch(toggle: Locator, on: boolean): Promise<void> {
+    if ((await toggle.isChecked()) !== on) {
+        await toggle.locator('xpath=ancestor::label[1]').click();
+    }
+    await expect(toggle).toBeChecked({ checked: on });
+}
