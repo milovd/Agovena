@@ -169,7 +169,7 @@ function unreadableConfigScans(Closure $callback): int
     return count(array_filter(
         $queries,
         static fn (array $entry): bool => str_contains($entry['query'], 'config_encrypted')
-            && str_contains($entry['query'], 'from "product_capabilities"')
+            && preg_match('/from [`"]product_capabilities[`"]/', $entry['query']) === 1
             && ! str_contains($entry['query'], 'exists'),
     ));
 }
