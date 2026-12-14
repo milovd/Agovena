@@ -6,7 +6,7 @@ Playwright specs that run against a seeded Agovena install. CI runs them in the 
 
 | Project | Specs | Workers |
 | --- | --- | --- |
-| `chromium-ci` | Storefront and checkout | 1 |
+| `chromium-ci` | Storefront and checkout, including `layout-shift.spec.ts` (CLS on a throttled phone, limit 0.1) | 1 |
 | `admin-setup` | Signs every Admin account in once and stores the sessions | parallel |
 | `chromium-admin` | `admin-*.spec.ts` (depends on `admin-setup`) | 4 in CI |
 | `chromium-admin-exclusive` | `admin-exclusive-*.spec.ts`, runs after `chromium-admin` | 1 test at a time |

@@ -138,6 +138,8 @@
             --theme-focus: 0 0 0 3px color-mix(in srgb, {{ $darkAccent }} 40%, transparent);
         }
     </style>
+    {{-- The body font arrives with the stylesheet instead of after it, so text does not reflow when it swaps in. --}}
+    <link rel="preload" as="font" type="font/woff2" href="{{ \Illuminate\Support\Facades\Vite::asset('themes/default/resources/fonts/dm-sans-normal-latin.woff2') }}" crossorigin>
     @vite([$cssEntry, 'resources/js/storefront.js'])
     @livewireStyles
 </head>
