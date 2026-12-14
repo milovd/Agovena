@@ -75,9 +75,19 @@ final class ThemeManager
 
         foreach (File::directories($root) as $dir) {
             $theme = $this->loadTheme($dir);
-            if ($theme !== null) {
-                $this->themes[$theme->id] = $theme;
+            if ($theme === null) {
+                continue;
             }
+
+            // A copy of a Theme folder keeps the original id until its theme.json changes (during
+            // agovena:make-theme or a copy by hand). The folder named after the id owns that id;
+            // otherwise the first folder by name keeps it, so a copy never replaces a Theme.
+            $claimed = $this->themes[$theme->id] ?? null;
+            if ($claimed !== null && (basename($dir) !== $theme->id || basename($claimed->basePath) === $theme->id)) {
+                continue;
+            }
+
+            $this->themes[$theme->id] = $theme;
         }
 
         ksort($this->themes);
