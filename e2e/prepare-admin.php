@@ -199,6 +199,24 @@ if (! Order::query()->where('number', 'E2E-ORDER-SUB')->exists()) {
     $app->make(ProvisioningService::class)->createFromPaidOrder($subOrder);
 }
 
+// Two mail log rows for the Email log page: one sent, one that failed. Refreshed on every run.
+\App\Models\EmailLog::query()->where('to', 'like', 'e2e-maillog-%')->delete();
+\App\Models\EmailLog::query()->create([
+    'to' => 'e2e-maillog-sent@example.test',
+    'subject' => 'E2E order confirmation',
+    'notification_key' => 'order_placed',
+    'status' => 'sent',
+    'created_at' => now(),
+]);
+\App\Models\EmailLog::query()->create([
+    'to' => 'e2e-maillog-failed@example.test',
+    'subject' => 'E2E invoice issued',
+    'notification_key' => 'invoice_issued',
+    'status' => 'failed',
+    'error' => 'Connection refused (E2E fixture)',
+    'created_at' => now(),
+]);
+
 // An open support ticket that the support spec answers. Created once.
 if (! \App\Models\Ticket::query()->where('subject', 'E2E Where is my order')->exists()) {
     $app->make(CreateTicket::class)->handle($orderCustomer, 'E2E Where is my order', 'Hello, when does my order arrive?');

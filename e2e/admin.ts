@@ -230,11 +230,16 @@ export async function livewireUpdate(page: Page, action: () => Promise<unknown>)
  * Wait for whichever comes first, the password dialog or the sign that the action went through,
  * and answer the dialog when it shows.
  */
-export async function confirmPasswordIfAsked(page: Page, password: string, done: Locator): Promise<void> {
+export async function confirmPasswordIfAsked(
+    page: Page,
+    password: string,
+    done: Locator,
+    doneState: 'visible' | 'hidden' = 'visible',
+): Promise<void> {
     const dialog = page.getByRole('dialog', { name: "Confirm it's you" });
     const first = await Promise.race([
         dialog.waitFor({ state: 'visible' }).then(() => 'dialog' as const),
-        done.waitFor({ state: 'visible' }).then(() => 'done' as const),
+        done.waitFor({ state: doneState }).then(() => 'done' as const),
     ]);
 
     if (first === 'dialog') {
@@ -262,12 +267,16 @@ export async function answerConfirm(page: Page, accept: boolean, action: () => P
 }
 
 /**
- * Set a switch (a checkbox styled as a toggle, whose track sits on top of the input) the way a person
- * does, by clicking its label, and only when it is not in the wanted state already.
+ * Set a switch or custom checkbox (an input styled as a control, whose label or track sits on top of it)
+ * the way a person does, by clicking its label, and only when it is not in the wanted state already.
  */
 export async function setSwitch(toggle: Locator, on: boolean): Promise<void> {
     if ((await toggle.isChecked()) !== on) {
-        await toggle.locator('xpath=ancestor::label[1]').click();
+        const id = await toggle.getAttribute('id');
+        const label = id !== null && id !== ''
+            ? toggle.page().locator(`label[for="${id}"]`)
+            : toggle.locator('xpath=ancestor::label[1]');
+        await label.click();
     }
     await expect(toggle).toBeChecked({ checked: on });
 }
