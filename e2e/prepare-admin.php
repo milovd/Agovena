@@ -113,6 +113,10 @@ $makeIdentity('staff-empty', 'E2E Staff Without Permissions', ['e2e-no-access'])
 $makeIdentity('staff-viewer', 'E2E Staff Viewer', ['e2e-customer-viewer']);
 $makeIdentity('staff-manager', 'E2E Staff Manager', ['e2e-customer-manager']);
 $makeIdentity('member', 'E2E Member', null, twoFactor: false);
+// A customer who owns something on every account page, for the account browser specs.
+$makeIdentity('account', 'E2E Account Holder', null, twoFactor: false);
+// A customer with nothing yet, so the empty states of every account page render.
+$makeIdentity('account-empty', 'E2E Empty Account', null, twoFactor: false);
 
 file_put_contents(
     $identitiesPath,
@@ -387,5 +391,7 @@ file_put_contents(
     storage_path('framework/testing/e2e-admin-routes.json'),
     json_encode($routes, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR),
 );
+
+require __DIR__.'/prepare-account.php';
 
 fwrite(STDOUT, "E2E admin identities and billing fixtures ready.\n");

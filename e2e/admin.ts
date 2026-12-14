@@ -40,7 +40,9 @@ export type IdentityKey =
     | 'staff-empty'
     | 'staff-viewer'
     | 'staff-manager'
-    | 'member';
+    | 'member'
+    | 'account'
+    | 'account-empty';
 
 export interface Identity {
     email: string;

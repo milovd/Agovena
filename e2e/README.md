@@ -40,6 +40,10 @@ E2E_NO_SERVER=1 E2E_BASE_URL=http://127.0.0.1:8156 \
 - Do not rely on flash messages that are not part of the page markup; assert the durable result (the row, the stored value after a reload).
 - `admin-accessibility.spec.ts` runs axe (WCAG 2.1 A and AA) on the dashboard, orders, settings and product edit pages in light and dark mode.
 
+## Account pages
+
+`account-pages.spec.ts` (project `chromium-ci`) checks that every `/account` page, Core and Module views alike, has the shared pattern: a breadcrumb from the Overview, one h1 inside the header card, a way back on record pages, no horizontal scroll at 1440 and 390 px, and an empty state for a customer without records. It also walks every link of the account sidebar, so a new Module page is covered without editing the spec. The fixtures come from `e2e/prepare-account.php` (identities `account` and `account-empty`). The same spec asserts the full breadcrumb on the product configuration page.
+
 ## What the Admin specs cover
 
 | Spec | Pages |
