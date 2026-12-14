@@ -10,6 +10,16 @@ namespace App\Agovena\Media;
  */
 final readonly class ResponsiveImage
 {
+    /**
+     * Images shipped in `public/` with a WebP variant made like ImageVariants does, keyed by URL.
+     * The bundled logo is 83 KB as PNG; a store without its own logo shows it in header and footer.
+     *
+     * @var array<string, array{width: int, height: int, variants: array<int, string>}>
+     */
+    private const BUNDLED = [
+        '/vendor/agovena/logo.png' => ['width' => 512, 'height' => 512, 'variants' => [320 => '/vendor/agovena/logo-320w.webp']],
+    ];
+
     public ?string $srcset;
 
     /**
@@ -30,12 +40,22 @@ final readonly class ResponsiveImage
 
     /**
      * For a URL that is already rendered: a same-origin `/storage/...` URL gets the variants of the
-     * public-disk file behind it, any other URL (or a missing file) stays a plain `src`.
+     * public-disk file behind it, a bundled image its shipped variant, any other URL (or a missing
+     * file) stays a plain `src`.
      */
     public static function fromUrl(?string $url): ?self
     {
         if (! is_string($url) || $url === '') {
             return null;
+        }
+
+        if (isset(self::BUNDLED[$url])) {
+            $bundled = self::BUNDLED[$url];
+
+            $candidates = $bundled['variants'] + [$bundled['width'] => $url];
+            ksort($candidates);
+
+            return new self($url, $candidates, $bundled['width'], $bundled['height']);
         }
 
         if (str_starts_with($url, '/storage/') && ! str_contains($url, '?') && ! str_contains($url, '#')) {

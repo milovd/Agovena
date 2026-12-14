@@ -32,7 +32,11 @@
     <meta name="color-scheme" content="light dark">
     <meta name="robots" content="noindex, nofollow">
     <title>@yield('title', __('errors.500.title')) | {{ config('app.name', 'Agovena') }}</title>
-    <link rel="icon" href="/{{ \App\Agovena\Theme\StorefrontBrand::BUNDLED_LOGO }}" type="image/png">
+    @if (! empty($brandingFaviconUrl))
+        <link rel="icon" href="{{ $brandingFaviconUrl }}">
+    @else
+        <link rel="icon" href="/{{ \App\Agovena\Theme\StorefrontBrand::BUNDLED_ICON }}" type="image/png">
+    @endif
     <script>
         (function () {
             try {

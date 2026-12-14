@@ -21,7 +21,9 @@ if [[ ! -f "$ROOT/public/build/manifest.json" && ! -f "$ROOT/public/build/.vite/
   fail "public/build manifest missing - merchants must not need npm"
 fi
 
-[[ -f "$ROOT/public/vendor/agovena/logo.png" ]] || fail "bundled logo missing"
+for bundled in logo.png logo-icon.png logo-320w.webp; do
+  [[ -f "$ROOT/public/vendor/agovena/$bundled" ]] || fail "bundled logo file $bundled missing"
+done
 [[ -f "$ROOT/scripts/native-deploy-smoke.sh" ]] || fail "native-deploy-smoke.sh missing"
 [[ -f "$ROOT/scripts/ci/native-order-smoke.php" ]] || fail "native-order-smoke.php missing"
 [[ -f "$ROOT/scripts/ci/native-queue-proof.php" ]] || fail "native-queue-proof.php missing"

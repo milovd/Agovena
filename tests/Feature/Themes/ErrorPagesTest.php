@@ -2,8 +2,12 @@
 
 declare(strict_types=1);
 
+use App\Agovena\Media\ImageVariants;
+use App\Agovena\Settings\SettingsRepository;
 use App\Models\Customer;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Storage;
 use Tests\Support\CreatesStaff;
 
 uses(CreatesStaff::class);
@@ -85,4 +89,31 @@ test('doctor fails when debug is enabled in production', function () {
     ]);
 
     $this->artisan('agovena:doctor')->assertFailed();
+});
+
+test('the 404 page uses a small icon instead of the full bundled logo', function () {
+    $html = (string) $this->get('/this-page-does-not-exist')->assertNotFound()->getContent();
+
+    expect($html)->toContain('<link rel="icon" href="/vendor/agovena/logo-icon.png" type="image/png">')
+        ->and($html)->not->toContain('<link rel="icon" href="/vendor/agovena/logo.png"')
+        // Header and footer offer the WebP variant; the PNG stays only as the widest candidate.
+        ->and($html)->toContain('srcset="/vendor/agovena/logo-320w.webp 320w, /vendor/agovena/logo.png 512w"')
+        ->and(filesize(public_path('vendor/agovena/logo-icon.png')))->toBeLessThan(16 * 1024);
+
+    $size = getimagesize(public_path('vendor/agovena/logo-icon.png'));
+    expect($size[0] ?? 0)->toBe(ImageVariants::ICON_SIZE)
+        ->and($size['mime'] ?? '')->toBe('image/png')
+        ->and(getimagesize(public_path('vendor/agovena/logo-320w.webp'))[0] ?? 0)->toBe(320);
+});
+
+test('the 404 page uses the store favicon icon like the storefront when one is set', function () {
+    Storage::fake('public');
+    $logo = Storage::disk('public')->putFileAs('branding', UploadedFile::fake()->image('logo.png', 512, 512), 'logo.png');
+    app(SettingsRepository::class)->set('branding', 'logo_path', $logo);
+    app(ImageVariants::class)->generate($logo);
+
+    $this->get('/this-page-does-not-exist')
+        ->assertNotFound()
+        ->assertSee('<link rel="icon" href="/storage/image-variants/branding/logo.png.icon.png">', false)
+        ->assertDontSee('/vendor/agovena/logo', false);
 });

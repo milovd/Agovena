@@ -94,7 +94,9 @@ tar -C "$ROOT" \
 
 # Bundled chrome logo must ship even if a broad exclude ever bites public/vendor.
 mkdir -p "$STAGING/public/vendor/agovena"
-cp -f "$ROOT/public/vendor/agovena/logo.png" "$STAGING/public/vendor/agovena/logo.png"
+for bundled in logo.png logo-icon.png logo-320w.webp; do
+  cp -f "$ROOT/public/vendor/agovena/$bundled" "$STAGING/public/vendor/agovena/$bundled"
+done
 
 mkdir -p "$STAGING/deploy"
 cp -a "$ROOT/deploy/." "$STAGING/deploy/"

@@ -15,6 +15,9 @@ final class StorefrontBrand
 {
     public const BUNDLED_LOGO = 'vendor/agovena/logo.png';
 
+    /** A 64 px PNG of the bundled logo, made like ImageVariants icons, for a favicon without the full logo. */
+    public const BUNDLED_ICON = 'vendor/agovena/logo-icon.png';
+
     public function __construct(
         private readonly SettingsRepository $settings,
         private readonly ImageVariants $variants,
