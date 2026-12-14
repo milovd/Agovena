@@ -242,6 +242,17 @@ if (! Order::query()->where('number', 'E2E-ORDER-DOCS')->exists()) {
     $app->make(IssueInvoiceFromOrder::class)->handle($makeOrder('E2E-ORDER-DOCS', OrderStatus::Paid, true));
 }
 
+// A draft product with a pool of codes for the Digital delivery page. It never shows on the storefront.
+$keysProduct = Product::query()->updateOrCreate(['slug' => 'e2e-keys'], [
+    'name' => 'E2E Keys',
+    'sku' => 'E2E-KEYS',
+    'description' => 'Digital delivery page fixture',
+    'status' => ProductStatus::Draft,
+    'price_amount' => 500,
+    'currency' => 'EUR',
+]);
+$app->make(ProductCapabilityManager::class)->enable($keysProduct, 'digital_secret', ['source' => 'pool']);
+
 // Pending orders the status specs consume (record payment, cancel). Topped up on every run so a rerun
 // against the same database always finds fresh ones.
 foreach (['E2E-PAY', 'E2E-CANCEL'] as $prefix) {
