@@ -210,7 +210,7 @@ final class Index extends Component
     /** @return LengthAwarePaginator<int, Product> */
     private function visibleProducts(): LengthAwarePaginator
     {
-        $query = Product::query()->with('category');
+        $query = Product::query()->with(['category', 'capabilities']);
 
         if ($this->search !== '') {
             $term = '%'.$this->search.'%';

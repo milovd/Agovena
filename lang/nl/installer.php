@@ -157,6 +157,7 @@ return [
         'scheduler' => 'Scheduler-heartbeat',
         'https' => 'HTTPS in productie',
         'install_restore' => 'Installatielock komt overeen met opslagmarker',
+        'unreadable_product_config' => 'Producten met onleesbare capability-config',
         'failed_jobs' => 'Mislukte jobs',
         'queue_outbox_fallback' => 'Fallbackschijf voor de queue-outbox',
         'theme_views' => 'Actief thema bevat alle storefront-views',

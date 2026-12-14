@@ -1038,6 +1038,11 @@ return [
     ],
 
     'products' => [
+        'unreadable_config' => [
+            'badge' => 'Config onleesbaar',
+            'title' => 'Dit product is verborgen in de winkel',
+            'body' => 'Een capability van dit product heeft configuratie die niet meer te lezen is, meestal omdat de APP_KEY is gewijzigd na het opslaan. Klanten krijgen een 404 en het product staat niet in lijsten en zoekresultaten. Vul de capability-instellingen opnieuw in en sla het product op om het te herstellen.',
+        ],
         'title' => 'Producten',
         'lede' => 'Maak, publiceer en beheer producten in de catalogus.',
         'add' => 'Product toevoegen',

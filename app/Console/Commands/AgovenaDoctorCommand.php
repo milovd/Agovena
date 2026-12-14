@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Console\Commands;
 
+use App\Agovena\Catalog\Capabilities\ProductCapabilityRegistry;
 use App\Agovena\Installation\InstallationRequirements;
 use App\Agovena\Installation\InstallationState;
 use App\Agovena\Installation\RequirementCheck;
@@ -176,6 +177,8 @@ final class AgovenaDoctorCommand extends Command
             || str_ends_with($storage, '/tmp')
             || str_contains(strtolower($storage), '/temp/');
 
+        $unreadable = $this->unreadableProductCount();
+
         return [
             new RequirementCheck(
                 id: 'logs_writable',
@@ -190,6 +193,16 @@ final class AgovenaDoctorCommand extends Command
                 passed: $failedJobs === 0,
                 required: false,
                 detail: (string) $failedJobs,
+            ),
+            new RequirementCheck(
+                id: 'unreadable_product_config',
+                label: 'installer.checks.unreadable_product_config',
+                passed: $unreadable === 0,
+                required: false,
+                detail: $unreadable === 0
+                    ? '0 product(s)'
+                    : $unreadable.' product(s) are hidden from the storefront because a capability config cannot be read (usually an APP_KEY change). '
+                        .'Open each one in Admin, fill in the capability settings again and save.',
             ),
             $this->queueOutboxFallbackCheck(),
             new RequirementCheck(
@@ -214,6 +227,15 @@ final class AgovenaDoctorCommand extends Command
                 detail: $storage,
             ),
         ];
+    }
+
+    private function unreadableProductCount(): int
+    {
+        if (! Schema::hasTable('product_capabilities')) {
+            return 0;
+        }
+
+        return count(app(ProductCapabilityRegistry::class)->unreadableProductIds());
     }
 
     private function queueOutboxFallbackCheck(): RequirementCheck

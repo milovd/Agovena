@@ -6,6 +6,7 @@ namespace App\Agovena\Catalog\Capabilities;
 
 use App\Agovena\Modules\ModuleManager;
 use App\Models\Product;
+use App\Models\ProductCapability;
 use Illuminate\Database\Eloquent\Builder;
 use Throwable;
 
@@ -118,6 +119,30 @@ final class ProductCapabilityRegistry
     }
 
     /**
+     * Ids of products with a capability whose stored config cannot be read, for example
+     * after an APP_KEY change. They are not visible on the storefront, the same rule as
+     * productIsVisible(). One query for all products, so listings stay free of N+1.
+     *
+     * @return list<int>
+     */
+    public function unreadableProductIds(): array
+    {
+        $ids = [];
+
+        ProductCapability::query()
+            ->where(static fn (Builder $rows): Builder => $rows->whereNotNull('config_encrypted')->orWhereNotNull('config'))
+            ->select(['id', 'product_id', 'config', 'config_encrypted'])
+            ->lazyById()
+            ->each(static function (ProductCapability $capability) use (&$ids): void {
+                if ($capability->hasCorruptConfig()) {
+                    $ids[$capability->product_id] = $capability->product_id;
+                }
+            });
+
+        return array_values($ids);
+    }
+
+    /**
      * Exclude products carrying a capability that is not currently registered.
      * Provider-specific config availability is checked after hydration.
      *
@@ -126,6 +151,11 @@ final class ProductCapabilityRegistry
      */
     public function constrainToAvailable(Builder $query): Builder
     {
+        $unreadable = $this->unreadableProductIds();
+        if ($unreadable !== []) {
+            $query->whereNotIn($query->getModel()->qualifyColumn('id'), $unreadable);
+        }
+
         $availableKeys = $this->availableKeys();
 
         if ($availableKeys === []) {

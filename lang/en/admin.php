@@ -1038,6 +1038,11 @@ return [
     ],
 
     'products' => [
+        'unreadable_config' => [
+            'badge' => 'Unreadable config',
+            'title' => 'This product is hidden from the storefront',
+            'body' => 'A capability of this product has configuration that can no longer be read, usually because the APP_KEY changed after it was saved. Customers get a 404 for it and it is left out of listings and search. Fill in the capability settings again and save the product to restore it.',
+        ],
         'title' => 'Products',
         'lede' => 'Create, publish, and manage catalog products.',
         'add' => 'Add product',

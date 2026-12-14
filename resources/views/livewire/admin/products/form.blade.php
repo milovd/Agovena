@@ -39,9 +39,14 @@
         </x-slot:actions>
     </x-ag.page-header>
 
+    @if ($mode === 'edit' && $product->hasUnreadableCapabilityConfig())
+        <p class="ag-alert ag-alert--warning" role="alert"><span><strong>{{ __('admin.products.unreadable_config.title') }}.</strong> {{ __('admin.products.unreadable_config.body') }}</span></p>
+    @endif
+
     <x-ag.flash />
 
-    @if (($isOrderable ?? true) === false)
+    {{-- An unreadable config has its own warning above; "visible but cannot be ordered" would contradict it. --}}
+    @if (($isOrderable ?? true) === false && ! ($mode === 'edit' && $product->hasUnreadableCapabilityConfig()))
         <p class="ag-alert ag-alert--warning" role="status">{{ __('admin.products.form.not_orderable') }}</p>
     @endif
 

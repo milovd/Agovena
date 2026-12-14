@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Agovena\Catalog\Capabilities\ProductCapabilityRegistry;
 use App\Agovena\Catalog\ListStorefrontCategories;
 use App\Agovena\Catalog\SuggestStorefrontProducts;
 use App\Http\Resources\Api\V1\CategoryResource;
@@ -16,12 +17,13 @@ use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
 final class CatalogController
 {
-    public function products(Request $request): AnonymousResourceCollection
+    public function products(Request $request, ProductCapabilityRegistry $capabilities): AnonymousResourceCollection
     {
         $query = Product::query()
             ->active()
             ->with(['category', 'images', 'capabilities', 'purchaseOptions.choices'])
             ->orderBy('name');
+        $capabilities->constrainToAvailable($query);
 
         $search = trim((string) $request->query('q', ''));
         if (mb_strlen($search) >= 2) {
@@ -42,11 +44,11 @@ final class CatalogController
         return ProductResource::collection($query->paginate(24));
     }
 
-    public function product(string $slug): ProductResource
+    public function product(string $slug, ProductCapabilityRegistry $capabilities): ProductResource
     {
-        $product = Product::query()
-            ->active()
-            ->where('slug', $slug)
+        $product = $capabilities->constrainToAvailable(
+            Product::query()->active()->where('slug', $slug),
+        )
             ->with(['category', 'images', 'capabilities', 'purchaseOptions.choices'])
             ->firstOrFail();
 
@@ -58,17 +60,17 @@ final class CatalogController
         return CategoryResource::collection($list->handle());
     }
 
-    public function category(string $slug): JsonResponse
+    public function category(string $slug, ProductCapabilityRegistry $capabilities): JsonResponse
     {
         $category = Category::query()
             ->where('is_active', true)
             ->where('slug', $slug)
-            ->withCount(['products' => fn ($q) => $q->active()])
+            ->withCount(['products' => fn ($q) => $capabilities->constrainToAvailable($q->active())])
             ->firstOrFail();
 
-        $products = Product::query()
-            ->active()
-            ->where('category_id', $category->id)
+        $products = $capabilities->constrainToAvailable(
+            Product::query()->active()->where('category_id', $category->id),
+        )
             ->with(['category', 'images', 'capabilities', 'purchaseOptions.choices'])
             ->orderBy('name')
             ->paginate(24);

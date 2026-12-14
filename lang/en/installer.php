@@ -157,6 +157,7 @@ return [
         'scheduler' => 'Scheduler heartbeat',
         'https' => 'HTTPS in production',
         'install_restore' => 'Install lock matches storage marker',
+        'unreadable_product_config' => 'Products with unreadable capability config',
         'failed_jobs' => 'Failed jobs',
         'queue_outbox_fallback' => 'Queue outbox fallback disk',
         'theme_views' => 'Active Theme ships every storefront view',

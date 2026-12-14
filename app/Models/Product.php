@@ -216,6 +216,19 @@ class Product extends Model
         return $this->hasMany(ProductCurrencyPrice::class);
     }
 
+    /**
+     * True when a capability's stored config cannot be read (for example after an APP_KEY
+     * change). The storefront hides such a product; Admin flags it.
+     */
+    public function hasUnreadableCapabilityConfig(): bool
+    {
+        $this->loadMissing('capabilities');
+
+        return $this->capabilities->contains(
+            static fn (ProductCapability $row): bool => $row->hasCorruptConfig(),
+        );
+    }
+
     public function hasCapability(string $capability): bool
     {
         if ($this->relationLoaded('capabilities')) {

@@ -144,6 +144,9 @@
                                             {{ $product->slug }}
                                         @endif
                                     </span>
+                                    @if ($product->hasUnreadableCapabilityConfig())
+                                        <span class="ag-table__flag"><x-ag.badge variant="warning" title="{{ __('admin.products.unreadable_config.body') }}">{{ __('admin.products.unreadable_config.badge') }}</x-ag.badge></span>
+                                    @endif
                                     <span class="ag-table__mobile-meta">
                                         {{ \App\Support\MoneyFormatter::formatProduct($product) ?? \App\Support\MoneyFormatter::format($product->price_amount, $product->currency) }}
                                         <x-ag.badge :variant="$product->status->value === 'active' ? 'success' : 'muted'">{{ $product->status->value === 'active' ? __('common.active') : __('common.draft') }}</x-ag.badge>

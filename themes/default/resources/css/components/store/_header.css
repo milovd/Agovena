@@ -156,6 +156,7 @@
   width: 100%;
   height: 2.5rem;
   min-height: 2.5rem;
+  --theme-autofill-bg: var(--theme-color-surface-muted);
   background: var(--theme-color-surface-muted);
   border: 1px solid transparent;
   border-radius: var(--theme-radius);
@@ -257,15 +258,6 @@
   outline: none;
   box-shadow: none;
   border: 0;
-}
-
-.store-header__search-input:-webkit-autofill,
-.store-header__search-input:-webkit-autofill:hover,
-.store-header__search-input:-webkit-autofill:focus {
-  -webkit-text-fill-color: var(--theme-color-text);
-  caret-color: var(--theme-color-text);
-  box-shadow: 0 0 0 1000px var(--theme-color-surface-muted) inset;
-  transition: background-color 99999s ease-out;
 }
 
 .store-header__search-submit {

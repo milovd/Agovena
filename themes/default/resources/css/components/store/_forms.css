@@ -158,13 +158,44 @@ select.store-input::-ms-expand {
   box-shadow: var(--theme-focus);
 }
 
-.store-input:-webkit-autofill,
-.store-input:-webkit-autofill:hover,
-.store-input:-webkit-autofill:focus {
+/*
+ * Autofill: the browser paints its own tinted rectangle over a filled field. Every storefront
+ * field keeps the surface it sits on instead. A field on another surface than the page sets
+ * --theme-autofill-bg on itself or its container (header search, domain bar).
+ * !important because several fields reset box-shadow with a more specific selector (mobile header search).
+ * Two rules because a selector list is dropped whole when one browser lacks a selector.
+ */
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus,
+input:-webkit-autofill:active,
+textarea:-webkit-autofill,
+select:-webkit-autofill {
   -webkit-text-fill-color: var(--theme-color-text);
   caret-color: var(--theme-color-text);
-  box-shadow: 0 0 0 1000px var(--theme-color-surface) inset;
+  box-shadow: 0 0 0 1000px var(--theme-autofill-bg, var(--theme-color-surface)) inset !important;
   transition: background-color 99999s ease-out;
+}
+
+input:autofill,
+input:autofill:hover,
+input:autofill:focus,
+input:autofill:active,
+textarea:autofill,
+select:autofill {
+  -webkit-text-fill-color: var(--theme-color-text);
+  caret-color: var(--theme-color-text);
+  box-shadow: 0 0 0 1000px var(--theme-autofill-bg, var(--theme-color-surface)) inset !important;
+  transition: background-color 99999s ease-out;
+}
+
+/* Keep the focus ring on bordered fields: the inset layer must not replace it. */
+.store-input:-webkit-autofill:focus {
+  box-shadow: 0 0 0 1000px var(--theme-autofill-bg, var(--theme-color-surface)) inset, var(--theme-focus) !important;
+}
+
+.store-input:autofill:focus {
+  box-shadow: 0 0 0 1000px var(--theme-autofill-bg, var(--theme-color-surface)) inset, var(--theme-focus) !important;
 }
 
 [data-theme="dark"] select.store-input {
