@@ -594,6 +594,22 @@ body {
   max-width: none;
 }
 
+/*
+ * Content width per page type, chosen from the page root the Livewire view renders.
+ * - Forms and settings keep --ag-content-max so field lines stay readable (default above).
+ * - Lists, tables and the dashboard use --ag-content-max-wide.
+ * - Workspaces with a preview or canvas (theme editor, invoice design, page editor) fill the screen.
+ */
+.admin-content:has(> .ag-list-page),
+.admin-content:has(> .admin-dashboard) {
+  max-width: var(--ag-content-max-wide);
+}
+
+.admin-content:has(> .theme-editor),
+.admin-content:has(> .admin-page--page-form) {
+  max-width: none;
+}
+
 .admin-page {
   display: flex;
   flex-direction: column;

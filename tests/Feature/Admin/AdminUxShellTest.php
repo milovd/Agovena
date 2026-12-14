@@ -656,3 +656,20 @@ test('admin product pagination uses sized icons not unbounded svg chevrons', fun
     expect(preg_match_all('/<svg[^>]*class="w-5 h-5"/', $html))->toBe(0)
         ->and(preg_match_all('/ag-pagination__icon"[^>]*width="16"/', $html))->toBeGreaterThan(0);
 });
+
+test('admin content width follows the page type through tokens and a page-root modifier', function () {
+    $shell = file_get_contents(resource_path('css/admin/components/_admin-shell.css'));
+    $tokens = file_get_contents(resource_path('css/admin/settings/_tokens.css'));
+    $dashboard = file_get_contents(resource_path('css/admin/screens/_dashboard.css'));
+
+    expect($tokens)->toContain('--ag-content-max: 80rem;')
+        ->and($tokens)->toContain('--ag-content-max-wide: 112rem;')
+        // Forms and settings keep the readable default width.
+        ->and($shell)->toMatch('/\.admin-content \{[^}]*max-width: var\(--ag-content-max\)/s')
+        // Lists and the dashboard use the wide cap.
+        ->and($shell)->toMatch('/\.admin-content:has\(> \.ag-list-page\),\s*\.admin-content:has\(> \.admin-dashboard\) \{[^}]*max-width: var\(--ag-content-max-wide\)/s')
+        // Workspaces with a preview or canvas fill the screen.
+        ->and($shell)->toMatch('/\.admin-content:has\(> \.theme-editor\),\s*\.admin-content:has\(> \.admin-page--page-form\) \{[^}]*max-width: none/s')
+        // The dashboard stylesheet no longer overrides the cap with its own max-width.
+        ->and($dashboard)->not->toMatch('/\.admin-content:has\(> \.admin-dashboard\)\s*\{[^}]*max-width/s');
+});

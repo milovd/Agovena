@@ -371,7 +371,6 @@ a.ag-dashboard-list__title:focus-visible {
 @media (min-width: 1101px) {
   /* Keep the shell inline padding so content starts under the breadcrumb. */
   .admin-content:has(> .admin-dashboard) {
-    max-width: none;
     padding-block: var(--ag-space-7);
   }
 
