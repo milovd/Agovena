@@ -6,5 +6,8 @@ includes:
 parameters:
     paths:
         - app
+    # Optional Module classes named by the demo seeder, only used when the Modules are not on disk.
+    bootstrapFiles:
+        - tests/PHPStan/optional-module-stubs.php
     level: 8
     tmpDir: .phpstan.cache
