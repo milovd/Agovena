@@ -407,7 +407,7 @@ test('the row costs four grouped queries and does not grow with the data', funct
         $log = collect(DB::getQueryLog());
         DB::disableQueryLog();
 
-        return $log->filter(fn (array $q): bool => preg_match('/from "(payments|orders|customers|products)"/', $q['query']) === 1
+        return $log->filter(fn (array $q): bool => preg_match('/from ["`](payments|orders|customers|products)["`]/', $q['query']) === 1
             && ! str_contains($q['query'], 'exists'))->count();
     };
 
