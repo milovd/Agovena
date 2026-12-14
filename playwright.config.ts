@@ -38,7 +38,18 @@ export default defineConfig({
             // Admin specs share one seeded database and use their own account, so they can run in parallel.
             name: 'chromium-admin',
             testMatch: /admin-.*\.spec/,
+            // Specs that close the whole store run on their own, after this project (see below).
+            testIgnore: /admin-exclusive-.*\.spec/,
             dependencies: ['admin-setup'],
+            use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } },
+        },
+        {
+            // Specs that change something every other spec would notice, such as maintenance mode, which
+            // closes the storefront for everyone. They start when the parallel Admin specs are done.
+            name: 'chromium-admin-exclusive',
+            testMatch: /admin-exclusive-.*\.spec/,
+            dependencies: ['chromium-admin'],
+            workers: 1,
             use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } },
         },
         {

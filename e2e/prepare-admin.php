@@ -83,12 +83,15 @@ $makeRole = function (string $name, array $permissions): Role {
 
 $makeRole('e2e-customer-viewer', ['customers.view']);
 $makeRole('e2e-customer-manager', ['customers.view', 'customers.manage']);
+// A staff role that holds no permission at all: it may sign in, but every Admin page has to refuse it.
+$makeRole('e2e-no-access', []);
 
 // One owner per spec file: a TOTP code is accepted once per secret, so specs that log in must not share an account.
-foreach (['auth', 'orders', 'billing', 'products', 'customers', 'packages', 'settings', 'pages', 'a11y'] as $key) {
+foreach (['auth', 'orders', 'billing', 'products', 'customers', 'packages', 'settings', 'pages', 'a11y', 'system', 'backups', 'catalog', 'access', 'support', 'appearance', 'documents', 'modules', 'data', 'crawl', 'maintenance'] as $key) {
     $makeIdentity('owner-'.$key, 'E2E Owner '.ucfirst($key), ['owner']);
 }
 $makeIdentity('owner-target', 'E2E Protected Owner', ['owner']);
+$makeIdentity('staff-empty', 'E2E Staff Without Permissions', ['e2e-no-access']);
 $makeIdentity('staff-viewer', 'E2E Staff Viewer', ['e2e-customer-viewer']);
 $makeIdentity('staff-manager', 'E2E Staff Manager', ['e2e-customer-manager']);
 $makeIdentity('member', 'E2E Member', null, twoFactor: false);

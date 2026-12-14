@@ -2,7 +2,7 @@ import { createHmac } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { test as base, type Locator, type Page } from '@playwright/test';
+import { expect, test as base, type Locator, type Page } from '@playwright/test';
 import { chooseEssentialCookies } from './helpers';
 
 /**
@@ -25,6 +25,18 @@ export type IdentityKey =
     | 'owner-pages'
     | 'owner-a11y'
     | 'owner-target'
+    | 'owner-system'
+    | 'owner-backups'
+    | 'owner-catalog'
+    | 'owner-access'
+    | 'owner-support'
+    | 'owner-appearance'
+    | 'owner-documents'
+    | 'owner-modules'
+    | 'owner-data'
+    | 'owner-crawl'
+    | 'owner-maintenance'
+    | 'staff-empty'
     | 'staff-viewer'
     | 'staff-manager'
     | 'member';
@@ -138,6 +150,18 @@ export const SESSION_KEYS: IdentityKey[] = [
     'owner-settings',
     'owner-pages',
     'owner-a11y',
+    'owner-system',
+    'owner-backups',
+    'owner-catalog',
+    'owner-access',
+    'owner-support',
+    'owner-appearance',
+    'owner-documents',
+    'owner-modules',
+    'owner-data',
+    'owner-crawl',
+    'owner-maintenance',
+    'staff-empty',
     'staff-viewer',
     'staff-manager',
 ];
@@ -157,6 +181,33 @@ export function adminTest(key: IdentityKey) {
         storageState: async ({}, use) => {
             await use(sessionPath(key));
         },
+    });
+}
+
+/**
+ * Like `adminTest`, and the test also fails when the browser logs a console error or an uncaught
+ * page error. A page that loads but throws in its scripts is not working, so every spec that claims
+ * a page is usable runs under this guard. A test that provokes an error on purpose (a refused
+ * request, for example) uses `adminTest` instead.
+ */
+export function guardedAdminTest(key: IdentityKey) {
+    return adminTest(key).extend<{ consoleGuard: void }>({
+        consoleGuard: [
+            async ({ page }, use) => {
+                const problems: string[] = [];
+                page.on('console', message => {
+                    if (message.type() === 'error') {
+                        problems.push(`console: ${message.text()} (${message.location().url})`);
+                    }
+                });
+                page.on('pageerror', error => problems.push(`pageerror: ${error.message}`));
+
+                await use();
+
+                expect(problems, 'The browser logged errors').toEqual([]);
+            },
+            { auto: true },
+        ],
     });
 }
 
@@ -190,4 +241,22 @@ export async function confirmPasswordIfAsked(page: Page, password: string, done:
         await dialog.getByLabel('Password').fill(password);
         await dialog.locator('button[type=submit]').click();
     }
+}
+
+/**
+ * Click something guarded by Livewire's `wire:confirm`, which opens the browser's own confirm dialog.
+ * Playwright dismisses dialogs nobody listens for, so the handler is registered before the click. It
+ * returns the message the page asked, so a spec can check the right question was shown.
+ */
+export async function answerConfirm(page: Page, accept: boolean, action: () => Promise<unknown>): Promise<string> {
+    const asked = new Promise<string>(resolve => {
+        page.once('dialog', dialog => {
+            const message = dialog.message();
+            void (accept ? dialog.accept() : dialog.dismiss()).then(() => resolve(message));
+        });
+    });
+
+    await action();
+
+    return asked;
 }

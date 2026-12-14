@@ -1,0 +1,116 @@
+import { expect } from '@playwright/test';
+import { answerConfirm, confirmPasswordIfAsked, guardedAdminTest, identity, livewireUpdate } from './admin';
+
+const test = guardedAdminTest('owner-system');
+
+test('an outbound webhook is added, switched off and on, and deleted without its secret showing', async ({ page }) => {
+    const name = `E2E hook ${Date.now().toString(36)}`;
+    const secret = `whsec-e2e-${Date.now().toString(36)}-never-shown`;
+
+    await page.goto('/admin/webhooks');
+    await expect(page.getByRole('heading', { name: 'Outbound webhooks', level: 1 })).toBeVisible();
+    await page.getByRole('button', { name: 'Add webhook' }).click();
+
+    const form = page.getByRole('form', { name: 'Add webhook' });
+    await form.getByLabel('Name', { exact: true }).fill(name);
+
+    // Plain HTTP and private addresses are refused before anything is saved. The endpoint is a public
+    // address literal (no DNS lookup, no request is ever sent) and only listens for refunds, which no other spec records.
+    await form.getByLabel('HTTPS endpoint').fill('http://127.0.0.1/hook');
+    await form.getByLabel('Signing secret').fill(secret);
+    // Every event is selected by default. Only refunds stay on, which no other spec records.
+    for (const event of ['order.created', 'order.paid', 'order.cancelled', 'payment.recorded', 'credit_note.issued']) {
+        await form.getByRole('checkbox', { name: event }).uncheck();
+    }
+    await expect(form.getByRole('checkbox', { name: 'refund.recorded' })).toBeChecked();
+    await form.getByRole('button', { name: 'Save' }).click();
+    await expect(form.getByRole('alert').first()).toBeVisible();
+    await expect(page.getByRole('row', { name: new RegExp(name) })).toHaveCount(0);
+
+    await form.getByLabel('HTTPS endpoint').fill('https://[2606:4700:4700::1111]/agovena-e2e');
+    await form.getByRole('button', { name: 'Save' }).click();
+
+    const endpoints = page.getByRole('region', { name: 'Endpoints' });
+    const row = endpoints.getByRole('row', { name: new RegExp(name) });
+    await expect(row).toBeVisible();
+    await expect(row.getByText('https://[2606:4700:4700::1111]')).toBeVisible();
+    await expect(row.getByText('refund.recorded')).toBeVisible();
+    await expect(row.getByText('Active', { exact: true })).toBeVisible();
+
+    // The list never shows the path of the URL or the secret.
+    await expect(page.locator('#main')).not.toContainText(secret);
+    await expect(page.locator('#main')).not.toContainText('agovena-e2e');
+
+    await row.getByRole('button', { name: `Disable: ${name}` }).click();
+    await expect(row.getByText('Disabled', { exact: true })).toBeVisible();
+    await row.getByRole('button', { name: `Enable: ${name}` }).click();
+    await expect(row.getByText('Active', { exact: true })).toBeVisible();
+
+    const question = await answerConfirm(page, true, () => row.getByRole('button', { name: `Delete: ${name}` }).click());
+    expect(question).toContain('Delete');
+    await expect(endpoints.getByRole('row', { name: new RegExp(name) })).toHaveCount(0);
+});
+
+test('an API token is created behind a password check, shows its secret once and is revoked', async ({ page }) => {
+    const name = `E2E token ${Date.now().toString(36)}`;
+
+    await page.goto('/admin/api-tokens');
+    await expect(page.getByRole('heading', { name: 'API tokens', level: 1 })).toBeVisible();
+    await page.getByRole('button', { name: 'Add token' }).click();
+
+    await page.getByLabel('Name', { exact: true }).fill(name);
+    // The access grid syncs to the server with a Livewire update. Create the token only after it has landed.
+    const readOrders = page.getByRole('region', { name: 'Commerce' }).getByRole('checkbox', { name: 'Read access to Orders' });
+    await livewireUpdate(page, () => readOrders.click());
+    await expect(readOrders).toHaveAttribute('aria-checked', 'true');
+
+    const secret = page.locator('#main pre code');
+    await page.getByRole('button', { name: 'Create token' }).click();
+    await confirmPasswordIfAsked(page, identity('owner-system').password, secret);
+
+    // The plain secret is shown once, right after creating the token.
+    await expect(secret).toHaveText(/^\d+\|.{20,}/);
+    const token = (await secret.textContent()) ?? '';
+
+    const tokens = page.getByRole('region', { name: 'Active tokens' });
+    const row = tokens.getByRole('row', { name: new RegExp(name) });
+    await expect(row).toBeVisible();
+    await expect(row).not.toContainText(token);
+
+    await page.reload();
+    await expect(page.locator('#main pre code')).toHaveCount(0);
+    await expect(page.locator('#main')).not.toContainText(token);
+
+    await livewireUpdate(page, () => page.getByRole('searchbox', { name: 'Search API tokens' }).fill(name));
+    await row.getByRole('button', { name: 'Actions' }).click();
+    const question = await answerConfirm(page, true, () => page.getByRole('menuitem', { name: /Revoke/ }).click());
+    expect(question).toMatch(/revoke/i);
+    await expect(page.getByRole('row', { name: new RegExp(name) })).toHaveCount(0);
+});
+
+test('cron statistics shows the scheduler state, the activity range and the crontab line', async ({ page }) => {
+    await page.goto('/admin/cron-statistics');
+    await expect(page.getByRole('heading', { name: 'Cron statistics', level: 1 })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Scheduled tasks', level: 2 })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Crontab setup', level: 2 })).toBeVisible();
+
+    const range = page.getByLabel('Chart range');
+    await livewireUpdate(page, () => range.selectOption({ label: 'Last 30 days' }));
+    await expect(range.locator('option:checked')).toHaveText('Last 30 days');
+    await expect(page.getByRole('heading', { name: 'Cron activity', level: 2 })).toBeVisible();
+});
+
+test('failed jobs shows its empty state and the updates page reports version, database and queue', async ({ page }) => {
+    await page.goto('/admin/failed-jobs');
+    await expect(page.getByRole('heading', { name: 'Failed jobs', level: 1 })).toBeVisible();
+    await expect(page.getByText('No failed jobs')).toBeVisible();
+
+    await page.goto('/admin/updates');
+    await expect(page.getByRole('heading', { name: 'Updates', level: 1 })).toBeVisible();
+    const operations = page.getByRole('region', { name: 'Operations' });
+    await expect(operations.getByText('Agovena version')).toBeVisible();
+    await expect(operations.getByText('Database', { exact: true })).toBeVisible();
+    await expect(operations.getByText('Up to date')).toBeVisible();
+    await expect(operations.getByText('Failed jobs')).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Provider connections' })).toBeVisible();
+});
