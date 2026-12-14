@@ -4,16 +4,19 @@ declare(strict_types=1);
 
 namespace App\Console\Commands;
 
+use App\Agovena\Extensions\Compatibility\LegacyExtensionContributions;
 use App\Agovena\Extensions\ExtensionManager;
 use App\Agovena\Extensions\ExtensionSettingsRepository;
 use App\Agovena\Operations\ProviderHealthSummary;
+use Closure;
 use Illuminate\Console\Command;
+use Throwable;
 
 final class AgovenaVerifyProvidersCommand extends Command
 {
     protected $signature = 'agovena:verify-providers
                             {extension? : Optional Extension id (e.g. mollie)}
-                            {--sandbox : Refuse Mollie live_ API keys; connection check only}';
+                            {--sandbox : Refuse live credentials where the Extension can detect them (Mollie live_ API keys); connection check only}';
 
     protected $description = 'Run enabled Extension health checks without creating payments, shipments, or servers';
 
@@ -23,10 +26,14 @@ final class AgovenaVerifyProvidersCommand extends Command
         $filter = is_string($filter) && $filter !== '' ? $filter : null;
         $sandbox = (bool) $this->option('sandbox');
 
+        $guards = $sandbox ? $this->sandboxGuards($extensions, $settings, $filter) : [];
+
         $this->info('Agovena provider connection checks');
         $this->comment('This only tests connectivity and credentials. It does not place live charges or create remote resources.');
         if ($sandbox) {
-            $this->comment('Sandbox mode: Mollie live_ API keys are refused. Transactional sandbox verification remains a separate operator checklist.');
+            $this->comment($guards === []
+                ? 'Sandbox mode: no enabled Extension can detect live credentials, so this is a connection check only.'
+                : 'Sandbox mode: live credentials are refused for '.implode(', ', array_keys($guards)).'. Transactional sandbox verification remains a separate operator checklist.');
         }
         $this->newLine();
 
@@ -36,13 +43,21 @@ final class AgovenaVerifyProvidersCommand extends Command
             return self::FAILURE;
         }
 
-        if ($sandbox && ($filter === null || $filter === 'mollie')) {
-            $blocked = $this->refuseLiveMollieKey($settings, $filter === 'mollie' || $extensions->isEnabled('mollie'));
-            if ($blocked !== null) {
-                $this->error($blocked);
-
-                return self::FAILURE;
+        $refused = false;
+        foreach ($guards as $name => $guard) {
+            try {
+                $reason = $guard();
+            } catch (Throwable) {
+                // Fail closed: a guard that cannot tell may be looking at live credentials.
+                $reason = "Sandbox mode could not check the {$name} credentials, so they are refused.";
             }
+            if ($reason !== null) {
+                $this->error($reason);
+                $refused = true;
+            }
+        }
+        if ($refused) {
+            return self::FAILURE;
         }
 
         $rows = $summary->rows();
@@ -88,22 +103,27 @@ final class AgovenaVerifyProvidersCommand extends Command
         return self::SUCCESS;
     }
 
-    private function refuseLiveMollieKey(ExtensionSettingsRepository $settings, bool $checkMollie): ?string
+    /**
+     * The sandbox guards of the enabled Extensions, by Extension name. An Extension registers its
+     * own guard; Core keeps one for Extension releases that predate the guard.
+     *
+     * @return array<string, Closure(): ?string>
+     */
+    private function sandboxGuards(ExtensionManager $extensions, ExtensionSettingsRepository $settings, ?string $filter): array
     {
-        if (! $checkMollie) {
-            return null;
+        $legacy = LegacyExtensionContributions::sandboxGuards($settings);
+        $guards = [];
+        foreach ($extensions->discover() as $manifest) {
+            if (($filter !== null && $manifest->id !== $filter) || ! $extensions->isEnabled($manifest->id)) {
+                continue;
+            }
+
+            $guard = $extensions->context($manifest->id)?->sandboxGuardCallback() ?? $legacy[$manifest->id] ?? null;
+            if ($guard !== null) {
+                $guards[$manifest->name] = $guard;
+            }
         }
 
-        $env = getenv('AGOVENA_EXT_MOLLIE_API_KEY');
-        $key = is_string($env) && $env !== '' ? $env : $settings->get('mollie', 'api_key');
-        if (! is_string($key) || $key === '') {
-            return null;
-        }
-
-        if (str_starts_with($key, 'live_')) {
-            return 'Sandbox mode refuses Mollie live_ API keys. Use a test_ key via Admin → Extensions → Mollie (api_key) or AGOVENA_EXT_MOLLIE_API_KEY.';
-        }
-
-        return null;
+        return $guards;
     }
 }

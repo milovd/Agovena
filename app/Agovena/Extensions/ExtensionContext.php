@@ -30,6 +30,9 @@ final class ExtensionContext
     /** @var (Closure(): HealthResult)|null */
     private $healthCallback = null;
 
+    /** @var (Closure(): ?string)|null */
+    private $sandboxGuardCallback = null;
+
     public function __construct(
         private readonly string $extensionId,
         private readonly AdminRegistrar $admin,
@@ -108,6 +111,26 @@ final class ExtensionContext
     public function healthCallback(): ?Closure
     {
         return $this->healthCallback;
+    }
+
+    /**
+     * Lets `agovena:verify-providers --sandbox` refuse this Extension's live credentials. The
+     * callback returns why the configured credentials are live (production) ones, or null
+     * when they are test credentials or not set. It must not call the provider.
+     *
+     * @param  Closure(): ?string  $callback
+     */
+    public function sandboxGuard(Closure $callback): void
+    {
+        $this->sandboxGuardCallback = $callback;
+    }
+
+    /**
+     * @return (Closure(): ?string)|null
+     */
+    public function sandboxGuardCallback(): ?Closure
+    {
+        return $this->sandboxGuardCallback;
     }
 
     public function getSetting(string $key, mixed $default = null): mixed
