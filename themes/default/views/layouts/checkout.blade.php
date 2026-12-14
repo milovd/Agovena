@@ -34,9 +34,13 @@
         $accent = $config?->string('colors.accent', '#155EEF') ?? '#155EEF';
         $accentHover = $config?->string('colors.accent_hover', '#1249C7') ?? '#1249C7';
         $surface = $config?->string('colors.surface', '#ffffff') ?? '#ffffff';
-        $bg = $config?->string('colors.background', '#f4f6fa') ?? '#f4f6fa';
+        $bg = $config?->string('colors.background', '#f3f7fe') ?? '#f3f7fe';
+        // An unchanged default background follows the brand colour (light tint over the surface); a merchant's own colour is used as is.
+        $bgCss = in_array(strtolower($bg), ['#f4f6fa', '#f3f7fe'], true)
+            ? 'color-mix(in srgb, '.$accent.' 5%, '.$surface.')'
+            : $bg;
         $text = $config?->string('colors.text', '#0f172a') ?? '#0f172a';
-        $textMuted = $config?->string('colors.text_muted', '#64748b') ?? '#64748b';
+        $textMuted = $config?->string('colors.text_muted', '#576780') ?? '#576780';
         $border = $config?->string('colors.border', '#e2e8f0') ?? '#e2e8f0';
         $borderStrong = $config?->string('colors.border_strong', '#cbd5e1') ?? '#cbd5e1';
         $darkAccent = $config?->string('colors.dark_accent', '#60a5fa') ?? '#60a5fa';
@@ -53,7 +57,7 @@
             --theme-custom-light-accent: {{ $accent }};
             --theme-custom-light-accent-hover: {{ $accentHover }};
             --theme-custom-light-surface: {{ $surface }};
-            --theme-custom-light-background: {{ $bg }};
+            --theme-custom-light-background: {{ $bgCss }};
             --theme-custom-light-text: {{ $text }};
             --theme-custom-light-text-muted: {{ $textMuted }};
             --theme-custom-light-border: {{ $border }};
@@ -76,7 +80,7 @@
         :root:not([data-theme="dark"]),
         [data-theme="light"] {
             --theme-color-surface: {{ $surface }};
-            --theme-color-bg: {{ $bg }};
+            --theme-color-bg: {{ $bgCss }};
             --theme-color-text: {{ $text }};
             --theme-color-text-muted: {{ $textMuted }};
             --theme-color-border: {{ $border }};

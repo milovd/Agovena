@@ -10,7 +10,7 @@
 }
 
 .store-header {
-  background: var(--theme-color-surface);
+  background: var(--theme-color-header-bg, var(--theme-color-surface));
   border-bottom: 1px solid var(--theme-color-border);
 }
 

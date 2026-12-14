@@ -3,7 +3,7 @@
 .store-footer {
   margin-top: auto;
   border-top: 1px solid var(--theme-color-border);
-  background: color-mix(in srgb, var(--theme-color-surface-muted) 55%, var(--theme-color-surface));
+  background: var(--theme-color-footer-bg, color-mix(in srgb, var(--theme-color-surface-muted) 55%, var(--theme-color-surface)));
 }
 
 .store-footer__inner {

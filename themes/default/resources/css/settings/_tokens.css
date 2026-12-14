@@ -1,12 +1,15 @@
 :root {
   /* Agovena Default Theme - cool commerce neutrals + product blue */
   --theme-color-surface: var(--theme-custom-light-surface, #ffffff);
-  --theme-color-bg: var(--theme-custom-light-background, #f4f6fa);
-  --theme-color-bg-accent: #eef2f7;
-  --theme-color-surface-muted: #eef2f7;
+  --theme-color-bg: var(--theme-custom-light-background, #f3f7fe);
+  /* Light mode is one brand-tinted family: page, header, footer and fields are steps of the page colour and the accent. */
+  --theme-color-bg-accent: color-mix(in srgb, var(--theme-color-accent) 8%, var(--theme-color-surface));
+  --theme-color-surface-muted: color-mix(in srgb, var(--theme-color-accent) 8%, var(--theme-color-surface));
+  --theme-color-header-bg: color-mix(in srgb, var(--theme-color-surface) 55%, var(--theme-color-bg));
+  --theme-color-footer-bg: color-mix(in srgb, var(--theme-color-accent) 3%, var(--theme-color-bg));
   --theme-color-ink: var(--theme-custom-light-text, #0f172a);
   --theme-color-text: var(--theme-custom-light-text, #0f172a);
-  --theme-color-text-muted: #64748b;
+  --theme-color-text-muted: #576780;
   --theme-color-border: #e2e8f0;
   --theme-color-border-strong: #cbd5e1;
   --theme-color-accent: var(--theme-custom-light-accent, #155eef);
@@ -57,6 +60,8 @@
   --theme-color-bg-accent: var(--theme-custom-dark-surface, #111827);
   --theme-color-surface: var(--theme-custom-dark-surface, #111827);
   --theme-color-surface-muted: var(--theme-custom-dark-surface-muted, #1f2937);
+  --theme-color-header-bg: var(--theme-color-surface);
+  --theme-color-footer-bg: color-mix(in srgb, var(--theme-color-surface-muted) 55%, var(--theme-color-surface));
   --theme-color-ink: var(--theme-custom-dark-text, #f8fafc);
   --theme-color-text: var(--theme-custom-dark-text, #f8fafc);
   --theme-color-text-muted: var(--theme-custom-dark-text-muted, #94a3b8);
