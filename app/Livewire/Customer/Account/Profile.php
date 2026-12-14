@@ -16,6 +16,7 @@ use App\Models\Customer;
 use App\Models\User;
 use Illuminate\Contracts\View\View;
 use Illuminate\Validation\Rules\Password;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -33,6 +34,13 @@ final class Profile extends Component
     public string $password = '';
 
     public string $password_confirmation = '';
+
+    /**
+     * Confirmation shown in the password card. A session flash would not show: the layout
+     * that renders flashes is not part of a Livewire update.
+     */
+    #[Locked]
+    public string $passwordStatus = '';
 
     /** @var array<string, mixed> */
     public array $propertyValues = [];
@@ -101,6 +109,7 @@ final class Profile extends Component
 
     public function changePassword(ChangeCustomerPassword $changePassword, ManageUserSessions $sessions): void
     {
+        $this->passwordStatus = '';
         $data = $this->validate([
             'current_password' => ['required', 'string'],
             'password' => ['required', 'string', 'confirmed', Password::defaults()],
@@ -108,7 +117,7 @@ final class Profile extends Component
 
         /** @var Customer $customer */
         $customer = authenticated_customer();
-        $changePassword->handle($customer, $data['current_password'], $data['password']);
+        $revokedTokens = $changePassword->handle($customer, $data['current_password'], $data['password']);
         $user = $customer->user?->fresh();
         if ($user instanceof User) {
             $sessions->keepCurrentAfterPasswordChange($user);
@@ -116,7 +125,9 @@ final class Profile extends Component
 
         $this->reset(['current_password', 'password', 'password_confirmation']);
 
-        session()->flash('status', __('customer.profile.password_changed'));
+        $this->passwordStatus = $revokedTokens > 0
+            ? trans_choice('customer.profile.password_changed_tokens_revoked', $revokedTokens, ['count' => $revokedTokens])
+            : __('customer.profile.password_changed');
     }
 
     public function exportData(ExportCustomerData $export): StreamedResponse

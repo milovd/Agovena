@@ -63,6 +63,9 @@
                     <x-ag.card.description>{{ __('customer.profile.password_lede') }}</x-ag.card.description>
                 </x-ag.card.header>
                 <x-ag.card.content>
+                    @if ($passwordStatus !== '')
+                        <p class="store-flash" role="status">{{ $passwordStatus }}</p>
+                    @endif
                     <form class="store-auth__form" wire:submit="changePassword">
                         <div class="store-field">
                             <label class="store-label" for="current-password">{{ __('customer.profile.current_password') }}</label>

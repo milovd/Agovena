@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Livewire\Customer\Auth;
 
+use App\Agovena\Auth\ManageUserSessions;
+use App\Agovena\Auth\RevokeApiTokens;
 use App\Agovena\Theme\ThemeManager;
 use App\Models\User;
 use Illuminate\Auth\Events\PasswordReset;
@@ -37,7 +39,7 @@ final class ResetPassword extends Component
         $this->email = (string) request()->query('email', '');
     }
 
-    public function resetPassword(): void
+    public function resetPassword(RevokeApiTokens $tokens, ManageUserSessions $sessions): void
     {
         $this->validate([
             'token' => ['required', 'string'],
@@ -52,11 +54,16 @@ final class ResetPassword extends Component
                 'password_confirmation' => $this->password_confirmation,
                 'token' => $this->token,
             ],
-            function (User $user, string $password): void {
+            function (User $user, string $password) use ($tokens, $sessions): void {
                 $user->forceFill([
                     'password' => $password,
                     'remember_token' => Str::random(60),
                 ])->save();
+                // A reset often means the old password was lost or leaked, so every token
+                // and session of the account ends: sessions on every driver through the new
+                // password hash, and here also as rows when they live in the database.
+                $tokens->afterPasswordChange($user);
+                $sessions->revokeAll($user);
 
                 event(new PasswordReset($user));
             },
