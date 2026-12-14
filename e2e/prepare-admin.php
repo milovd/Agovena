@@ -12,25 +12,37 @@ declare(strict_types=1);
  * no credential is committed.
  */
 
+use Agovena\Modules\Events\Models\Event;
+use Agovena\Modules\Provisioning\Models\ServiceInstance;
 use Agovena\Modules\Provisioning\ProvisioningService;
 use App\Agovena\Auth\TotpTwoFactor;
 use App\Agovena\Auth\TwoFactorThrottle;
-use App\Agovena\Extensions\ExtensionManager;
-use App\Agovena\Extensions\ExtensionSettingsRepository;
 use App\Agovena\Availability\InventoryService;
 use App\Agovena\Catalog\Capabilities\ProductCapabilityManager;
+use App\Agovena\Extensions\ExtensionManager;
+use App\Agovena\Extensions\ExtensionSettingsRepository;
+use App\Agovena\Invoices\IssueCreditNote;
+use App\Agovena\Invoices\IssueDebitNote;
 use App\Agovena\Invoices\IssueInvoiceFromOrder;
+use App\Agovena\Permissions\SyncRegisteredPermissions;
+use App\Agovena\Recurring\Models\Subscription;
 use App\Agovena\Recurring\SubscriptionService;
 use App\Agovena\Support\CreateTicket;
-use App\Agovena\Permissions\SyncRegisteredPermissions;
 use App\Enums\OrderStatus;
 use App\Enums\PaymentStatus;
 use App\Enums\ProductStatus;
+use App\Models\AuditLog;
+use App\Models\CreditNote;
 use App\Models\Customer;
+use App\Models\DebitNote;
+use App\Models\EmailLog;
+use App\Models\Invoice;
 use App\Models\Order;
 use App\Models\OrderItem;
+use App\Models\Page;
 use App\Models\Payment;
 use App\Models\Product;
+use App\Models\Ticket;
 use App\Models\User;
 use Illuminate\Support\Facades\Hash;
 use Spatie\Permission\Models\Permission;
@@ -200,15 +212,15 @@ if (! Order::query()->where('number', 'E2E-ORDER-SUB')->exists()) {
 }
 
 // Two mail log rows for the Email log page: one sent, one that failed. Refreshed on every run.
-\App\Models\EmailLog::query()->where('to', 'like', 'e2e-maillog-%')->delete();
-\App\Models\EmailLog::query()->create([
+EmailLog::query()->where('to', 'like', 'e2e-maillog-%')->delete();
+EmailLog::query()->create([
     'to' => 'e2e-maillog-sent@example.test',
     'subject' => 'E2E order confirmation',
     'notification_key' => 'order_placed',
     'status' => 'sent',
     'created_at' => now(),
 ]);
-\App\Models\EmailLog::query()->create([
+EmailLog::query()->create([
     'to' => 'e2e-maillog-failed@example.test',
     'subject' => 'E2E invoice issued',
     'notification_key' => 'invoice_issued',
@@ -218,7 +230,7 @@ if (! Order::query()->where('number', 'E2E-ORDER-SUB')->exists()) {
 ]);
 
 // An open support ticket that the support spec answers. Created once.
-if (! \App\Models\Ticket::query()->where('subject', 'E2E Where is my order')->exists()) {
+if (! Ticket::query()->where('subject', 'E2E Where is my order')->exists()) {
     $app->make(CreateTicket::class)->handle($orderCustomer, 'E2E Where is my order', 'Hello, when does my order arrive?');
 }
 
@@ -255,18 +267,18 @@ $app->make(ProductCapabilityManager::class)->enable($keysProduct, 'digital_secre
 
 // One credit note and one debit note that exist from the start, so the crawl spec and the document pages have
 // something to open before any other spec has issued one.
-$docsInvoice = \App\Models\Invoice::query()->whereHas('order', fn ($q) => $q->where('number', 'E2E-ORDER-DOCS'))->first();
-$fixtureStaff = \App\Models\User::query()->where('email', 'e2e-owner-target@example.test')->firstOrFail();
-if ($docsInvoice !== null && ! \App\Models\CreditNote::query()->where('invoice_id', $docsInvoice->id)->exists()) {
-    $app->make(\App\Agovena\Invoices\IssueCreditNote::class)->handle(
+$docsInvoice = Invoice::query()->whereHas('order', fn ($q) => $q->where('number', 'E2E-ORDER-DOCS'))->first();
+$fixtureStaff = User::query()->where('email', 'e2e-owner-target@example.test')->firstOrFail();
+if ($docsInvoice !== null && ! CreditNote::query()->where('invoice_id', $docsInvoice->id)->exists()) {
+    $app->make(IssueCreditNote::class)->handle(
         $docsInvoice,
         $fixtureStaff,
         'E2E fixture credit note',
         [(int) $docsInvoice->items()->value('id') => 1],
     );
 }
-if ($docsInvoice !== null && ! \App\Models\DebitNote::query()->where('invoice_id', $docsInvoice->id)->exists()) {
-    $app->make(\App\Agovena\Invoices\IssueDebitNote::class)->handle(
+if ($docsInvoice !== null && ! DebitNote::query()->where('invoice_id', $docsInvoice->id)->exists()) {
+    $app->make(IssueDebitNote::class)->handle(
         $docsInvoice,
         $fixtureStaff,
         'E2E fixture debit note',
@@ -275,7 +287,7 @@ if ($docsInvoice !== null && ! \App\Models\DebitNote::query()->where('invoice_id
 }
 
 // A published page for the Pages list and the route crawl, so they do not depend on the page spec having run.
-\App\Models\Page::query()->updateOrCreate(['slug' => 'e2e-fixture-page'], [
+Page::query()->updateOrCreate(['slug' => 'e2e-fixture-page'], [
     'title' => 'E2E Page fixture',
     'body' => '<p>Fixture page for the Admin browser specs.</p>',
     'body_format' => 'html',
@@ -325,21 +337,21 @@ $firstKey = static fn (string $model, ?callable $scope = null): ?string => (func
 })();
 
 $parameterValues = [
-    'page' => $firstKey(\App\Models\Page::class),
+    'page' => $firstKey(Page::class),
     'id' => 'default',
-    'auditLog' => $firstKey(\App\Models\AuditLog::class),
-    'creditNote' => $firstKey(\App\Models\CreditNote::class),
+    'auditLog' => $firstKey(AuditLog::class),
+    'creditNote' => $firstKey(CreditNote::class),
     'customer' => (string) $orderCustomer->getRouteKey(),
-    'debitNote' => $firstKey(\App\Models\DebitNote::class),
-    'event' => $firstKey(\Agovena\Modules\Events\Models\Event::class),
-    'invoice' => $firstKey(\App\Models\Invoice::class),
+    'debitNote' => $firstKey(DebitNote::class),
+    'event' => $firstKey(Event::class),
+    'invoice' => $firstKey(Invoice::class),
     'key' => 'order_placed',
     'order' => $firstKey(Order::class, fn ($q) => $q->where('number', 'E2E-ORDER-PAID')),
     'product' => $firstKey(Product::class, fn ($q) => $q->where('slug', 'e2e-physical')),
-    'instance' => $firstKey(\Agovena\Modules\Provisioning\Models\ServiceInstance::class),
+    'instance' => $firstKey(ServiceInstance::class),
     'group' => 'general',
-    'subscription' => $firstKey(\App\Agovena\Recurring\Models\Subscription::class),
-    'ticket' => $firstKey(\App\Models\Ticket::class),
+    'subscription' => $firstKey(Subscription::class),
+    'ticket' => $firstKey(Ticket::class),
     'kind' => 'module',
     // No fixture: return requests and ticket attachments are created by customers.
     'returnRequest' => null,
