@@ -4,11 +4,13 @@
 @endphp
 
 <article class="store-product-configure">
-    <nav class="store-breadcrumbs store-breadcrumbs--compact" aria-label="{{ __('storefront.breadcrumb_aria') }}">
-        <a href="{{ route('storefront.product', $product->slug) }}">{{ $product->localizedName() }}</a>
-        <span aria-hidden="true">/</span>
-        <span aria-current="page">{{ __('storefront.product.configure_breadcrumb') }}</span>
-    </nav>
+    @include('theme::catalog.partials.breadcrumbs', [
+        'category' => $product->category,
+        'trail' => [
+            ['label' => $product->localizedName(), 'url' => route('storefront.product', $product->slug)],
+            ['label' => __('storefront.product.configure_breadcrumb')],
+        ],
+    ])
 
     <div class="store-product-configure__layout">
         <section class="store-product-configure__main" aria-labelledby="product-configuration-heading">

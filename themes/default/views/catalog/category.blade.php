@@ -1,9 +1,9 @@
 <section class="store-catalog" aria-labelledby="category-heading">
-    <nav class="store-breadcrumbs" aria-label="{{ __('storefront.breadcrumb_aria') }}">
-        <a href="{{ route('storefront.home') }}">{{ __('storefront.nav.home') }}</a>
-        <span aria-hidden="true">/</span>
-        <span aria-current="page">{{ $category->localizedName() }}</span>
-    </nav>
+    @include('theme::catalog.partials.breadcrumbs', [
+        'category' => $category,
+        'categoryIsCurrent' => true,
+        'compact' => false,
+    ])
 
     <div class="store-section__header">
         <h1 id="category-heading" class="store-section__title">{{ $category->localizedName() }}</h1>

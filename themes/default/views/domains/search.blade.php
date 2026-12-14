@@ -1,11 +1,13 @@
 @php($configurationPage = $configuration ?? false)
 <div class="store-domain-search{{ $configurationPage ? ' store-domain-search--configuration' : '' }}{{ ($configurationPage && is_array($result)) ? ' store-domain-search--has-results' : '' }}">
     @if ($configurationPage && $product)
-        <nav class="store-breadcrumbs store-breadcrumbs--compact" aria-label="{{ __('storefront.breadcrumb_aria') }}">
-            <a href="{{ route('storefront.product', $product->slug) }}">{{ $product->name }}</a>
-            <span aria-hidden="true">/</span>
-            <span aria-current="page">{{ __('storefront.product.configure_breadcrumb') }}</span>
-        </nav>
+        @include('theme::catalog.partials.breadcrumbs', [
+            'category' => $product->category,
+            'trail' => [
+                ['label' => $product->localizedName(), 'url' => route('storefront.product', $product->slug)],
+                ['label' => __('storefront.product.configure_breadcrumb')],
+            ],
+        ])
     @endif
 
     <section class="store-domain-search__hero">

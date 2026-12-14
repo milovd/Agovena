@@ -30,19 +30,10 @@
 @endphp
 
 <article class="store-product{{ $isDomainProduct ? ' store-product--domain' : '' }}">
-    <nav class="store-breadcrumbs store-breadcrumbs--compact" aria-label="{{ __('storefront.breadcrumb_aria') }}">
-        <a href="{{ route('storefront.home') }}">{{ __('storefront.nav.home') }}</a>
-        @if ($product->category)
-            <span aria-hidden="true">/</span>
-            @if ($product->category->parent)
-                <a href="{{ route('storefront.category', $product->category->parent->slug) }}">{{ $product->category->parent->localizedName() }}</a>
-                <span aria-hidden="true">/</span>
-            @endif
-            <a href="{{ route('storefront.category', $product->category->slug) }}">{{ $product->category->localizedName() }}</a>
-        @endif
-        <span aria-hidden="true">/</span>
-        <span aria-current="page">{{ $product->localizedName() }}</span>
-    </nav>
+    @include('theme::catalog.partials.breadcrumbs', [
+        'category' => $product->category,
+        'trail' => [['label' => $product->localizedName()]],
+    ])
 
     <div class="store-product__layout">
         @include('theme::catalog.partials.product-gallery')
