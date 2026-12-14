@@ -2,24 +2,12 @@
     @include('theme::account.partials.nav', ['accountSection' => $accountSection])
 
     <section class="store-account__main store-account-panel">
-        @include('theme::account.partials.breadcrumbs', [
-            'items' => [
-                ['label' => __('customer.account.nav_overview'), 'url' => route('customer.account')],
-                ['label' => __('shipping::returns.customer_title')],
-            ],
+        @include('theme::account.partials.page-header', [
+            'trail' => [['label' => __('shipping::returns.customer_title')]],
+            'title' => __('shipping::returns.customer_title'),
+            'lede' => __('shipping::returns.customer_lede'),
+            'icon' => 'rotate-ccw',
         ])
-
-        <header class="store-support-hero store-support-hero--compact">
-            <div class="store-support-hero__copy">
-                <span class="store-support-hero__icon" aria-hidden="true">
-                    <x-ag.icon name="rotate-ccw" :size="22" />
-                </span>
-                <div>
-                    <h1 class="store-support-hero__title">{{ __('shipping::returns.customer_title') }}</h1>
-                    <p class="store-support-hero__lede">{{ __('shipping::returns.customer_lede') }}</p>
-                </div>
-            </div>
-        </header>
 
         @if (session('status'))
             <p class="store-alert store-alert--success" role="status">{{ session('status') }}</p>

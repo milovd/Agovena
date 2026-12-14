@@ -2,6 +2,14 @@
     @include('theme::account.partials.nav', ['accountSection' => $accountSection])
 
     <section class="store-account__main store-account-panel" aria-labelledby="referrals-heading">
+        @include('theme::account.partials.page-header', [
+            'trail' => [['label' => __('customer.referrals.title')]],
+            'title' => __('customer.referrals.affiliate_title'),
+            'lede' => __('customer.referrals.affiliate_lede', ['percentage' => $headlinePercentage]),
+            'icon' => 'share-2',
+            'headingId' => 'referrals-heading',
+        ])
+
         @if (session('status'))
             <p class="store-alert store-alert--success" role="status">{{ session('status') }}</p>
         @endif
@@ -9,14 +17,6 @@
         @if (! $referralsEnabled)
             <p class="store-alert store-alert--info" role="status">{{ __('customer.referrals.disabled') }}</p>
         @endif
-
-        <header class="store-account-panel__header store-referral-hero">
-            <div class="store-referral-hero__copy">
-                <p class="store-account-panel__eyebrow">{{ __('customer.referrals.affiliate_eyebrow') }}</p>
-                <h1 id="referrals-heading" class="store-account-panel__title">{{ __('customer.referrals.affiliate_title') }}</h1>
-                <p class="store-account-panel__lede">{{ __('customer.referrals.affiliate_lede', ['percentage' => $headlinePercentage]) }}</p>
-            </div>
-        </header>
 
         <section class="store-referral-stats" aria-label="{{ __('customer.referrals.stats_label') }}">
             <article class="store-referral-stat">

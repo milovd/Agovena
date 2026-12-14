@@ -2,21 +2,16 @@
     @include('theme::account.partials.nav', ['accountSection' => $accountSection])
 
     <section class="store-account__main store-account-panel store-ticket">
-        <header class="store-account-panel__header">
-            @include('theme::account.partials.breadcrumbs', [
-                'back' => [
-                    'url' => route('customer.event-tickets'),
-                    'label' => __('events::customer.back'),
-                ],
-                'items' => [
-                    ['label' => __('customer.account.nav_overview'), 'url' => route('customer.account')],
-                    ['label' => __('events::customer.title'), 'url' => route('customer.event-tickets')],
-                    ['label' => $ticket->number],
-                ],
-            ])
-            <h1 class="store-account-panel__title">{{ $ticket->event?->name }}</h1>
-            <p class="store-account-panel__lede">{{ $ticket->number }}</p>
-        </header>
+        @include('theme::account.partials.page-header', [
+            'trail' => [
+                ['label' => __('events::customer.title'), 'url' => route('customer.event-tickets')],
+                ['label' => $ticket->number],
+            ],
+            'title' => $ticket->event?->name,
+            'lede' => $ticket->number,
+            'icon' => 'ticket',
+            'back' => ['label' => __('events::customer.back'), 'url' => route('customer.event-tickets')],
+        ])
 
         <dl class="store-ticket__meta">
             <div>

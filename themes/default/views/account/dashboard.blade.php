@@ -7,6 +7,10 @@
     @include('theme::account.partials.nav', ['accountSection' => $accountSection])
 
     <section class="store-account__main store-account-panel">
+        @include('theme::account.partials.breadcrumbs', [
+            'items' => [['label' => __('customer.account.nav_overview')]],
+        ])
+
         <div class="store-account-dashboard">
             <header class="store-account-dashboard__welcome">
                 <div class="store-account-dashboard__welcome-top">

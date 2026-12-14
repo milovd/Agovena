@@ -140,6 +140,7 @@ return [
         'payment_status' => 'Payment',
         'total' => 'Total',
         'view_order' => 'View order',
+        'back_to' => 'Back to :page',
         'back_to_orders' => 'Back to orders',
         'pay_now' => 'Pay now',
         'continue_payment' => 'Continue payment',

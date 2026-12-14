@@ -11,36 +11,22 @@
     @include('theme::account.partials.nav', ['accountSection' => $accountSection])
 
     <section class="store-account__main store-account-panel">
-        @include('theme::account.partials.breadcrumbs', [
-            'back' => [
-                'url' => route('customer.tickets.index'),
-                'label' => __('customer.tickets.back'),
-            ],
-            'items' => [
-                ['label' => __('customer.account.nav_overview'), 'url' => route('customer.account')],
+        @component('theme::account.partials.page-header', [
+            'trail' => [
                 ['label' => __('customer.tickets.heading'), 'url' => route('customer.tickets.index')],
                 ['label' => $ticket->number],
             ],
+            'title' => $ticket->subject,
+            'lede' => $ticket->number.' · '.__('customer.tickets.priority.'.$ticket->priority->value),
+            'icon' => 'mail',
+            'back' => ['label' => __('customer.tickets.back'), 'url' => route('customer.tickets.index')],
         ])
-
-        <header class="store-support-hero store-support-hero--compact">
-            <div class="store-support-hero__copy">
-                <span class="store-support-hero__icon" aria-hidden="true">
-                    <x-ag.icon name="mail" :size="22" />
+            @slot('aside')
+                <span class="store-support-card__status {{ $statusClass }}">
+                    {{ __('customer.tickets.status.'.$ticket->status->value) }}
                 </span>
-                <div>
-                    <h1 class="store-support-hero__title">{{ $ticket->subject }}</h1>
-                    <p class="store-support-hero__lede">
-                        {{ $ticket->number }}
-                        ·
-                        {{ __('customer.tickets.priority.'.$ticket->priority->value) }}
-                    </p>
-                </div>
-            </div>
-            <span class="store-support-card__status {{ $statusClass }}">
-                {{ __('customer.tickets.status.'.$ticket->status->value) }}
-            </span>
-        </header>
+            @endslot
+        @endcomponent
 
         <div class="store-ticket-thread" role="list">
             @foreach ($ticket->messages as $message)

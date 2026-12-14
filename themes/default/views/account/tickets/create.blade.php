@@ -2,29 +2,16 @@
     @include('theme::account.partials.nav', ['accountSection' => $accountSection])
 
     <section class="store-account__main store-account-panel">
-        @include('theme::account.partials.breadcrumbs', [
-            'back' => [
-                'url' => route('customer.tickets.index'),
-                'label' => __('customer.tickets.back'),
-            ],
-            'items' => [
-                ['label' => __('customer.account.nav_overview'), 'url' => route('customer.account')],
+        @include('theme::account.partials.page-header', [
+            'trail' => [
                 ['label' => __('customer.tickets.heading'), 'url' => route('customer.tickets.index')],
                 ['label' => __('customer.tickets.create')],
             ],
+            'title' => __('customer.tickets.create_title'),
+            'lede' => __('customer.tickets.create_lede'),
+            'icon' => 'mail',
+            'back' => ['label' => __('customer.tickets.back'), 'url' => route('customer.tickets.index')],
         ])
-
-        <header class="store-support-hero store-support-hero--compact">
-            <div class="store-support-hero__copy">
-                <span class="store-support-hero__icon" aria-hidden="true">
-                    <x-ag.icon name="mail" :size="22" />
-                </span>
-                <div>
-                    <h1 class="store-support-hero__title">{{ __('customer.tickets.create_title') }}</h1>
-                    <p class="store-support-hero__lede">{{ __('customer.tickets.create_lede') }}</p>
-                </div>
-            </div>
-        </header>
 
         <form class="store-account-form store-support-form" wire:submit="save">
             <div class="store-field">

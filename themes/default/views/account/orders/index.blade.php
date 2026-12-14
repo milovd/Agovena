@@ -2,24 +2,12 @@
     @include('theme::account.partials.nav', ['accountSection' => $accountSection])
 
     <section class="store-account__main store-account-panel">
-        @include('theme::account.partials.breadcrumbs', [
-            'items' => [
-                ['label' => __('customer.account.nav_overview'), 'url' => route('customer.account')],
-                ['label' => __('customer.account.nav_orders')],
-            ],
+        @include('theme::account.partials.page-header', [
+            'trail' => [['label' => __('customer.account.nav_orders')]],
+            'title' => __('customer.account.orders_title'),
+            'lede' => __('customer.account.orders_lede'),
+            'icon' => 'shopping-bag',
         ])
-
-        <header class="store-support-hero store-support-hero--compact">
-            <div class="store-support-hero__copy">
-                <span class="store-support-hero__icon" aria-hidden="true">
-                    <x-ag.icon name="shopping-bag" :size="22" />
-                </span>
-                <div>
-                    <h1 class="store-support-hero__title">{{ __('customer.account.orders_title') }}</h1>
-                    <p class="store-support-hero__lede">{{ __('customer.account.orders_lede') }}</p>
-                </div>
-            </div>
-        </header>
 
         @if ($orders->isEmpty())
             <x-ag.empty :title="__('customer.account.no_orders')">

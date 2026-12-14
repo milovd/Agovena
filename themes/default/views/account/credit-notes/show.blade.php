@@ -2,33 +2,27 @@
     @include('theme::account.partials.nav', ['accountSection' => $accountSection])
 
     <section class="store-account__main store-account-panel">
-        <header class="store-account-panel__header">
-            @include('theme::account.partials.breadcrumbs', [
-                'back' => [
-                    'url' => route('customer.invoices.index'),
-                    'label' => __('customer.account.back_to_invoices'),
-                ],
-                'items' => [
-                    ['label' => __('customer.account.nav_overview'), 'url' => route('customer.account')],
-                    ['label' => __('customer.account.invoices_title'), 'url' => route('customer.invoices.index')],
-                    ['label' => $creditNote->number],
-                ],
-            ])
-            <h1 class="store-account-panel__title">{{ $creditNote->number }}</h1>
-            <p class="store-account-panel__lede">
-                {{ __('customer.account.credit_note_issued') }}
-                ·
-                {{ $creditNote->issued_at?->format('Y-m-d') }}
-            </p>
-            <div class="store-account-panel__actions store-invoice__print">
-                <a class="store-btn store-btn--secondary" href="{{ route('customer.credit-notes.print', $creditNote) }}">
-                    {{ __('customer.account.print_credit_note') }}
-                </a>
-                <a class="store-btn store-btn--primary" href="{{ route('customer.credit-notes.pdf', $creditNote) }}">
-                    {{ __('customer.account.download_credit_note_pdf') }}
-                </a>
-            </div>
-        </header>
+        @component('theme::account.partials.page-header', [
+            'trail' => [
+                ['label' => __('customer.account.invoices_title'), 'url' => route('customer.invoices.index')],
+                ['label' => $creditNote->number],
+            ],
+            'title' => $creditNote->number,
+            'lede' => __('customer.account.credit_note_issued').' · '.$creditNote->issued_at?->format('Y-m-d'),
+            'icon' => 'file-text',
+            'back' => ['label' => __('customer.account.back_to_invoices'), 'url' => route('customer.invoices.index')],
+        ])
+            @slot('aside')
+                <div class="store-account-panel__actions store-invoice__print">
+                    <a class="store-btn store-btn--secondary" href="{{ route('customer.credit-notes.print', $creditNote) }}">
+                        {{ __('customer.account.print_credit_note') }}
+                    </a>
+                    <a class="store-btn store-btn--primary" href="{{ route('customer.credit-notes.pdf', $creditNote) }}">
+                        {{ __('customer.account.download_credit_note_pdf') }}
+                    </a>
+                </div>
+            @endslot
+        @endcomponent
 
         <div class="store-account-panel__grid">
             <div>

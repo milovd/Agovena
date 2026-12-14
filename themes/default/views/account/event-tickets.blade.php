@@ -2,13 +2,19 @@
     @include('theme::account.partials.nav', ['accountSection' => $accountSection])
 
     <section class="store-account__main store-account-panel">
-        <header class="store-account-panel__header">
-            <h1 class="store-account-panel__title">{{ __('events::customer.title') }}</h1>
-            <p class="store-account-panel__lede">{{ __('events::customer.lede') }}</p>
-        </header>
+        @include('theme::account.partials.page-header', [
+            'trail' => [['label' => __('events::customer.title')]],
+            'title' => __('events::customer.title'),
+            'lede' => __('events::customer.lede'),
+            'icon' => 'ticket',
+        ])
 
         @if ($tickets->isEmpty())
-            <p class="store-muted">{{ __('events::customer.empty') }}</p>
+            <x-ag.empty :title="__('events::customer.empty')">
+                <x-slot:icon>
+                    <x-ag.icon name="ticket" :size="22" />
+                </x-slot:icon>
+            </x-ag.empty>
         @else
             <ul class="store-order-items" role="list">
                 @foreach ($tickets as $ticket)

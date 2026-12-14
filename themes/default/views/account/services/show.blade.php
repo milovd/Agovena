@@ -2,21 +2,16 @@
     @include('theme::account.partials.nav', ['accountSection' => $accountSection])
 
     <section class="store-account__main store-account-panel">
-        <header class="store-account-panel__header">
-            @include('theme::account.partials.breadcrumbs', [
-                'back' => [
-                    'url' => route('customer.services'),
-                    'label' => __('provisioning::customer.back'),
-                ],
-                'items' => [
-                    ['label' => __('customer.account.nav_overview'), 'url' => route('customer.account')],
-                    ['label' => __('provisioning::customer.title'), 'url' => route('customer.services')],
-                    ['label' => $instance->number],
-                ],
-            ])
-            <h1 class="store-account-panel__title">{{ $instance->product?->name ?? $instance->number }}</h1>
-            <p class="store-account-panel__lede">{{ $instance->number }}</p>
-        </header>
+        @include('theme::account.partials.page-header', [
+            'trail' => [
+                ['label' => __('provisioning::customer.title'), 'url' => route('customer.services')],
+                ['label' => $instance->number],
+            ],
+            'title' => $instance->product?->name ?? $instance->number,
+            'lede' => $instance->number,
+            'icon' => 'server',
+            'back' => ['label' => __('provisioning::customer.back'), 'url' => route('customer.services')],
+        ])
 
         @if (session('status'))
             <p class="store-alert store-alert--success" role="status">{{ session('status') }}</p>

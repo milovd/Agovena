@@ -2,21 +2,16 @@
     @include('theme::account.partials.nav', ['accountSection' => $accountSection])
 
     <section class="store-account__main store-account-panel">
-        <header class="store-account-panel__header">
-            @include('theme::account.partials.breadcrumbs', [
-                'back' => [
-                    'url' => route('customer.subscriptions'),
-                    'label' => __('subscriptions::customer.back'),
-                ],
-                'items' => [
-                    ['label' => __('customer.account.nav_overview'), 'url' => route('customer.account')],
-                    ['label' => __('subscriptions::customer.title'), 'url' => route('customer.subscriptions')],
-                    ['label' => $subscription->number],
-                ],
-            ])
-            <h1 class="store-account-panel__title">{{ $subscription->product?->name ?? $subscription->number }}</h1>
-            <p class="store-account-panel__lede">{{ $subscription->number }}</p>
-        </header>
+        @include('theme::account.partials.page-header', [
+            'trail' => [
+                ['label' => __('subscriptions::customer.title'), 'url' => route('customer.subscriptions')],
+                ['label' => $subscription->number],
+            ],
+            'title' => $subscription->product?->name ?? $subscription->number,
+            'lede' => $subscription->number,
+            'icon' => 'repeat',
+            'back' => ['label' => __('subscriptions::customer.back'), 'url' => route('customer.subscriptions')],
+        ])
 
         @if (session('status'))
             <p class="store-alert store-alert--success" role="status">{{ session('status') }}</p>

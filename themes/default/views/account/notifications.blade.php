@@ -2,18 +2,21 @@
     @include('theme::account.partials.nav', ['accountSection' => $accountSection])
 
     <section class="store-account__main store-account-panel" aria-labelledby="customer-notifications-heading">
-        <header class="store-account-panel__header store-account-panel__header--split">
-            <div>
-                <p class="store-account-panel__eyebrow">{{ __('customer.notifications.kicker') }}</p>
-                <h1 id="customer-notifications-heading" class="store-account-panel__title">{{ __('customer.notifications.title') }}</h1>
-                <p class="store-account-panel__lede">{{ __('customer.notifications.lede') }}</p>
-            </div>
-            @if ($unreadCount > 0)
-                <button type="button" class="store-btn store-btn--outline" wire:click="markAllRead">
-                    {{ __('customer.notifications.mark_all_read') }}
-                </button>
-            @endif
-        </header>
+        @component('theme::account.partials.page-header', [
+            'trail' => [['label' => __('customer.notifications.title')]],
+            'title' => __('customer.notifications.title'),
+            'lede' => __('customer.notifications.lede'),
+            'icon' => 'bell',
+            'headingId' => 'customer-notifications-heading',
+        ])
+            @slot('aside')
+                @if ($unreadCount > 0)
+                    <button type="button" class="store-btn store-btn--outline" wire:click="markAllRead">
+                        {{ __('customer.notifications.mark_all_read') }}
+                    </button>
+                @endif
+            @endslot
+        @endcomponent
 
         <p class="store-notification-state store-notification-state--loading" wire:loading.delay role="status">
             {{ __('customer.notifications.loading') }}

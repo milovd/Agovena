@@ -2,27 +2,22 @@
     @include('theme::account.partials.nav', ['accountSection' => $accountSection])
 
     <section class="store-account__main store-account-panel">
-        <header class="store-account-panel__header">
-            @include('theme::account.partials.breadcrumbs', [
-                'back' => [
-                    'url' => route('customer.orders.index'),
-                    'label' => __('customer.account.back_to_orders'),
-                ],
-                'items' => [
-                    ['label' => __('customer.account.nav_overview'), 'url' => route('customer.account')],
-                    ['label' => __('customer.account.nav_orders'), 'url' => route('customer.orders.index')],
-                    ['label' => $order->number],
-                ],
-            ])
-            <h1 class="store-account-panel__title">{{ $order->number }}</h1>
-            @php
-                $statusLabels = collect([
-                    __('customer.account.order_statuses.'.$order->status->value),
-                    __('customer.account.payment_statuses.'.($order->payment?->status->value ?? 'pending')),
-                ])->unique()->implode(' · ');
-            @endphp
-            <p class="store-account-panel__lede">{{ $statusLabels }}</p>
-        </header>
+        @php
+            $statusLabels = collect([
+                __('customer.account.order_statuses.'.$order->status->value),
+                __('customer.account.payment_statuses.'.($order->payment?->status->value ?? 'pending')),
+            ])->unique()->implode(' · ');
+        @endphp
+        @include('theme::account.partials.page-header', [
+            'trail' => [
+                ['label' => __('customer.account.nav_orders'), 'url' => route('customer.orders.index')],
+                ['label' => $order->number],
+            ],
+            'title' => $order->number,
+            'lede' => $statusLabels,
+            'icon' => 'shopping-bag',
+            'back' => ['label' => __('customer.account.back_to_orders'), 'url' => route('customer.orders.index')],
+        ])
 
         @if (session('status'))
             <p class="store-alert store-alert--success" role="status">{{ session('status') }}</p>

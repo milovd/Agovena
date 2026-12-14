@@ -2,34 +2,36 @@
     @include('theme::account.partials.nav', ['accountSection' => $accountSection])
 
     <section class="store-account__main store-account-panel">
-        @include('theme::account.partials.breadcrumbs', [
-            'items' => [
-                ['label' => __('customer.account.nav_overview'), 'url' => route('customer.account')],
-                ['label' => __('customer.credits.heading')],
-            ],
+        @component('theme::account.partials.page-header', [
+            'trail' => [['label' => __('customer.credits.heading')]],
+            'title' => __('customer.credits.heading'),
+            'lede' => __('customer.credits.lede'),
+            'icon' => 'coins',
         ])
+            @slot('aside')
+                <strong class="store-support-hero__balance">{{ \App\Support\MoneyFormatter::format($balance) }}</strong>
+            @endslot
+        @endcomponent
 
-        <header class="store-support-hero store-support-hero--compact">
-            <div class="store-support-hero__copy">
-                <span class="store-support-hero__icon" aria-hidden="true">
+        @if ($entries->isEmpty())
+            <x-ag.empty :title="__('customer.credits.empty')">
+                <x-slot:icon>
                     <x-ag.icon name="coins" :size="22" />
-                </span>
-                <div>
-                    <h1 class="store-support-hero__title">{{ __('customer.credits.heading') }}</h1>
-                    <p class="store-support-hero__lede">{{ __('customer.credits.lede') }}</p>
-                </div>
+                </x-slot:icon>
+            </x-ag.empty>
+        @else
+            <div role="list">
+                @foreach ($entries as $entry)
+                    <div class="store-account-row" role="listitem">
+                        <span><strong>{{ __('customer.credits.'.$entry->entry_type) }}</strong><small>{{ $entry->reason }}</small></span>
+                        <span>{{ $entry->entry_type === 'debit' ? '−' : '+' }}{{ \App\Support\MoneyFormatter::format(\App\Agovena\Money\Money::of($entry->amount, $balance->currency)) }}</span>
+                    </div>
+                @endforeach
             </div>
-            <strong class="store-support-hero__balance">{{ \App\Support\MoneyFormatter::format($balance) }}</strong>
-        </header>
 
-        @forelse ($entries as $entry)
-            <div class="store-account-row">
-                <span><strong>{{ __('customer.credits.'.$entry->entry_type) }}</strong><small>{{ $entry->reason }}</small></span>
-                <span>{{ $entry->entry_type === 'debit' ? '−' : '+' }}{{ \App\Support\MoneyFormatter::format(\App\Agovena\Money\Money::of($entry->amount, $balance->currency)) }}</span>
+            <div class="store-account-panel__pagination">
+                {{ $entries->links() }}
             </div>
-        @empty
-            <p class="store-note">{{ __('customer.credits.empty') }}</p>
-        @endforelse
-        {{ $entries->links() }}
+        @endif
     </section>
 </div>

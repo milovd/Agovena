@@ -203,6 +203,17 @@
   margin-bottom: var(--theme-space-5);
 }
 
+.store-support-hero__aside {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--theme-space-3);
+}
+
+.store-support-hero__aside .store-account-panel__actions {
+  margin: 0;
+}
+
 .store-support-hero__balance {
   font-size: 1.25rem;
   font-weight: 700;
@@ -245,43 +256,6 @@
   color: var(--theme-color-text);
   font-size: 0.95rem;
   line-height: 1.45;
-}
-
-.store-support-empty {
-  display: grid;
-  justify-items: center;
-  gap: 0.55rem;
-  padding: clamp(2rem, 5vw, 3.25rem) 1.25rem;
-  border: 1px dashed color-mix(in srgb, var(--theme-color-accent) 25%, var(--theme-color-border));
-  border-radius: var(--theme-radius-lg);
-  background: color-mix(in srgb, var(--theme-color-surface-muted) 70%, var(--theme-color-surface));
-  text-align: center;
-}
-
-.store-support-empty__icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 3.25rem;
-  height: 3.25rem;
-  margin-bottom: 0.35rem;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--theme-color-accent) 12%, var(--theme-color-surface));
-  color: var(--theme-color-accent);
-}
-
-.store-support-empty__title {
-  margin: 0;
-  font-size: 1.125rem;
-  font-weight: 700;
-}
-
-.store-support-empty__lede {
-  margin: 0;
-  max-width: 28rem;
-  color: var(--theme-color-text-muted);
-  font-size: 0.925rem;
-  line-height: 1.5;
 }
 
 .store-support-list {

@@ -2,24 +2,12 @@
     @include('theme::account.partials.nav', ['accountSection' => $accountSection])
 
     <section class="store-account__main store-account-panel">
-        @include('theme::account.partials.breadcrumbs', [
-            'items' => [
-                ['label' => __('customer.account.nav_overview'), 'url' => route('customer.account')],
-                ['label' => __('customer.account.invoices_title')],
-            ],
+        @include('theme::account.partials.page-header', [
+            'trail' => [['label' => __('customer.account.invoices_title')]],
+            'title' => __('customer.account.invoices_title'),
+            'lede' => __('customer.account.invoices_lede'),
+            'icon' => 'file-text',
         ])
-
-        <header class="store-support-hero store-support-hero--compact">
-            <div class="store-support-hero__copy">
-                <span class="store-support-hero__icon" aria-hidden="true">
-                    <x-ag.icon name="file-text" :size="22" />
-                </span>
-                <div>
-                    <h1 class="store-support-hero__title">{{ __('customer.account.invoices_title') }}</h1>
-                    <p class="store-support-hero__lede">{{ __('customer.account.invoices_lede') }}</p>
-                </div>
-            </div>
-        </header>
 
         @if ($invoices->isEmpty())
             <x-ag.empty :title="__('customer.account.no_invoices')">

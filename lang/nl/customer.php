@@ -140,6 +140,7 @@ return [
         'payment_status' => 'Betaling',
         'total' => 'Totaal',
         'view_order' => 'Bekijk bestelling',
+        'back_to' => 'Terug naar :page',
         'back_to_orders' => 'Terug naar bestellingen',
         'pay_now' => 'Nu betalen',
         'continue_payment' => 'Betaling voortzetten',

@@ -2,17 +2,23 @@
     @include('theme::account.partials.nav', ['accountSection' => $accountSection])
 
     <section class="store-account__main store-account-panel">
-        <header class="store-account-panel__header">
-            <h1 class="store-account-panel__title">{{ __('subscriptions::customer.title') }}</h1>
-            <p class="store-account-panel__lede">{{ __('subscriptions::customer.lede') }}</p>
-        </header>
+        @include('theme::account.partials.page-header', [
+            'trail' => [['label' => __('subscriptions::customer.title')]],
+            'title' => __('subscriptions::customer.title'),
+            'lede' => __('subscriptions::customer.lede'),
+            'icon' => 'repeat',
+        ])
 
         @if (session('status'))
             <p class="store-alert store-alert--success" role="status">{{ session('status') }}</p>
         @endif
 
         @if ($subscriptions->isEmpty())
-            <p class="store-muted">{{ __('subscriptions::customer.empty') }}</p>
+            <x-ag.empty :title="__('subscriptions::customer.empty')">
+                <x-slot:icon>
+                    <x-ag.icon name="repeat" :size="22" />
+                </x-slot:icon>
+            </x-ag.empty>
         @else
             <ul class="store-order-items" role="list">
                 @foreach ($subscriptions as $subscription)

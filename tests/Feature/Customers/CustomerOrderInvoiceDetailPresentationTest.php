@@ -76,7 +76,7 @@ test('the order header names the status once when order and payment agree', func
     $order = presentationOrder($customer);
 
     $html = Livewire::actingAs($customer->user)->test(OrderShow::class, ['order' => $order])->html();
-    $lede = trim(preg_replace('/\s+/', ' ', renderedDocument($html)->query('//header//p[contains(@class, "store-account-panel__lede")]')->item(0)->textContent));
+    $lede = trim(preg_replace('/\s+/', ' ', renderedDocument($html)->query('//header//p[contains(@class, "store-support-hero__lede")]')->item(0)->textContent));
 
     expect($lede)->toBe(__('customer.account.order_statuses.paid'));
 });
@@ -87,7 +87,7 @@ test('the order header keeps both statuses when payment differs from the order',
     $order->payment->forceFill(['status' => PaymentStatus::Refunded])->save();
 
     $html = Livewire::actingAs($customer->user)->test(OrderShow::class, ['order' => $order->fresh()])->html();
-    $lede = trim(preg_replace('/\s+/', ' ', renderedDocument($html)->query('//header//p[contains(@class, "store-account-panel__lede")]')->item(0)->textContent));
+    $lede = trim(preg_replace('/\s+/', ' ', renderedDocument($html)->query('//header//p[contains(@class, "store-support-hero__lede")]')->item(0)->textContent));
 
     expect($lede)->toContain(__('customer.account.order_statuses.paid'))
         ->and($lede)->toContain(__('customer.account.payment_statuses.refunded'));

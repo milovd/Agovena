@@ -2,33 +2,27 @@
     @include('theme::account.partials.nav', ['accountSection' => $accountSection])
 
     <section class="store-account__main store-account-panel">
-        <header class="store-account-panel__header">
-            @include('theme::account.partials.breadcrumbs', [
-                'back' => [
-                    'url' => route('customer.invoices.index'),
-                    'label' => __('customer.account.back_to_invoices'),
-                ],
-                'items' => [
-                    ['label' => __('customer.account.nav_overview'), 'url' => route('customer.account')],
-                    ['label' => __('customer.account.invoices_title'), 'url' => route('customer.invoices.index')],
-                    ['label' => $invoice->number],
-                ],
-            ])
-            <h1 class="store-account-panel__title">{{ $invoice->number }}</h1>
-            <p class="store-account-panel__lede">
-                {{ __('customer.account.invoice_statuses.'.$invoice->status->value) }}
-                ·
-                {{ $invoice->issued_at?->format('Y-m-d') }}
-            </p>
-            <div class="store-account-panel__actions store-invoice__print">
-                <a class="store-btn store-btn--secondary" href="{{ route('customer.invoices.print', $invoice) }}">
-                    {{ __('customer.account.print_invoice') }}
-                </a>
-                <a class="store-btn store-btn--primary" href="{{ route('customer.invoices.pdf', $invoice) }}">
-                    {{ __('customer.account.download_invoice_pdf') }}
-                </a>
-            </div>
-        </header>
+        @component('theme::account.partials.page-header', [
+            'trail' => [
+                ['label' => __('customer.account.invoices_title'), 'url' => route('customer.invoices.index')],
+                ['label' => $invoice->number],
+            ],
+            'title' => $invoice->number,
+            'lede' => __('customer.account.invoice_statuses.'.$invoice->status->value).' · '.$invoice->issued_at?->format('Y-m-d'),
+            'icon' => 'file-text',
+            'back' => ['label' => __('customer.account.back_to_invoices'), 'url' => route('customer.invoices.index')],
+        ])
+            @slot('aside')
+                <div class="store-account-panel__actions store-invoice__print">
+                    <a class="store-btn store-btn--secondary" href="{{ route('customer.invoices.print', $invoice) }}">
+                        {{ __('customer.account.print_invoice') }}
+                    </a>
+                    <a class="store-btn store-btn--primary" href="{{ route('customer.invoices.pdf', $invoice) }}">
+                        {{ __('customer.account.download_invoice_pdf') }}
+                    </a>
+                </div>
+            @endslot
+        @endcomponent
 
         @if (session('status'))
             <p class="store-alert store-alert--success" role="status">{{ session('status') }}</p>

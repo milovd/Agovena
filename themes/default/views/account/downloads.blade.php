@@ -2,27 +2,19 @@
     @include('theme::account.partials.nav', ['accountSection' => $accountSection])
 
     <section class="store-account__main store-account-panel">
-        @include('theme::account.partials.breadcrumbs', [
-            'items' => [
-                ['label' => __('customer.account.nav_overview'), 'url' => route('customer.account')],
-                ['label' => __('digital::customer.title')],
-            ],
+        @include('theme::account.partials.page-header', [
+            'trail' => [['label' => __('digital::customer.title')]],
+            'title' => __('digital::customer.title'),
+            'lede' => __('digital::customer.lede'),
+            'icon' => 'download',
         ])
 
-        <header class="store-support-hero store-support-hero--compact">
-            <div class="store-support-hero__copy">
-                <span class="store-support-hero__icon" aria-hidden="true">
-                    <x-ag.icon name="download" :size="22" />
-                </span>
-                <div>
-                    <h1 class="store-support-hero__title">{{ __('digital::customer.title') }}</h1>
-                    <p class="store-support-hero__lede">{{ __('digital::customer.lede') }}</p>
-                </div>
-            </div>
-        </header>
-
         @if ($entitlements->isEmpty())
-            <p class="store-muted">{{ __('digital::customer.empty') }}</p>
+            <x-ag.empty :title="__('digital::customer.empty')">
+                <x-slot:icon>
+                    <x-ag.icon name="download" :size="22" />
+                </x-slot:icon>
+            </x-ag.empty>
         @else
             <ul class="store-order-items" role="list">
                 @foreach ($entitlements as $entitlement)

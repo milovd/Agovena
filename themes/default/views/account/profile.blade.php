@@ -2,10 +2,12 @@
     @include('theme::account.partials.nav', ['accountSection' => $accountSection])
 
     <section class="store-account__main store-account-panel">
-        <header class="store-account-panel__header">
-            <h1 class="store-account-panel__title">{{ __('customer.profile.heading') }}</h1>
-            <p class="store-account-panel__lede">{{ __('customer.profile.lede') }}</p>
-        </header>
+        @include('theme::account.partials.page-header', [
+            'trail' => [['label' => __('customer.profile.heading')]],
+            'title' => __('customer.profile.heading'),
+            'lede' => __('customer.profile.lede'),
+            'icon' => 'users',
+        ])
 
         <div class="store-account-form-stack">
             <x-ag.card>

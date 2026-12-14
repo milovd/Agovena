@@ -2,17 +2,12 @@
     @include('theme::account.partials.nav', ['accountSection' => $accountSection])
 
     <section class="store-account__main store-account-panel">
-        @include('theme::account.partials.breadcrumbs', [
-            'items' => [
-                ['label' => __('customer.account.nav_overview'), 'url' => route('customer.account')],
-                ['label' => __('customer.security.title')],
-            ],
+        @include('theme::account.partials.page-header', [
+            'trail' => [['label' => __('customer.security.title')]],
+            'title' => __('customer.security.title'),
+            'lede' => __('customer.security.lede'),
+            'icon' => 'shield',
         ])
-
-        <header class="store-account-panel__header">
-            <h1 class="store-account-panel__title">{{ __('customer.security.title') }}</h1>
-            <p class="store-account-panel__lede">{{ __('customer.security.lede') }}</p>
-        </header>
 
         @if (session('status'))
             <p class="store-note" role="status">{{ session('status') }}</p>

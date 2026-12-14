@@ -2,13 +2,13 @@
     @include('theme::account.partials.nav', ['accountSection' => $accountSection])
 
     <section class="store-account__main store-account-panel" aria-labelledby="notification-settings-heading">
-        <header class="store-account-panel__header">
-            <div>
-                <p class="store-account-panel__eyebrow">{{ __('customer.notifications.kicker') }}</p>
-                <h1 id="notification-settings-heading" class="store-account-panel__title">{{ __('customer.notifications.settings_title') }}</h1>
-                <p class="store-account-panel__lede">{{ __('customer.notifications.settings_lede') }}</p>
-            </div>
-        </header>
+        @include('theme::account.partials.page-header', [
+            'trail' => [['label' => __('customer.notifications.settings_title')]],
+            'title' => __('customer.notifications.settings_title'),
+            'lede' => __('customer.notifications.settings_lede'),
+            'icon' => 'bell',
+            'headingId' => 'notification-settings-heading',
+        ])
 
         @if (session('status'))
             <p class="store-flash" role="status">{{ session('status') }}</p>
