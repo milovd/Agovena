@@ -38,6 +38,7 @@ final class Index extends Component
     #[Url(as: 'tab')]
     public string $tab = 'installed';
 
+    #[Url(as: 'category')]
     public string $category = '';
 
     public string $search = '';
@@ -85,6 +86,11 @@ final class Index extends Component
 
         if (! in_array($this->tab, $this->availableTabs(), true)) {
             $this->tab = 'installed';
+        }
+
+        // The category arrives from a link (the Getting started payment step), so only known categories are kept.
+        if ($this->category !== '' && ExtensionCategory::tryFrom($this->category) === null) {
+            $this->category = '';
         }
     }
 

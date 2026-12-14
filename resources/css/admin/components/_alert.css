@@ -1,13 +1,32 @@
+/* A calm tinted notice: no border and no coloured edge. The tone shows as a tint of the surface plus an icon in the
+   tone's text colour, so the type never rests on colour alone (the icon shape differs per tone and the element keeps
+   its role). The words stay in the text colour so they read at 4.5:1 or better in both colour modes. */
 .ag-alert {
+  --ag-alert-tone: var(--ag-color-text-muted);
+  --ag-alert-icon: none;
   display: flex;
   align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--ag-space-4);
-  flex-wrap: wrap;
+  gap: var(--ag-space-3);
   padding: var(--ag-space-3) var(--ag-space-4);
   border-radius: var(--ag-radius-md);
-  border: 1px solid var(--ag-color-border);
-  background: var(--ag-color-surface);
+  background: var(--ag-color-surface-muted);
+  color: var(--ag-color-text);
+}
+
+.ag-alert::before {
+  content: "";
+  flex: 0 0 auto;
+  width: 1.125rem;
+  height: 1.125rem;
+  /* Centre the icon on the first line of text (line height 1.5 at the base size). */
+  margin-top: 0.1875rem;
+  background: var(--ag-alert-tone);
+  -webkit-mask: var(--ag-alert-icon) center / contain no-repeat;
+  mask: var(--ag-alert-icon) center / contain no-repeat;
+}
+
+.ag-alert:not(.ag-alert--success, .ag-alert--danger, .ag-alert--warning, .ag-alert--info)::before {
+  display: none;
 }
 
 .ag-alert__body {
@@ -15,27 +34,28 @@
   flex: 1;
 }
 
-/* The status colour tints the box and marks its leading edge; the words stay in the text colour so they
-   read at 4.5:1 or better in both colour modes. */
 .ag-alert--success {
-  border-color: color-mix(in srgb, var(--ag-color-success) 35%, transparent);
-  background: var(--ag-color-success-soft);
-  box-shadow: inset 3px 0 0 var(--ag-color-success);
-  color: var(--ag-color-text);
+  --ag-alert-tone: var(--ag-color-success-text);
+  --ag-alert-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='m9 12 2 2 4-4'/%3E%3C/svg%3E");
+  background: color-mix(in srgb, var(--ag-color-success) 12%, var(--ag-color-surface));
 }
 
 .ag-alert--danger {
-  border-color: color-mix(in srgb, var(--ag-color-danger) 35%, transparent);
-  background: var(--ag-color-danger-soft);
-  box-shadow: inset 3px 0 0 var(--ag-color-danger);
-  color: var(--ag-color-text);
+  --ag-alert-tone: var(--ag-color-danger-text);
+  --ag-alert-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M12 8v4'/%3E%3Cpath d='M12 16h.01'/%3E%3C/svg%3E");
+  background: color-mix(in srgb, var(--ag-color-danger) 12%, var(--ag-color-surface));
 }
 
 .ag-alert--warning {
-  border-color: color-mix(in srgb, var(--ag-color-warning) 40%, transparent);
-  background: var(--ag-color-warning-soft);
-  box-shadow: inset 3px 0 0 var(--ag-color-warning);
-  color: var(--ag-color-text);
+  --ag-alert-tone: var(--ag-color-warning-text);
+  --ag-alert-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3'/%3E%3Cpath d='M12 9v4'/%3E%3Cpath d='M12 17h.01'/%3E%3C/svg%3E");
+  background: color-mix(in srgb, var(--ag-color-warning) 12%, var(--ag-color-surface));
+}
+
+.ag-alert--info {
+  --ag-alert-tone: var(--ag-color-info-text);
+  --ag-alert-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M12 16v-4'/%3E%3Cpath d='M12 8h.01'/%3E%3C/svg%3E");
+  background: color-mix(in srgb, var(--ag-color-info) 12%, var(--ag-color-surface));
 }
 
 .ag-alert__title {

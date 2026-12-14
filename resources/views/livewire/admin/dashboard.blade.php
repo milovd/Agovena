@@ -52,19 +52,20 @@
                             <x-ag.icon :name="$item->done ? 'check' : 'circle'" :size="17" />
                         </span>
                         <span class="ag-checklist__content">
-                            <span class="ag-checklist__item-title">{{ __($item->labelKey) }}</span>
+                            {{-- One link per row: its ::after covers the whole row, so the row is the click target and nothing interactive is nested. --}}
+                            <a class="ag-checklist__link" href="{{ $item->href }}" @if ($item->descriptionKey) aria-describedby="getting-started-{{ $item->id }}-description" @endif>
+                                <span class="ag-checklist__item-title">{{ __($item->labelKey) }}</span>
+                                @if ($item->done)
+                                    <span class="visually-hidden">({{ __('admin.dashboard.getting_started.done') }})</span>
+                                @endif
+                            </a>
                             @if ($item->descriptionKey)
-                                <span class="ag-checklist__description">{{ __($item->descriptionKey) }}</span>
-                            @endif
-                            @if ($item->done)
-                                <span class="visually-hidden">{{ __('admin.dashboard.getting_started.done') }}</span>
+                                <span id="getting-started-{{ $item->id }}-description" class="ag-checklist__description">{{ __($item->descriptionKey) }}</span>
                             @endif
                         </span>
-                        @if (! $item->done)
-                            <a class="ag-checklist__action" href="{{ $item->href }}" aria-label="{{ __($item->labelKey) }}">
-                                <x-ag.icon name="chevron-right" :size="17" />
-                            </a>
-                        @endif
+                        <span class="ag-checklist__go" aria-hidden="true">
+                            <x-ag.icon name="chevron-right" :size="17" />
+                        </span>
                     </li>
                 @endforeach
             </ul>

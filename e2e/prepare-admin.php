@@ -105,7 +105,7 @@ $makeRole('e2e-customer-manager', ['customers.view', 'customers.manage']);
 $makeRole('e2e-no-access', []);
 
 // One owner per spec file: a TOTP code is accepted once per secret, so specs that log in must not share an account.
-foreach (['auth', 'orders', 'billing', 'products', 'customers', 'packages', 'settings', 'pages', 'a11y', 'system', 'backups', 'catalog', 'access', 'support', 'appearance', 'documents', 'modules', 'data', 'crawl', 'maintenance'] as $key) {
+foreach (['auth', 'orders', 'billing', 'products', 'customers', 'packages', 'settings', 'pages', 'a11y', 'system', 'backups', 'catalog', 'access', 'support', 'appearance', 'documents', 'modules', 'data', 'crawl', 'onboarding', 'maintenance'] as $key) {
     $makeIdentity('owner-'.$key, 'E2E Owner '.ucfirst($key), ['owner']);
 }
 $makeIdentity('owner-target', 'E2E Protected Owner', ['owner']);

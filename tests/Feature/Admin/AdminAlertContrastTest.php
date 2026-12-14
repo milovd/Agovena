@@ -4,24 +4,25 @@ declare(strict_types=1);
 
 use Tests\Support\AdminColours;
 
-test('alert text reads at 4.5:1 or better on its tint in both colour modes, over the page and over a card', function (string $kind): void {
-    $css = (string) file_get_contents(resource_path('css/admin/components/_alert.css'));
+test('admin alerts have no border and no coloured edge and keep their text readable in both colour modes', function (): void {
+    $css = (string) preg_replace('#/\*.*?\*/#s', '', (string) file_get_contents(resource_path('css/admin/components/_alert.css')));
+
+    expect($css)->not->toMatch('/border(?!-radius)/')
+        ->and($css)->not->toContain('box-shadow')
+        ->and($css)->not->toContain('outline');
 
     foreach (AdminColours::modeTokens() as $mode => $tokens) {
-        $rule = AdminColours::ruleBody($css, '.ag-alert--'.$kind);
-        $tint = AdminColours::resolve(AdminColours::declaration($rule, 'background'), $tokens);
-        $textRules = [
-            'alert' => AdminColours::declaration($rule, 'color'),
-            'alert text' => AdminColours::declaration(AdminColours::ruleBody($css, '.ag-alert__text'), 'color'),
-        ];
+        $surface = AdminColours::resolve($tokens['--ag-color-surface'], $tokens);
+        $text = AdminColours::resolve($tokens['--ag-color-text'], $tokens);
 
-        foreach (['--ag-color-bg', '--ag-color-surface'] as $surface) {
-            $background = AdminColours::composite($tint, AdminColours::resolve($tokens[$surface], $tokens));
+        foreach (['success', 'danger', 'warning', 'info'] as $tone) {
+            $tint = AdminColours::resolve($tokens['--ag-color-'.$tone], $tokens);
+            $tint[3] = 0.12; // color-mix(in srgb, tone 12%, surface)
+            $background = AdminColours::composite($tint, $surface);
+            $icon = AdminColours::resolve($tokens['--ag-color-'.$tone.'-text'], $tokens);
 
-            foreach ($textRules as $name => $colour) {
-                expect(AdminColours::contrast(AdminColours::resolve($colour, $tokens), $background))
-                    ->toBeGreaterThanOrEqual(4.5, "{$kind} {$name} in {$mode} mode over {$surface}");
-            }
+            expect(AdminColours::contrast($text, $background))->toBeGreaterThanOrEqual(4.5, "{$tone} alert text in {$mode} mode")
+                ->and(AdminColours::contrast($icon, $background))->toBeGreaterThanOrEqual(4.5, "{$tone} alert icon in {$mode} mode");
         }
     }
-})->with(['success', 'danger', 'warning']);
+});

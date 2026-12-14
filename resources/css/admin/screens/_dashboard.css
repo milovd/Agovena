@@ -225,28 +225,63 @@
   line-height: 1.4;
 }
 
-.ag-checklist__action {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--ag-space-1);
-  min-width: 2rem;
-  min-height: 2rem;
-  padding: var(--ag-space-1) var(--ag-space-2);
-  border-radius: var(--ag-radius-sm);
-  color: var(--ag-color-primary);
-  font-size: var(--ag-font-size-sm);
-  font-weight: 600;
+/* The row link is the only interactive element: its ::after stretches over the whole row, so a click anywhere
+   on the row follows it and the focus ring is drawn around the row. */
+.ag-checklist__item {
+  position: relative;
+}
+
+.ag-checklist__link {
+  color: inherit;
   text-decoration: none;
 }
 
-.ag-checklist__action:hover {
-  background: var(--ag-color-primary-soft);
+.ag-checklist__link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
 }
 
-.ag-checklist__action:focus-visible {
+.ag-checklist__link:focus-visible {
   outline: none;
-  box-shadow: var(--ag-focus-ring);
+}
+
+.ag-checklist__link:focus-visible::after {
+  box-shadow: inset 0 0 0 2px var(--ag-color-primary);
+}
+
+.ag-checklist__item:hover {
+  background: var(--ag-color-surface-muted);
+}
+
+.ag-checklist__item:hover .ag-checklist__item-title {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.ag-checklist__go {
+  display: grid;
+  place-items: center;
+  min-width: 2rem;
+  color: var(--ag-color-text-muted);
+  transition: color var(--ag-transition), transform var(--ag-transition);
+}
+
+.ag-checklist__item:hover .ag-checklist__go,
+.ag-checklist__item:has(.ag-checklist__link:focus-visible) .ag-checklist__go {
+  color: var(--ag-color-primary);
+  transform: translateX(2px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ag-checklist__go {
+    transition: none;
+  }
+
+  .ag-checklist__item:hover .ag-checklist__go,
+  .ag-checklist__item:has(.ag-checklist__link:focus-visible) .ag-checklist__go {
+    transform: none;
+  }
 }
 
 .ag-checklist__item--done .ag-checklist__status {

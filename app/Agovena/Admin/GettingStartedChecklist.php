@@ -56,7 +56,7 @@ final class GettingStartedChecklist
             new GettingStartedItem(
                 id: 'payment',
                 labelKey: 'admin.dashboard.getting_started.payment',
-                href: route('admin.extensions.index'),
+                href: $this->paymentHref(),
                 done: $this->paymentConfigured(),
                 descriptionKey: 'admin.dashboard.getting_started.payment_description',
             ),
@@ -79,7 +79,7 @@ final class GettingStartedChecklist
         $items[] = new GettingStartedItem(
             id: 'theme',
             labelKey: 'admin.dashboard.getting_started.theme',
-            href: route('admin.appearance.customize'),
+            href: route('admin.settings.index', ['tab' => 'branding']).'#setting-logo_path',
             done: is_string($this->settings->get('branding', 'logo_path'))
                 && $this->settings->get('branding', 'logo_path') !== '',
             descriptionKey: 'admin.dashboard.getting_started.theme_description',
@@ -89,7 +89,7 @@ final class GettingStartedChecklist
         $items[] = new GettingStartedItem(
             id: 'mail',
             labelKey: 'admin.dashboard.getting_started.mail',
-            href: route('admin.settings.edit', ['group' => 'mail']),
+            href: route('admin.settings.index', ['tab' => 'mail']).'#setting-from_address',
             done: is_string($from) && $from !== '',
             descriptionKey: 'admin.dashboard.getting_started.mail_description',
         );
@@ -117,6 +117,27 @@ final class GettingStartedChecklist
         }
 
         return false;
+    }
+
+    /**
+     * Deep link to the Extensions list filtered on payment Extensions. Installed ones are listed first;
+     * with none installed yet the link opens the available tab, where a payment Extension can be installed.
+     */
+    private function paymentHref(): string
+    {
+        $installed = false;
+        foreach ($this->extensions->discover() as $manifest) {
+            if ($manifest->category === ExtensionCategory::PaymentGateway && $this->extensions->isInstalled($manifest->id)) {
+                $installed = true;
+
+                break;
+            }
+        }
+
+        return route('admin.extensions.index', [
+            'tab' => $installed ? 'installed' : 'available',
+            'category' => ExtensionCategory::PaymentGateway->value,
+        ]);
     }
 
     private function hasConfiguredShippingMethod(): bool
