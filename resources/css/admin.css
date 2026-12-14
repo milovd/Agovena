@@ -23,6 +23,7 @@
 @import './admin/components/_list-section.css';
 @import './admin/components/_patterns.css';
 @import './admin/screens/_dashboard.css';
+@import './admin/screens/_dashboard-kpis.css';
 @import './admin/screens/_packages.css';
 @import './admin/screens/_themes.css';
 @import './admin/screens/_settings.css';

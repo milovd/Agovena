@@ -5,19 +5,18 @@ declare(strict_types=1);
 namespace App\Agovena\Admin;
 
 use App\Agovena\Money\CurrencyCatalog;
-use App\Agovena\Money\CurrencyConverter;
-use App\Enums\OrderStatus;
+use App\Agovena\Orders\OrderListStatus;
 use App\Enums\PaymentStatus;
-use App\Enums\ProductStatus;
 use App\Enums\TicketStatus;
 use App\Models\Customer;
 use App\Models\Order;
 use App\Models\Payment;
-use App\Models\Product;
 use App\Models\Ticket;
 use App\Support\MoneyFormatter;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -29,16 +28,9 @@ final class DashboardMetrics
 
     private const ACTIVE_USER_PREVIEW_LIMIT = 8;
 
-    /** Ranges longer than this are grouped per week so bars and lines stay readable. */
-    private const DAILY_POINT_LIMIT = 31;
-
-    public function __construct(
-        private readonly ActiveServiceCounts $activeServices,
-    ) {}
-
     /**
      * @return array{
-     *     metrics: list<array{id: string, label: string, value: string, hint: ?string, href: ?string}>,
+     *     kpis: list<array<string, mixed>>,
      *     revenueSeries: array{labels: list<string>, dates: list<string>, date_ends: list<string>, values: list<int>, currency: string, precision: int, bucket: string},
      *     orderSeries: array{labels: list<string>, dates: list<string>, date_ends: list<string>, values: list<int>, bucket: string},
      *     supportTicketCount: int,
@@ -47,91 +39,45 @@ final class DashboardMetrics
      *     activeUserCount: int,
      *     activeUsers: list<array{id: int, name: string, email: string, last_activity: CarbonImmutable}>,
      *     activeUsersAvailable: bool,
-     *     activeUsersHasMore: bool,
-     *     productCount: int,
-     *     activeProductCount: int,
-     *     orderCount: int,
-     *     pendingPaymentCount: int,
-     *     paidRevenueByCurrency: Collection<string, int>
+     *     activeUsersHasMore: bool
      * }
      */
     public function build(string $chartRange = '14'): array
     {
-        ['from' => $from, 'days' => $days] = $this->chartWindow($chartRange);
-
-        $productCount = Product::query()->count();
-        $activeProductCount = Product::query()->where('status', ProductStatus::Active)->count();
-        $orderCount = Order::query()->count();
-        $customerCount = Customer::query()->count();
-        $pendingPaymentCount = Payment::query()->where('status', PaymentStatus::Pending)->count();
-        $canViewTickets = auth()->user()?->can('tickets.view') ?? false;
-
-        $paidRevenueByCurrency = Payment::query()
-            ->where('status', PaymentStatus::Paid)
-            ->groupBy('currency')
-            ->selectRaw('currency, COALESCE(SUM(amount), 0) as total')
-            ->pluck('total', 'currency')
-            ->map(fn (mixed $total): int => (int) $total);
+        $period = KpiPeriod::for($chartRange);
+        $now = CarbonImmutable::now();
+        $user = auth()->user();
+        $canViewTickets = $user?->can('tickets.view') ?? false;
+        $canViewOrders = (bool) $user?->can('orders.view');
+        $canViewCustomers = (bool) $user?->can('customers.view');
 
         $displayCurrency = MoneyFormatter::preferredDisplayCurrency();
-        $paidRevenue = $this->sumConverted($paidRevenueByCurrency, $displayCurrency);
-        $paidOrderCount = Order::query()
-            ->where('status', OrderStatus::Paid)
-            ->count();
-        $aov = $paidOrderCount > 0 ? (int) floor($paidRevenue / $paidOrderCount) : 0;
 
-        $metrics = [
-            [
-                'id' => 'revenue',
-                'label' => (string) __('admin.dashboard.stats.paid_revenue'),
-                'value' => $paidRevenueByCurrency->isEmpty()
-                    ? (string) __('common.em_dash')
-                    : MoneyFormatter::format($paidRevenue, $displayCurrency),
-                'hint' => $paidRevenueByCurrency->isEmpty()
-                    ? (string) __('admin.dashboard.stats.no_paid_payments')
-                    : (string) __('admin.dashboard.stats.paid_payments_sum'),
-                'href' => auth()->user()?->can('orders.view') ? route('admin.orders.index') : null,
-            ],
-            [
-                'id' => 'orders',
-                'label' => (string) __('admin.dashboard.stats.orders'),
-                'value' => number_format($orderCount),
-                'hint' => null,
-                'href' => auth()->user()?->can('orders.view') ? route('admin.orders.index') : null,
-            ],
-            [
-                'id' => 'customers',
-                'label' => (string) __('admin.dashboard.stats.customers'),
-                'value' => number_format($customerCount),
-                'hint' => null,
-                'href' => auth()->user()?->can('customers.view') ? route('admin.customers.index') : null,
-            ],
-            [
-                'id' => 'aov',
-                'label' => (string) __('admin.dashboard.stats.aov'),
-                'value' => $paidOrderCount > 0
-                    ? MoneyFormatter::format($aov, $displayCurrency)
-                    : (string) __('common.em_dash'),
-                'hint' => (string) __('admin.dashboard.stats.aov_hint'),
-                'href' => auth()->user()?->can('orders.view') ? route('admin.orders.index') : null,
-            ],
-            [
-                'id' => 'products',
-                'label' => (string) __('admin.dashboard.stats.products'),
-                'value' => number_format($productCount),
-                'hint' => (string) __('admin.dashboard.stats.products_active', ['count' => $activeProductCount]),
-                'href' => auth()->user()?->can('products.view') ? route('admin.products.index') : null,
-            ],
-        ];
+        // One grouped query per series. Each reads from the start of the previous window so the
+        // chart, the KPI totals and the previous-period comparison all come from the same rows.
+        $since = $period->previousFrom;
+        $revenueByDay = $this->paidRevenueByDay($since, $displayCurrency);
+        $ordersByDay = $this->countsByDay(Order::query(), $since);
+        $customersByDay = $this->countsByDay(Customer::query(), $since);
 
-        $activeServices = $this->activeServices->summary(auth()->user());
-        $metrics[] = [
-            'id' => 'services',
-            'label' => (string) __('admin.dashboard.stats.active_services'),
-            'value' => $activeServices === null ? (string) __('common.em_dash') : number_format($activeServices['count']),
-            'hint' => $activeServices === null ? (string) __('admin.dashboard.stats.services_unavailable') : null,
-            'href' => $activeServices['href'] ?? null,
-        ];
+        $revenue = $this->fillDailySeries($period->from, $period->days, $revenueByDay, $displayCurrency);
+        $orders = $this->fillDailySeries($period->from, $period->days, $ordersByDay, 'EUR');
+
+        $kpis = KpiCards::make(
+            $period,
+            $this->windows($period, $revenueByDay),
+            $this->windows($period, $ordersByDay),
+            $this->windows($period, $customersByDay),
+            AwaitingPayments::snapshot($now),
+            $displayCurrency,
+            [
+                'revenue' => $canViewOrders ? route('admin.orders.index', ['status' => OrderListStatus::Paid->value]) : null,
+                'orders' => $canViewOrders ? route('admin.orders.index') : null,
+                'customers' => $canViewCustomers ? route('admin.customers.index') : null,
+                'awaiting' => $canViewOrders ? route('admin.orders.index', ['status' => OrderListStatus::AwaitingPayment->value]) : null,
+            ],
+            $now,
+        );
 
         $supportTickets = $canViewTickets
             ? Ticket::query()
@@ -145,16 +91,15 @@ final class DashboardMetrics
             ? Ticket::query()->where('status', '!=', TicketStatus::Closed)->count()
             : 0;
         $activeUserSnapshot = $this->activeUsers();
-        $revenue = $this->dailyPaidRevenue($from, $days, $displayCurrency);
 
         return [
-            'metrics' => $metrics,
+            'kpis' => $kpis,
             'revenueSeries' => [
-                ...$this->bucketed(['labels' => $revenue['labels'], 'dates' => $revenue['dates'], 'values' => $revenue['values']], $days),
+                ...$this->bucketed(['labels' => $revenue['labels'], 'dates' => $revenue['dates'], 'values' => $revenue['values']], $period->days),
                 'currency' => $revenue['currency'],
-                'precision' => $revenue['precision'],
+                'precision' => app(CurrencyCatalog::class)->find($displayCurrency)?->normalizedPrecision() ?? 2,
             ],
-            'orderSeries' => $this->bucketed($this->dailyOrderCounts($from, $days), $days),
+            'orderSeries' => $this->bucketed(['labels' => $orders['labels'], 'dates' => $orders['dates'], 'values' => $orders['values']], $period->days),
             'supportTicketCount' => $supportTicketCount,
             'supportTickets' => $supportTickets,
             'supportTicketsAvailable' => $canViewTickets,
@@ -162,11 +107,20 @@ final class DashboardMetrics
             'activeUsers' => $activeUserSnapshot['users'],
             'activeUsersAvailable' => $activeUserSnapshot['available'],
             'activeUsersHasMore' => $activeUserSnapshot['hasMore'],
-            'productCount' => $productCount,
-            'activeProductCount' => $activeProductCount,
-            'orderCount' => $orderCount,
-            'pendingPaymentCount' => $pendingPaymentCount,
-            'paidRevenueByCurrency' => $paidRevenueByCurrency,
+        ];
+    }
+
+    /**
+     * The values of the current window and of the window it is compared with, one per day.
+     *
+     * @param  Collection<string, int>  $byDay
+     * @return array{current: list<int>, previous: list<int>}
+     */
+    private function windows(KpiPeriod $period, Collection $byDay): array
+    {
+        return [
+            'current' => $this->fillDailySeries($period->from, $period->days, $byDay, 'EUR')['values'],
+            'previous' => $this->fillDailySeries($period->previousFrom, $period->previousDays, $byDay, 'EUR')['values'],
         ];
     }
 
@@ -231,92 +185,58 @@ final class DashboardMetrics
     }
 
     /**
-     * @param  Collection<string, int>  $totalsByCurrency
-     */
-    private function sumConverted(Collection $totalsByCurrency, string $displayCurrency): int
-    {
-        $sum = 0;
-
-        try {
-            $converter = app(CurrencyConverter::class);
-        } catch (Throwable) {
-            return (int) $totalsByCurrency->get($displayCurrency, $totalsByCurrency->first() ?? 0);
-        }
-
-        foreach ($totalsByCurrency as $currency => $amount) {
-            try {
-                $sum += $converter->convert((int) $amount, (string) $currency, $displayCurrency);
-            } catch (Throwable) {
-                if (strtoupper((string) $currency) === strtoupper($displayCurrency)) {
-                    $sum += (int) $amount;
-                }
-            }
-        }
-
-        return $sum;
-    }
-
-    /**
-     * Daily paid revenue in minor units of the display currency, with that currency's precision
-     * so a chart can render major amounts without floats on the server.
+     * Paid revenue per day in minor units of the display currency, from `$since` on.
      *
-     * @return array{labels: list<string>, dates: list<string>, values: list<int>, currency: string, precision: int}
+     * @return Collection<string, int>
      */
-    private function dailyPaidRevenue(CarbonImmutable $from, int $days, string $displayCurrency): array
+    private function paidRevenueByDay(CarbonImmutable $since, string $displayCurrency): Collection
     {
-        $driver = DB::connection()->getDriverName();
-        $dateExpr = $driver === 'sqlite'
-            ? "strftime('%Y-%m-%d', paid_at)"
-            : 'DATE(paid_at)';
-
         $rows = Payment::query()
             ->where('status', PaymentStatus::Paid)
             ->whereNotNull('paid_at')
-            ->where('paid_at', '>=', $from)
-            ->selectRaw("{$dateExpr} as day, currency, COALESCE(SUM(amount), 0) as total")
+            ->where('paid_at', '>=', $since)
+            ->selectRaw($this->isSqlite()
+                ? "strftime('%Y-%m-%d', paid_at) as day, currency, COALESCE(SUM(amount), 0) as total"
+                : 'DATE(paid_at) as day, currency, COALESCE(SUM(amount), 0) as total')
             ->groupBy('day', 'currency')
             ->get();
 
         $byDay = collect();
         foreach ($rows as $row) {
             $day = (string) $row->getAttribute('day');
-            $converted = $this->sumConverted(
+            $converted = DisplayCurrencyTotals::sum(
                 collect([(string) $row->getAttribute('currency') => (int) $row->getAttribute('total')]),
                 $displayCurrency,
             );
             $byDay[$day] = (int) ($byDay[$day] ?? 0) + $converted;
         }
 
-        return [
-            ...$this->fillDailySeries($from, $days, $byDay, $displayCurrency),
-            'precision' => app(CurrencyCatalog::class)->find($displayCurrency)?->normalizedPrecision() ?? 2,
-        ];
+        return $byDay;
     }
 
     /**
-     * @return array{labels: list<string>, dates: list<string>, values: list<int>}
+     * Rows per day from `$since` on, for a model with a created_at column.
+     *
+     * @template TModel of Model
+     *
+     * @param  EloquentBuilder<TModel>  $query
+     * @return Collection<string, int>
      */
-    private function dailyOrderCounts(CarbonImmutable $from, int $days): array
+    private function countsByDay(EloquentBuilder $query, CarbonImmutable $since): Collection
     {
-        $driver = DB::connection()->getDriverName();
-        $dateExpr = $driver === 'sqlite'
-            ? "strftime('%Y-%m-%d', created_at)"
-            : 'DATE(created_at)';
-
-        $rows = Order::query()
-            ->where('created_at', '>=', $from)
-            ->selectRaw("{$dateExpr} as day, COUNT(*) as total")
+        return $query
+            ->where('created_at', '>=', $since)
+            ->selectRaw($this->isSqlite()
+                ? "strftime('%Y-%m-%d', created_at) as day, COUNT(*) as total"
+                : 'DATE(created_at) as day, COUNT(*) as total')
             ->groupBy('day')
             ->pluck('total', 'day')
             ->map(fn (mixed $total): int => (int) $total);
+    }
 
-        $series = $this->fillDailySeries($from, $days, $rows, 'EUR');
-
-        return [
-            'labels' => $series['labels'],
-            'dates' => $series['dates'],
-            'values' => $series['values'],
-        ];
+    private function isSqlite(): bool
+    {
+        return DB::connection()->getDriverName() === 'sqlite';
     }
 
     /**
@@ -329,7 +249,7 @@ final class DashboardMetrics
     private function bucketed(array $series, int $days): array
     {
         $dates = $series['dates'];
-        if ($days <= self::DAILY_POINT_LIMIT) {
+        if ($days <= KpiPeriod::DAILY_POINT_LIMIT) {
             return ['labels' => $series['labels'], 'dates' => $dates, 'date_ends' => $dates, 'values' => $series['values'], 'bucket' => 'day'];
         }
 
@@ -371,25 +291,6 @@ final class DashboardMetrics
             'dates' => $dates,
             'values' => $values,
             'currency' => $currency,
-        ];
-    }
-
-    /**
-     * @return array{from: CarbonImmutable, days: int}
-     */
-    private function chartWindow(string $range): array
-    {
-        $today = CarbonImmutable::now()->startOfDay();
-        $from = match ($range) {
-            '7' => $today->subDays(6),
-            'month' => $today->startOfMonth(),
-            '90' => $today->subDays(89),
-            default => $today->subDays(13),
-        };
-
-        return [
-            'from' => $from,
-            'days' => (int) $from->diffInDays($today) + 1,
         ];
     }
 }

@@ -72,30 +72,11 @@
         </section>
     @endif
 
-    @php
-        $metricAppearance = [
-            'revenue' => ['icon' => 'coins', 'tone' => 'emerald'],
-            'orders' => ['icon' => 'shopping-bag', 'tone' => 'blue'],
-            'customers' => ['icon' => 'users', 'tone' => 'violet'],
-            'aov' => ['icon' => 'banknote', 'tone' => 'amber'],
-            'products' => ['icon' => 'package', 'tone' => 'indigo'],
-            'services' => ['icon' => 'server', 'tone' => 'cyan'],
-        ];
-    @endphp
-    <div class="ag-metrics" role="list">
-        @foreach ($metrics as $metric)
-            <x-ag.metric-card
-                wire:key="metric-{{ $metric['id'] }}"
-                :label="$metric['label']"
-                :value="$metric['value']"
-                :hint="$metric['hint']"
-                :href="$metric['href']"
-                :link-label="__('admin.dashboard.view_details')"
-                :icon="$metricAppearance[$metric['id']]['icon'] ?? 'package'"
-                :tone="$metricAppearance[$metric['id']]['tone'] ?? 'blue'"
-            />
+    <ul class="ag-kpis" aria-label="{{ __('admin.dashboard.kpi.aria') }}">
+        @foreach ($kpis as $card)
+            <x-ag.kpi-card wire:key="kpi-{{ $card['id'] }}" :card="$card" />
         @endforeach
-    </div>
+    </ul>
 
     <div class="ag-dashboard-grid">
         <div class="ag-dashboard-stack">

@@ -507,6 +507,53 @@ return [
             'more' => 'Showing :shown of :total active users.',
         ],
 
+        'kpi' => [
+            'aria' => 'Key figures',
+            'vs_previous' => 'vs previous :days days',
+            'vs_range' => 'vs :range',
+            'range' => ':from to :to',
+            'new' => 'New',
+            'open_now' => 'open now',
+            'one_customer' => '1 customer',
+            'per_day' => 'per day',
+            'per_week' => 'per week',
+            'busiest' => 'Busiest: :day, :count order|Busiest: :day, :count orders',
+            'busiest_week' => 'Busiest week: :count order|Busiest week: :count orders',
+            'over_three_note' => ':count over 3 days',
+            'days' => ':count day|:count days',
+            'labels' => [
+                'customers' => 'New customers',
+                'awaiting' => 'Awaiting payment',
+            ],
+            'empty' => [
+                'revenue' => 'No paid orders yet',
+                'orders' => 'No orders yet',
+                'customers' => 'No customers yet',
+                'awaiting' => 'Nothing to collect',
+            ],
+            'age' => [
+                'under_day' => 'Under 1 day',
+                'one_to_three' => '1 to 3 days',
+                'over_three' => 'Over 3 days',
+            ],
+            'change' => [
+                'up' => 'Up :percent :comparison',
+                'down' => 'Down :percent :comparison',
+                'flat' => 'Unchanged :comparison',
+                'new' => 'New, nothing in the previous period',
+            ],
+            'summary' => [
+                'revenue' => 'Paid revenue :range: :value. :change.',
+                'revenue_previous' => 'The dashed line is the previous period, :range: :value.',
+                'orders' => ':count order :range. :change.|:count orders :range. :change.',
+                'busiest' => 'Busiest: :day with :count order.|Busiest: :day with :count orders.',
+                'customers' => ':count new customer :range. :change.|:count new customers :range. :change.',
+                'per_day' => 'Per day: :values.',
+                'per_week' => 'Per week: :values.',
+                'awaiting' => ':count order awaiting payment, :amount open now. Under 1 day: :under_day. 1 to 3 days: :one_to_three. Over 3 days: :over_three. Oldest: :oldest.|:count orders awaiting payment, :amount open now. Under 1 day: :under_day. 1 to 3 days: :one_to_three. Over 3 days: :over_three. Oldest: :oldest.',
+            ],
+        ],
+
         'stats' => [
             'products' => 'Products',
             'products_active' => ':count active',

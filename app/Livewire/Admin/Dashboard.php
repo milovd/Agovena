@@ -56,7 +56,7 @@ final class Dashboard extends Component
 
         return view('livewire.admin.dashboard', [
             'gettingStarted' => $gettingStarted->items(),
-            'metrics' => $data['metrics'],
+            'kpis' => $data['kpis'],
             'revenueSeries' => $data['revenueSeries'],
             'orderSeries' => $data['orderSeries'],
             'chartRange' => $this->chartRange,

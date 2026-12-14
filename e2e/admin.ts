@@ -36,6 +36,7 @@ export type IdentityKey =
     | 'owner-data'
     | 'owner-crawl'
     | 'owner-onboarding'
+    | 'owner-dashboard'
     | 'owner-maintenance'
     | 'staff-empty'
     | 'staff-viewer'
@@ -164,6 +165,7 @@ export const SESSION_KEYS: IdentityKey[] = [
     'owner-data',
     'owner-crawl',
     'owner-onboarding',
+    'owner-dashboard',
     'owner-maintenance',
     'staff-empty',
     'staff-viewer',

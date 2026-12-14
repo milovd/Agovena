@@ -507,6 +507,53 @@ return [
             'more' => 'De eerste :shown van :total actieve gebruikers worden getoond.',
         ],
 
+        'kpi' => [
+            'aria' => 'Kerncijfers',
+            'vs_previous' => 't.o.v. vorige :days dagen',
+            'vs_range' => 't.o.v. :range',
+            'range' => ':from tot :to',
+            'new' => 'Nieuw',
+            'open_now' => 'nu open',
+            'one_customer' => '1 klant',
+            'per_day' => 'per dag',
+            'per_week' => 'per week',
+            'busiest' => 'Drukste dag: :day, :count bestelling|Drukste dag: :day, :count bestellingen',
+            'busiest_week' => 'Drukste week: :count bestelling|Drukste week: :count bestellingen',
+            'over_three_note' => ':count langer dan 3 dagen',
+            'days' => ':count dag|:count dagen',
+            'labels' => [
+                'customers' => 'Nieuwe klanten',
+                'awaiting' => 'Wacht op betaling',
+            ],
+            'empty' => [
+                'revenue' => 'Nog geen betaalde bestellingen',
+                'orders' => 'Nog geen bestellingen',
+                'customers' => 'Nog geen klanten',
+                'awaiting' => 'Niets te innen',
+            ],
+            'age' => [
+                'under_day' => 'Korter dan 1 dag',
+                'one_to_three' => '1 tot 3 dagen',
+                'over_three' => 'Langer dan 3 dagen',
+            ],
+            'change' => [
+                'up' => 'Omhoog :percent :comparison',
+                'down' => 'Omlaag :percent :comparison',
+                'flat' => 'Ongewijzigd :comparison',
+                'new' => 'Nieuw, niets in de vorige periode',
+            ],
+            'summary' => [
+                'revenue' => 'Betaalde omzet :range: :value. :change.',
+                'revenue_previous' => 'De stippellijn is de vorige periode, :range: :value.',
+                'orders' => ':count bestelling :range. :change.|:count bestellingen :range. :change.',
+                'busiest' => 'Drukste dag: :day met :count bestelling.|Drukste dag: :day met :count bestellingen.',
+                'customers' => ':count nieuwe klant :range. :change.|:count nieuwe klanten :range. :change.',
+                'per_day' => 'Per dag: :values.',
+                'per_week' => 'Per week: :values.',
+                'awaiting' => ':count bestelling wacht op betaling, :amount nu open. Korter dan 1 dag: :under_day. 1 tot 3 dagen: :one_to_three. Langer dan 3 dagen: :over_three. Oudste: :oldest.|:count bestellingen wachten op betaling, :amount nu open. Korter dan 1 dag: :under_day. 1 tot 3 dagen: :one_to_three. Langer dan 3 dagen: :over_three. Oudste: :oldest.',
+            ],
+        ],
+
         'stats' => [
             'products' => 'Producten',
             'products_active' => ':count actief',

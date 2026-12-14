@@ -17,6 +17,7 @@ use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Locked;
+use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\WithPagination;
 
@@ -28,7 +29,8 @@ final class Index extends Component
 
     public string $search = '';
 
-    /** One combined list status (OrderListStatus value), or '' for every order. */
+    /** One combined list status (OrderListStatus value), or '' for every order. Dashboard cards link here. */
+    #[Url(except: '')]
     public string $status = '';
 
     public ?int $confirmingDeleteId = null;

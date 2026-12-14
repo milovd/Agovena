@@ -83,7 +83,7 @@ test('navigation hides settings without permission', function () {
         ->assertSee('Dashboard', false);
 });
 
-test('dashboard shows real product and order counts', function () {
+test('dashboard shows real revenue and order figures in the KPI row', function () {
     $staff = $this->createStaff();
     Product::factory()->create(['status' => ProductStatus::Active]);
     Product::factory()->create(['status' => ProductStatus::Draft]);
@@ -93,14 +93,15 @@ test('dashboard shows real product and order counts', function () {
         'status' => PaymentStatus::Paid,
         'amount' => 2500,
         'currency' => 'EUR',
+        'paid_at' => now(),
     ]);
 
     $this->actingAs($staff)
         ->get('/admin')
         ->assertOk()
-        ->assertSee('2', false)
-        ->assertSee('1 active', false)
+        ->assertSee('€25.00', false)
         ->assertSee(__('admin.dashboard.stats.orders'), false)
+        ->assertDontSee('1 active', false)
         ->assertSee(__('admin.dashboard.support.title'), false)
         ->assertSee(__('admin.dashboard.active_users.title'), false);
 });

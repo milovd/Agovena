@@ -5,7 +5,6 @@ declare(strict_types=1);
 use App\Agovena\Admin\ActiveServiceCounts;
 use App\Agovena\Admin\Contracts\ActiveServiceCountSource;
 use App\Agovena\Admin\Contracts\GettingStartedStepSource;
-use App\Agovena\Admin\DashboardMetrics;
 use App\Agovena\Admin\GettingStartedChecklist;
 use App\Agovena\Admin\GettingStartedItem;
 use App\Agovena\Admin\GettingStartedSteps;
@@ -158,9 +157,15 @@ function translatedBothLocales(string $key): array
     return [__($key, [], 'en'), __($key, [], 'nl')];
 }
 
-function servicesMetric(): array
+/**
+ * The registry the dashboard row no longer shows: Active services is a Module contribution
+ * (a later widget), so the contract is tested on the registry itself.
+ *
+ * @return array{count: int, href: ?string}|null
+ */
+function servicesMetric(): ?array
 {
-    return collect(app(DashboardMetrics::class)->build()['metrics'])->firstWhere('id', 'services');
+    return app(ActiveServiceCounts::class)->summary(auth()->user());
 }
 
 test('active service counts sum the sources that have a count and link to the first source with a link', function () {
@@ -224,21 +229,15 @@ test('subscription resources link and list through every source and fallbacks st
         ->and($other->linked)->toBe([[5, 7], [6, 8]]);
 });
 
-test('without contributing modules the dashboard tile stays unavailable and the checklist has no module steps', function () {
+test('without contributing modules the active service count stays unavailable and the checklist has no module steps', function () {
     $staff = $this->createStaff();
     $this->actingAs($staff);
 
-    expect(servicesMetric())->toBe([
-        'id' => 'services',
-        'label' => __('admin.dashboard.stats.active_services'),
-        'value' => __('common.em_dash'),
-        'hint' => __('admin.dashboard.stats.services_unavailable'),
-        'href' => null,
-    ])->and(array_map(fn (GettingStartedItem $item): string => $item->id, app(GettingStartedChecklist::class)->items()))
+    expect(servicesMetric())->toBeNull()->and(array_map(fn (GettingStartedItem $item): string => $item->id, app(GettingStartedChecklist::class)->items()))
         ->toBe(['product', 'payment', 'shipping', 'theme', 'mail']);
 });
 
-test('a registered contribution shows in the dashboard tile, the getting started checklist and the customer subscription page', function () {
+test('a registered contribution shows in the active service count, the getting started checklist and the customer subscription page', function () {
     $staff = $this->createStaff();
     $this->actingAs($staff);
     app(ActiveServiceCounts::class)->register(fakeActiveServiceCount('fake-hosting', 1234, '/admin/fake-hosting'));
@@ -247,19 +246,8 @@ test('a registered contribution shows in the dashboard tile, the getting started
         (object) ['id' => 9, 'number' => 'SRV-FAKE-9', 'status' => 'active', 'product_id' => null],
     ]));
 
-    expect(servicesMetric())->toBe([
-        'id' => 'services',
-        'label' => __('admin.dashboard.stats.active_services'),
-        'value' => '1,234',
-        'hint' => null,
-        'href' => '/admin/fake-hosting',
-    ])->and(array_map(fn (GettingStartedItem $item): string => $item->id, app(GettingStartedChecklist::class)->items()))
+    expect(servicesMetric())->toBe(['count' => 1234, 'href' => '/admin/fake-hosting'])->and(array_map(fn (GettingStartedItem $item): string => $item->id, app(GettingStartedChecklist::class)->items()))
         ->toBe(['product', 'payment', 'shipping', 'fake_hosting', 'theme', 'mail']);
-
-    Livewire::actingAs($staff)
-        ->test(Dashboard::class)
-        ->assertSeeHtml('href="/admin/fake-hosting"')
-        ->assertSee('1,234');
 
     [$customer, $subscription] = contributionSubscription();
     Livewire::actingAs($customer->user)
@@ -331,13 +319,7 @@ test('provisioning registers its dashboard count, getting started step and subsc
 
     insertServiceInstance(['number' => 'SRV-ACTIVE', 'status' => 'active']);
     insertServiceInstance(['number' => 'SRV-FAILED', 'status' => 'failed']);
-    expect(servicesMetric())->toBe([
-        'id' => 'services',
-        'label' => __('admin.dashboard.stats.active_services'),
-        'value' => '1',
-        'hint' => null,
-        'href' => route('admin.provisioning.index'),
-    ]);
+    expect(servicesMetric())->toBe(['count' => 1, 'href' => route('admin.provisioning.index')]);
 
     $step = collect(app(GettingStartedChecklist::class)->items())->firstWhere('id', 'provisioning');
     expect($step)->toBeInstanceOf(GettingStartedItem::class)

@@ -108,20 +108,6 @@ test('shared Atomic Design wrappers compose existing list and package controls',
         ->and($extension)->toContain('<x-ag.package-card');
 });
 
-test('dashboard presents six permission-aware KPI cards with themed icon tiles', function () {
-    $staff = $this->createStaff([], ['dashboard.view']);
-    $html = Livewire::actingAs($staff)->test(Dashboard::class)->html();
-    $document = new DOMDocument;
-    @$document->loadHTML($html);
-    $xpath = new DOMXPath($document);
-
-    expect($xpath->query('//div[contains(concat(" ", normalize-space(@class), " "), " ag-metrics ")]/article[contains(concat(" ", normalize-space(@class), " "), " ag-metric ")]'))->toHaveCount(6)
-        ->and($xpath->query('//article[contains(concat(" ", normalize-space(@class), " "), " ag-metric ")]/div[contains(@class, "ag-metric__heading")]/span[contains(@class, "ag-icon-tile")]/svg'))->toHaveCount(6)
-        ->and($xpath->query('//article[contains(@class, "ag-metric")]/a[contains(@class, "ag-metric__link")]'))->toHaveCount(0)
-        ->and($html)->toContain('data-tone="emerald"')
-        ->and($html)->toContain('data-tone="cyan"');
-});
-
 test('products list retains every filter and bulk action while presenting a visual category cell', function () {
     $source = file_get_contents(resource_path('views/livewire/admin/products/index.blade.php'));
     expect($source)->toContain('ag-table__category')
@@ -214,23 +200,6 @@ test('extension cards retain lifecycle actions in a horizontal media layout', fu
     }
 });
 
-test('dashboard KPI icon tiles use a legible glyph without enlarging unrelated tiles', function () {
-    $html = Livewire::actingAs($this->createStaff())->test(Dashboard::class)->html();
-    $document = new DOMDocument;
-    @$document->loadHTML($html);
-    $icons = (new DOMXPath($document))->query('//*[contains(concat(" ", normalize-space(@class), " "), " ag-metric ")]//*[contains(concat(" ", normalize-space(@class), " "), " ag-icon-tile ")]/svg');
-
-    expect($icons->length)->toBe(6);
-    foreach ($icons as $icon) {
-        expect($icon->getAttribute('width'))->toBe('24');
-    }
-});
-
-test('dashboard KPI tiles keep a full contextual color in both themes', function () {
-    $css = file_get_contents(resource_path('css/admin/screens/_dashboard.css'));
-    expect($css)->toMatch('/\\.admin-dashboard \\.ag-metric \\.ag-icon-tile\\s*\\{[^}]*background: var\\(--ag-tile-color\\)/s');
-});
-
 test('dashboard columns share one bottom edge and the topbar content edges', function () {
     $dashboard = file_get_contents(resource_path('css/admin/screens/_dashboard.css'));
     $shell = file_get_contents(resource_path('css/admin/components/_admin-shell.css'));
@@ -260,13 +229,13 @@ test('screen-reader-only tables sit inside a hidden block so their rows cannot s
         ->toMatch('/<div class="visually-hidden">\s*<table id="dashboard-chart-data">/');
 });
 
-test('dashboard keeps six focused metrics and one configurable chart', function () {
+test('dashboard keeps four focused KPI cards and one configurable chart', function () {
     $component = Livewire::actingAs($this->createStaff())
         ->test(Dashboard::class)
         ->assertOk();
     $html = $component->html();
 
-    expect(substr_count($html, 'class="ag-metric"'))->toBe(6)
+    expect(substr_count($html, 'data-kpi="'))->toBe(4)
         ->and(substr_count($html, 'x-data="agChart'))->toBe(1)
         ->and(substr_count($html, 'aria-pressed="true"'))->toBe(1)
         ->and($html)->toContain(htmlspecialchars((string) __('admin.dashboard.charts.overview'), ENT_QUOTES, 'UTF-8'))
@@ -275,8 +244,7 @@ test('dashboard keeps six focused metrics and one configurable chart', function 
         ->and($html)->toContain('id="dashboard-chart-type"')
         ->and($html)->toContain('wire:model.live="chartType"')
         ->and($html)->toContain('var(--ag-color-chart-4)')
-        ->and($html)->toContain('wire:key="metric-aov"')
-        ->and($html)->toContain('href="'.route('admin.orders.index').'">View details', false);
+        ->and($html)->toContain('wire:key="kpi-awaiting"');
 
     $component
         ->call('setChartRange', '7')

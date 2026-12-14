@@ -7,9 +7,10 @@ namespace App\Agovena\Admin\Contracts;
 use App\Models\User;
 
 /**
- * A Module's count of active services for the Admin dashboard "Active services" tile.
- * The Module registers it with ActiveServiceCounts when it boots, so the dashboard
- * shows the number without knowing the Module's tables.
+ * A Module's count of active services, offered to the Admin through ActiveServiceCounts.
+ * The Module registers it when it boots, so a surface shows the number without knowing the
+ * Module's tables. The fixed dashboard KPI row no longer has an Active services card: a count
+ * that only means something with a Module belongs in a Module widget, not in the fixed row.
  */
 interface ActiveServiceCountSource
 {
@@ -19,6 +20,6 @@ interface ActiveServiceCountSource
     /** Active services right now, or null when the count is not available. */
     public function count(): ?int;
 
-    /** Where the tile links to for this staff user, or null for no link. */
+    /** Where the count links to for this staff user, or null for no link. */
     public function href(?User $user): ?string;
 }

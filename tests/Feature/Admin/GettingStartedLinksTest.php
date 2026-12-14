@@ -100,7 +100,7 @@ test('each getting started row has one link, also when the step is done', functi
 
     $doneRow = view('livewire.admin.dashboard', [
         'gettingStarted' => [new GettingStartedItem('product', 'admin.dashboard.getting_started.product', '/admin/products/create', true, 'admin.dashboard.getting_started.product_description')],
-        'metrics' => [],
+        'kpis' => [],
         'revenueSeries' => ['labels' => [], 'values' => [], 'currency' => 'EUR', 'precision' => 2],
         'orderSeries' => ['labels' => [], 'values' => []],
         'chartRange' => '14',
