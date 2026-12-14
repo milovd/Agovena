@@ -1,0 +1,619 @@
+/* -- Product configuration: option cards beside an ink summary, a fixed total bar on phones -- */
+
+.store-configure {
+  --cfg-radius: 1.25rem;
+  --cfg-fg: var(--theme-color-surface);
+  --cfg-muted: color-mix(in srgb, var(--theme-color-surface) 72%, transparent);
+  --cfg-line: color-mix(in srgb, var(--theme-color-surface) 18%, transparent);
+  --cfg-field: color-mix(in srgb, var(--theme-color-surface) 14%, transparent);
+  --cfg-warn: color-mix(in srgb, var(--theme-color-warning) 14%, var(--theme-color-surface));
+  --cfg-danger-fg: #b91c1c;
+  width: 100%;
+  min-width: 0;
+}
+
+[data-theme="dark"] .store-configure {
+  --cfg-danger-fg: #fca5a5;
+}
+
+.store-configure__head {
+  display: grid;
+  gap: var(--theme-space-2);
+  max-width: 46rem;
+  margin-bottom: var(--theme-space-6);
+}
+
+.store-configure__eyebrow {
+  margin: 0;
+  color: var(--theme-color-text-muted);
+  font-size: 0.75rem;
+  font-weight: 750;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.store-configure__title {
+  margin: 0;
+  color: var(--theme-color-ink);
+  font-size: clamp(1.7rem, 3vw, 2.45rem);
+  line-height: 1.1;
+}
+
+.store-configure__lede {
+  margin: 0;
+  color: var(--theme-color-text-muted);
+  font-size: 1.05rem;
+}
+
+.store-configure__layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 23.75rem;
+  gap: var(--theme-space-8);
+  align-items: start;
+  margin-bottom: var(--theme-space-8);
+}
+
+.store-configure__main {
+  display: grid;
+  gap: var(--theme-space-4);
+  min-width: 0;
+}
+
+/* Validation summary above the cards */
+.store-configure__alert {
+  display: flex;
+  gap: var(--theme-space-3);
+  padding: var(--theme-space-4) var(--theme-space-5);
+  border: 1px solid color-mix(in srgb, var(--theme-color-danger) 35%, var(--theme-color-border));
+  border-radius: var(--cfg-radius);
+  background: color-mix(in srgb, var(--theme-color-danger) 9%, var(--theme-color-surface));
+}
+
+.store-configure__alert > div {
+  display: grid;
+  gap: 0.15rem;
+  color: var(--theme-color-ink);
+}
+
+.store-configure__alert span {
+  color: var(--theme-color-text-muted);
+  font-size: 0.9rem;
+}
+
+.store-configure__alert-icon {
+  flex: 0 0 auto;
+  margin-top: 0.1rem;
+  color: var(--theme-color-danger);
+}
+
+/* Option cards */
+.store-options {
+  display: grid;
+  gap: var(--theme-space-4);
+}
+
+.store-option {
+  display: grid;
+  gap: var(--theme-space-3);
+  min-width: 0;
+  padding: var(--theme-space-5) var(--theme-space-6);
+  border: 1px solid var(--theme-color-border);
+  border-radius: var(--cfg-radius);
+  background: var(--theme-color-surface);
+}
+
+.store-option--invalid {
+  border-color: var(--theme-color-danger);
+  box-shadow: 0 0 0 1px var(--theme-color-danger);
+}
+
+.store-option__title {
+  margin: 0;
+  color: var(--theme-color-ink);
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.store-option__req {
+  margin-left: 0.25rem;
+  color: var(--theme-color-danger);
+}
+
+.store-option__hint {
+  margin: -0.25rem 0 0;
+  color: var(--theme-color-text-muted);
+  font-size: 0.875rem;
+}
+
+.store-option .store-input {
+  max-width: none;
+  min-height: 3rem;
+  border-radius: 0.75rem;
+}
+
+.store-option--invalid .store-input {
+  border-color: var(--theme-color-danger);
+}
+
+.store-option .store-slider,
+.store-option .store-slider__header {
+  max-width: none;
+}
+
+.store-option .store-slider__input {
+  height: 2.75rem;
+}
+
+.store-option__error {
+  display: flex;
+  align-items: center;
+  gap: var(--theme-space-2);
+  color: var(--cfg-danger-fg);
+}
+
+.store-option__choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
+  gap: var(--theme-space-3);
+}
+
+.store-option__choices--rows {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.store-option__tile {
+  display: flex;
+  flex-direction: row-reverse;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--theme-space-3);
+  min-height: 3.5rem;
+  margin: 0;
+  padding: var(--theme-space-4);
+  font-size: 1rem;
+  line-height: 1.3;
+  border: 1px solid var(--theme-color-border-strong);
+  border-radius: 1rem;
+  background: var(--theme-color-surface);
+  cursor: pointer;
+  transition: border-color var(--theme-ease), background-color var(--theme-ease), box-shadow var(--theme-ease);
+}
+
+.store-option__tile:hover {
+  border-color: var(--theme-color-text-muted);
+}
+
+.store-option__tile:has(input:checked) {
+  border-color: var(--theme-color-accent);
+  background: var(--theme-color-accent-soft);
+  box-shadow: 0 0 0 1px var(--theme-color-accent);
+}
+
+.store-option__tile:has(input:focus-visible) {
+  box-shadow: var(--theme-focus);
+}
+
+.store-option__tile--row {
+  flex-direction: row;
+  align-items: center;
+}
+
+.store-option__tile-body {
+  display: grid;
+  min-width: 0;
+  gap: 0.15rem;
+}
+
+.store-option__tile--row .store-option__tile-body {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--theme-space-3);
+}
+
+.store-option__tile-label {
+  color: var(--theme-color-ink);
+  font-size: 1rem;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+.store-option__tile-price {
+  color: var(--theme-color-text-muted);
+  font-size: 0.875rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.store-option__tile:has(input:checked) .store-option__tile-price:not(.store-option__tile-price--included) {
+  color: var(--theme-color-accent);
+}
+
+/* Provider answers: loading placeholders and the failed state */
+.store-option__loading {
+  display: none;
+  gap: var(--theme-space-3);
+}
+
+.store-option__loading-note {
+  display: flex;
+  align-items: center;
+  gap: var(--theme-space-2);
+  color: var(--theme-color-text-muted);
+  font-size: 0.875rem;
+}
+
+.store-skeleton--row {
+  width: 100%;
+  height: 3.5rem;
+  border-radius: 1rem;
+}
+
+.store-option__failed {
+  display: flex;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: var(--theme-space-3);
+  padding: var(--theme-space-4);
+  border-radius: 1rem;
+  background: var(--cfg-warn);
+}
+
+.store-option__failed > div {
+  display: grid;
+  flex: 1 1 14rem;
+  gap: 0.15rem;
+  color: var(--theme-color-ink);
+}
+
+.store-option__failed span {
+  color: var(--theme-color-text-muted);
+  font-size: 0.9rem;
+}
+
+.store-option__failed-icon {
+  flex: 0 0 auto;
+  color: var(--theme-color-warning);
+}
+
+.store-option__retry {
+  min-height: 2.75rem;
+  border-radius: 999px;
+}
+
+/* Summary: the ink panel (inverts in dark mode like the other ink surfaces) */
+.store-configure-summary {
+  position: sticky;
+  top: calc(var(--theme-header-h) + var(--theme-space-6));
+  display: grid;
+  gap: var(--theme-space-5);
+  min-width: 0;
+  padding: var(--theme-space-6);
+  border-radius: calc(var(--cfg-radius) + 0.25rem);
+  background: var(--theme-color-ink);
+  color: var(--cfg-fg);
+}
+
+.store-configure-summary__head {
+  display: flex;
+  align-items: center;
+  gap: var(--theme-space-4);
+  min-width: 0;
+}
+
+.store-configure-summary__thumb {
+  flex: 0 0 auto;
+  width: 3.5rem;
+  height: 3.5rem;
+  overflow: hidden;
+  border-radius: 0.875rem;
+  background: var(--cfg-field);
+}
+
+.store-configure-summary__thumb img,
+.store-configure-summary__thumb .store-product-card__placeholder {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.store-configure-summary__title {
+  min-width: 0;
+}
+
+.store-configure-summary__eyebrow {
+  margin: 0 0 0.15rem;
+  color: var(--cfg-muted);
+  font-size: 0.6875rem;
+  font-weight: 750;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.store-configure-summary__title h2 {
+  margin: 0;
+  color: var(--cfg-fg);
+  font-size: 1.05rem;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.store-configure-summary__lines {
+  padding: var(--theme-space-4) 0;
+  border-block: 1px solid var(--cfg-line);
+}
+
+.store-configure-summary__lines dl {
+  display: grid;
+  gap: var(--theme-space-2);
+  margin: 0;
+}
+
+.store-configure-summary__line {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--theme-space-4);
+  font-size: 0.875rem;
+}
+
+.store-configure-summary__line dt {
+  min-width: 0;
+  color: var(--cfg-muted);
+  overflow-wrap: anywhere;
+}
+
+.store-configure-summary__line dd {
+  flex: 0 0 auto;
+  margin: 0;
+  color: var(--cfg-fg);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.store-configure-summary__unknown {
+  margin: 0;
+  color: var(--cfg-muted);
+  font-size: 0.9375rem;
+}
+
+.store-configure-summary__qty {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--theme-space-4);
+  color: var(--cfg-fg);
+  font-size: 0.875rem;
+  font-weight: 650;
+}
+
+.store-configure-summary .store-qty {
+  border: 0;
+  background: var(--cfg-field);
+}
+
+.store-configure-summary .store-qty__btn {
+  width: 3rem;
+  height: 3rem;
+  color: var(--cfg-fg);
+}
+
+.store-configure-summary .store-qty__btn:hover {
+  background: var(--cfg-field);
+}
+
+.store-configure-summary .store-qty__input {
+  width: 2.5rem;
+  color: var(--cfg-fg);
+}
+
+/* On desktop the bar dissolves so total, quantity and Continue stack in the panel's own order. */
+.store-configure-summary__bar {
+  display: contents;
+}
+
+.store-configure-summary__lines { order: 1; }
+.store-configure-summary__total { order: 2; }
+.store-configure-summary__qty { order: 3; }
+.store-configure-summary__submit { order: 4; }
+
+.store-configure-summary__total {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--theme-space-3);
+}
+
+.store-configure-summary__total-label {
+  color: var(--cfg-muted);
+  font-size: 0.9375rem;
+  font-weight: 650;
+}
+
+.store-configure-summary__total-amount {
+  color: var(--cfg-fg);
+  font-size: 2.25rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Unknown price: the message sits in the lines block on desktop and in the bar on phones. */
+.store-configure-summary__total-unknown {
+  display: none;
+  color: var(--theme-color-text-muted);
+  font-size: 0.875rem;
+}
+
+.store-configure-summary__submit {
+  width: 100%;
+  min-height: 3.5rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--theme-color-surface);
+  color: var(--theme-color-ink);
+  font-size: 1rem;
+}
+
+.store-configure-summary__submit:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--theme-color-surface) 88%, var(--theme-color-ink));
+}
+
+.store-configure-summary__submit:disabled {
+  opacity: 1;
+  cursor: progress;
+}
+
+/* Without a price there is nothing to continue with; while submitting the pill keeps its look. */
+.store-configure-summary__submit.is-unavailable:disabled {
+  background: var(--cfg-field);
+  color: var(--cfg-muted);
+  cursor: not-allowed;
+}
+
+.store-configure-summary__submit:focus-visible {
+  outline: 2px solid var(--cfg-fg);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+
+.store-configure-summary__busy {
+  display: none;
+  align-items: center;
+  gap: var(--theme-space-2);
+}
+
+@media (max-width: 62rem) {
+  .store-configure__layout {
+    grid-template-columns: minmax(0, 1fr) 20rem;
+    gap: var(--theme-space-6);
+  }
+}
+
+/* Phones: the product header on top, quantity after the options, total and Continue fixed at the bottom. */
+@media (max-width: 48rem) {
+  .store-configure {
+    --cfg-fg: var(--theme-color-ink);
+    --cfg-muted: var(--theme-color-text-muted);
+    --cfg-line: var(--theme-color-border);
+    --cfg-field: var(--theme-color-surface-muted);
+  }
+
+  .store-configure__layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--theme-space-4);
+    /* Room for the fixed bar, so the last card and the footer stay reachable. */
+    margin-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  .store-configure-summary {
+    display: contents;
+  }
+
+  .store-configure-summary__head {
+    order: -1;
+    padding: var(--theme-space-4);
+    border: 1px solid var(--theme-color-border);
+    border-radius: var(--cfg-radius);
+    background: var(--theme-color-surface);
+  }
+
+  .store-configure__main {
+    order: 0;
+  }
+
+  .store-configure-summary__lines {
+    display: none;
+  }
+
+  .store-configure-summary__qty {
+    order: 1;
+    padding: var(--theme-space-4) var(--theme-space-5);
+    border: 1px solid var(--theme-color-border);
+    border-radius: var(--cfg-radius);
+    background: var(--theme-color-surface);
+  }
+
+  .store-configure-summary .store-qty__btn:hover {
+    background: color-mix(in srgb, var(--theme-color-ink) 8%, transparent);
+  }
+
+  .store-configure-summary__bar {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 40;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--theme-space-4);
+    padding: var(--theme-space-3) var(--theme-space-4) calc(var(--theme-space-3) + env(safe-area-inset-bottom, 0px));
+    border-top: 1px solid var(--theme-color-border);
+    background: var(--theme-color-surface);
+    box-shadow: 0 -8px 24px rgb(15 23 42 / 0.08);
+  }
+
+  [data-theme="dark"] .store-configure-summary__bar {
+    box-shadow: 0 -8px 24px rgb(0 0 0 / 0.4);
+  }
+
+  .store-configure-summary__total {
+    display: grid;
+    gap: 0.1rem;
+    min-width: 0;
+  }
+
+  .store-configure-summary__total-amount {
+    font-size: 1.5rem;
+  }
+
+  .store-configure-summary__total-unknown {
+    display: block;
+  }
+
+  .store-configure-summary__submit {
+    flex: 0 0 auto;
+    width: auto;
+    min-width: 9.5rem;
+    min-height: 3rem;
+    background: var(--theme-color-accent);
+    color: #fff;
+  }
+
+  .store-configure-summary__submit:hover:not(:disabled) {
+    background: var(--theme-color-accent-hover);
+  }
+
+  .store-configure-summary__submit.is-unavailable:disabled {
+    background: var(--theme-color-surface-muted);
+    color: var(--theme-color-text-muted);
+  }
+
+  .store-configure-summary__submit:focus-visible {
+    outline-color: var(--theme-color-accent);
+  }
+
+  .store-option {
+    padding: var(--theme-space-4) var(--theme-space-4);
+  }
+
+  .store-option__choices:not(.store-option__choices--rows) {
+    grid-template-columns: repeat(auto-fit, minmax(5.5rem, 1fr));
+    gap: var(--theme-space-2);
+  }
+
+  .store-option__tile {
+    gap: var(--theme-space-2);
+    padding: var(--theme-space-3);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .store-option__tile {
+    transition: none;
+  }
+}

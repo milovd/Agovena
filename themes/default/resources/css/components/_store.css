@@ -30,6 +30,7 @@
 
 /* Product detail page refinements and homepage tiles */
 @import './store/_product-commerce.css';
+@import './store/_product-configure.css';
 @import './store/_home-category-tiles.css';
 @import './store/_product-panels.css';
 
@@ -41,7 +42,8 @@
 @import './store/_account-notifications.css';
 @import './store/_account-referrals.css';
 
-/* Domain search */
+/* Domain search and account domain records */
+@import './store/_domain-search.css';
 @import './store/_domains.css';
 
 /* Checkout, cookie consent and error pages */

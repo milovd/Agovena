@@ -142,8 +142,10 @@ final class ProductConfigure extends Component
             }
         }
         try {
-            $configuredPrice = $pricer->unitPrice($product, $this->optionSelections);
+            $priceBreakdown = $pricer->breakdown($product, $this->optionSelections);
+            $configuredPrice = $priceBreakdown['total'];
         } catch (\InvalidArgumentException) {
+            $priceBreakdown = null;
             $configuredPrice = null;
         }
 
@@ -154,6 +156,7 @@ final class ProductConfigure extends Component
             'optionHints' => $optionHints,
             'optionChoiceErrors' => $optionChoiceErrors,
             'configuredPrice' => $configuredPrice,
+            'priceBreakdown' => $priceBreakdown,
             'theme' => $theme,
             'themeConfig' => $config,
         ])->layout($theme->view('layouts.storefront'), [

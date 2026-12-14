@@ -88,7 +88,7 @@ function missingThemeTranslationKeys(array $skipNamespaces = []): array
 
 test('every translation key in the default Theme exists in Core or the owning Module, in English and Dutch', function (): void {
     // CI also runs Core against the released packages; a key a Module only gained later is checked once that Module is current.
-    $skip = moduleIsAtLeast('domains', '1.1.6') ? [] : ['domains'];
+    $skip = moduleIsAtLeast('domains', '1.2.0') ? [] : ['domains'];
 
     expect(missingThemeTranslationKeys($skip))->toBe([]);
 });

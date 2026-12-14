@@ -271,7 +271,9 @@ it('shows a temporary notice instead of failing when the registrar throws', func
         ->set('query', 'agovena.test')
         ->call('search')
         ->assertOk()
-        ->assertSee(__('domains::storefront.provider_unavailable'));
+        ->assertSee(moduleIsAtLeast('domains', '1.2.0')
+            ? __('domains::storefront.provider_unavailable_title')
+            : __('domains::storefront.provider_unavailable'));
 });
 
 it('keeps a domain product visible but not orderable when its registrar is not available', function (): void {

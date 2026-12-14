@@ -39,6 +39,27 @@ final class ProductOptionPricer
      */
     public function unitPrice(Product $product, array $selections, ?string $currency = null): Money
     {
+        return $this->breakdown($product, $selections, $currency)['total'];
+    }
+
+    /**
+     * The unit price as the customer sees it being built: the base price, then one line per
+     * selected option that carries a price adjustment (or is a choice that is included).
+     * The line amounts are converted cumulatively, so their sum is exactly the total
+     * that unitPrice() returns, also when the currency is converted.
+     *
+     * Free text values are never part of a line (only their option label), so a value the
+     * customer typed does not end up in a summary.
+     *
+     * @param  array<string, mixed>  $selections
+     * @return array{
+     *     base: Money,
+     *     total: Money,
+     *     lines: list<array{key: string, label: string, display: string, amount: int, type: string}>
+     * }
+     */
+    public function breakdown(Product $product, array $selections, ?string $currency = null): array
+    {
         $target = strtoupper($currency ?? $this->preferences->currencyCode());
         $resolved = $this->resolveProductPrice->resolve($product, $target);
         if ($resolved === null) {
@@ -48,16 +69,33 @@ final class ProductOptionPricer
         $dynamicBase = $this->priceResolvers->resolve($product, $selections, $target);
         $baseAmount = $dynamicBase->amount ?? $resolved->money->amount;
 
+        $lines = [];
         $adjustmentNative = 0;
+        $previous = 0;
         foreach ($this->resolved($product, $selections) as $row) {
             $adjustmentNative += $row['price_adjustment_amount'];
+            $converted = $adjustmentNative === 0
+                ? 0
+                : $this->converter->convert($adjustmentNative, $product->currency, $target);
+
+            $isChoice = in_array($row['type'], ['select', 'radio', 'slider', 'checkbox', 'toggle'], true);
+            if ($isChoice || $converted - $previous > 0) {
+                $lines[] = [
+                    'key' => $row['key'],
+                    'label' => $row['label'],
+                    'display' => $row['type'] === 'toggle' || ! $isChoice ? '' : $row['display'],
+                    'amount' => $converted - $previous,
+                    'type' => $row['type'],
+                ];
+            }
+            $previous = $converted;
         }
 
-        $adjustment = $adjustmentNative === 0
-            ? 0
-            : $this->converter->convert($adjustmentNative, $product->currency, $target);
-
-        return Money::of($baseAmount + $adjustment, $target);
+        return [
+            'base' => Money::of($baseAmount, $target),
+            'total' => Money::of($baseAmount + $previous, $target),
+            'lines' => $lines,
+        ];
     }
 
     /**

@@ -279,8 +279,8 @@ test('product configuration options render responsively and continue to checkout
     const continueButton = page.locator('.store-product__form button[type="submit"]');
     await expect(continueButton.locator('span').first()).toHaveText('Continue');
 
-    const operatingSystem = page.locator('.store-field').filter({ hasText: 'Operating system' }).locator('select');
-    const notes = page.locator('.store-field').filter({ hasText: 'Setup notes' }).locator('textarea');
+    const operatingSystem = page.locator('.store-option').filter({ hasText: 'Operating system' }).locator('select');
+    const notes = page.locator('.store-option').filter({ hasText: 'Setup notes' }).locator('textarea');
     await expect(operatingSystem).toBeVisible();
     await expect(notes).toBeVisible();
     await operatingSystem.selectOption('ubuntu');

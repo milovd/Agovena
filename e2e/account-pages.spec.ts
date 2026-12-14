@@ -228,9 +228,9 @@ test('the product configuration breadcrumb is the full trail', async ({ page }) 
         'E2E Departments',
         'E2E Hosting',
         'E2E Nova VPS',
-        'Configuration',
+        'Configure',
     ]);
-    await expect(trail.locator('[aria-current="page"]')).toHaveText('Configuration');
+    await expect(trail.locator('[aria-current="page"]')).toHaveText('Configure');
 
     // The same steps lead the product page, which only ends at the product.
     await page.goto('/products/e2e-vps');

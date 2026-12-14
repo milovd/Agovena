@@ -44,6 +44,8 @@ E2E_NO_SERVER=1 E2E_BASE_URL=http://127.0.0.1:8156 \
 
 `account-pages.spec.ts` (project `chromium-ci`) checks that every `/account` page, Core and Module views alike, has the shared pattern: a breadcrumb from the Overview, one h1 inside the header card, a way back on record pages, no horizontal scroll at 1440 and 390 px, and an empty state for a customer without records. It also walks every link of the account sidebar, so a new Module page is covered without editing the spec. The fixtures come from `e2e/prepare-account.php` (identities `account` and `account-empty`). The same spec asserts the full breadcrumb on the product configuration page.
 
+`configure-layout.spec.ts` (project `chromium-ci`) guards the configuration and domain search layouts: option cards beside the ink summary on desktop, the total and Continue fixed to the bottom of the screen on a phone (and the last card not hidden behind it), the quantity stepper moving the total, the validation alert, a domain search bar that starts on the breadcrumb line without a panel behind it, and the invalid name state.
+
 ## What the Admin specs cover
 
 | Spec | Pages |
