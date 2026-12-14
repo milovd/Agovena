@@ -180,6 +180,21 @@ test('agovena:upgrade moves a package from the v0.0.2 release ref that the updat
         ->and(app(ModuleManager::class)->status('sample')['compatible'])->toBeTrue();
 });
 
+test('agovena:upgrade moves a package from the v0.0.3 release ref that the update guide told stores to pin', function () {
+    $fake = installSampleOnRef('v0.0.3');
+    $fake->mapRef(UPGRADE_REF_REPOSITORY, 'v0.0.4', upgradeRefRelease('next', '1.1.0'));
+    config(['agovena.packages.monorepo.default_ref' => 'v0.0.4']);
+
+    $this->artisan('agovena:upgrade')
+        ->expectsOutputToContain('Updated module sample to 1.1.0 (package ref v0.0.3 to v0.0.4).')
+        ->assertSuccessful();
+
+    $package = AgovenaPackage::query()->where('agovena_id', 'sample')->firstOrFail();
+    expect($package->installed_version)->toBe('1.1.0')
+        ->and($package->version_constraint)->toBe('v0.0.4')
+        ->and(app(ModuleManager::class)->status('sample')['compatible'])->toBeTrue();
+});
+
 test('agovena:upgrade explains a v0.0.2 ref that the store still pins through its configuration', function () {
     installSampleOnRef('v0.0.2');
     config(['agovena.packages.monorepo.default_ref' => 'v0.0.2']);

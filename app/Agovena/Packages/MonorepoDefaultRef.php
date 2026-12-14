@@ -19,11 +19,11 @@ final class MonorepoDefaultRef
 {
     /**
      * Refs that earlier Core releases chose for a store: their default ref (`v0.0.1`) and the
-     * optional-packages release that the v0.0.2 update guide told stores to pin (`v0.0.2`). When a
+     * optional-packages releases that the v0.0.2 and v0.0.3 update guides told stores to pin. When a
      * release changes the default ref or the guide names a new release tag to pin, add the previous
      * one here so agovena:upgrade can move packages that were installed on it and can no longer run.
      */
-    public const PREVIOUS = ['v0.0.1', 'v0.0.2'];
+    public const PREVIOUS = ['v0.0.1', 'v0.0.2', 'v0.0.3'];
 
     public function current(): string
     {
