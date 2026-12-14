@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Agovena\Cart\CartService;
+use App\Agovena\Catalog\Capabilities\ProductCapabilityRegistry;
 use App\Agovena\Catalog\ListStorefrontCategories;
 use App\Agovena\Catalog\SuggestStorefrontProducts;
 use App\Agovena\Operations\SchedulerHealth;
@@ -152,4 +153,83 @@ test('doctor warns with the number of products whose capability config is unread
         ->expectsOutputToContain(__('installer.checks.unreadable_product_config'))
         ->expectsOutputToContain('2 product(s)')
         ->assertSuccessful();
+});
+
+/**
+ * Number of queries in $callback that read the stored capability config of every product.
+ */
+function unreadableConfigScans(Closure $callback): int
+{
+    DB::flushQueryLog();
+    DB::enableQueryLog();
+    $callback();
+    $queries = DB::getQueryLog();
+    DB::disableQueryLog();
+
+    return count(array_filter(
+        $queries,
+        static fn (array $entry): bool => str_contains($entry['query'], 'config_encrypted')
+            && str_contains($entry['query'], 'from "product_capabilities"')
+            && ! str_contains($entry['query'], 'exists'),
+    ));
+}
+
+test('several listing queries in one request read the capability config once', function () {
+    Product::factory()->active()->create(['name' => 'Readable Widget']);
+    productWithUnreadableConfig('Broken Widget');
+    $registry = app(ProductCapabilityRegistry::class);
+
+    $scans = unreadableConfigScans(function () use ($registry): void {
+        foreach (range(1, 5) as $_) {
+            $registry->constrainToAvailable(Product::query()->active())->get();
+        }
+        $registry->unreadableProductIds();
+    });
+
+    expect($scans)->toBe(1);
+});
+
+test('a full storefront page reads the capability config once', function () {
+    Product::factory()->active()->create(['name' => 'Readable Widget']);
+    productWithUnreadableConfig('Broken Widget');
+
+    $scans = unreadableConfigScans(fn () => $this->get(route('storefront.home'))->assertOk());
+
+    expect($scans)->toBeLessThanOrEqual(1);
+});
+
+test('a product that breaks or is repaired between two requests appears and disappears correctly', function () {
+    $product = Product::factory()->active()->create(['name' => 'Flaky Widget']);
+    $capability = $product->capabilities()->create(['capability' => 'physical', 'config' => ['weight' => 1]]);
+    $names = fn (): array => app(ProductCapabilityRegistry::class)
+        ->constrainToAvailable(Product::query()->active())->pluck('name')->all();
+
+    expect($names())->toBe(['Flaky Widget']);
+
+    // A new request: the scoped memo is dropped, as the container does between requests and jobs.
+    DB::table('product_capabilities')->where('id', $capability->id)->update(['config_encrypted' => 'invalid-ciphertext']);
+    app()->forgetScopedInstances();
+    expect($names())->toBe([]);
+
+    $capability->refresh()->update(['config' => ['weight' => 2]]);
+    app()->forgetScopedInstances();
+    expect($names())->toBe(['Flaky Widget']);
+});
+
+test('saving or deleting a capability inside a request drops the memoized result', function () {
+    $product = Product::factory()->active()->create(['name' => 'Flaky Widget']);
+    $capability = $product->capabilities()->create(['capability' => 'physical', 'config' => ['weight' => 1]]);
+    $registry = app(ProductCapabilityRegistry::class);
+
+    expect($registry->unreadableProductIds())->toBe([]);
+
+    DB::table('product_capabilities')->where('id', $capability->id)->update(['config_encrypted' => 'invalid-ciphertext']);
+    $capability->refresh()->touch();
+    // touch() does not fire saved without changes; force the write path the Admin uses.
+    $capability->forceFill(['capability' => 'physical'])->save();
+    app()->forgetScopedInstances();
+    expect($registry->unreadableProductIds())->toBe([$product->id]);
+
+    $capability->delete();
+    expect($registry->unreadableProductIds())->toBe([]);
 });

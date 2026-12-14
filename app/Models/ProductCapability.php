@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Agovena\Catalog\Capabilities\ProductCapabilityRegistry;
 use App\Agovena\Security\SensitiveDataRedactor;
+use App\Support\RequestMemo;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
@@ -22,6 +24,14 @@ use Throwable;
 class ProductCapability extends Model
 {
     protected $hidden = ['config', 'config_encrypted'];
+
+    protected static function booted(): void
+    {
+        $flush = static fn () => app(RequestMemo::class)->forget(ProductCapabilityRegistry::UNREADABLE_MEMO_KEY);
+
+        static::saved($flush);
+        static::deleted($flush);
+    }
 
     protected function casts(): array
     {
