@@ -6,7 +6,7 @@ return [
     /*
      * Platform version for Extension/Module compatibility constraints.
      */
-    'version' => '0.0.3',
+    'version' => '0.0.4',
 
     'admin' => [
         'support_links' => [
