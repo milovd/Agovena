@@ -7,6 +7,8 @@
     $lineAmount = static fn (int $amount): string => $amount > 0 ? '+'.\App\Support\MoneyFormatter::format($amount, $configuredPrice->currency) : __('storefront.product.included');
 @endphp
 
+@include('theme::partials.font-preload')
+
 <article class="store-configure">
     @include('theme::catalog.partials.breadcrumbs', [
         'category' => $product->category,

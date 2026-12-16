@@ -51,8 +51,13 @@ async function measureShift(page: Page, path: string): Promise<{ total: number; 
     return { total: shifts.reduce((sum, shift) => sum + shift.value, 0), entries: shifts };
 }
 
+// Preloading the font delays first paint and the LCP on a slow phone, so only the pages that shift
+// without it ask for it (the font-preload partial pushes onto the layout's ag-font-preload stack).
+// Home, cart and login do not shift: they must stay free of the preload.
+const NO_PRELOAD = ['/', '/cart', '/login'];
+
 test.describe('body font', () => {
-    for (const path of ['/', ...PAGES]) {
+    for (const path of PAGES) {
         test(`${path} preloads the body font before the stylesheet needs it`, async ({ page }) => {
             await page.goto(path);
             const preload = page.locator('head link[rel="preload"][as="font"][type="font/woff2"]');
@@ -60,6 +65,13 @@ test.describe('body font', () => {
             expect(await preload.getAttribute('href')).toContain('dm-sans-normal-latin');
             // Fonts are fetched in anonymous CORS mode, so a preload without crossorigin would be fetched twice.
             expect(await preload.getAttribute('crossorigin')).not.toBeNull();
+        });
+    }
+
+    for (const path of NO_PRELOAD) {
+        test(`${path} does not preload the body font`, async ({ page }) => {
+            await page.goto(path);
+            await expect(page.locator('head link[rel="preload"][as="font"]')).toHaveCount(0);
         });
     }
 });

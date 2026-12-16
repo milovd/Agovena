@@ -33,6 +33,8 @@
     $selectionExpired = $errors->has('selection');
     $queryInvalid = $errors->has('query') && ! $selectionExpired;
 @endphp
+
+@include('theme::partials.font-preload')
 <div class="store-domain-search{{ $configurationPage ? ' store-domain-search--configuration' : '' }}">
     @if (($trailProduct ?? $product ?? null) !== null)
         @php
