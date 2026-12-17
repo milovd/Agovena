@@ -1,4 +1,5 @@
-import { test, expect } from '@playwright/test';
+import { expect } from '@playwright/test';
+import { test } from './csp-guard';
 import { addProductToCart, assertImageNotBroken, continueCheckout, fillCheckoutDetails, placeOrder } from './helpers';
 
 test('browser back from payment returns to details', async ({ page }) => {

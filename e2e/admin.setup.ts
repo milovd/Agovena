@@ -1,4 +1,4 @@
-import { test as setup } from '@playwright/test';
+import { test as setup } from './csp-guard';
 import { SESSION_KEYS, identity, sessionPath, signIn } from './admin';
 
 for (const key of SESSION_KEYS) {

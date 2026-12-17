@@ -37,7 +37,7 @@
     @else
         <link rel="icon" href="/{{ \App\Agovena\Theme\StorefrontBrand::BUNDLED_ICON }}" type="image/png">
     @endif
-    <script>
+    <script @cspNonce>
         (function () {
             try {
                 var stored = localStorage.getItem('agovena.theme');

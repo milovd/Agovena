@@ -40,7 +40,7 @@
     <meta name="twitter:title" content="{{ $seoTitle }} | {{ $seoSiteName }}">
     <meta name="twitter:description" content="{{ $seoDescription }}">
     <script type="application/ld+json">@json($seoStructuredData)</script>
-    <script>
+    <script @cspNonce>
         (function () {
             try {
                 var stored = localStorage.getItem('agovena.theme');

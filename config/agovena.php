@@ -131,7 +131,14 @@ return [
         'checkout_ip_limit_per_hour' => (int) env('AGOVENA_CHECKOUT_IP_LIMIT_PER_HOUR', 60),
         'headers' => [
             'enabled' => filter_var(env('AGOVENA_SECURITY_HEADERS', true), FILTER_VALIDATE_BOOLEAN),
+            // A full policy of your own replaces Agovena's; {nonce} in it becomes the nonce of the response.
             'csp' => env('AGOVENA_CSP'),
+            /*
+             * Scripts run by per-response nonce, without 'unsafe-inline'. false brings back
+             * script-src 'self' 'unsafe-inline' for a custom Theme or package whose inline
+             * scripts have no nonce yet. Temporary: it weakens the protection against injected scripts.
+             */
+            'csp_script_nonce' => filter_var(env('AGOVENA_CSP_SCRIPT_NONCE', true), FILTER_VALIDATE_BOOLEAN),
             'hsts' => filter_var(env('AGOVENA_HSTS', true), FILTER_VALIDATE_BOOLEAN),
             'hsts_max_age' => (int) env('AGOVENA_HSTS_MAX_AGE', 31536000),
             'frame' => env('AGOVENA_FRAME_OPTIONS', 'DENY'),

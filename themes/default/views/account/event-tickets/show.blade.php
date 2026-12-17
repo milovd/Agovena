@@ -36,7 +36,7 @@
         <p class="store-muted">{{ __('events::customer.code') }}</p>
 
         <p>
-            <button class="store-btn store-btn--secondary" type="button" onclick="window.print()">
+            <button class="store-btn store-btn--secondary" type="button" data-ag-print>
                 {{ __('events::customer.print') }}
             </button>
         </p>

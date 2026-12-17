@@ -243,7 +243,7 @@ test('paddle hosted payment links render the extension-owned Paddle.js launcher'
 
     $csp = $response->headers->get('Content-Security-Policy');
     expect($csp)->toContain('cdn.paddle.com')
-        ->and($csp)->toContain('frame-src https://*.paddle.com');
+        ->and($csp)->toContain("frame-src 'self' https://*.paddle.com");
 });
 
 test('paddle checkout requires order access and binds the payment method to the attempt', function (): void {

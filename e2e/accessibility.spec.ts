@@ -1,4 +1,5 @@
-import { test, expect } from '@playwright/test';
+import { expect } from '@playwright/test';
+import { test } from './csp-guard';
 import { addProductToCart, fillCheckoutDetails } from './helpers';
 
 test('cart and checkout keep keyboard focus and control labels', async ({ page }) => {

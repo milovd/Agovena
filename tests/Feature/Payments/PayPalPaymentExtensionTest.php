@@ -205,6 +205,33 @@ test('paypal storefront checkout uses the provider-owned SDK overlay', function 
         ->assertSee((string) $attempt->external_id, false);
 });
 
+test('paypal checkout allows the SDK origins for its own page and runs its scripts by nonce', function () {
+    skipWhenExtensionOlderThan('paypal', '1.0.3', 'the PayPal Content-Security-Policy origins');
+    enablePayPal();
+    $payment = placePayPalOrder();
+    $access = app(StorefrontOrderAccess::class);
+    $access->remember($payment->order);
+    $returnUrl = $access->paymentStatusUrl($payment->order);
+    $attempt = app(StartOrderPayment::class)->handle($payment->order, 'paypal:paypal', $returnUrl, $returnUrl, 'paypal-csp-1');
+
+    $response = $this->get($attempt->redirect_url)->assertOk();
+    $csp = (string) $response->headers->get('Content-Security-Policy');
+    preg_match("/'nonce-([^']+)'/", $csp, $nonce);
+
+    expect($csp)->toMatch("#script-src 'self' 'nonce-[^']+' https://\\*\\.paypal\\.com https://\\*\\.paypalobjects\\.com#")
+        ->and($csp)->toContain("frame-src 'self' https://*.paypal.com")
+        ->and($csp)->not->toContain("'unsafe-inline' https://*.paypal")
+        ->and($nonce[1] ?? null)->not->toBeNull();
+    preg_match_all('/<script\b[^>]*>/i', (string) $response->getContent(), $tags);
+    $sdk = array_values(array_filter($tags[0], static fn (string $tag): bool => str_contains($tag, 'paypal.com/sdk/js')));
+    expect($sdk)->toHaveCount(1)
+        ->and($sdk[0])->toContain('nonce="'.$nonce[1].'"')
+        ->and($sdk[0])->toContain('data-csp-nonce="'.$nonce[1].'"');
+
+    // The origins belong to the PayPal page only.
+    expect((string) $this->get('/')->headers->get('Content-Security-Policy'))->not->toContain('paypal');
+});
+
 test('paypal automatic checkout stores a reusable vault authorization after capture', function () {
     $api = enablePayPal();
     $payment = placePayPalSubscriptionOrder();

@@ -19,7 +19,7 @@
         </div>
         <div class="store-toolbar__sort">
             <label class="visually-hidden" for="category-sort">{{ __('storefront.catalog.sort') }}</label>
-            <select id="category-sort" class="store-input" name="sort" onchange="this.form.submit()">
+            <select id="category-sort" class="store-input" name="sort" data-ag-autosubmit>
                 <option value="name" @selected($sort === 'name')>{{ __('storefront.catalog.sort_name') }}</option>
                 <option value="price_asc" @selected($sort === 'price_asc')>{{ __('storefront.catalog.sort_price_asc') }}</option>
                 <option value="price_desc" @selected($sort === 'price_desc')>{{ __('storefront.catalog.sort_price_desc') }}</option>

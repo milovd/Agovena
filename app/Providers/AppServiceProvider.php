@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Agovena\Auth\PasswordPolicy;
+use App\Agovena\Security\ContentSecurityPolicy;
 use App\Agovena\Security\TrustedProxyList;
 use App\Agovena\Theme\ViteTags;
 use App\Http\Middleware\EnforceAbusePolicy;
@@ -14,6 +15,7 @@ use App\Models\PersonalAccessToken;
 use Composer\CaBundle\CaBundle;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\URL;
@@ -27,11 +29,15 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         Sanctum::usePersonalAccessTokenModel(PersonalAccessToken::class);
+        $this->app->scoped(ContentSecurityPolicy::class);
     }
 
     public function boot(): void
     {
         config(['livewire.csp_safe' => true]);
+
+        // `<script @cspNonce>`: the script nonce of the response, for Themes, Modules and Extensions.
+        Blade::directive('cspNonce', static fn (): string => '<?php echo \\'.ContentSecurityPolicy::class.'::nonceAttribute(); ?>');
 
         // After the environment and config are loaded, so TRUSTED_PROXIES in .env or a cached config counts.
         TrustedProxyList::apply();

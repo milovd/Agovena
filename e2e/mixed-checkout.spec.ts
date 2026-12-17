@@ -1,4 +1,5 @@
-import { test, expect } from '@playwright/test';
+import { expect } from '@playwright/test';
+import { test } from './csp-guard';
 import { addProductToCart, continueCheckout, fillCheckoutDetails, guest } from './helpers';
 
 test('mixed physical and configured service checkout skips duplicate configuration', async ({ page }) => {

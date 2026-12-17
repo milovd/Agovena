@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
+import { test } from './csp-guard';
 
 /**
  * Layout shift on the pages that regressed once (D2b).

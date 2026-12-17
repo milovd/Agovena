@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{{ $title ?? __('admin.fallback_title') }} | {{ $siteName ?? config('app.name', 'Agovena') }}</title>
-    <script>
+    <script @cspNonce>
         (function () {
             try {
                 var stored = localStorage.getItem('agovena.theme');

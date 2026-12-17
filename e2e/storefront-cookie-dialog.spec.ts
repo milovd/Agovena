@@ -1,4 +1,5 @@
-import { test, expect } from '@playwright/test';
+import { expect } from '@playwright/test';
+import { test } from './csp-guard';
 import { chooseEssentialCookies } from './helpers';
 
 test.describe('cookie dialog', () => {

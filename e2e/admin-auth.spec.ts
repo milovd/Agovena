@@ -1,4 +1,5 @@
-import { test, expect } from '@playwright/test';
+import { expect } from '@playwright/test';
+import { test } from './csp-guard';
 import { adminTest, identity, signIn, totpCode } from './admin';
 import { chooseEssentialCookies } from './helpers';
 

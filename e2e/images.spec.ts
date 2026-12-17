@@ -1,4 +1,5 @@
-import { test, expect } from '@playwright/test';
+import { expect } from '@playwright/test';
+import { test } from './csp-guard';
 import { addProductToCart, assertImageNotBroken } from './helpers';
 
 test('storefront logo and images never render as broken', async ({ page }) => {

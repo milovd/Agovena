@@ -1,4 +1,5 @@
-import { test, expect } from '@playwright/test';
+import { expect } from '@playwright/test';
+import { test } from './csp-guard';
 import { chooseEssentialCookies } from './helpers';
 
 test('product quantity below the minimum is clamped instead of silently blocking the form', async ({ page }) => {

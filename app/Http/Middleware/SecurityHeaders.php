@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Middleware;
 
+use App\Agovena\Security\ContentSecurityPolicy;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -15,11 +16,15 @@ final class SecurityHeaders
      */
     public function handle(Request $request, Closure $next): Response
     {
-        $response = $next($request);
-
         if (! (bool) config('agovena.security.headers.enabled', true)) {
-            return $response;
+            return $next($request);
         }
+
+        // Before the response renders, so views print this request's nonce and packages can add sources.
+        $policy = app(ContentSecurityPolicy::class);
+        $nonce = $policy->beginRequest();
+
+        $response = $next($request);
 
         $response->headers->set('X-Content-Type-Options', 'nosniff');
         // The customizer frames its own draft preview; nothing else may be framed.
@@ -31,7 +36,7 @@ final class SecurityHeaders
             : 'payment=()';
         $response->headers->set('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), '.$paymentPolicy);
         $response->headers->set('X-DNS-Prefetch-Control', 'off');
-        $response->headers->set('Content-Security-Policy', $this->contentSecurityPolicy($request));
+        $response->headers->set('Content-Security-Policy', $this->contentSecurityPolicy($request, $policy, $nonce));
 
         if ((bool) config('agovena.security.headers.hsts', true) && $request->isSecure()) {
             $maxAge = max(0, (int) config('agovena.security.headers.hsts_max_age', 31536000));
@@ -41,14 +46,23 @@ final class SecurityHeaders
         return $response;
     }
 
-    private function contentSecurityPolicy(Request $request): string
+    private function contentSecurityPolicy(Request $request, ContentSecurityPolicy $policy, string $nonce): string
     {
         $override = config('agovena.security.headers.csp');
         if (is_string($override) && $override !== '') {
-            return $override;
+            // An operator policy can opt in to the nonce of the response with a {nonce} placeholder.
+            return str_replace('{nonce}', $nonce, $override);
         }
 
-        $script = "'self' 'unsafe-inline'";
+        // Scripts run by nonce: an injected inline script or on* attribute has none and is blocked.
+        // 'unsafe-inline' stays out, because browsers that know nonces ignore it anyway and older
+        // ones would run any injected script. The opt out exists for Themes not yet updated.
+        $script = (bool) config('agovena.security.headers.csp_script_nonce', true)
+            ? "'self' 'nonce-{$nonce}'"
+            : "'self' 'unsafe-inline'";
+        // Styles keep 'unsafe-inline': Livewire, Alpine (x-show, x-transition), the editors and
+        // many views set style attributes, which a nonce cannot cover, and a nonce in style-src
+        // would make browsers ignore 'unsafe-inline'. Inline styles cannot run code.
         $style = "'self' 'unsafe-inline' https://fonts.googleapis.com";
         $font = "'self' https://fonts.gstatic.com data:";
         $img = "'self' data: blob: https:";
@@ -69,6 +83,15 @@ final class SecurityHeaders
             $connect .= ' '.$vite;
         }
 
+        $frame = $paddleCheckout ? ['https://*.paddle.com'] : [];
+
+        $script .= $this->extraSources($policy, 'script-src');
+        $style .= $this->extraSources($policy, 'style-src');
+        $font .= $this->extraSources($policy, 'font-src');
+        $img .= $this->extraSources($policy, 'img-src');
+        $connect .= $this->extraSources($policy, 'connect-src');
+        $frame = array_values(array_unique([...$frame, ...$policy->sources('frame-src')]));
+
         $directives = [
             "default-src 'self'",
             'script-src '.$script,
@@ -82,8 +105,9 @@ final class SecurityHeaders
             $request->attributes->get(ApplyThemePreview::ATTRIBUTE) === true ? "frame-ancestors 'self'" : "frame-ancestors 'none'",
         ];
 
-        if ($paddleCheckout) {
-            $directives[] = 'frame-src https://*.paddle.com';
+        if ($frame !== []) {
+            // Same-origin frames (Customizer preview, invoice preview) keep working next to the provider's.
+            $directives[] = "frame-src 'self' ".implode(' ', $frame);
         }
 
         if ($request->isSecure()) {
@@ -91,6 +115,13 @@ final class SecurityHeaders
         }
 
         return implode('; ', $directives);
+    }
+
+    private function extraSources(ContentSecurityPolicy $policy, string $directive): string
+    {
+        $sources = $policy->sources($directive);
+
+        return $sources === [] ? '' : ' '.implode(' ', $sources);
     }
 
     private function viteDevOrigins(): string

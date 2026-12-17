@@ -25,6 +25,10 @@ E2E_NO_SERVER=1 E2E_BASE_URL=http://127.0.0.1:8156 \
 
 `npm run test:e2e:admin` runs both steps. Hosts without Playwright's bundled browser can set `E2E_CHROMIUM_PATH` to a Chromium binary.
 
+## Content-Security-Policy guard
+
+Scripts run by per-response nonce. Every spec imports `test` from `./csp-guard` (directly, or through `adminTest` and `guardedAdminTest`), which fails a test when any page in its browser context reports a Content-Security-Policy violation: a script without the nonce, an inline `on*` handler, or a third-party origin the page did not allow. `csp.spec.ts` (project `chromium-ci`) checks the header, walks the storefront, checkout and account pages, and proves the guard reports an injected script. New specs import `test` from `./csp-guard`, never from `@playwright/test`.
+
 ## Rules for Admin specs
 
 - Every spec file uses its own account (`adminTest('owner-...')`). The server accepts one two-factor code per secret and throttles failures, so accounts are not shared between files. Credentials live in the git-ignored `storage/framework/testing/e2e-identities.json`, never in the repository.

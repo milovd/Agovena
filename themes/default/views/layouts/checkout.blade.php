@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>{{ $title ?? __('storefront.checkout.title') }} | {{ $siteName ?? __('storefront.shop') }}</title>
-    <script>
+    <script @cspNonce>
         (function () {
             try {
                 var stored = localStorage.getItem('agovena.theme');

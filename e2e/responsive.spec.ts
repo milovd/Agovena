@@ -1,4 +1,4 @@
-import { test } from '@playwright/test';
+import { test } from './csp-guard';
 import { addProductToCart, assertNoHorizontalScroll, fillCheckoutDetails } from './helpers';
 
 const widths = [1440, 1280, 1024, 768, 430, 390, 360];
