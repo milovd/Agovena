@@ -92,7 +92,11 @@ return [
          */
         'monorepo' => [
             'repository' => env('AGOVENA_PACKAGES_MONOREPO_URL', 'https://github.com/milovd/optional-packages'),
-            // Use the latest optional-packages main branch by default. Operators can explicitly select an immutable ref for controlled releases.
+            /*
+             * The optional-packages ref official packages install from. A release sets its own tag
+             * (vX.Y.Z), which Core resolves to a commit and records in the package lock; dev uses
+             * the main branch, which agovena:doctor and Admin flag as a moving ref.
+             */
             'default_ref' => env('AGOVENA_PACKAGES_MONOREPO_REF', 'main'),
             'packages' => [
                 'downloads' => ['kind' => 'module', 'path' => 'modules/downloads'],

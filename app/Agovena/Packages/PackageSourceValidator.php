@@ -8,6 +8,7 @@ use App\Enums\PackageKind;
 use App\Enums\PackageSourceType;
 use Composer\Semver\VersionParser;
 use Illuminate\Validation\ValidationException;
+use Livewire\Features\SupportFileUploads\FileUploadConfiguration;
 
 final class PackageSourceValidator
 {
@@ -121,6 +122,7 @@ final class PackageSourceValidator
         $allowedRoots = [
             $this->normalize(storage_path('app')),
             $this->normalize(sys_get_temp_dir()),
+            ...$this->livewireUploadRoot(),
         ];
         $candidate = $this->normalize($resolved);
         foreach ($allowedRoots as $prefix) {
@@ -132,6 +134,26 @@ final class PackageSourceValidator
         throw ValidationException::withMessages([
             'package' => __('admin.packages.zip_not_allowed'),
         ]);
+    }
+
+    /**
+     * The directory Livewire keeps temporary uploads in, when that is a local disk (it can live
+     * outside storage/app, for example on a test disk or a custom local disk).
+     *
+     * @return list<string>
+     */
+    private function livewireUploadRoot(): array
+    {
+        try {
+            if (FileUploadConfiguration::isUsingS3() || FileUploadConfiguration::isUsingGCS()) {
+                return [];
+            }
+            $root = realpath(FileUploadConfiguration::storage()->path(FileUploadConfiguration::path()));
+        } catch (\Throwable) {
+            return [];
+        }
+
+        return $root !== false && is_dir($root) ? [$this->normalize($root)] : [];
     }
 
     private function hasZipSignature(string $path): bool
