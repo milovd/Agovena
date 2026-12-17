@@ -103,9 +103,10 @@ start_container() {
   local init="/sbin/init" packages
   if [[ "$FAMILY" == "rhel" ]]; then
     init="/usr/sbin/init"
-    # pwconv: the image has no shadow entry for root, which a real server has; without it PAM
-    # refuses sudo for root.
-    packages="RUN dnf -y install systemd sudo procps-ng findutils util-linux hostname && dnf clean all && pwconv"
+    # pam_rootok: in these containers PAM cannot read the root account (pam_unix fails with
+    # "could not obtain user info (root)"), so sudo refuses even root. On a real server root may
+    # always use sudo; the SELinux VM cases prove that path with the unchanged PAM setup.
+    packages="RUN dnf -y install systemd sudo procps-ng findutils util-linux hostname && dnf clean all && pwconv && sed -i '1a account sufficient pam_rootok.so' /etc/pam.d/sudo"
   else
     # tzdata: a real server has it; installed later it would stop apt with a timezone question.
     packages="RUN apt-get update && apt-get install -y --no-install-recommends systemd systemd-sysv dbus sudo procps tzdata && apt-get clean && rm -rf /var/lib/apt/lists/*"

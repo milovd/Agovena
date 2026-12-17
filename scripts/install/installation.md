@@ -222,7 +222,7 @@ Do not use `chmod 777`.
 sudo semanage fcontext -a -t httpd_sys_rw_content_t '/var/www/agovena/storage(/.*)?'
 sudo semanage fcontext -a -t httpd_sys_rw_content_t '/var/www/agovena/bootstrap/cache(/.*)?'
 sudo restorecon -R /var/www/agovena
-sudo setsebool -P httpd_can_network_connect 1 httpd_can_network_connect_db 1
+sudo setsebool -P httpd_can_network_connect=1 httpd_can_network_connect_db=1
 ```
 
 Do not turn SELinux off to make Agovena work.

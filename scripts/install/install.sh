@@ -1056,7 +1056,7 @@ set_permissions() {
       fi
     done
     run restorecon -R "$APP_DIR"
-    run setsebool -P httpd_can_network_connect 1 httpd_can_network_connect_db 1
+    run setsebool -P httpd_can_network_connect=1 httpd_can_network_connect_db=1
   fi
 }
 

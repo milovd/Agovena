@@ -16,6 +16,17 @@ VM_DIR="${VM_DIR:-$REPO/vm}"
 VM_SSH_PORT="${VM_SSH_PORT:-2222}"
 mkdir -p "$VM_DIR"
 
+# Job logs need a signed-in user; publish why the boot failed as an annotation.
+report_failure() {
+  local status=$? line=$1 command=$2
+  {
+    echo "boot-vm.sh $OS failed (exit $status) at line $line: $command"
+    [[ -f "$VM_DIR/console.log" ]] && tail -n 40 "$VM_DIR/console.log"
+  } > "$VM_DIR/boot-failure.log" 2>&1
+  python3 "$REPO/.github/scripts/install/annotate.py" "$OS VM boot" "$VM_DIR/boot-failure.log" || true
+}
+trap 'report_failure "$LINENO" "$BASH_COMMAND"' ERR
+
 case "$OS" in
   rocky-9) IMAGE_URL="https://dl.rockylinux.org/pub/rocky/9/images/x86_64/Rocky-9-GenericCloud-Base.latest.x86_64.qcow2" ;;
   almalinux-9) IMAGE_URL="https://repo.almalinux.org/almalinux/9/cloud/x86_64/images/AlmaLinux-9-GenericCloud-latest.x86_64.qcow2" ;;
@@ -56,13 +67,13 @@ ssh_vm() {
   ssh -q -i "$VM_DIR/id_ed25519" -p "$VM_SSH_PORT" -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null \
     -o ConnectTimeout=5 -o BatchMode=yes root@127.0.0.1 "$@"
 }
-for _ in $(seq 1 60); do
+for _ in $(seq 1 120); do
   if ssh_vm true 2> /dev/null; then
     break
   fi
   sleep 5
 done
-ssh_vm true || { tail -n 40 "$VM_DIR/console.log" >&2; echo "the VM did not come up" >&2; exit 1; }
+ssh_vm true || { echo "the VM did not come up within 10 minutes" >&2; false; }
 ssh_vm 'cloud-init status --wait > /dev/null 2>&1 || true'
 echo "VM up: $(ssh_vm 'cat /etc/redhat-release; echo -n "SELinux: "; getenforce')"
 
