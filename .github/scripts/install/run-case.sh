@@ -62,7 +62,7 @@ if [[ "$TARGET" == "container" ]]; then
     for name in "${TARGET_ENV_NAMES[@]}"; do
       env_args+=(-e "$name")
     done
-    docker exec -i "${env_args[@]}" "$CONTAINER" "$@"
+    docker exec "${env_args[@]}" "$CONTAINER" "$@"
   }
   copy_to_target() { docker cp "$1" "$CONTAINER:$2"; }
 elif [[ "$TARGET" == "vm" ]]; then
@@ -104,7 +104,8 @@ start_container() {
     # refuses sudo for root.
     packages="RUN dnf -y install systemd sudo procps-ng findutils util-linux hostname && dnf clean all && pwconv"
   else
-    packages="RUN apt-get update && apt-get install -y --no-install-recommends systemd systemd-sysv dbus sudo procps && apt-get clean && rm -rf /var/lib/apt/lists/*"
+    # tzdata: a real server has it; installed later it would stop apt with a timezone question.
+    packages="RUN apt-get update && apt-get install -y --no-install-recommends systemd systemd-sysv dbus sudo procps tzdata && apt-get clean && rm -rf /var/lib/apt/lists/*"
   fi
   # A minimal system with systemd as PID 1. Everything else comes from the steps under test.
   docker build -q -t "agovena-os-$OS" - > /dev/null <<EOF

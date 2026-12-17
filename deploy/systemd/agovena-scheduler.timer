@@ -1,0 +1,11 @@
+# Starts agovena-scheduler.service every minute. Use this timer or the cronjob in deploy/cron,
+# not both.
+[Unit]
+Description=Run the Agovena scheduler every minute
+
+[Timer]
+OnCalendar=*-*-* *:*:00
+AccuracySec=1s
+
+[Install]
+WantedBy=timers.target

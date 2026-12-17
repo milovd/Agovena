@@ -4,13 +4,22 @@ Maintainer checklist for a Core release and the matching optional-packages relea
 
 ## Gates
 
-A release is published only when all of these hold. The first two are enforced by `.github/workflows/release.yml`, the rest are on the maintainer.
+A release is published only when all of these hold. Gates 1, 2 and 6 are enforced by `.github/workflows/release.yml`, the rest are on the maintainer.
 
 1. **CI is green on exactly the tagged commit.** The `gate` job of the Release workflow reads every run of `ci.yml` for the tagged commit through the GitHub API and refuses to build when a run or any of its jobs is not `success`: every matrix job and every shard, whatever its name. It waits up to 90 minutes for runs that are still going, so tagging right after pushing the release branch is fine. A commit that never ran CI is refused. To release after a flaky failure, re-run the failed jobs until the run is green, then re-run the Release workflow.
 2. **The tag equals the version.** The tag must be `v` plus `version` in `config/agovena.php`.
 3. **The upgrade from the previous release works.** The CI job `upgrade` installs the latest published release from its archive with optional-packages at the same tag and the demo data, upgrades it to the release archive of the commit following the [update guide](https://agovena.com/docs/updates), and checks migrations, package loading, storefront and Admin pages and that no store data changed. It then runs `agovena:backup`, `agovena:backup-verify`, changes data and restores through Admin > Database backups, which must bring the data back. It is part of gate 1.
 4. **optional-packages is released first** when Core needs new package versions (see Order).
 5. **The security advisory is ready** when the release fixes a vulnerability (see Advisory).
+6. **The installation works on every supported system.** `.github/workflows/install-matrix.yml` installs the release archive of the commit with `scripts/install/install.sh` (twice, to prove it is repeatable) and with every command of the manual guide `scripts/install/installation.md`, on Ubuntu 22.04 and 24.04, Debian 12 and 13, Rocky Linux 9 and AlmaLinux 9, with Nginx and with Apache. Ubuntu 24.04 also runs on a runner VM, and Rocky Linux and AlmaLinux also in a QEMU VM with SELinux enforcing. Each case must serve the storefront and `/admin/login`, pass `agovena:doctor`, process a job with the running queue worker, run the scheduler timer and keep passwords out of the log and the process list. The workflow runs on every push to a `release/**` branch, and the `gate` job of the Release workflow refuses a tag whose commit has no green install-matrix run, the same way as for CI.
+
+The release check (the verifier before a release) runs the install matrix ahead of the release branch in one of these ways, and reads the result per job (`ubuntu-22.04 installer nginx`, ...):
+
+- push a commit that changes installation files to `dev`: `install-matrix-dev.yml` runs the same matrix;
+- **Actions > Install matrix > Run workflow** on `dev` (maintainer);
+- the weekly scheduled run on `main`, which also catches changes in the package repositories of the systems.
+
+A failing case publishes the end of its logs as annotations on the job, so the cause is readable without signing in. Only call a system supported when all its cases are green, and update `SUPPORT.md` and the requirements page together.
 
 The gate logic and the upgrade checks have their own tests in `.github/scripts/tests/` (CI job `release-tooling`):
 
@@ -32,8 +41,8 @@ NEW_ARCHIVE=dist/agovena-X.Y.Z.tar.gz .github/scripts/upgrade/upgrade-test.sh   
    ```
 
    `--cleanup=verbatim` keeps markdown headings that start with `#`. The tag message is the release notes; the workflow refuses a lightweight tag or an empty message.
-5. **Check the published release.** Download the assets, run `sha256sum -c checksum.txt` and check that the archive holds no `.env`, database or internal docs.
-6. **Docs.** Push the site changes for this release (`agovena-site`, deployed from its `main`) and check the update guide and package pages live.
+5. **Check the published release.** Download the assets (archive, SBOM, `install.sh`, `checksum.txt`), run `sha256sum -c checksum.txt` and check that the archive holds no `.env`, database or internal docs.
+6. **Docs.** Push the site changes for this release (`agovena-site`, deployed from its `main`) and check the update guide and package pages live. The installation page is a copy of `scripts/install/installation.md`; check that the site's English and Dutch pages carry exactly its code blocks before pushing: `python3 scripts/install/docblocks.py compare scripts/install/installation.md ../agovena-site/content/en/docs/installation.md ../agovena-site/content/nl/docs/installation.md`.
 
 A patch release that must leave features on `dev` behind branches from the previous tag and cherry-picks the fixes; the same gates apply.
 

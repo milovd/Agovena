@@ -1,0 +1,11 @@
+# Runs due scheduled tasks once; agovena-scheduler.timer starts it every minute.
+[Unit]
+Description=Agovena scheduler (runs due tasks)
+After=network.target mariadb.service
+
+[Service]
+Type=oneshot
+User=agovena
+Group=agovena
+WorkingDirectory=/var/www/agovena
+ExecStart=/usr/bin/php /var/www/agovena/artisan schedule:run --no-interaction

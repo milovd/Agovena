@@ -1,5 +1,6 @@
-# Native Laravel scheduler. Install as the application user (often www-data).
-# crontab -u www-data /var/www/agovena/deploy/cron
+# Native Laravel scheduler as a cronjob, for servers that do not use deploy/systemd/agovena-scheduler.timer.
+# Install it for the application user (agovena; stores installed before v0.1.0 often use www-data):
+# crontab -u agovena /var/www/agovena/deploy/cron
 #
 # Docker is not required. A long-running `schedule:work` process is optional.
 

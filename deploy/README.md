@@ -10,10 +10,16 @@ Agovena is a normal Laravel application. **Docker is optional.** Production does
 MariaDB production database
 php-fpm PHP 8.3 or 8.4
 queue worker systemd unit in this directory
-scheduler cron in this directory (`schedule:run`)
+scheduler systemd timer in this directory, or the cronjob in `cron` (`schedule:run`)
 ```
 
-Writable by the application user only (typically `www-data`), not the whole tree:
+`scripts/install/install.sh` sets all of this up on Ubuntu 22.04 and 24.04, Debian 12 and 13,
+Rocky Linux 9 and AlmaLinux 9, and `scripts/install/installation.md` (agovena.com/docs/installation)
+gives the same steps by hand. Both write the same configuration as the templates in this
+directory, filled in for the server.
+
+The code belongs to root. PHP-FPM, the queue worker and the scheduler run as the `agovena`
+system user (stores installed before v0.1.0 often use `www-data`), which may write only:
 
 - `storage/`
 - `bootstrap/cache/`
@@ -41,7 +47,7 @@ PHP `upload_max_filesize` / `post_max_size` and Nginx `client_max_body_size` / A
 8. Point Nginx/Apache at `public/` (see `nginx.conf` / `apache.conf`). Use `nginx-https.conf` for TLS. Match FPM with `php-fpm-pool.conf`.
 9. Open `/install` or run `php artisan agovena:install`.
 10. Enable `deploy/systemd/agovena-queue.service`.
-11. Install `deploy/cron` for `schedule:run`.
+11. Enable `deploy/systemd/agovena-scheduler.timer` (or install `deploy/cron`) for `schedule:run`.
 12. Terminate TLS at Nginx/Apache. Set `APP_URL=https://…`. When another reverse proxy or load balancer sits in front of Agovena, set `TRUSTED_PROXIES` in `.env` to its address or range (comma-separated). Without it, every visitor shares the proxy address, so the per-IP limits (login, registration, password reset, checkout) apply shop-wide and `https` is not detected. Never use `*`: a list with `*` trusts no proxy at all.
 
 ## Release artifacts
