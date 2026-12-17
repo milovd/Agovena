@@ -12,6 +12,7 @@ use App\Agovena\Packages\PackageSource;
 use App\Agovena\Packages\PackageSourceValidator;
 use App\Agovena\Packages\ResolvedPackageOrigin;
 use App\Agovena\Packages\ZipPackageExtractor;
+use App\Enums\PackageLockBasis;
 use App\Enums\PackageSourceType;
 use Illuminate\Validation\ValidationException;
 
@@ -34,24 +35,29 @@ final class PackageOriginResolver
     {
         return match ($source->sourceType) {
             PackageSourceType::Path => new ResolvedPackageOrigin($this->validator->assertPath($source->locator)),
-            PackageSourceType::Zip => $this->zipExtractor->extract($source->locator, $source->kind),
+            PackageSourceType::Zip => $this->uploaded($this->zipExtractor->extract($source->locator, $source->kind)),
             PackageSourceType::Composer => new ResolvedPackageOrigin($this->composer->require(
                 $source->composerName ?? $source->locator,
                 $source->constraint,
-            )->path),
+            )->path, basis: PackageLockBasis::Composer),
             PackageSourceType::Vcs => new ResolvedPackageOrigin($this->composer->require(
                 (string) $source->composerName,
                 $source->constraint,
                 $source->locator,
-            )->path),
-            PackageSourceType::Monorepo => new ResolvedPackageOrigin($this->resolveMonorepoOrigin($source)),
+            )->path, basis: PackageLockBasis::Composer),
+            PackageSourceType::Monorepo => $this->resolveMonorepoOrigin($source),
             PackageSourceType::Bundled => throw ValidationException::withMessages([
                 'package' => __('admin.packages.bundled_use_lifecycle'),
             ]),
         };
     }
 
-    private function resolveMonorepoOrigin(PackageSource $source): string
+    private function uploaded(ResolvedPackageOrigin $origin): ResolvedPackageOrigin
+    {
+        return new ResolvedPackageOrigin($origin->path, $origin->cleanupPath, PackageLockBasis::Upload);
+    }
+
+    private function resolveMonorepoOrigin(PackageSource $source): ResolvedPackageOrigin
     {
         $packageKey = (string) $source->composerName;
         $mapping = $this->monorepoMap->resolve($packageKey, $source->kind);
@@ -84,11 +90,15 @@ final class PackageOriginResolver
             $candidate = $localRoot.DIRECTORY_SEPARATOR.str_replace('/', DIRECTORY_SEPARATOR, $subdirectory);
             $resolved = realpath($candidate);
             if ($resolved !== false && is_dir($resolved)) {
-                return $resolved;
+                // A development checkout of the package repository: whatever is on disk, no ref.
+                return new ResolvedPackageOrigin($resolved, basis: PackageLockBasis::LocalPath);
             }
         }
 
-        return $this->monorepoCheckout->resolve($repository, $ref, $subdirectory);
+        $path = $this->monorepoCheckout->resolve($repository, $ref, $subdirectory);
+        $resolvedRef = $this->monorepoCheckout->resolvedRef($repository, $ref);
+
+        return new ResolvedPackageOrigin($path, basis: $resolvedRef->basis, commit: $resolvedRef->commit);
     }
 
     public function resolvedSourceLocator(PackageSource $source): string

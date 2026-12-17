@@ -60,7 +60,7 @@ test('sandbox mode lets an Extension without live credentials through to its con
         ->assertFailed();
 });
 
-test('a sandbox guard the Extension registers replaces the fallback', function () {
+test('the sandbox guard the Extension registers decides', function () {
     installAndEnableExtension('mollie');
     app(ExtensionSettingsRepository::class)->set('mollie', 'api_key', 'live_abcdefghijklmnopqrstuvwxyz123456', secret: true);
     app(ExtensionManager::class)->context('mollie')?->sandboxGuard(static fn (): string => 'Refused by the Extension guard.');

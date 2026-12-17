@@ -17,7 +17,9 @@ use App\Agovena\Packages\Installer\PackageOriginResolver;
 use App\Agovena\Packages\Installer\PackagePurger;
 use App\Agovena\Packages\Installer\PackageStateRestorer;
 use App\Agovena\Packages\Installer\PendingPackageCleanup;
+use App\Agovena\Packages\Integrity\PackageIntegrity;
 use App\Enums\PackageKind;
+use App\Enums\PackageLockBasis;
 use App\Enums\PackageSourceType;
 use App\Models\AgovenaPackage;
 use Composer\Semver\Comparator;
@@ -59,6 +61,7 @@ final class PackageInstaller
         private readonly ExtensionSettingsRepository $extensionSettings,
         private readonly PackageMigrationRunner $migrations,
         private readonly PackageAuditTrail $audit,
+        private readonly PackageIntegrity $integrity,
     ) {
         // Collaborators are wired by hand so stateful ones (Composer lock handle,
         // materialization states) exist exactly once per installer instance.
@@ -83,16 +86,30 @@ final class PackageInstaller
         $this->origins = new PackageOriginResolver($validator, $composer, $monorepoCheckout, $monorepoMap, $zipExtractor);
     }
 
-    public function install(PackageSource $source, ?string $expectedAgovenaId = null): AgovenaPackage
-    {
+    /**
+     * @param  bool  $replaceModified  Replace installed files that no longer match the package lock.
+     *                                 Without it such a package is refused, so local changes are never overwritten silently.
+     * @param  bool  $allowOfficialId  Install a ZIP that uses the id of an official package. The caller must have
+     *                                 told the merchant that the ZIP is not compared with the official release.
+     */
+    public function install(
+        PackageSource $source,
+        ?string $expectedAgovenaId = null,
+        bool $replaceModified = false,
+        bool $allowOfficialId = false,
+    ): AgovenaPackage {
         $package = $this->locks->withPackageLock(
             'global:package-operation',
-            fn (): AgovenaPackage => $this->installUnlocked($source, $expectedAgovenaId),
+            fn (): AgovenaPackage => $this->installUnlocked($source, $expectedAgovenaId, $replaceModified, $allowOfficialId),
         );
 
-        $this->audit->record('package.installed', $package->kind, $package->agovena_id, $package, [
+        $this->audit->record('package.installed', $package->kind, $package->agovena_id, $package, array_filter([
             'source' => $package->source_type->value,
-        ], $package->installed_version);
+            'ref' => $package->source_type === PackageSourceType::Monorepo ? $package->version_constraint : null,
+            'commit' => $package->source_commit,
+            'lock_basis' => $package->lock_basis?->value,
+            'official_id_override' => $allowOfficialId && $this->isOfficialId($package->agovena_id) ? true : null,
+        ], static fn (mixed $value): bool => $value !== null), $package->installed_version);
 
         return $package;
     }
@@ -104,8 +121,12 @@ final class PackageInstaller
         });
     }
 
-    private function installUnlocked(PackageSource $source, ?string $expectedAgovenaId = null): AgovenaPackage
-    {
+    private function installUnlocked(
+        PackageSource $source,
+        ?string $expectedAgovenaId = null,
+        bool $replaceModified = false,
+        bool $allowOfficialId = false,
+    ): AgovenaPackage {
         $this->validator->assert($source);
         $this->journal->recoverPendingPackageOperations();
         $operationJournal = $this->journal->preparePackageOperationJournal('install', $source->kind, $expectedAgovenaId);
@@ -122,7 +143,7 @@ final class PackageInstaller
             $origin = $this->origins->resolveOrigin($source);
 
             try {
-                $package = $this->installResolved($source, $origin->path, $expectedAgovenaId, $operationJournal);
+                $package = $this->installResolved($source, $origin, $expectedAgovenaId, $operationJournal, $replaceModified, $allowOfficialId);
             } catch (Throwable $exception) {
                 if ($origin->cleanupPath !== null) {
                     try {
@@ -165,10 +186,13 @@ final class PackageInstaller
 
     private function installResolved(
         PackageSource $source,
-        string $origin,
+        ResolvedPackageOrigin $resolvedOrigin,
         ?string $expectedAgovenaId = null,
         ?string $operationJournal = null,
+        bool $replaceModified = false,
+        bool $allowOfficialId = false,
     ): AgovenaPackage {
+        $origin = $resolvedOrigin->path;
         $manifest = $this->manifests->read($origin);
         $this->validator->assertKind($source->kind, $manifest['kind']);
         $this->validator->assertAgovenaId($manifest['id']);
@@ -182,10 +206,23 @@ final class PackageInstaller
             ]);
         }
 
+        if ($source->sourceType === PackageSourceType::Zip && ! $allowOfficialId && $this->isOfficialId($manifest['id'])) {
+            throw ValidationException::withMessages([
+                'official_package' => __('admin.packages.integrity.zip_official_conflict', ['id' => $manifest['id']]),
+            ]);
+        }
+
         $existingPackage = AgovenaPackage::query()
             ->where('kind', $manifest['kind'])
             ->where('agovena_id', $manifest['id'])
             ->first();
+        if ($existingPackage !== null && ! $replaceModified) {
+            $this->integrity->assertUnmodified($existingPackage);
+        }
+        if ($resolvedOrigin->basis === PackageLockBasis::Tag) {
+            $this->integrity->assertTagNotMoved($this->origins->resolvedSourceLocator($source), $source->constraint, $resolvedOrigin->commit);
+        }
+        $originTree = $this->integrity->treeHash($origin);
         $previousPackage = $existingPackage?->getAttributes();
         $previousLifecycle = $this->restorer->lifecycleAttributes($manifest['kind'], $manifest['id']);
         $installRoot = $this->filesystem->ensureInstallRoot($manifest['kind']);
@@ -226,6 +263,10 @@ final class PackageInstaller
                     'materialization_journal' => $this->materializer->materializationJournal($destination),
                 ]);
             }
+            $installedTree = $this->integrity->treeHash($destination);
+            if (! hash_equals($originTree, $installedTree)) {
+                throw new \RuntimeException("The installed files of {$manifest['id']} differ from the files they were copied from.");
+            }
             $this->autoload->register($destination, $manifest['autoload']);
             $this->restorer->refreshManagers();
 
@@ -244,6 +285,7 @@ final class PackageInstaller
             $package->available_version = $manifest['version'];
             $package->install_path = $destination;
             $package->is_bundled = false;
+            $this->integrity->record($package, $resolvedOrigin->basis, $resolvedOrigin->commit, $installedTree);
             $package->save();
 
             $migrationJournal = $this->migrations->prepare($manifest['id'], $destination);
@@ -294,14 +336,19 @@ final class PackageInstaller
 
     /**
      * @param  string|null  $monorepoRef  Install a monorepo package from this ref instead of its stored ref.
+     * @param  bool  $replaceModified  Replace installed files that no longer match the package lock.
      */
-    public function update(PackageKind $kind, string $agovenaId, ?string $monorepoRef = null): AgovenaPackage
+    public function update(PackageKind $kind, string $agovenaId, ?string $monorepoRef = null, bool $replaceModified = false): AgovenaPackage
     {
         $previousVersion = null;
-        $updated = $this->locks->withPackageLock('global:package-operation', function () use ($kind, $agovenaId, $monorepoRef, &$previousVersion): AgovenaPackage {
+        $previousRef = null;
+        $previousCommit = null;
+        $updated = $this->locks->withPackageLock('global:package-operation', function () use ($kind, $agovenaId, $monorepoRef, $replaceModified, &$previousVersion, &$previousRef, &$previousCommit): AgovenaPackage {
             $this->journal->recoverPendingPackageOperations();
             $package = $this->requirePackage($kind, $agovenaId);
             $previousVersion = $package->installed_version;
+            $previousRef = $package->version_constraint;
+            $previousCommit = $package->source_commit;
             if ($package->is_bundled || $package->source_type === PackageSourceType::Bundled) {
                 throw ValidationException::withMessages([
                     'package' => __('admin.packages.cannot_update_bundled'),
@@ -323,12 +370,22 @@ final class PackageInstaller
                 composerName: $package->composer_name,
             );
 
-            return $this->installUnlocked($source, expectedAgovenaId: $agovenaId);
+            return $this->installUnlocked($source, expectedAgovenaId: $agovenaId, replaceModified: $replaceModified);
         });
 
-        $this->audit->record('package.updated', $kind, $agovenaId, $updated, [
-            'previous_version' => $previousVersion,
-        ], $updated->installed_version);
+        $properties = ['previous_version' => $previousVersion];
+        if ($updated->source_type === PackageSourceType::Monorepo && $previousRef !== $updated->version_constraint) {
+            $properties['previous_ref'] = $previousRef;
+            $properties['ref'] = $updated->version_constraint;
+        }
+        if ($previousCommit !== $updated->source_commit) {
+            $properties['previous_commit'] = $previousCommit;
+            $properties['commit'] = $updated->source_commit;
+        }
+        if ($replaceModified) {
+            $properties['replaced_modified_files'] = true;
+        }
+        $this->audit->record('package.updated', $kind, $agovenaId, $updated, $properties, $updated->installed_version);
 
         return $updated;
     }
@@ -572,6 +629,16 @@ final class PackageInstaller
         }
 
         return null;
+    }
+
+    /**
+     * An id the configured package repository ships (official Modules and Extensions).
+     */
+    private function isOfficialId(string $agovenaId): bool
+    {
+        $packages = config('agovena.packages.monorepo.packages', []);
+
+        return is_array($packages) && array_key_exists($agovenaId, $packages);
     }
 
     private function requirePackage(PackageKind $kind, string $agovenaId): AgovenaPackage

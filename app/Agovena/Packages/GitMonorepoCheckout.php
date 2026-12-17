@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace App\Agovena\Packages;
 
+use App\Enums\PackageLockBasis;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\Process\Process;
+use ZipArchive;
 
 final class GitMonorepoCheckout implements MonorepoCheckout
 {
@@ -43,6 +45,54 @@ final class GitMonorepoCheckout implements MonorepoCheckout
         }
 
         return $resolved;
+    }
+
+    public function resolvedRef(string $repositoryUrl, string $ref): ResolvedMonorepoRef
+    {
+        $checkoutRoot = $this->checkoutRoot($repositoryUrl, $ref);
+        if (is_file($checkoutRoot.DIRECTORY_SEPARATOR.'.agovena-archive-root')) {
+            $kind = trim((string) @file_get_contents($checkoutRoot.DIRECTORY_SEPARATOR.'.agovena-archive-ref-kind'));
+            $commit = strtolower(trim((string) @file_get_contents($checkoutRoot.DIRECTORY_SEPARATOR.'.agovena-archive-commit')));
+
+            return new ResolvedMonorepoRef(
+                match (true) {
+                    $this->isImmutableCommit($ref) => PackageLockBasis::Commit,
+                    $kind === 'tag' => PackageLockBasis::Tag,
+                    default => PackageLockBasis::Branch,
+                },
+                $this->isImmutableCommit($commit) ? $commit : null,
+            );
+        }
+
+        $head = $this->output(['rev-parse', 'HEAD'], $checkoutRoot);
+        if ($head === null || ! $this->isImmutableCommit($head)) {
+            throw ValidationException::withMessages([
+                'package' => __('admin.packages.monorepo_checkout_failed', [
+                    'error' => 'The package checkout has no readable commit.',
+                ]),
+            ]);
+        }
+        $head = strtolower($head);
+
+        if ($this->isImmutableCommit($ref)) {
+            return new ResolvedMonorepoRef(PackageLockBasis::Commit, $head);
+        }
+
+        $tagCommit = $this->output(['rev-parse', '--verify', '--quiet', 'refs/tags/'.trim($ref).'^{commit}'], $checkoutRoot);
+        if ($tagCommit === null) {
+            return new ResolvedMonorepoRef(PackageLockBasis::Branch, $head);
+        }
+        if (! hash_equals($head, strtolower($tagCommit))) {
+            throw ValidationException::withMessages([
+                'package' => __('admin.packages.integrity.tag_mismatch', [
+                    'ref' => trim($ref),
+                    'tag' => substr(strtolower($tagCommit), 0, 12),
+                    'commit' => substr($head, 0, 12),
+                ]),
+            ]);
+        }
+
+        return new ResolvedMonorepoRef(PackageLockBasis::Tag, $head);
     }
 
     /**
@@ -110,6 +160,13 @@ final class GitMonorepoCheckout implements MonorepoCheckout
             $this->run(['checkout', '--force', $ref], $checkoutRoot);
             $this->run(['reset', '--hard', 'FETCH_HEAD'], $checkoutRoot);
         } catch (\Throwable $gitException) {
+            // Git refuses to move a tag it already has. A release tag that points somewhere else now
+            // is not taken from the archive either: the lock check would refuse it, so say why here.
+            if (str_contains($this->errorText($gitException), 'would clobber existing tag')) {
+                throw ValidationException::withMessages([
+                    'package' => __('admin.packages.integrity.tag_moved_upstream', ['ref' => trim($ref)]),
+                ]);
+            }
             File::deleteDirectory($checkoutRoot);
             $this->installArchiveCheckout($checkoutRoot, $repositoryUrl, $ref, $gitException);
         }
@@ -146,8 +203,8 @@ final class GitMonorepoCheckout implements MonorepoCheckout
 
     private function installArchiveCheckout(string $checkoutRoot, string $repositoryUrl, string $ref, \Throwable $gitException): void
     {
-        $archiveUrl = $this->archiveUrl($repositoryUrl, $ref);
-        if ($archiveUrl === null) {
+        $candidates = $this->archiveUrls($repositoryUrl, $ref);
+        if ($candidates === []) {
             throw $gitException;
         }
 
@@ -157,20 +214,38 @@ final class GitMonorepoCheckout implements MonorepoCheckout
 
         try {
             File::ensureDirectoryExists(dirname($checkoutRoot));
-            $response = Http::timeout((float) config('agovena.packages.composer_timeout', 180))
-                ->retry(2, 250)
-                ->get($archiveUrl);
-            if (! $response->successful()) {
-                throw new \RuntimeException('Monorepo archive download returned HTTP '.$response->status().'.');
+            $body = null;
+            $kind = null;
+            $lastError = 'no archive URL answered';
+            foreach ($candidates as $candidateKind => $archiveUrl) {
+                try {
+                    $response = Http::timeout((float) config('agovena.packages.composer_timeout', 180))
+                        ->retry(2, 250, throw: false)
+                        ->get($archiveUrl);
+                } catch (\Throwable $exception) {
+                    $lastError = $exception->getMessage();
+
+                    continue;
+                }
+                if ($response->successful()) {
+                    $body = $response->body();
+                    $kind = $candidateKind;
+
+                    break;
+                }
+                $lastError = 'Monorepo archive download returned HTTP '.$response->status().'.';
+            }
+            if ($body === null || $kind === null) {
+                throw new \RuntimeException($lastError);
             }
 
-            $body = $response->body();
             $maxBytes = max(1, (int) config('agovena.packages.zip_max_compressed_bytes', 50 * 1024 * 1024));
             if (strlen($body) > $maxBytes) {
                 throw new \RuntimeException('Monorepo archive exceeds the configured compressed size limit.');
             }
 
             File::put($archivePath, $body);
+            $commit = $this->archiveCommit($archivePath);
             $this->zipExtractor->extractArchiveTo($archivePath, $checkoutRoot);
 
             $directories = array_values(array_filter(
@@ -184,6 +259,10 @@ final class GitMonorepoCheckout implements MonorepoCheckout
             $relative = ltrim(str_replace(['/', '\\'], DIRECTORY_SEPARATOR, substr($directories[0], strlen($checkoutRoot))), DIRECTORY_SEPARATOR);
             File::put($checkoutRoot.DIRECTORY_SEPARATOR.'.agovena-archive-root', $relative);
             File::put($checkoutRoot.DIRECTORY_SEPARATOR.'.agovena-archive-ref', $ref);
+            File::put($checkoutRoot.DIRECTORY_SEPARATOR.'.agovena-archive-ref-kind', $kind);
+            if ($commit !== null) {
+                File::put($checkoutRoot.DIRECTORY_SEPARATOR.'.agovena-archive-commit', $commit);
+            }
         } catch (\Throwable $archiveException) {
             File::deleteDirectory($checkoutRoot);
             throw ValidationException::withMessages([
@@ -196,28 +275,60 @@ final class GitMonorepoCheckout implements MonorepoCheckout
         }
     }
 
-    private function archiveUrl(string $repositoryUrl, string $ref): ?string
+    /**
+     * GitHub writes the commit an archive was made from into the ZIP comment, like git archive does.
+     */
+    private function archiveCommit(string $archivePath): ?string
+    {
+        $zip = new ZipArchive;
+        if ($zip->open($archivePath) !== true) {
+            return null;
+        }
+
+        try {
+            $comment = strtolower(trim((string) $zip->getArchiveComment()));
+        } finally {
+            $zip->close();
+        }
+
+        return $this->isImmutableCommit($comment) ? $comment : null;
+    }
+
+    /**
+     * The archive URLs to try, keyed by what the ref is when that URL answers: a commit, a tag
+     * (tried first for a release-style ref) or a branch.
+     *
+     * @return array<string, string>
+     */
+    private function archiveUrls(string $repositoryUrl, string $ref): array
     {
         $parts = parse_url($repositoryUrl);
         if (strtolower((string) ($parts['host'] ?? '')) !== 'github.com') {
-            return null;
+            return [];
         }
 
         $segments = array_values(array_filter(explode('/', trim((string) ($parts['path'] ?? ''), '/'))));
         if (count($segments) !== 2) {
-            return null;
+            return [];
         }
 
         $repository = preg_replace('/\.git\z/i', '', $segments[1]);
         if (! is_string($repository) || $repository === '') {
-            return null;
+            return [];
         }
 
-        $encodedRef = str_replace('%2F', '/', rawurlencode($ref));
+        $base = "https://codeload.github.com/{$segments[0]}/{$repository}/zip/";
+        $encodedRef = str_replace('%2F', '/', rawurlencode(trim($ref)));
+        if ($this->isImmutableCommit($ref)) {
+            return ['commit' => $base.$encodedRef];
+        }
 
-        return $this->isImmutableCommit($ref)
-            ? "https://codeload.github.com/{$segments[0]}/{$repository}/zip/{$encodedRef}"
-            : "https://codeload.github.com/{$segments[0]}/{$repository}/zip/refs/heads/{$encodedRef}";
+        $tag = $base.'refs/tags/'.$encodedRef;
+        $branch = $base.'refs/heads/'.$encodedRef;
+
+        return MonorepoDefaultRef::looksLikeReleaseTag($ref)
+            ? ['tag' => $tag, 'branch' => $branch]
+            : ['branch' => $branch, 'tag' => $tag];
     }
 
     private function originMatches(string $checkoutRoot, string $repositoryUrl): bool
@@ -271,6 +382,32 @@ final class GitMonorepoCheckout implements MonorepoCheckout
         }
 
         return $url;
+    }
+
+    /**
+     * @param  list<string>  $arguments
+     */
+    private function output(array $arguments, string $workingDir): ?string
+    {
+        if (! is_dir($workingDir)) {
+            return null;
+        }
+
+        $process = new Process(array_merge(['git', '-c', 'core.longpaths=true'], $arguments), $workingDir, timeout: 30.0);
+        $process->run();
+        $output = trim($process->getOutput());
+
+        return $process->isSuccessful() && $output !== '' ? $output : null;
+    }
+
+    private function errorText(\Throwable $exception): string
+    {
+        $text = $exception->getMessage();
+        if ($exception instanceof ValidationException) {
+            $text .= ' '.implode(' ', array_map('strval', array_merge(...array_values($exception->errors()))));
+        }
+
+        return $text;
     }
 
     private function isImmutableCommit(string $ref): bool

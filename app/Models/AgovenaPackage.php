@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Enums\PackageKind;
+use App\Enums\PackageLockBasis;
 use App\Enums\PackageSourceType;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
@@ -23,6 +24,10 @@ use Illuminate\Database\Eloquent\Model;
  * @property string|null $available_version
  * @property string|null $install_path
  * @property bool $is_bundled
+ * @property PackageLockBasis|null $lock_basis what the package lock was recorded from
+ * @property string|null $source_commit package repository commit the installed files came from
+ * @property string|null $tree_sha256 sha256 over the installed file tree (PackageTreeHash)
+ * @property \Illuminate\Support\Carbon|null $locked_at
  */
 #[Fillable([
     'kind',
@@ -35,6 +40,10 @@ use Illuminate\Database\Eloquent\Model;
     'available_version',
     'install_path',
     'is_bundled',
+    'lock_basis',
+    'source_commit',
+    'tree_sha256',
+    'locked_at',
 ])]
 class AgovenaPackage extends Model
 {
@@ -46,6 +55,8 @@ class AgovenaPackage extends Model
             'kind' => PackageKind::class,
             'source_type' => PackageSourceType::class,
             'is_bundled' => 'boolean',
+            'lock_basis' => PackageLockBasis::class,
+            'locked_at' => 'datetime',
         ];
     }
 }
