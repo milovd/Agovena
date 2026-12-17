@@ -9,7 +9,6 @@ use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
-use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 
 final class AdminRoleAssignmentPolicy
@@ -210,7 +209,7 @@ final class AdminRoleAssignmentPolicy
 
         $role->loadMissing('permissions');
         foreach ($role->permissions as $permission) {
-            if (! $permission instanceof Permission || ! $this->hasEffectivePermission($actor, $permission->name)) {
+            if (! $this->hasEffectivePermission($actor, $permission->name)) {
                 return false;
             }
         }

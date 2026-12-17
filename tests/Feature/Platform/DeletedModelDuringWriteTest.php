@@ -13,7 +13,7 @@ use App\Models\User;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
-use Spatie\Permission\Events\RoleAttached;
+use Spatie\Permission\Events\RoleAttachedEvent;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 use Tests\Support\CreatesStaff;
@@ -100,7 +100,7 @@ it('fails with ModelNotFoundException when the target user vanishes before the c
     $role = Role::findOrCreate('staff_limited', User::GUARD);
     $role->syncPermissions([Permission::findOrCreate('products.view', User::GUARD)]);
 
-    app('events')->listen(RoleAttached::class, function (RoleAttached $event) use ($target): void {
+    app('events')->listen(RoleAttachedEvent::class, function (RoleAttachedEvent $event) use ($target): void {
         DB::table('users')->where('id', $target->id)->delete();
     });
 
