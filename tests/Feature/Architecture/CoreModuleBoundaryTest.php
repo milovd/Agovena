@@ -14,7 +14,11 @@ function knownCoreToPackageCouplings(): array
 {
     return [
         // By design.
-        'Console/Commands/AgovenaSeedDemoCommand.php' => 'Seeds sample data for every first-party package (local demo only).',
+        'Console/Demo/Seeders/DemoProvisioningSeeder.php' => 'Seeds sample data for the provisioning Module (local demo only).',
+        'Console/Demo/Seeders/DemoDomainSeeder.php' => 'Seeds sample data for the domains Module (local demo only).',
+        'Console/Demo/Seeders/DemoDownloadSeeder.php' => 'Seeds sample data for the downloads Module (local demo only).',
+        'Console/Demo/Seeders/DemoLicenseSeeder.php' => 'Seeds sample data for the digital-delivery Module (local demo only).',
+        'Console/Demo/Seeders/DemoEventSeeder.php' => 'Seeds sample data for the events Module (local demo only).',
         'Agovena/Scaffolding/ScaffoldingGenerator.php' => 'Writes the package namespaces into newly scaffolded packages.',
         'Agovena/Scaffolding/ExtensionBlueprint.php' => 'Names the Domains Module registrar contracts the domain extension scaffold implements.',
     ];
