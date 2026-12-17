@@ -427,6 +427,12 @@ a.store-order-card__item-title:focus-visible {
   margin-top: var(--theme-space-2);
 }
 
+/* The manual TOTP key (32 characters) wraps instead of leaving the card on narrow screens. */
+.store-security-secret {
+  overflow-wrap: anywhere;
+  word-break: break-all;
+}
+
 .store-security-sessions {
   list-style: none;
   margin: 0;

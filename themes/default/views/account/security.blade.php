@@ -48,7 +48,7 @@
                             <div class="store-security-qr" aria-hidden="true">{!! $qrSvg !!}</div>
                         @endif
                         <p class="store-field__hint">{{ __('customer.security.manual_secret') }}</p>
-                        <p><code>{{ $setupSecret }}</code></p>
+                        <p><code class="store-security-secret">{{ $setupSecret }}</code></p>
                         <form class="store-auth__form" wire:submit="confirmSetup">
                             <div class="store-field">
                                 <label class="store-label" for="totp-code">{{ __('customer.security.code') }}</label>
