@@ -1,6 +1,6 @@
 ---
 title: Install Agovena
-description: Install Agovena on Ubuntu, Debian, Rocky Linux or AlmaLinux with the installer or step by step, with PHP-FPM, MariaDB, Nginx or Apache, a queue worker, the scheduler and HTTPS.
+description: Install Agovena on Ubuntu, Debian, Rocky Linux or AlmaLinux with the installer or step by step, with PHP-FPM, MariaDB, Nginx or Apache and HTTPS.
 order: 30
 ---
 

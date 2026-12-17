@@ -25,6 +25,9 @@ mkdir -p "$OUT"
 
 # Files copied into the system go to /var/tmp: Debian 13 mounts a tmpfs on /tmp at boot, which
 # hides files that docker cp writes there.
+# A step that waits for input (a package asking a question) is stopped after STEP_LIMIT, so the job
+# still collects diagnostics instead of running into the job timeout. timeout exits with 124.
+STEP_LIMIT="${STEP_LIMIT:-25m}"
 # Throwaway credentials for this test system only.
 OWNER_PASSWORD="Ci-$(od -An -tx1 -N12 /dev/urandom | tr -d ' \n')!x"
 
@@ -167,11 +170,11 @@ run_installer() {
 
   echo "==> installer, first run"
   set_target_env "AGOVENA_ADMIN_PASSWORD=$OWNER_PASSWORD"
-  in_target bash "$CI_ROOT/scripts/install/install.sh" "${args[@]}" 2>&1 | tee "$OUT/install-output.log"
+  in_target timeout "$STEP_LIMIT" bash "$CI_ROOT/scripts/install/install.sh" "${args[@]}" 2>&1 | tee "$OUT/install-output.log"
 
   echo "==> installer, second run on the installed store (must change nothing and pass)"
   set_target_env
-  in_target bash "$CI_ROOT/scripts/install/install.sh" "${args[@]}" 2>&1 | tee -a "$OUT/install-output.log"
+  in_target timeout "$STEP_LIMIT" bash "$CI_ROOT/scripts/install/install.sh" "${args[@]}" 2>&1 | tee -a "$OUT/install-output.log"
   grep -q 'already installed' "$OUT/install-output.log" || { echo "second run did not detect the installed store" >&2; exit 1; }
   copy_to_target "$OUT/install-output.log" /var/tmp/install-output.log
 }
@@ -186,7 +189,7 @@ run_manual() {
     > "$OUT/manual.sh"
   copy_to_target "$OUT/manual.sh" /var/tmp/manual.sh
   set_target_env "CI_OWNER_PASSWORD=$OWNER_PASSWORD"
-  in_target bash /var/tmp/manual.sh 2>&1 | tee "$OUT/manual-output.log"
+  in_target timeout "$STEP_LIMIT" bash /var/tmp/manual.sh 2>&1 | tee "$OUT/manual-output.log"
 }
 
 verify() {
