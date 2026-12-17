@@ -7,45 +7,47 @@ namespace App\Agovena\Settings;
 use App\Models\Setting;
 use App\Support\RequestMemo;
 use Illuminate\Contracts\Encryption\DecryptException;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Crypt;
 
+/**
+ * Settings are read from the database once per request or queue job: the first read loads every
+ * row in one query and the scoped RequestMemo keeps the map for the rest of that request. A page
+ * reads dozens of settings, most of them never saved, so per-key lookups cost dozens of queries.
+ *
+ * Freshness: the memo is dropped between requests, queue jobs and Octane-style requests, and
+ * within a request on every write through this repository or the Setting model. A change made by
+ * another process is visible from the next request or job, without any cache to invalidate.
+ */
 final class SettingsRepository
 {
-    private const CACHE_PREFIX = 'agovena.settings.';
-
-    /** Cache markers: a cached null reads back as a cache miss, so absence needs its own value. */
-    private const CACHE_MISSING = ['agovena_setting' => 'missing'];
-
-    private const CACHE_EMPTY = ['agovena_setting' => 'empty'];
+    /** RequestMemo key of the loaded settings map. */
+    public const MEMO_KEY = 'agovena.settings';
 
     /** Marks a stored value as an encrypted secret; values without it are legacy plain text. */
     public const SECRET_PREFIX = 'encrypted:';
 
     public function get(string $group, string $key, mixed $default = null): mixed
     {
-        $cached = $this->cached($group, $key);
+        $all = $this->all();
+        $id = $this->id($group, $key);
 
-        if ($cached === self::CACHE_MISSING) {
+        // A row saved without a value reads as null, not as the default: it was cleared on purpose.
+        if (! array_key_exists($id, $all)) {
             return $default;
         }
 
-        return $this->decode($cached === self::CACHE_EMPTY ? null : $cached);
+        return $this->decode($all[$id]);
     }
 
     public function set(string $group, string $key, mixed $value): void
     {
-        $encoded = $this->encode($value);
-
         Setting::query()->updateOrCreate(
             ['group' => $group, 'key' => $key],
-            ['value' => $encoded],
+            ['value' => $this->encode($value)],
         );
 
-        $stored = $encoded ?? self::CACHE_EMPTY;
-        $cacheKey = $this->cacheKey($group, $key);
-        Cache::forever($cacheKey, $stored);
-        $this->memo()->put($cacheKey, $stored);
+        // The Setting model drops the memo on save; this also covers a write without model events.
+        $this->flush();
     }
 
     /**
@@ -100,63 +102,47 @@ final class SettingsRepository
      */
     public function allInGroup(string $group): array
     {
-        $rows = Setting::query()->where('group', $group)->get();
+        $prefix = $group."\0";
         $out = [];
-        foreach ($rows as $row) {
-            $out[$row->key] = $this->decode($row->value);
+        foreach ($this->all() as $id => $value) {
+            if (str_starts_with($id, $prefix)) {
+                $out[substr($id, strlen($prefix))] = $this->decode($value);
+            }
         }
 
         return $out;
     }
 
+    /**
+     * Drop what this request remembers, so a change written past this repository (a query
+     * builder update, another connection) is read again.
+     */
     public function forget(string $group, string $key): void
     {
-        $cacheKey = $this->cacheKey($group, $key);
-        Cache::forget($cacheKey);
-        $this->memo()->forget($cacheKey);
+        $this->flush();
+    }
+
+    public function flush(): void
+    {
+        $this->memo()->forget(self::MEMO_KEY);
     }
 
     /**
-     * Cache only scalar encoded values or the plain array markers - never Eloquent models (DB cache
-     * unserialize breaks them). A cached null reads back as a miss, so "no row" and "row without a
-     * value" get explicit markers; otherwise every read of an unsaved setting queries and rewrites.
+     * Every stored setting as raw column values, keyed by group and key.
      *
-     * @return string|array{agovena_setting: 'missing'}|array{agovena_setting: 'empty'}
+     * @return array<string, string|null>
      */
-    private function cached(string $group, string $key): string|array
+    private function all(): array
     {
-        $cacheKey = $this->cacheKey($group, $key);
+        return $this->memo()->remember(self::MEMO_KEY, function (): array {
+            $values = [];
+            foreach (Setting::query()->toBase()->get(['group', 'key', 'value']) as $row) {
+                /** @var object{group: string, key: string, value: mixed} $row */
+                $values[$this->id((string) $row->group, (string) $row->key)] = $row->value === null ? null : (string) $row->value;
+            }
 
-        $memo = $this->memo();
-        if ($memo->has($cacheKey)) {
-            /** @var string|array{agovena_setting: 'missing'}|array{agovena_setting: 'empty'} */
-            return $memo->get($cacheKey);
-        }
-
-        $cached = Cache::get($cacheKey);
-
-        if (is_string($cached) || $cached === self::CACHE_MISSING || $cached === self::CACHE_EMPTY) {
-            $memo->put($cacheKey, $cached);
-
-            return $cached;
-        }
-
-        if ($cached !== null) {
-            // Stale Eloquent/incomplete class entries or other shapes from earlier cache strategies.
-            Cache::forget($cacheKey);
-        }
-
-        $row = Setting::query()->where('group', $group)->where('key', $key)->first();
-        $value = match (true) {
-            $row === null => self::CACHE_MISSING,
-            $row->value === null => self::CACHE_EMPTY,
-            default => (string) $row->value,
-        };
-        Cache::forever($cacheKey, $value);
-
-        $memo->put($cacheKey, $value);
-
-        return $value;
+            return $values;
+        });
     }
 
     /** Resolved on every access: the scoped memo is replaced between jobs while this repository lives on. */
@@ -165,9 +151,10 @@ final class SettingsRepository
         return app(RequestMemo::class);
     }
 
-    private function cacheKey(string $group, string $key): string
+    /** Group and key joined by a byte neither can contain, so "a.b" + "c" never meets "a" + "b.c". */
+    private function id(string $group, string $key): string
     {
-        return self::CACHE_PREFIX.$group.'.'.$key;
+        return $group."\0".$key;
     }
 
     private function encode(mixed $value): ?string

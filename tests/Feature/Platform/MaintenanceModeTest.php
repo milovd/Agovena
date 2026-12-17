@@ -204,7 +204,7 @@ test('maintenance state survives a cache flush', function () {
     $this->get('/')->assertStatus(503);
 });
 
-test('the maintenance state is read from the cache without database queries once warm', function () {
+test('the maintenance state is read with the request settings without queries of its own', function () {
     $maintenance = app(MaintenanceMode::class);
     $settingsQueries = static function (callable $callback): int {
         DB::flushQueryLog();
@@ -278,7 +278,7 @@ test('the recovery command sets an expected end time that drives retry-after', f
     $this->artisan('agovena:maintenance', ['action' => 'on', '--until' => 'not a date'])->assertFailed();
 });
 
-test('the recovery command reads the stored state instead of a stale cache entry', function () {
+test('the recovery command reads the stored state instead of a stale remembered copy', function () {
     app(MaintenanceMode::class)->enable(null, null);
     Setting::query()->where('group', MaintenanceMode::SETTING_GROUP)->where('key', MaintenanceMode::SETTING_KEY)->update([
         'value' => json_encode(['enabled' => false]),

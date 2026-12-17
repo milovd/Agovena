@@ -4,50 +4,65 @@ declare(strict_types=1);
 
 use App\Agovena\Settings\SettingsRepository;
 use App\Models\Setting;
-use Illuminate\Cache\Events\CacheHit;
-use Illuminate\Cache\Events\CacheMissed;
-use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\DB;
 
 /**
- * Count reads of one settings cache key while $work runs.
+ * Count queries on the settings table while $work runs. Matches both identifier quotings
+ * (SQLite "settings", MariaDB `settings`).
  */
-function settingsCacheReads(string $key, Closure $work): int
+function settingsQueries(Closure $work): int
 {
-    $reads = 0;
-    $cacheKey = 'agovena.settings.'.$key;
-    Event::listen([CacheHit::class, CacheMissed::class], function (object $event) use (&$reads, $cacheKey): void {
-        if ($event->key === $cacheKey) {
-            $reads++;
+    $count = 0;
+    DB::listen(function ($query) use (&$count): void {
+        if (preg_match('/["`]settings["`]/', $query->sql) === 1) {
+            $count++;
         }
     });
 
     $work();
 
-    return $reads;
+    return $count;
 }
 
-test('repeated reads of one setting hit the cache store once per request', function (): void {
+test('a request reads every setting with one query however many keys it asks for', function (): void {
+    Setting::query()->create(['group' => 'qa', 'key' => 'saved', 'value' => 'value']);
+    app()->forgetScopedInstances();
     $settings = app(SettingsRepository::class);
-    $settings->set('qa', 'memo', 'value');
 
-    $reads = settingsCacheReads('qa.memo', function () use ($settings): void {
-        for ($i = 0; $i < 5; $i++) {
-            expect($settings->get('qa', 'memo'))->toBe('value');
+    $queries = settingsQueries(function () use ($settings): void {
+        expect($settings->get('qa', 'saved'))->toBe('value');
+        for ($i = 0; $i < 20; $i++) {
+            expect($settings->get('qa', 'never_saved_'.$i, 'fallback'))->toBe('fallback');
+        }
+        expect($settings->get('qa', 'saved'))->toBe('value');
+    });
+
+    expect($queries)->toBe(1);
+});
+
+test('reading settings does not touch the cache store', function (): void {
+    config(['cache.default' => 'database']);
+    app()->forgetScopedInstances();
+    $cache = 0;
+    DB::listen(function ($query) use (&$cache): void {
+        if (preg_match('/["`]cache["`]/', $query->sql) === 1) {
+            $cache++;
         }
     });
 
-    expect($reads)->toBe(0);
+    app(SettingsRepository::class)->get('qa', 'anything', 'fallback');
+
+    expect($cache)->toBe(0);
 });
 
-test('a new request scope reads the cache store again so queue workers never serve stale settings', function (): void {
+test('a new request scope reads the database again so queue workers never serve stale settings', function (): void {
     // Long-lived services hold on to the repository, so the reset must not depend on re-resolving it.
     $held = app(SettingsRepository::class);
     $held->set('qa', 'scoped', 'first');
     expect($held->get('qa', 'scoped'))->toBe('first');
 
-    // Another process changes the value behind this one's back.
-    Cache::forever('agovena.settings.qa.scoped', 'second');
+    // Another process changes the value behind this one's back (no model events here).
+    DB::table('settings')->where('group', 'qa')->where('key', 'scoped')->update(['value' => 'second']);
     expect($held->get('qa', 'scoped'))->toBe('first');
 
     // Queue workers and Octane call this between jobs and requests.
@@ -66,6 +81,15 @@ test('saving a setting replaces the remembered value immediately', function (): 
     expect($settings->get('qa', 'write'))->toBe('new');
 });
 
+test('saving a setting that was remembered as missing is visible on the next read', function (): void {
+    $settings = app(SettingsRepository::class);
+    expect($settings->get('qa', 'later', 'fallback'))->toBe('fallback');
+
+    $settings->set('qa', 'later', 'saved');
+
+    expect($settings->get('qa', 'later', 'fallback'))->toBe('saved');
+});
+
 test('saving a secret and clearing it is visible through the remembered value', function (): void {
     $settings = app(SettingsRepository::class);
     $settings->setSecret('qa', 'token', 'abc');
@@ -76,40 +100,50 @@ test('saving a secret and clearing it is visible through the remembered value', 
     expect($settings->getSecret('qa', 'token'))->toBeNull();
 });
 
-test('forget drops the remembered value so a direct database change is picked up', function (): void {
+test('a write through the Setting model is visible on the next read in the same request', function (): void {
     $settings = app(SettingsRepository::class);
     expect($settings->get('qa', 'direct', 'fallback'))->toBe('fallback');
 
-    Setting::query()->create(['group' => 'qa', 'key' => 'direct', 'value' => 'from-database']);
+    $row = Setting::query()->create(['group' => 'qa', 'key' => 'direct', 'value' => 'from-model']);
+    expect($settings->get('qa', 'direct', 'fallback'))->toBe('from-model');
+
+    $row->delete();
     expect($settings->get('qa', 'direct', 'fallback'))->toBe('fallback');
-
-    $settings->forget('qa', 'direct');
-
-    expect($settings->get('qa', 'direct', 'fallback'))->toBe('from-database');
 });
 
-test('a value remembered as missing or empty keeps its meaning', function (): void {
+test('forget drops the remembered values so a query builder change is picked up', function (): void {
+    $settings = app(SettingsRepository::class);
+    expect($settings->get('qa', 'builder', 'fallback'))->toBe('fallback');
+
+    DB::table('settings')->insert(['group' => 'qa', 'key' => 'builder', 'value' => 'from-database', 'created_at' => now(), 'updated_at' => now()]);
+    expect($settings->get('qa', 'builder', 'fallback'))->toBe('fallback');
+
+    $settings->forget('qa', 'builder');
+
+    expect($settings->get('qa', 'builder', 'fallback'))->toBe('from-database');
+});
+
+test('a setting saved as empty stays distinct from a missing setting', function (): void {
     $settings = app(SettingsRepository::class);
     $settings->set('qa', 'cleared', null);
 
     expect($settings->get('qa', 'never_saved', 'fallback'))->toBe('fallback')
         ->and($settings->get('qa', 'never_saved', 'other'))->toBe('other')
-        ->and($settings->get('qa', 'cleared', 'fallback'))->toBeNull()
         ->and($settings->get('qa', 'cleared', 'fallback'))->toBeNull();
+
+    app()->forgetScopedInstances();
+
+    expect($settings->get('qa', 'cleared', 'fallback'))->toBeNull();
 });
 
-test('a storefront page reads each setting from the cache store at most once', function (): void {
-    $reads = [];
-    Event::listen([CacheHit::class, CacheMissed::class], function (object $event) use (&$reads): void {
-        if (str_starts_with($event->key, 'agovena.settings.')) {
-            $reads[$event->key] = ($reads[$event->key] ?? 0) + 1;
-        }
-    });
+test('group and key boundaries stay exact', function (): void {
+    $settings = app(SettingsRepository::class);
+    $settings->set('qa.a', 'b', 'first');
+    $settings->set('qa', 'a.b', 'second');
+    $settings->set('qa', 'json', ['x' => 1]);
 
-    $this->get('/login')->assertOk();
-
-    $repeated = array_filter($reads, fn (int $count): bool => $count > 1);
-
-    expect($reads)->not->toBeEmpty()
-        ->and($repeated)->toBe([]);
+    expect($settings->get('qa.a', 'b'))->toBe('first')
+        ->and($settings->get('qa', 'a.b'))->toBe('second')
+        ->and($settings->allInGroup('qa'))->toBe(['a.b' => 'second', 'json' => ['x' => 1]])
+        ->and($settings->allInGroup('qa.a'))->toBe(['b' => 'first']);
 });

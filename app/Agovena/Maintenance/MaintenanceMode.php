@@ -7,17 +7,15 @@ namespace App\Agovena\Maintenance;
 use App\Agovena\Audit\AuditLogger;
 use App\Agovena\Settings\SettingsRepository;
 use App\Events\MaintenanceModeChanged;
-use App\Models\Setting;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Route;
 
 /**
  * Storefront maintenance switch. The state lives in the settings table so it
- * survives cache clears. Storefront requests read one cache entry, which also
- * caches "never configured", so an untouched shop costs no database query.
+ * survives cache clears. It is read with the other settings of the request
+ * (one query per request for all settings), so it costs no query of its own.
  * Reads never throw: an unreadable setting counts as off.
  */
 final class MaintenanceMode
@@ -32,8 +30,6 @@ final class MaintenanceMode
 
     public const PERMISSION = 'maintenance.manage';
 
-    private const CACHE_KEY = 'agovena.maintenance.state';
-
     public function __construct(
         private readonly SettingsRepository $settings,
         private readonly AuditLogger $audit,
@@ -42,31 +38,13 @@ final class MaintenanceMode
     public function state(): MaintenanceState
     {
         try {
-            $encoded = Cache::rememberForever(self::CACHE_KEY, fn (): string => $this->storedJson());
+            $stored = $this->settings->get(self::SETTING_GROUP, self::SETTING_KEY);
         } catch (\Throwable) {
-            // Cache store unavailable: fall back to the database, then to "off".
-            try {
-                $encoded = $this->storedJson();
-            } catch (\Throwable) {
-                return MaintenanceState::off();
-            }
-        }
-
-        return $this->decode($encoded);
-    }
-
-    /**
-     * A cache entry written by something else, or corrupted, counts as off.
-     */
-    private function decode(mixed $encoded): MaintenanceState
-    {
-        if (! is_string($encoded)) {
             return MaintenanceState::off();
         }
 
-        $decoded = json_decode($encoded, true);
-
-        return is_array($decoded) ? MaintenanceState::fromArray($decoded) : MaintenanceState::off();
+        // A value written by something else, or corrupted, counts as off.
+        return is_array($stored) ? MaintenanceState::fromArray($stored) : MaintenanceState::off();
     }
 
     public function enabled(): bool
@@ -127,16 +105,11 @@ final class MaintenanceMode
     }
 
     /**
-     * Drop the cached copy so the next read comes from the database.
+     * Drop the copy this request remembers, so the next read comes from the database.
      */
     public function forgetCached(): void
     {
-        try {
-            Cache::forget(self::CACHE_KEY);
-            $this->settings->forget(self::SETTING_GROUP, self::SETTING_KEY);
-        } catch (\Throwable) {
-            // A missing cache store must not stop the recovery path.
-        }
+        $this->settings->forget(self::SETTING_GROUP, self::SETTING_KEY);
     }
 
     public function retryAfterSeconds(MaintenanceState $state): int
@@ -181,19 +154,6 @@ final class MaintenanceMode
     {
         $this->settings->set(self::SETTING_GROUP, self::SETTING_KEY, $state->toArray());
         $this->forgetCached();
-    }
-
-    /**
-     * The stored state as JSON, or an empty object when it was never set.
-     */
-    private function storedJson(): string
-    {
-        $value = Setting::query()
-            ->where('group', self::SETTING_GROUP)
-            ->where('key', self::SETTING_KEY)
-            ->value('value');
-
-        return is_string($value) && $value !== '' ? $value : '{}';
     }
 
     /**

@@ -15,18 +15,16 @@ use Tests\Support\CreatesStaff;
 
 uses(CreatesStaff::class);
 
-test('branding logo setting survives cache round-trip as a scalar path', function () {
+test('branding logo setting reads back as a scalar path', function () {
     $staff = $this->createStaff();
     $repo = app(SettingsRepository::class);
 
     $repo->set('branding', 'logo_path', 'branding/round-trip.png');
 
-    expect($repo->get('branding', 'logo_path'))->toBe('branding/round-trip.png')
-        ->and(Cache::get('agovena.settings.branding.logo_path'))->toBe('branding/round-trip.png')
-        ->and(Cache::get('agovena.settings.branding.logo_path'))->toBeString()
-        ->and(is_object(Cache::get('agovena.settings.branding.logo_path')))->toBeFalse();
+    expect($repo->get('branding', 'logo_path'))->toBe('branding/round-trip.png');
 
-    // Second read must use cache and still return a valid scalar (not Incomplete_Class).
+    // A later request reads it from the database again and still gets the scalar path.
+    app()->forgetScopedInstances();
     expect($repo->get('branding', 'logo_path'))->toBe('branding/round-trip.png');
 
     $this->actingAs($staff)
@@ -39,16 +37,17 @@ test('branding logo setting survives cache round-trip as a scalar path', functio
         ->assertSee('Branding', false);
 });
 
-test('settings repository recovers from stale model cache entries', function () {
+test('settings ignore cache entries left by releases that cached them per key', function () {
     $repo = app(SettingsRepository::class);
     $repo->set('branding', 'logo_path', 'branding/demo.png');
 
-    // The stale entry comes from an earlier deploy, so it is met by a later request.
+    // Earlier releases cached each setting under this key; a stale or broken entry must not leak in.
     Cache::put('agovena.settings.branding.logo_path', (object) ['broken' => true], 3600);
+    Cache::forever('agovena.settings.branding.favicon_path', 'branding/stale.ico');
     app()->forgetScopedInstances();
 
     expect($repo->get('branding', 'logo_path'))->toBe('branding/demo.png')
-        ->and(is_object(Cache::get('agovena.settings.branding.logo_path')))->toBeFalse();
+        ->and($repo->get('branding', 'favicon_path'))->toBeNull();
 });
 
 test('money formatter uses currency prefix suffix and precision without floats', function () {
