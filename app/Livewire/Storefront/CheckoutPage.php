@@ -8,37 +8,28 @@ use App\Agovena\Cart\CartService;
 use App\Agovena\Checkout\AddressAutocomplete\AddressAutocomplete;
 use App\Agovena\Checkout\AddressAutocomplete\AddressSuggestion;
 use App\Agovena\Checkout\AddressAutocomplete\ResolvedAddress;
-use App\Agovena\Checkout\AddressValidation;
 use App\Agovena\Checkout\CartRequirement;
 use App\Agovena\Checkout\CartRequirementComposer;
 use App\Agovena\Checkout\CartRequirements;
+use App\Agovena\Checkout\CheckoutAddressFields;
 use App\Agovena\Checkout\CheckoutCountries;
 use App\Agovena\Checkout\CheckoutFlow;
+use App\Agovena\Checkout\CheckoutGuards;
+use App\Agovena\Checkout\CheckoutPaymentChoice;
+use App\Agovena\Checkout\CheckoutPaymentStart;
+use App\Agovena\Checkout\CheckoutProgress;
+use App\Agovena\Checkout\CheckoutShippingQuotes;
 use App\Agovena\Checkout\CheckoutStep;
+use App\Agovena\Checkout\CheckoutTotalsCalculator;
+use App\Agovena\Checkout\CheckoutValidation;
 use App\Agovena\Checkout\PlaceOrder;
-use App\Agovena\Checkout\ShippingDestination;
-use App\Agovena\Checkout\ShippingQuoteResolver;
-use App\Agovena\Credits\CustomerCreditLedger;
-use App\Agovena\Customer\AddressData;
 use App\Agovena\Customer\CustomerRegistration;
 use App\Agovena\Customer\Properties\CustomerPropertyService;
 use App\Agovena\Customer\SaveCustomerAddress;
 use App\Agovena\Discounts\DiscountApplicator;
-use App\Agovena\Money\Money;
-use App\Agovena\Orders\StorefrontOrderAccess;
 use App\Agovena\Payments\AvailablePaymentMethods;
-use App\Agovena\Payments\CheckoutPaymentSelection;
-use App\Agovena\Payments\Contracts\ChargesRecurringPayments;
-use App\Agovena\Payments\Contracts\ManagesProviderSubscriptions;
-use App\Agovena\Payments\PaymentGatewayRegistry;
-use App\Agovena\Payments\StartOrderPayment;
 use App\Agovena\Referrals\ReferralService;
-use App\Agovena\Settings\SettingsRepository;
-use App\Agovena\Tax\TaxCalculator;
-use App\Agovena\Tax\TaxRateResolver;
 use App\Agovena\Theme\ThemeManager;
-use App\Enums\PaymentAttemptStatus;
-use App\Enums\PaymentStatus;
 use App\Livewire\Concerns\SuggestsAddresses;
 use App\Models\Customer;
 use App\Models\CustomerAddress;
@@ -46,9 +37,7 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
-use Illuminate\Validation\Rule;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 
@@ -151,7 +140,7 @@ final class CheckoutPage extends Component
 
             $propertyAddress = $properties->addressFromProperties($customer);
             if ($propertyAddress !== null) {
-                $this->fillBillingFromData($propertyAddress);
+                $this->assign(CheckoutAddressFields::billingFromData($propertyAddress));
             } else {
                 /** @var CustomerAddress|null $defaultBilling */
                 $defaultBilling = $customer->addresses()
@@ -160,20 +149,17 @@ final class CheckoutPage extends Component
                     ?? $customer->addresses()->latest('id')->first();
 
                 if ($defaultBilling !== null) {
-                    $this->fillBillingFromAddress($defaultBilling);
+                    $this->assign(CheckoutAddressFields::billingFromAddress($defaultBilling));
                 } else {
                     $this->billing_name = $customer->name;
                 }
             }
+        }
 
-            if (app(CustomerCreditLedger::class)->available($customer) > 0) {
-                $this->payment_method = 'account_balance';
-                $this->apply_credit = true;
-            } else {
-                $this->payment_method = app(AvailablePaymentMethods::class)->ids($this->billing_country)[0] ?? 'account_balance';
-            }
-        } else {
-            $this->payment_method = app(AvailablePaymentMethods::class)->ids($this->billing_country)[0] ?? 'account_balance';
+        $initial = app(CheckoutPaymentChoice::class)->initial($customer, $this->billing_country);
+        $this->payment_method = $initial['method'];
+        if ($initial['applyCredit']) {
+            $this->apply_credit = true;
         }
 
         $this->propertyValues = $properties->emptyValues($properties->definitionsFor('checkout'), $customer);
@@ -211,12 +197,12 @@ final class CheckoutPage extends Component
             }
 
             $rules = $this->rulesForStep($step, $properties);
-            if ($rules !== [] && validator($this->all(), $rules, [], $this->validationAttributes())->fails()) {
+            if ($rules !== [] && validator($this->all(), $rules, [], CheckoutValidation::attributes())->fails()) {
                 $landing = $step;
                 break;
             }
 
-            $this->markCompleted($step);
+            $this->completedSteps = CheckoutProgress::markCompleted($this->completedSteps, $step);
         }
 
         if ($landing->value === $this->step) {
@@ -230,7 +216,7 @@ final class CheckoutPage extends Component
 
     public function updatedPaymentMethod(string $value): void
     {
-        if ($value === 'account_balance') {
+        if ($value === CheckoutPaymentChoice::ACCOUNT_BALANCE) {
             $this->apply_credit = true;
         }
     }
@@ -247,7 +233,7 @@ final class CheckoutPage extends Component
             return;
         }
 
-        $this->fillBillingFromAddress($address);
+        $this->assign(CheckoutAddressFields::billingFromAddress($address));
         $this->synchronizePaymentMethodWithBillingCountry();
     }
 
@@ -293,11 +279,9 @@ final class CheckoutPage extends Component
             return;
         }
 
-        if ($scope === 'shipping') {
-            $this->fillShippingFromResolved($result);
-        } else {
-            $this->fillBillingFromResolved($result);
-        }
+        $this->assign($scope === 'shipping'
+            ? CheckoutAddressFields::shippingFromResolved($result)
+            : CheckoutAddressFields::billingFromResolved($result));
     }
 
     public function continueStep(CartService $cart, CartRequirementComposer $composer, CustomerPropertyService $properties, CheckoutFlow $flow): void
@@ -306,9 +290,9 @@ final class CheckoutPage extends Component
         $current = $this->resolvedStep($flow, $requirements);
         $rules = $this->rulesForStep($current, $properties);
         if ($rules !== []) {
-            $this->validate($rules, [], $this->validationAttributes());
+            $this->validate($rules, [], CheckoutValidation::attributes());
         }
-        $this->markCompleted($current);
+        $this->completedSteps = CheckoutProgress::markCompleted($this->completedSteps, $current);
         $next = $flow->next($requirements, $current);
         if ($next === null) {
             return;
@@ -338,21 +322,21 @@ final class CheckoutPage extends Component
     public function updatedBillingCountry(): void
     {
         $this->synchronizePaymentMethodWithBillingCountry();
-        $this->invalidateFrom(CheckoutStep::Delivery);
+        $this->completedSteps = CheckoutProgress::invalidateFrom($this->completedSteps, CheckoutStep::Delivery);
         $this->shipping_quote_key = '';
         $this->shipping_method_id = null;
     }
 
     public function updatedShippingCountry(): void
     {
-        $this->invalidateFrom(CheckoutStep::Delivery);
+        $this->completedSteps = CheckoutProgress::invalidateFrom($this->completedSteps, CheckoutStep::Delivery);
         $this->shipping_quote_key = '';
         $this->shipping_method_id = null;
     }
 
     public function updatedShippingSameAsBilling(): void
     {
-        $this->invalidateFrom(CheckoutStep::Delivery);
+        $this->completedSteps = CheckoutProgress::invalidateFrom($this->completedSteps, CheckoutStep::Delivery);
         $this->shipping_quote_key = '';
         $this->shipping_method_id = null;
     }
@@ -364,13 +348,13 @@ final class CheckoutPage extends Component
         SaveCustomerAddress $saveAddress,
         CustomerPropertyService $properties,
         CartRequirementComposer $composer,
-        StartOrderPayment $startPayment,
-        CustomerCreditLedger $creditLedger,
-        PaymentGatewayRegistry $gateways,
+        CheckoutPaymentChoice $payments,
+        CheckoutTotalsCalculator $totals,
+        CheckoutValidation $validation,
     ): void {
         // Guest orders send mail to any address and open payment sessions, so every attempt counts.
         if ($this->throttled('place_order', [
-            'checkout-place:'.$this->visitorKey() => [10, 60],
+            'checkout-place:'.CheckoutGuards::visitorKey() => [10, 60],
             'checkout-place-ip:'.request()->ip() => [max(1, (int) config('agovena.security.checkout_ip_limit_per_hour', 60)), 3600],
         ])) {
             return;
@@ -387,101 +371,47 @@ final class CheckoutPage extends Component
             $this->shipping_quote_key = 'method:'.$this->shipping_method_id;
         }
 
-        $allowed = app(AvailablePaymentMethods::class)->ids($this->billing_country);
-        $usingBalance = $this->payment_method === 'account_balance';
+        $allowed = $payments->allowed($this->billing_country);
+        $usingBalance = $this->payment_method === CheckoutPaymentChoice::ACCOUNT_BALANCE;
         if ($usingBalance) {
             $this->apply_credit = true;
         }
 
         $requirements = $composer->compose($cart);
         $requiresShipping = $requirements->requiresShipping();
-        $requiresRenewalMode = $this->cartHasProvisioningSubscription($cart);
+        $requiresRenewalMode = $payments->requiresRenewalMode($cart);
         $checkoutProperties = $properties->nonAddressDefinitionsFor('checkout');
-        $amountDue = $this->estimatedAmountDue($cart, $creditLedger);
-        if ($usingBalance) {
-            $paymentRules = ['required', 'string', Rule::in(['account_balance'])];
-        } elseif ($amountDue > 0) {
-            $paymentRules = ['required', 'string', Rule::in($allowed)];
-        } else {
-            $paymentRules = ['nullable', 'string'];
-        }
+        $amountDue = $totals->estimatedAmountDue($cart->subtotal(), current_customer(), $this->apply_credit || $usingBalance);
 
-        if ($amountDue > 0 && ! $usingBalance && $allowed === []) {
-            $this->addError('payment_method', __('storefront.errors.payment_gateway_required'));
+        $refusal = $payments->refusal($usingBalance, $amountDue, $allowed);
+        if ($refusal !== null) {
+            $this->addError('payment_method', $refusal);
 
             return;
         }
 
-        if ($usingBalance && $amountDue > 0) {
-            $this->addError('payment_method', __('storefront.errors.account_balance_insufficient'));
+        if ($requiresRenewalMode && $payments->refusesAutomaticRenewal($this->renewal_mode, $usingBalance, $this->payment_method)) {
+            $this->addError('renewal_mode', __('storefront.errors.automatic_renewal_unavailable'));
 
             return;
         }
 
-        $rules = [
-            'customer_name' => ['required', 'string', 'max:255'],
-            'customer_email' => ['required', 'email', 'max:255'],
-            'idempotency_key' => ['required', 'string', 'max:64'],
-            'payment_method' => $paymentRules,
-            ...AddressValidation::rules('billing'),
-            'save_billing_address' => ['boolean'],
-            'apply_credit' => ['boolean'],
-            ...$properties->livewireRules($checkoutProperties),
-        ];
-        if ($requiresRenewalMode) {
-            $rules['renewal_mode'] = ['required', Rule::in(['manual', 'automatic'])];
-            if ($this->renewal_mode === 'automatic'
-                && ! $usingBalance
-                && ! ($gateways->get($this->payment_method) instanceof ChargesRecurringPayments)
-                && ! ($gateways->get($this->payment_method) instanceof ManagesProviderSubscriptions)) {
-                $this->addError('renewal_mode', __('storefront.errors.automatic_renewal_unavailable'));
+        $data = $this->validate($validation->placeOrderRules(
+            $payments->rules($usingBalance, $amountDue, $allowed),
+            $checkoutProperties,
+            $requiresRenewalMode,
+            $requiresShipping,
+            $this->shipping_same_as_billing,
+        ), [], CheckoutValidation::attributes());
 
-                return;
-            }
-            if ($this->renewal_mode === 'automatic' && $usingBalance) {
-                $this->addError('renewal_mode', __('storefront.errors.automatic_renewal_unavailable'));
-
-                return;
-            }
-        }
-        if ($requiresShipping) {
-            $rules['shipping_same_as_billing'] = ['boolean'];
-            $rules['shipping_quote_key'] = ['required', 'string'];
-            if (! $this->shipping_same_as_billing) {
-                $rules = [...$rules, ...AddressValidation::rules('shipping')];
-            }
-        }
-
-        $data = $this->validate($rules, [], $this->validationAttributes());
-
-        $billing = AddressData::fromArray([
-            'name' => $data['billing_name'],
-            'company' => $data['billing_company'] ?? null,
-            'line1' => $data['billing_line1'],
-            'line2' => $data['billing_line2'] ?? null,
-            'city' => $data['billing_city'],
-            'region' => $data['billing_region'] ?? null,
-            'postal_code' => $data['billing_postal_code'],
-            'country' => $data['billing_country'],
-            'phone' => $data['billing_phone'] ?? null,
-        ]);
+        $billing = CheckoutAddressFields::billingData($data);
 
         $shipping = null;
         $shippingSame = true;
         if ($requiresShipping) {
             $shippingSame = (bool) ($data['shipping_same_as_billing'] ?? true);
             if (! $shippingSame) {
-                $shipping = AddressData::fromArray([
-                    'name' => $data['shipping_name'],
-                    'company' => $data['shipping_company'] ?? null,
-                    'line1' => $data['shipping_line1'],
-                    'line2' => $data['shipping_line2'] ?? null,
-                    'city' => $data['shipping_city'],
-                    'region' => $data['shipping_region'] ?? null,
-                    'postal_code' => $data['shipping_postal_code'],
-                    'country' => $data['shipping_country'],
-                    'phone' => $data['shipping_phone'] ?? null,
-                ]);
+                $shipping = CheckoutAddressFields::shippingData($data);
             }
         }
 
@@ -502,7 +432,7 @@ final class CheckoutPage extends Component
             'customer_name' => $data['customer_name'],
             'customer_email' => $data['customer_email'],
             'idempotency_key' => $data['idempotency_key'],
-            'payment_method' => $amountDue > 0 ? ($data['payment_method'] ?? $this->payment_method) : ($usingBalance ? 'account_balance' : null),
+            'payment_method' => $amountDue > 0 ? ($data['payment_method'] ?? $this->payment_method) : ($usingBalance ? CheckoutPaymentChoice::ACCOUNT_BALANCE : null),
             'customer_id' => current_customer()?->id,
             'billing' => $billing,
             'shipping' => $shipping,
@@ -519,41 +449,18 @@ final class CheckoutPage extends Component
             'referral_visit_id' => $referralVisit?->id,
         ]);
 
-        $order->loadMissing('payment');
-        $access = app(StorefrontOrderAccess::class);
-        $access->remember($order);
-        $returnUrl = $access->paymentStatusUrl($order);
-        if ($order->payment?->status !== PaymentStatus::Paid) {
-            $attempt = $startPayment->handle(
-                $order,
-                (string) ($data['payment_method'] ?? $this->payment_method),
-                $returnUrl,
-                $returnUrl,
-                'checkout-'.$order->id,
-            );
-            if ($attempt->status === PaymentAttemptStatus::Failed) {
-                $this->redirect($returnUrl, navigate: true);
-
-                return;
-            }
-            if (is_string($attempt->redirect_url) && $attempt->redirect_url !== '') {
-                $this->redirect($attempt->redirect_url);
-
-                return;
-            }
-
-            $this->redirect($returnUrl, navigate: true);
-
-            return;
+        $next = app(CheckoutPaymentStart::class)->handle($order, (string) ($data['payment_method'] ?? $this->payment_method));
+        if ($next['navigate']) {
+            $this->redirect($next['url'], navigate: true);
+        } else {
+            $this->redirect($next['url']);
         }
-
-        $this->redirect($access->confirmationUrl($order), navigate: true);
     }
 
     public function applyCoupon(CartService $cart, DiscountApplicator $discounts): void
     {
         // Distinct refusal reasons make the coupon form an oracle for valid codes.
-        if ($this->throttled('discount_code', ['checkout-coupon:'.$this->visitorKey() => [10, 60]])) {
+        if ($this->throttled('discount_code', ['checkout-coupon:'.CheckoutGuards::visitorKey() => [10, 60]])) {
             return;
         }
 
@@ -579,12 +486,9 @@ final class CheckoutPage extends Component
         CartService $cart,
         ThemeManager $themes,
         CustomerRegistration $registration,
-        ShippingQuoteResolver $shippingQuotes,
-        DiscountApplicator $discounts,
-        TaxCalculator $taxes,
-        TaxRateResolver $taxRates,
-        SettingsRepository $settings,
-        CustomerCreditLedger $creditLedger,
+        CheckoutShippingQuotes $shippingQuotes,
+        CheckoutTotalsCalculator $calculator,
+        CheckoutPaymentChoice $payments,
         CartRequirementComposer $composer,
         CustomerPropertyService $properties,
         CheckoutFlow $flow,
@@ -596,154 +500,75 @@ final class CheckoutPage extends Component
         $requiresShipping = $requirements->requiresShipping();
         /** @var Customer|null $customer */
         $customer = current_customer();
-        $creditBalance = $customer === null || $subtotal === null
-            ? 0
-            : $creditLedger->available($customer, $subtotal->currency);
+        $creditBalance = $calculator->creditBalance($customer, $subtotal);
 
         $quotes = [];
         $shippingTotal = null;
-        $destination = $this->shippingDestination();
         if ($requiresShipping && $subtotal !== null) {
-            $country = $destination->country !== '' ? $destination->country : 'NL';
-            $quotes = $shippingQuotes->quotes(
-                $cart->shippableLines(),
-                $country,
-                $subtotal->currency,
-                $destination->isComplete() ? $destination : null,
-            );
-            $selected = null;
-            foreach ($quotes as $quote) {
-                if ($quote->key() === $this->shipping_quote_key) {
-                    $selected = $quote;
-                    break;
-                }
-            }
-            if ($selected === null && $this->shipping_method_id !== null) {
-                foreach ($quotes as $quote) {
-                    if (! $quote->isCarrierQuote() && $quote->methodId === $this->shipping_method_id) {
-                        $selected = $quote;
-                        $this->shipping_quote_key = $quote->key();
-                        break;
-                    }
-                }
-            }
-            if ($selected === null && $quotes !== []) {
-                $selected = $quotes[0];
-                $this->shipping_quote_key = $selected->key();
-            }
+            $quotes = $shippingQuotes->quotes($cart, CheckoutAddressFields::destination($this->all()), $subtotal);
+            $selected = CheckoutShippingQuotes::select($quotes, $this->shipping_quote_key, $this->shipping_method_id);
             if ($selected !== null) {
+                $this->shipping_quote_key = $selected->key();
                 $shippingTotal = $selected->amount;
                 $this->shipping_method_id = $selected->isCarrierQuote() ? null : $selected->methodId;
             }
         }
 
-        $discountTotal = null;
-        $taxTotal = null;
-        $creditTotal = null;
-        $orderTotal = $subtotal;
-        $pricesIncludeTax = (bool) $settings->get('store', 'prices_include_tax', false);
-        if ($subtotal !== null) {
-            $applied = $discounts->apply(
-                $this->applied_coupon_code !== '' ? $this->applied_coupon_code : null,
-                $subtotal,
-                current_customer()?->id,
-            );
-            $discountTotal = $applied === null ? Money::of(0, $subtotal->currency) : $applied->amount;
-            $subtotalAfterDiscount = $subtotal->subtract($discountTotal);
-            $shipping = $shippingTotal ?? Money::of(0, $subtotal->currency);
-            $country = $requiresShipping && ! $this->shipping_same_as_billing
-                ? $this->shipping_country
-                : $this->billing_country;
-            $taxCountry = $country !== '' ? $country : 'NL';
-            $tax = $taxes->calculate(
-                $subtotalAfterDiscount,
-                $shipping,
-                $pricesIncludeTax,
-                $taxRates->resolve($taxCountry),
-            );
-            $taxTotal = $tax->tax;
-            $orderTotal = $subtotalAfterDiscount->add($shipping);
-            if (! $pricesIncludeTax) {
-                $orderTotal = $orderTotal->add($taxTotal);
-            }
-            if (($this->apply_credit || $this->payment_method === 'account_balance') && $creditBalance > 0) {
-                $creditTotal = Money::of(min($creditBalance, $orderTotal->amount), $orderTotal->currency);
-            }
-        }
+        $totals = $calculator->calculate(
+            $subtotal,
+            $shippingTotal,
+            $this->applied_coupon_code,
+            current_customer()?->id,
+            $requiresShipping && ! $this->shipping_same_as_billing ? $this->shipping_country : $this->billing_country,
+            $this->apply_credit || $this->payment_method === CheckoutPaymentChoice::ACCOUNT_BALANCE,
+            $creditBalance,
+        );
 
         $currentStep = $this->resolvedStep($flow, $requirements);
         if ($this->step !== $currentStep->value) {
             $this->step = $currentStep->value;
         }
         if (! $flow->canVisit($requirements, $currentStep, $this->completedSteps) && $currentStep !== CheckoutStep::Details) {
-            $currentStep = $this->firstOpenStep($flow, $requirements);
+            $currentStep = CheckoutProgress::firstOpenStep($flow, $requirements, $this->completedSteps);
             $this->step = $currentStep->value;
         }
 
         $nextStep = $flow->next($requirements, $currentStep);
-        $amountDue = $orderTotal;
-        if ($amountDue !== null && $creditTotal !== null) {
-            $amountDue = $amountDue->subtract($creditTotal);
-        }
 
         return view($theme->view('checkout.index'), [
             'lines' => $lines,
             'subtotal' => $subtotal,
             'shippingQuotes' => $quotes,
             'shippingTotal' => $shippingTotal,
-            'discountTotal' => $discountTotal,
-            'taxTotal' => $taxTotal,
-            'orderTotal' => $orderTotal,
-            'creditTotal' => $creditTotal,
-            'amountDue' => $amountDue,
+            'discountTotal' => $totals->discountTotal,
+            'taxTotal' => $totals->taxTotal,
+            'orderTotal' => $totals->orderTotal,
+            'creditTotal' => $totals->creditTotal,
+            'amountDue' => $totals->amountDue,
             'theme' => $theme,
             'paymentOptions' => app(AvailablePaymentMethods::class)->options($this->billing_country),
 
             'customerLoggedIn' => Auth::check(),
             'registrationEnabled' => $registration->allowsRegistration(),
             'requiresShipping' => $requiresShipping,
-            'requiresRenewalMode' => $this->cartHasProvisioningSubscription($cart),
+            'requiresRenewalMode' => $payments->requiresRenewalMode($cart),
             'requiresCustomProperties' => $requirements->has(CartRequirement::CustomProperties),
             'propertyDefinitions' => $properties->nonAddressDefinitionsFor('checkout'),
             'actor' => 'customer',
-            'pricesIncludeTax' => $pricesIncludeTax,
+            'pricesIncludeTax' => $totals->pricesIncludeTax,
             'creditBalance' => $creditBalance,
             'currentStep' => $currentStep,
-            'orderErrors' => $this->unattachedErrors(),
+            'orderErrors' => CheckoutGuards::unattachedErrors($this->getErrorBag()),
             'progressItems' => $flow->progress($requirements, $currentStep, $this->completedSteps),
             'nextStep' => $nextStep,
             'countryOptions' => CheckoutCountries::options(),
-            'primaryActionLabel' => $this->primaryActionLabel($currentStep, $nextStep, $amountDue),
+            'primaryActionLabel' => $payments->primaryActionLabel($currentStep, $nextStep, $totals->amountDue, $this->payment_method),
             'savedAddresses' => $customer?->addresses()->orderByDesc('is_default_billing')->orderBy('id')->get() ?? collect(),
             'addressAutocompleteEnabled' => app(AddressAutocomplete::class)->enabled() || ($customer !== null && $customer->addresses()->exists()),
         ])->layout($theme->view('layouts.checkout'), [
             'title' => __('storefront.checkout.title'),
             'theme' => $theme,
         ]);
-    }
-
-    /**
-     * Messages from the error bag that no field of the payment step renders, for example a
-     * Module refusing the order because a code pool is empty. They must still reach the
-     * customer, otherwise Place order looks like it did nothing.
-     *
-     * @return list<string>
-     */
-    private function unattachedErrors(): array
-    {
-        $shownInPlace = ['payment_method', 'renewal_mode', 'cart', 'discount_code'];
-        $messages = [];
-
-        foreach ($this->getErrorBag()->messages() as $key => $keyMessages) {
-            if (in_array($key, $shownInPlace, true)) {
-                continue;
-            }
-            foreach ($keyMessages as $message) {
-                $messages[] = (string) $message;
-            }
-        }
-
-        return array_values(array_unique($messages));
     }
 
     /**
@@ -754,75 +579,31 @@ final class CheckoutPage extends Component
      */
     private function throttled(string $errorKey, array $limits): bool
     {
-        foreach ($limits as $key => [$max]) {
-            if (RateLimiter::tooManyAttempts($key, $max)) {
-                $this->addError($errorKey, __('common.too_many_attempts', ['seconds' => RateLimiter::availableIn($key)]));
-
-                return true;
-            }
+        $refusal = CheckoutGuards::throttle($limits);
+        if ($refusal === null) {
+            return false;
         }
 
-        foreach ($limits as $key => [, $decay]) {
-            RateLimiter::hit($key, $decay);
+        $this->addError($errorKey, $refusal);
+
+        return true;
+    }
+
+    /**
+     * Writes billing_* and shipping_* fields in the given order.
+     *
+     * @param  array<string, string|bool>  $fields
+     */
+    private function assign(array $fields): void
+    {
+        foreach ($fields as $property => $value) {
+            $this->{$property} = $value;
         }
-
-        return false;
-    }
-
-    private function visitorKey(): string
-    {
-        return hash('sha256', session()->getId()).'|'.request()->ip();
-    }
-
-    private function cartHasProvisioningSubscription(CartService $cart): bool
-    {
-        foreach ($cart->products() as $product) {
-            if ($product->hasCapability('provisionable') && $product->hasCapability('subscribable')) {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    private function fillBillingFromAddress(CustomerAddress $address): void
-    {
-        $this->fillBillingFromData(AddressData::fromArray([
-            'name' => $address->name,
-            'company' => $address->company,
-            'line1' => $address->line1,
-            'line2' => $address->line2,
-            'city' => $address->city,
-            'region' => $address->region,
-            'postal_code' => $address->postal_code,
-            'country' => $address->country,
-            'phone' => $address->phone,
-        ]));
-    }
-
-    private function fillBillingFromData(AddressData $address): void
-    {
-        $this->billing_name = $address->name;
-        $this->billing_company = (string) ($address->company ?? '');
-        $this->billing_line1 = $address->line1;
-        $this->billing_line2 = (string) ($address->line2 ?? '');
-        $this->billing_city = $address->city;
-        $this->billing_region = (string) ($address->region ?? '');
-        $this->billing_postal_code = $address->postalCode;
-        $this->billing_country = CheckoutCountries::canonical($address->country);
-        $this->billing_phone = (string) ($address->phone ?? '');
     }
 
     private function synchronizePaymentMethodWithBillingCountry(): void
     {
-        if ($this->payment_method === 'account_balance') {
-            return;
-        }
-
-        $allowed = app(AvailablePaymentMethods::class)->ids($this->billing_country);
-        if (! in_array($this->payment_method, $allowed, true)) {
-            $this->payment_method = $allowed[0] ?? '';
-        }
+        $this->payment_method = app(CheckoutPaymentChoice::class)->forBillingCountry($this->payment_method, $this->billing_country);
     }
 
     private function applySavedAddressToShipping(int $addressId): void
@@ -837,41 +618,7 @@ final class CheckoutPage extends Component
             return;
         }
 
-        $this->shipping_same_as_billing = false;
-        $this->shipping_name = $address->name;
-        $this->shipping_company = (string) ($address->company ?? '');
-        $this->shipping_line1 = $address->line1;
-        $this->shipping_line2 = (string) ($address->line2 ?? '');
-        $this->shipping_city = $address->city;
-        $this->shipping_region = (string) ($address->region ?? '');
-        $this->shipping_postal_code = $address->postal_code;
-        $this->shipping_country = CheckoutCountries::canonical($address->country);
-        $this->shipping_phone = (string) ($address->phone ?? '');
-    }
-
-    private function fillBillingFromResolved(ResolvedAddress $address): void
-    {
-        $this->billing_line1 = $address->line1;
-        if ($address->line2 !== null && $address->line2 !== '') {
-            $this->billing_line2 = $address->line2;
-        }
-        $this->billing_city = $address->city;
-        $this->billing_region = (string) ($address->region ?? '');
-        $this->billing_postal_code = $address->postalCode;
-        $this->billing_country = CheckoutCountries::canonical($address->country);
-    }
-
-    private function fillShippingFromResolved(ResolvedAddress $address): void
-    {
-        $this->shipping_same_as_billing = false;
-        $this->shipping_line1 = $address->line1;
-        if ($address->line2 !== null && $address->line2 !== '') {
-            $this->shipping_line2 = $address->line2;
-        }
-        $this->shipping_city = $address->city;
-        $this->shipping_region = (string) ($address->region ?? '');
-        $this->shipping_postal_code = $address->postalCode;
-        $this->shipping_country = CheckoutCountries::canonical($address->country);
+        $this->assign(CheckoutAddressFields::shippingFromAddress($address));
     }
 
     private function resolvedStep(CheckoutFlow $flow, CartRequirements $requirements): CheckoutStep
@@ -880,167 +627,10 @@ final class CheckoutPage extends Component
     }
 
     /**
-     * @return array<string, string>
-     */
-    private function validationAttributes(): array
-    {
-        return [
-            'customer_name' => __('storefront.checkout.name'),
-            'customer_email' => __('storefront.checkout.email'),
-            'billing_name' => __('storefront.checkout.address_name'),
-            'billing_company' => __('storefront.checkout.company'),
-            'billing_line1' => __('storefront.checkout.line1'),
-            'billing_line2' => __('storefront.checkout.line2'),
-            'billing_city' => __('storefront.checkout.city'),
-            'billing_region' => __('storefront.checkout.region'),
-            'billing_postal_code' => __('storefront.checkout.postal_code'),
-            'billing_country' => __('storefront.checkout.country'),
-            'billing_phone' => __('storefront.checkout.phone'),
-            'shipping_name' => __('storefront.checkout.address_name'),
-            'shipping_company' => __('storefront.checkout.company'),
-            'shipping_line1' => __('storefront.checkout.line1'),
-            'shipping_line2' => __('storefront.checkout.line2'),
-            'shipping_city' => __('storefront.checkout.city'),
-            'shipping_region' => __('storefront.checkout.region'),
-            'shipping_postal_code' => __('storefront.checkout.postal_code'),
-            'shipping_country' => __('storefront.checkout.country'),
-            'shipping_phone' => __('storefront.checkout.phone'),
-            'shipping_quote_key' => __('storefront.checkout.shipping_method'),
-            'payment_method' => __('storefront.checkout.payment'),
-            'discount_code' => __('storefront.checkout.discount'),
-        ];
-    }
-
-    /**
      * @return array<string, mixed>
      */
     private function rulesForStep(CheckoutStep $step, CustomerPropertyService $properties): array
     {
-        return match ($step) {
-            CheckoutStep::Details => [
-                'customer_name' => ['required', 'string', 'max:255'],
-                'customer_email' => ['required', 'email', 'max:255'],
-                ...AddressValidation::rules('billing'),
-                ...$properties->livewireRules($properties->nonAddressDefinitionsFor('checkout')),
-            ],
-            CheckoutStep::Delivery, CheckoutStep::Fulfillment => [
-                'shipping_same_as_billing' => ['boolean'],
-                'shipping_quote_key' => ['required', 'string'],
-                ...($this->shipping_same_as_billing ? [] : AddressValidation::rules('shipping')),
-            ],
-            CheckoutStep::Configuration => [],
-            CheckoutStep::Payment => [
-                'payment_method' => ['nullable', 'string'],
-                'apply_credit' => ['boolean'],
-            ],
-            CheckoutStep::Review => [],
-        };
-    }
-
-    private function firstOpenStep(CheckoutFlow $flow, CartRequirements $requirements): CheckoutStep
-    {
-        foreach ($flow->stepsFor($requirements) as $step) {
-            if (! in_array($step->value, $this->completedSteps, true)) {
-                return $step;
-            }
-        }
-
-        return CheckoutStep::Details;
-    }
-
-    private function markCompleted(CheckoutStep $step): void
-    {
-        if (! in_array($step->value, $this->completedSteps, true)) {
-            $this->completedSteps[] = $step->value;
-        }
-    }
-
-    private function invalidateFrom(CheckoutStep $from): void
-    {
-        $drop = match ($from) {
-            CheckoutStep::Delivery, CheckoutStep::Fulfillment, CheckoutStep::Configuration => [
-                CheckoutStep::Delivery->value,
-                CheckoutStep::Fulfillment->value,
-                CheckoutStep::Configuration->value,
-                CheckoutStep::Payment->value,
-            ],
-            default => [$from->value, CheckoutStep::Payment->value],
-        };
-        $this->completedSteps = array_values(array_filter(
-            $this->completedSteps,
-            static fn (string $step): bool => ! in_array($step, $drop, true),
-        ));
-    }
-
-    private function shippingDestination(): ShippingDestination
-    {
-        if ($this->shipping_same_as_billing) {
-            return new ShippingDestination(
-                country: strtoupper($this->billing_country),
-                postalCode: $this->billing_postal_code,
-                city: $this->billing_city,
-                line1: $this->billing_line1,
-            );
-        }
-
-        return new ShippingDestination(
-            country: strtoupper($this->shipping_country !== '' ? $this->shipping_country : $this->billing_country),
-            postalCode: $this->shipping_postal_code !== '' ? $this->shipping_postal_code : $this->billing_postal_code,
-            city: $this->shipping_city !== '' ? $this->shipping_city : $this->billing_city,
-            line1: $this->shipping_line1 !== '' ? $this->shipping_line1 : $this->billing_line1,
-        );
-    }
-
-    private function primaryActionLabel(CheckoutStep $current, ?CheckoutStep $next, ?Money $amountDue): string
-    {
-        if ($current === CheckoutStep::Payment || $next === null) {
-            if ($amountDue !== null && $amountDue->amount < 1) {
-                return __('storefront.checkout.place_order');
-            }
-
-            if ($this->payment_method === 'account_balance') {
-                return __('storefront.checkout.pay_with_account_balance');
-            }
-
-            $gatewayId = CheckoutPaymentSelection::parse($this->payment_method)->gatewayId;
-            $gateway = $gatewayId !== ''
-                ? app(PaymentGatewayRegistry::class)->get($gatewayId)
-                : null;
-            if ($gateway !== null && $gateway->capabilities()->redirect) {
-                return __('storefront.checkout.continue_to_provider', [
-                    'provider' => __($gateway->label()),
-                ]);
-            }
-
-            return __('storefront.checkout.place_order');
-        }
-
-        return __('storefront.checkout.continue_to', [
-            'step' => __($next->labelKey()),
-        ]);
-    }
-
-    private function estimatedAmountDue(
-        CartService $cart,
-        CustomerCreditLedger $creditLedger,
-    ): int {
-        $subtotal = $cart->subtotal();
-        if ($subtotal === null) {
-            return 0;
-        }
-
-        // Shipping is left out of this estimate; exact shipping is validated at place-order time.
-        $orderTotal = $subtotal->amount;
-        $customer = current_customer();
-        $applyCredit = $this->apply_credit || $this->payment_method === 'account_balance';
-        if ($applyCredit && $customer !== null) {
-            $credit = min(
-                $creditLedger->available($customer, $subtotal->currency),
-                $orderTotal,
-            );
-            $orderTotal -= $credit;
-        }
-
-        return max(0, $orderTotal);
+        return (new CheckoutValidation($properties))->rulesForStep($step, $this->shipping_same_as_billing);
     }
 }

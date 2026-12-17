@@ -79,7 +79,9 @@ test('core application and themes never reference a provider SDK namespace', fun
 });
 
 test('core checkout does not branch on payment extension identifiers', function () {
-    $checkout = (string) file_get_contents(base_path('app/Livewire/Storefront/CheckoutPage.php'));
+    $files = [base_path('app/Livewire/Storefront/CheckoutPage.php'), ...glob(app_path('Agovena/Checkout/Checkout*.php'))];
+    expect(count($files))->toBeGreaterThan(5);
+    $checkout = implode("\n", array_map(static fn (string $file): string => (string) file_get_contents($file), $files));
 
     expect($checkout)->not->toContain("=== 'mollie'")
         ->and($checkout)->not->toContain('=== "mollie"')
