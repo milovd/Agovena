@@ -56,6 +56,14 @@ final class RequestMemo
         unset($this->values[$key]);
     }
 
+    /**
+     * Drop everything, for when the data under all of it changed (migrations, migrate:fresh).
+     */
+    public function flush(): void
+    {
+        $this->values = [];
+    }
+
     public function forgetPrefix(string $prefix): void
     {
         foreach (array_keys($this->values) as $key) {

@@ -13,7 +13,10 @@ use App\Agovena\Tax\AutomaticTaxRateProvider;
 use App\Agovena\Tax\StaticCatalogTaxRateProvider;
 use App\Agovena\Tax\VatnodeRemoteTaxRateProvider;
 use App\Support\RequestMemo;
+use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Contracts\Foundation\Application;
+use Illuminate\Database\Events\DatabaseRefreshed;
+use Illuminate\Database\Events\MigrationsEnded;
 
 /**
  * Binds invoices, settings, the request memo, push transport, currencies and the automatic tax rate provider.
@@ -27,6 +30,11 @@ final class CoreServiceBindings
         $this->app->singleton(InvoiceDocumentView::class);
         $this->app->singleton(SettingsRepository::class);
         $this->app->scoped(RequestMemo::class);
+        // Migrations and migrate:fresh change the data under every remembered value (settings, enabled
+        // packages), also values this process read while booting; read them again afterwards.
+        $this->app->make(Dispatcher::class)->listen([MigrationsEnded::class, DatabaseRefreshed::class], function (): void {
+            $this->app->make(RequestMemo::class)->flush();
+        });
         $this->app->singleton(PushTransport::class, MinishlinkPushTransport::class);
         $this->app->singleton(CurrencyCatalog::class);
         $this->app->singleton(AutomaticTaxRateProvider::class, function ($app): AutomaticTaxRateProvider {

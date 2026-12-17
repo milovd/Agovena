@@ -2,8 +2,11 @@
 
 declare(strict_types=1);
 
+use App\Agovena\Modules\ModuleManager;
 use App\Agovena\Settings\SettingsRepository;
 use App\Models\Setting;
+use Illuminate\Database\Events\DatabaseRefreshed;
+use Illuminate\Database\Events\MigrationsEnded;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -147,3 +150,23 @@ test('group and key boundaries stay exact', function (): void {
         ->and($settings->allInGroup('qa'))->toBe(['a.b' => 'second', 'json' => ['x' => 1]])
         ->and($settings->allInGroup('qa.a'))->toBe(['b' => 'first']);
 });
+
+test('migrations and a fresh database drop everything the request remembered', function (object $event): void {
+    // migrate:fresh replaces the data under values a process read earlier, for example while booting.
+    $settings = app(SettingsRepository::class);
+    $modules = app(ModuleManager::class);
+    $moduleId = $modules->discover()[0]->id;
+    expect($settings->get('qa', 'refreshed', 'fallback'))->toBe('fallback')
+        ->and($modules->isEnabled($moduleId))->toBeFalse();
+
+    DB::table('settings')->insert(['group' => 'qa', 'key' => 'refreshed', 'value' => 'after', 'created_at' => now(), 'updated_at' => now()]);
+    DB::table('agovena_modules')->insert(['module_id' => $moduleId, 'version' => '1.0.0', 'enabled' => true, 'installed_at' => now(), 'created_at' => now(), 'updated_at' => now()]);
+
+    event($event);
+
+    expect($settings->get('qa', 'refreshed', 'fallback'))->toBe('after')
+        ->and($modules->isEnabled($moduleId))->toBeTrue();
+})->with([
+    'migrations ended' => fn () => new MigrationsEnded('up'),
+    'database refreshed' => fn () => new DatabaseRefreshed,
+]);
