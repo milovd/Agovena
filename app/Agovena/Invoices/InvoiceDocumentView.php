@@ -40,8 +40,6 @@ final class InvoiceDocumentView
      */
     public function themeOverride(): ?string
     {
-        $name = $this->themes->active()->view('invoices.document');
-
-        return view()->exists($name) ? $name : null;
+        return $this->themes->active()->optionalView('invoices.document');
     }
 }

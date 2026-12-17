@@ -17,8 +17,6 @@ final class CreditNoteDocumentView
     /** @return view-string */
     public function name(): string
     {
-        $name = $this->themes->active()->view('invoices.credit-note');
-
-        return view()->exists($name) ? $name : 'credit-notes.document';
+        return $this->themes->active()->optionalView('invoices.credit-note') ?? 'credit-notes.document';
     }
 }

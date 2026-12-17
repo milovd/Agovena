@@ -31,9 +31,34 @@ final class Theme
         public readonly ?string $previewReference = null,
     ) {}
 
+    /**
+     * Namespaced name of a Theme view. ThemeServiceProvider registers the
+     * `theme` namespace for the active Theme with the Default Theme as
+     * fallback, so the name resolves at runtime; static analysis cannot see
+     * that registration, so the return type states it here once.
+     *
+     * @return view-string
+     */
     public function view(string $name): string
     {
-        return "theme::{$name}";
+        /** @var view-string $view */
+        $view = "theme::{$name}";
+
+        return $view;
+    }
+
+    /**
+     * Namespaced name of a view a Theme may ship as an optional override
+     * (for example `invoices.document`), or null when neither the active Theme
+     * nor the Default Theme has it.
+     *
+     * @return view-string|null
+     */
+    public function optionalView(string $name): ?string
+    {
+        $view = "theme::{$name}";
+
+        return view()->exists($view) ? $view : null;
     }
 
     public function errorView(int $status): string
