@@ -47,12 +47,16 @@ final class ImportReferences
         return $value;
     }
 
-    /** The latest successful import of this key as this model type, within the same source. */
+    /**
+     * The latest successful import of this key as this model type, within the same source. A
+     * row linked to a record Agovena already had (an import from another platform can map a
+     * source customer or product to an existing one) resolves like an imported one.
+     */
     public function importedRow(string $externalId, string $modelType, string $source): ImportRow
     {
         $row = ImportRow::query()
             ->where('external_id', $externalId)
-            ->where('status', 'imported')
+            ->whereIn('status', ['imported', 'linked'])
             ->where('imported_model_type', $modelType)
             ->whereHas('run', fn ($query) => $query->where('source', $source))
             ->latest('id')

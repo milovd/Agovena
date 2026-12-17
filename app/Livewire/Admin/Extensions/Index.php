@@ -781,6 +781,7 @@ final class Index extends Component
             ExtensionCategory::Storage->value,
             ExtensionCategory::Analytics->value,
             ExtensionCategory::Domain->value,
+            ExtensionCategory::Importer->value,
             ExtensionCategory::Other->value,
         ];
         $groups = [];

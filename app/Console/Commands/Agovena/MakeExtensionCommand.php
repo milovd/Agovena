@@ -11,7 +11,7 @@ use Throwable;
 final class MakeExtensionCommand extends Command
 {
     protected $signature = 'agovena:make-extension {id}
-        {--category=other : payment_gateway, provisioning, shipping, domain, tax, notifications, authentication, storage, analytics, or other}
+        {--category=other : payment_gateway, provisioning, shipping, domain, tax, notifications, authentication, storage, analytics, importer, or other}
         {--path= : Extensions root to write into instead of the optional-packages checkout}
         {--force : Overwrite an existing scaffold}';
 

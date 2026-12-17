@@ -15,6 +15,7 @@ enum ExtensionCategory: string
     case Analytics = 'analytics';
     case Tax = 'tax';
     case Domain = 'domain';
+    case Importer = 'importer';
     case Other = 'other';
 
     public function labelKey(): string
@@ -32,6 +33,7 @@ enum ExtensionCategory: string
             self::PaymentGateway => 'payments',
             self::Notifications => 'notifications',
             self::Domain => 'domains',
+            self::Importer => 'importers',
             default => $this->value,
         };
     }

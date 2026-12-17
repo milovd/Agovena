@@ -175,7 +175,10 @@ test('provisioning registers its own import target and the fallback steps aside'
     installAndEnableModules(['provisioning']);
 
     $targets = app(ImportTargets::class);
-    $nativeClass = 'Agovena\\Modules\\Provisioning\\Contributions\\ProvisioningImportTarget';
+    // From Provisioning 1.3.0 the target can also roll back imports from other platforms.
+    $nativeClass = moduleIsAtLeast('provisioning', '1.3.0')
+        ? 'Agovena\\Modules\\Provisioning\\Contributions\\ProvisioningSourceImportTarget'
+        : 'Agovena\\Modules\\Provisioning\\Contributions\\ProvisioningImportTarget';
 
     expect($targets->hasTargetFor('provisioning'))->toBeTrue()
         ->and($targets->forEntity('service_instance'))->toBeInstanceOf($nativeClass)

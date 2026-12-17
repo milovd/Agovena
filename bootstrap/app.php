@@ -66,6 +66,9 @@ return Application::configure(basePath: dirname(__DIR__))
         $schedule->command('agovena:detect-overdue-invoices')
             ->hourly()
             ->withoutOverlapping(30);
+        $schedule->command('agovena:forget-import-connections')
+            ->hourly()
+            ->withoutOverlapping(30);
         $schedule->command('agovena:prune-logs')
             ->daily()
             ->withoutOverlapping(120);

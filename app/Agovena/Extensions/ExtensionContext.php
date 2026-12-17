@@ -7,6 +7,8 @@ namespace App\Agovena\Extensions;
 use App\Agovena\Admin\AdminRegistrar;
 use App\Agovena\Checkout\CartRequirementComposer;
 use App\Agovena\Checkout\CartRequirementContributor;
+use App\Agovena\Imports\Contracts\ImportSource;
+use App\Agovena\Imports\Sources\ImportSources;
 use App\Agovena\Invoices\InvoiceDocumentView;
 use App\Agovena\Payments\Contracts\PaymentGateway;
 use App\Agovena\Payments\HealthResult;
@@ -20,7 +22,8 @@ use Closure;
 /**
  * Agovena-owned registration surface for Extensions.
  * Intentionally free of Livewire/BEM. Extensions plug into public seams:
- * Admin tabs/pages/settings, cart/checkout requirements, invoice presentation, and gateways.
+ * Admin tabs/pages/settings, cart/checkout requirements, invoice presentation, gateways and
+ * import sources.
  */
 final class ExtensionContext
 {
@@ -132,6 +135,15 @@ final class ExtensionContext
     public function sandboxGuardCallback(): ?Closure
     {
         return $this->sandboxGuardCallback;
+    }
+
+    /**
+     * Registers another platform this Extension imports from. Core runs the import (dry-run,
+     * mapping, queued import, rollback, audit); the source only reads, read-only.
+     */
+    public function importSource(ImportSource $source): void
+    {
+        app(ImportSources::class)->register($source);
     }
 
     public function getSetting(string $key, mixed $default = null): mixed

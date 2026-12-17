@@ -12,6 +12,7 @@ use App\Agovena\Extensions\ExtensionSettingsRepository;
 use App\Agovena\Extensions\RuntimeRegistry;
 use App\Agovena\Fulfillment\NullOrderFulfillmentPresenter;
 use App\Agovena\Fulfillment\OrderFulfillmentPresenter;
+use App\Agovena\Imports\Sources\ImportSources;
 use App\Agovena\Modules\ModuleManager;
 use App\Agovena\Packages\ComposerRunner;
 use App\Agovena\Packages\GitMonorepoCheckout;
@@ -47,6 +48,12 @@ final class PackageBindings
         $this->app->singleton(MonorepoCheckout::class, GitMonorepoCheckout::class);
         $this->app->singleton(ExtensionSettingsRepository::class);
         $this->app->singleton(RuntimeRegistry::class);
+        $this->app->singleton(ImportSources::class, static function ($app): ImportSources {
+            $sources = new ImportSources;
+            $app->make(RuntimeRegistry::class)->register($sources);
+
+            return $sources;
+        });
         $this->app->singleton(PaymentGatewayRegistry::class);
         $this->app->scoped(AvailablePaymentMethods::class);
         $this->app->singleton(ProvisionerRegistry::class);
