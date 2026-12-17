@@ -34,9 +34,14 @@ final class TotpTwoFactor
 
     public function __construct(private readonly Google2FA $google2fa) {}
 
+    /** Base32 length of new secrets: 160 bits, the HMAC-SHA1 key size RFC 4226 recommends. */
+    private const SECRET_LENGTH = 32;
+
     public function generateSecret(): string
     {
-        return $this->google2fa->generateSecretKey();
+        // Explicit, so a library default cannot change it. Secrets made before (16 characters
+        // with google2fa 8) keep working: verification accepts any valid base32 length.
+        return $this->google2fa->generateSecretKey(self::SECRET_LENGTH);
     }
 
     public function qrSvg(string $holder, string $secret): string
