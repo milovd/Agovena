@@ -53,18 +53,6 @@ it('lists the options of every registered source and lets the last registration 
         ->and($registry->options('unknown'))->toBe([]);
 });
 
-it('uses a fallback source only while no regular source has registered for the role', function (): void {
-    $registry = new ProductProviderRegistry;
-    $registry->registerFallback(providerSource('role', [new ProductProviderOption('legacy')]));
-
-    expect($registry->find('role', 'legacy'))->not->toBeNull();
-
-    $registry->register(providerSource('role', [new ProductProviderOption('native')]));
-
-    expect($registry->find('role', 'legacy'))->toBeNull()
-        ->and($registry->find('role', 'native'))->not->toBeNull();
-});
-
 it('offers a domain registrar registered with the Domains Module through the registry', function (): void {
     installAndEnableModules(['domains']);
     skipWhenModuleOlderThan('domains', '1.1.5', 'Domains providers registered with the Core product provider registry');

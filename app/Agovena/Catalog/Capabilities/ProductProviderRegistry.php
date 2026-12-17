@@ -10,9 +10,6 @@ use App\Agovena\Catalog\Contracts\ProductProviderSource;
  * The providers Modules offer to products, per role. Modules register a
  * ProductProviderSource; the Admin product form and the capability save read
  * from here instead of reaching into Module classes.
- *
- * A fallback source only answers for a role while no regular source has
- * registered for it.
  */
 final class ProductProviderRegistry
 {
@@ -23,17 +20,9 @@ final class ProductProviderRegistry
     /** @var array<string, list<ProductProviderSource>> */
     private array $sources = [];
 
-    /** @var array<string, list<ProductProviderSource>> */
-    private array $fallbacks = [];
-
     public function register(ProductProviderSource $source): void
     {
         $this->sources[$source->kind()][] = $source;
-    }
-
-    public function registerFallback(ProductProviderSource $source): void
-    {
-        $this->fallbacks[$source->kind()][] = $source;
     }
 
     /**
@@ -41,7 +30,7 @@ final class ProductProviderRegistry
      */
     public function options(string $kind): array
     {
-        $sources = $this->sources[$kind] ?? $this->fallbacks[$kind] ?? [];
+        $sources = $this->sources[$kind] ?? [];
 
         $options = [];
         foreach ($sources as $source) {
