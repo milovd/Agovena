@@ -63,6 +63,9 @@ final class PackageCatalog
      */
     private ?array $extensionRows = null;
 
+    /** @var array<string, array<string, AgovenaPackage>> Keyed by package kind, then package id. */
+    private array $packageRecords = [];
+
     public function __construct(
         private readonly ModuleManager $modules,
         private readonly ExtensionManager $extensions,
@@ -136,6 +139,7 @@ final class PackageCatalog
         $this->monorepo->syncAvailableVersions($ref);
         $this->moduleRows = null;
         $this->extensionRows = null;
+        $this->packageRecords = [];
     }
 
     /**
@@ -402,14 +406,27 @@ final class PackageCatalog
     }
 
     /**
+     * The package records of one kind, read once per catalog (the Admin package screens reuse them).
+     *
+     * @return array<string, AgovenaPackage> Keyed by package id.
+     */
+    public function packageRecords(PackageKind $kind): array
+    {
+        return $this->packageRows($kind);
+    }
+
+    /**
      * @return array<string, AgovenaPackage> Keyed by package id.
      */
     private function packageRows(PackageKind $kind): array
     {
-        /** @var array<string, AgovenaPackage> $rows */
-        $rows = AgovenaPackage::query()->where('kind', $kind)->get()->keyBy('agovena_id')->all();
+        if (! isset($this->packageRecords[$kind->value])) {
+            /** @var array<string, AgovenaPackage> $rows */
+            $rows = AgovenaPackage::query()->where('kind', $kind)->get()->keyBy('agovena_id')->all();
+            $this->packageRecords[$kind->value] = $rows;
+        }
 
-        return $rows;
+        return $this->packageRecords[$kind->value];
     }
 
     private function monorepoKey(?AgovenaPackage $package, string $fallback): string

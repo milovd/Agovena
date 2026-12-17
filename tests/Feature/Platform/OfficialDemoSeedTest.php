@@ -9,6 +9,7 @@ use App\Agovena\Extensions\ExtensionSettingsRepository;
 use App\Agovena\Modules\ModuleManager;
 use App\Agovena\Packages\MonorepoCheckout;
 use App\Agovena\Packages\MonorepoPackageMap;
+use App\Agovena\Packages\ResolvedMonorepoRef;
 use App\Agovena\Physical\Enums\ShippingMethodType;
 use App\Agovena\Settings\SettingsRepository;
 use App\Models\Category;
@@ -332,6 +333,11 @@ it('does not print package checkout diagnostics or reset existing data when a re
         public function __construct(private readonly string $marker) {}
 
         public function resolve(string $repositoryUrl, string $ref, string $subdirectory, bool $refresh = true): string
+        {
+            throw new RuntimeException($this->marker);
+        }
+
+        public function resolvedRef(string $repositoryUrl, string $ref): ResolvedMonorepoRef
         {
             throw new RuntimeException($this->marker);
         }

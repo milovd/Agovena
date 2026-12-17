@@ -327,7 +327,7 @@ final class Index extends Component
 
         return view('livewire.admin.modules.index', [
             ...$this->packageUpdateViewData($updates, $installedIds),
-            ...$this->packageRefViewData(),
+            ...$this->packageRefViewData($catalog),
             'groups' => $groups,
             'availablePresets' => $availablePresets,
             'availableCustomPresetRow' => $availableCustomPresetRow,

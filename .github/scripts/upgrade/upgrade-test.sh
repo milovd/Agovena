@@ -209,8 +209,21 @@ sed -i '/^AGOVENA_PACKAGES_MONOREPO_REF=/d' "$SHOP/.env"
 [[ -n "${PACKAGES_REF:-}" ]] && set_env AGOVENA_PACKAGES_MONOREPO_REF "$PACKAGES_REF"
 # 5. Apply migrations.
 artisan config:clear
+# Releases before v0.1.0 kept no package lock: the upgrade must build it from the installed files.
+HAD_LOCKS="$(python3 -c 'import sqlite3,sys; print("yes" if any(r[1] == "tree_sha256" for r in sqlite3.connect(sys.argv[1]).execute("pragma table_info(agovena_packages)")) else "no")' "$DB")"
 log_artisan 12-agovena-upgrade agovena:upgrade || die "agovena:upgrade failed (see output above)"
 log_artisan 13-doctor agovena:doctor || true
+if [[ "$HAD_LOCKS" == "no" ]]; then
+  grep -q 'Recorded the package lock of' "$REPORT_DIR/12-agovena-upgrade.log" \
+    || die "agovena:upgrade did not record a package lock for the packages installed with ${FROM_TAG}"
+fi
+grep -q '^PASS Package files match their package lock' "$REPORT_DIR/13-doctor.log" \
+  || die "agovena:doctor does not confirm the installed packages match their package lock"
+INSTALL_COMMIT="$(git -C "$WORK/op.git" rev-parse --verify --quiet "${INSTALL_REF:-$FROM_TAG}^{commit}" || true)"
+LOCK_ARGS=()
+[[ -n "$INSTALL_COMMIT" ]] && LOCK_ARGS=(--expect-tag "${INSTALL_REF:-$FROM_TAG}" --expect-commit "$INSTALL_COMMIT")
+$CHECK locks --db "$DB" "${LOCK_ARGS[@]}" | tee "$REPORT_DIR/locks-after-upgrade.txt" || die "a package lock does not match its files after the upgrade"
+log_artisan 13b-packages-verify agovena:packages:verify || die "agovena:packages:verify reports a package that does not match its lock"
 # A scratch store has no cron, so only the scheduler heartbeat may fail.
 if grep -E '^FAIL ' "$REPORT_DIR/13-doctor.log" | grep -vq '^FAIL Scheduler heartbeat'; then
   die "agovena:doctor reports a failing check besides the scheduler heartbeat"
@@ -280,6 +293,7 @@ restored_audit="$(python3 -c 'import sqlite3,sys; print(sqlite3.connect(sys.argv
 [[ "$restored_audit" == "1" ]] || die "expected one backup.restored audit entry after the restore, found ${restored_audit}"
 echo "audit: backup.restored recorded"
 $CHECK probe --base "$BASE" --email "$OWNER_EMAIL" --password-file "$PW_FILE" --db "$DB" "${PROBE_AFTER[@]}" --out "$REPORT_DIR/probe-3-after-restore.json"
+$CHECK locks --db "$DB" | tee "$REPORT_DIR/locks-after-restore.txt" || die "a package lock does not match its files after the restore"
 $CHECK tokens --base "$BASE" --db "$DB" --tokens-file "$TOKENS_FILE" --phase after | tee "$REPORT_DIR/tokens-3-after-restore.txt"
 stop_server
 endgroup
@@ -287,7 +301,7 @@ endgroup
 note() { sed -n "s/^  $1: //p" "$2" | head -n1; }
 packages="$(python3 -c 'import json,sys; print(", ".join("%s %s (%s)" % (p["id"], p["installed_version"], p["ref"]) for p in json.load(open(sys.argv[1]))["packages"]))' "$REPORT_DIR/snapshot-2-after-upgrade.json")"
 capability_pages="$(python3 -c 'import json,sys; print(next((l for l in json.load(open(sys.argv[1]))["lines"] if l.startswith("capability products checked")), "capability products checked: 0"))' "$REPORT_DIR/probe-2-after-upgrade.json")"
-summary="${FROM_TAG} to $(basename "$NEW_ARCHIVE"): row counts $(note 'identical row counts' "$REPORT_DIR/compare-upgrade.txt"), column checksums $(note 'equal column checksums' "$REPORT_DIR/compare-upgrade.txt") equal, migrations added $(note 'migrations added' "$REPORT_DIR/compare-upgrade.txt"), packages ${packages}, srcset and image variants checked: ${WEBP}, ${capability_pages}, dashboard KPI row checked, TOTP secret and recovery code from ${FROM_TAG} accepted. Restore: row counts $(note 'identical row counts' "$REPORT_DIR/compare-restore.txt"), checksums $(note 'equal column checksums' "$REPORT_DIR/compare-restore.txt") equal to the backup."
+summary="${FROM_TAG} to $(basename "$NEW_ARCHIVE"): row counts $(note 'identical row counts' "$REPORT_DIR/compare-upgrade.txt"), column checksums $(note 'equal column checksums' "$REPORT_DIR/compare-upgrade.txt") equal, migrations added $(note 'migrations added' "$REPORT_DIR/compare-upgrade.txt"), packages ${packages}, package locks $(sed -n 's/^package locks: //p' "$REPORT_DIR/locks-after-upgrade.txt"), srcset and image variants checked: ${WEBP}, ${capability_pages}, dashboard KPI row checked, TOTP secret and recovery code from ${FROM_TAG} accepted. Restore: row counts $(note 'identical row counts' "$REPORT_DIR/compare-restore.txt"), checksums $(note 'equal column checksums' "$REPORT_DIR/compare-restore.txt") equal to the backup."
 echo "::notice title=Upgrade and restore test::${summary}"
 [[ -n "${GITHUB_STEP_SUMMARY:-}" ]] && printf '### Upgrade and restore test\n\n%s\n' "$summary" >> "$GITHUB_STEP_SUMMARY"
 echo "Upgrade ${FROM_TAG} -> $(basename "$NEW_ARCHIVE"), backup and restore: OK"

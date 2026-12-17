@@ -217,3 +217,60 @@ class TokenExpiryTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class PackageLockTest(unittest.TestCase):
+    def setUp(self) -> None:
+        self.tmp = tempfile.TemporaryDirectory()
+        self.package = os.path.join(self.tmp.name, "modules", "downloads")
+        os.makedirs(os.path.join(self.package, "src", "Sub"))
+        os.makedirs(os.path.join(self.package, "empty"))
+        Path(self.package, "module.json").write_text('{"id":"downloads"}')
+        Path(self.package, "src", "B.php").write_text("<?php // b")
+        Path(self.package, "src", "a.php").write_text("<?php // a")
+        Path(self.package, "src", "Sub", "c.php").write_text("<?php // c")
+        self.db = os.path.join(self.tmp.name, "store.sqlite")
+        con = sqlite3.connect(self.db)
+        con.executescript("""
+            create table agovena_packages (kind text, agovena_id text, installed_version text, version_constraint text,
+              install_path text, is_bundled integer, source_type text, lock_basis text, source_commit text, tree_sha256 text);
+        """)
+        con.execute("insert into agovena_packages values ('module', 'downloads', '1.1.4', 'v0.0.4', ?, 0, 'monorepo', 'tag', ?, ?)",
+                    (self.package, "a" * 40, check.tree_sha256(self.package)))
+        con.commit()
+        con.close()
+
+    def tearDown(self) -> None:
+        self.tmp.cleanup()
+
+    def test_tree_hash_matches_the_documented_shell_pipeline(self) -> None:
+        import subprocess
+        shell = subprocess.run(
+            "find . -type f | sed 's|^\\./||' | LC_ALL=C sort | while IFS= read -r f; do sha256sum \"$f\"; done | sha256sum",
+            shell=True, cwd=self.package, capture_output=True, text=True, check=True).stdout.split()[0]
+        self.assertEqual(shell, check.tree_sha256(self.package))
+
+    def test_tree_hash_ignores_modification_times_but_not_content(self) -> None:
+        before = check.tree_sha256(self.package)
+        os.utime(os.path.join(self.package, "src", "a.php"), (1, 1))
+        self.assertEqual(before, check.tree_sha256(self.package))
+        Path(self.package, "src", "a.php").write_text("<?php // changed")
+        self.assertNotEqual(before, check.tree_sha256(self.package))
+
+    def test_matching_lock_passes_and_names_the_commit(self) -> None:
+        problems, lines = check.locks_check(self.db, expect_commit="a" * 40)
+        self.assertEqual([], problems)
+        self.assertIn("module downloads 1.1.4 (v0.0.4): lock tag aaaaaaaaaaaa", lines[0])
+
+    def test_changed_file_missing_lock_or_other_commit_fails(self) -> None:
+        problems, _ = check.locks_check(self.db, expect_commit="b" * 40)
+        self.assertIn("expected bbbbbbbbbbbb", problems[0])
+        Path(self.package, "src", "added.php").write_text("<?php")
+        problems, _ = check.locks_check(self.db)
+        self.assertIn("does not match the lock", problems[0])
+        con = sqlite3.connect(self.db)
+        con.execute("update agovena_packages set lock_basis = null, tree_sha256 = null")
+        con.commit()
+        con.close()
+        problems, _ = check.locks_check(self.db)
+        self.assertEqual(["module downloads 1.1.4 (v0.0.4) has no package lock"], problems)

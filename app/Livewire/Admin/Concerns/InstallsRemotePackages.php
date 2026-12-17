@@ -8,6 +8,7 @@ use App\Agovena\Packages\Integrity\PackageIntegrity;
 use App\Agovena\Packages\Integrity\PackageIntegrityState;
 use App\Agovena\Packages\MonorepoDefaultRef;
 use App\Agovena\Packages\MonorepoRemoteCatalog;
+use App\Agovena\Packages\PackageCatalog;
 use App\Agovena\Packages\PackageInstaller;
 use App\Agovena\Packages\PackageSource;
 use App\Agovena\Packages\PackageUpdateChecker;
@@ -359,17 +360,30 @@ trait InstallsRemotePackages
      *
      * @return array{packageRef: string, packageRefIsBranch: bool, packageRefTag: string, packagesOnOtherRef: list<string>}
      */
-    protected function packageRefViewData(): array
+    protected function packageRefViewData(PackageCatalog $catalog): array
     {
         $defaultRef = app(MonorepoDefaultRef::class);
         $target = $defaultRef->current();
+        // The records the catalog already read for this screen: no extra query per render.
+        $onOtherRef = array_filter(
+            $catalog->packageRecords($this->packageKind()),
+            fn (AgovenaPackage $package): bool => $this->isOnOtherRef($package, $target),
+        );
+        ksort($onOtherRef);
 
         return [
             'packageRef' => $target,
             'packageRefIsBranch' => $defaultRef->currentIsMoving(),
             'packageRefTag' => 'v'.(string) config('agovena.version'),
-            'packagesOnOtherRef' => array_values($this->packagesOnOtherRef($target)->pluck('agovena_id')->all()),
+            'packagesOnOtherRef' => array_map('strval', array_keys($onOtherRef)),
         ];
+    }
+
+    private function isOnOtherRef(AgovenaPackage $package, string $target): bool
+    {
+        return $package->source_type === PackageSourceType::Monorepo
+            && ! $package->is_bundled
+            && $package->version_constraint !== $target;
     }
 
     /**

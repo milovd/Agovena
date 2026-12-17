@@ -134,6 +134,10 @@ function adminActionAuthorizationAllowlist(): array
         'App\Livewire\Admin\Webhooks\Index::updatedDeliverySearch' => $filter,
         'App\Livewire\Admin\Webhooks\Index::updatedDeliveryStatus' => $filter,
         'App\Livewire\Admin\Webhooks\Index::updatedEndpointSearch' => $filter,
+        'App\\Livewire\\Admin\\Extensions\\Index::cancelRefMove' => $cancel,
+        'App\\Livewire\\Admin\\Extensions\\Index::updatedPackageZip' => $uiState,
+        'App\\Livewire\\Admin\\Modules\\Index::cancelRefMove' => $cancel,
+        'App\\Livewire\\Admin\\Modules\\Index::updatedPackageZip' => $uiState,
     ];
 }
 

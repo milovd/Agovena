@@ -11,6 +11,8 @@
             and fails on any unexpected status or error page.
   restore   Restores a backup through Admin > Database backups: Livewire restoreBackup followed by
             the recent-password confirmation, the only restore path Agovena offers.
+  locks     Every installed package has a package lock whose tree hash matches its files, computed
+            here without PHP; packages locked on a release tag name the expected commit.
   tokens    Calls the API with the two tokens upgrade_data.php created on the previous release and
             checks their expiry: the token without one gets the default term from the upgrade, the
             dated token keeps its date, both keep working.
@@ -464,6 +466,59 @@ def tokens_check(base: str, db_path: str, tokens_file: str, phase: str, default_
     return problems, lines
 
 
+def tree_sha256(directory: str) -> str:
+    """The package tree hash Core records in the package lock (PackageTreeHash): sha256sum lines of
+    every regular file, sorted by path in byte order, hashed again. Computed here independently of
+    PHP so the upgrade test proves the lock is reproducible."""
+    root = os.path.realpath(directory)
+    files = []
+    for current, dirs, names in os.walk(root):
+        for name in dirs + names:
+            if os.path.islink(os.path.join(current, name)):
+                raise ValueError(f"symbolic link in package tree: {os.path.join(current, name)}")
+        for name in names:
+            path = os.path.join(current, name)
+            files.append((os.path.relpath(path, root).replace(os.sep, "/").encode(), path))
+    lines = b""
+    for relative, path in sorted(files):
+        with open(path, "rb") as handle:
+            lines += hashlib.sha256(handle.read()).hexdigest().encode() + b"  " + relative + b"\n"
+    return hashlib.sha256(lines).hexdigest()
+
+
+def locks_check(db_path: str, expect_commit: str | None = None, expect_tag: str | None = None) -> tuple[list[str], list[str]]:
+    """Every installed package must have a package lock whose tree hash matches its files.
+    With expect_commit, packages locked on a release tag (only expect_tag, when given) must name
+    that commit."""
+    con = sqlite3.connect(db_path)
+    names = [r[1] for r in con.execute('pragma table_info("agovena_packages")')]
+    if "tree_sha256" not in names:
+        return ["agovena_packages has no package lock columns"], []
+    rows = con.execute(
+        "select kind, agovena_id, installed_version, version_constraint, install_path, lock_basis, source_commit, "
+        "tree_sha256 from agovena_packages where is_bundled = 0 and source_type != 'bundled' order by agovena_id").fetchall()
+    problems: list[str] = []
+    lines: list[str] = []
+    for kind, package, version, ref, path, basis, commit, recorded in rows:
+        label = f"{kind} {package} {version} ({ref})"
+        if not basis or not recorded:
+            problems.append(f"{label} has no package lock")
+            continue
+        try:
+            actual = tree_sha256(path)
+        except (OSError, ValueError) as exc:
+            problems.append(f"{label}: files unreadable: {exc}")
+            continue
+        if actual != recorded:
+            problems.append(f"{label}: tree hash {actual[:12]} does not match the lock {recorded[:12]}")
+            continue
+        if expect_commit and basis == "tag" and (expect_tag is None or ref == expect_tag) and commit != expect_commit:
+            problems.append(f"{label}: locked on tag {ref} at commit {(commit or '-')[:12]}, expected {expect_commit[:12]}")
+            continue
+        lines.append(f"{label}: lock {basis}{' ' + commit[:12] if commit else ''}, tree {recorded[:12]} matches")
+    return problems, lines
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Upgrade and restore test checks")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -492,6 +547,11 @@ def main(argv: list[str] | None = None) -> int:
         else:
             p.add_argument("--artifact", required=True)
 
+    lk = sub.add_parser("locks")
+    lk.add_argument("--db", required=True)
+    lk.add_argument("--expect-tag", help="release tag whose packages must name --expect-commit")
+    lk.add_argument("--expect-commit", help="commit that packages locked on --expect-tag must name")
+
     t = sub.add_parser("tokens")
     t.add_argument("--base", required=True)
     t.add_argument("--db", required=True)
@@ -500,6 +560,15 @@ def main(argv: list[str] | None = None) -> int:
     t.add_argument("--default-days", type=int, default=90)
 
     args = parser.parse_args(argv)
+
+    if args.command == "locks":
+        problems, lines = locks_check(args.db, args.expect_commit, args.expect_tag)
+        for line in lines:
+            print(f"  {line}")
+        for problem in problems:
+            fail(problem)
+        print(f"package locks: {len(lines)} match, {len(problems)} problem(s)")
+        return 1 if problems else 0
 
     if args.command == "tokens":
         problems, lines = tokens_check(args.base, args.db, args.tokens_file, args.phase, args.default_days)
