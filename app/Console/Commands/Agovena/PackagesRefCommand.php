@@ -97,15 +97,17 @@ final class PackagesRefCommand extends Command
                     continue;
                 }
 
-                $this->line(sprintf('Would move %s %s to %s (%s)%s.', $label, $from, $version, $target, $modified ? ', replacing files that changed after install' : ''));
+                $this->line(sprintf('Would %s %s %s to %s (%s)%s.', trim((string) $package->version_constraint) === $target ? 'reinstall' : 'move', $label, $from, $version, $target, $modified ? ', replacing files that changed after install' : ''));
 
                 continue;
             }
 
             try {
+                $sameRef = trim((string) $package->version_constraint) === $target;
                 $updated = $installer->update($package->kind, $package->agovena_id, $target, $replaceModified);
                 $this->info(sprintf(
-                    'Moved %s %s to %s (%s%s).',
+                    '%s %s %s to %s (%s%s).',
+                    $sameRef ? 'Reinstalled' : 'Moved',
                     $label,
                     $from,
                     (string) $updated->installed_version,

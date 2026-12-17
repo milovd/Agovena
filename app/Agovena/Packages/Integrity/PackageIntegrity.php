@@ -191,13 +191,11 @@ final class PackageIntegrity
 
         try {
             $mapping = $this->map->resolve($package->composer_name, $package->kind);
+            // Like the installer: a local package directory answers for the packages it holds.
             $local = OptionalPackagesPath::root();
-            if ($local !== null) {
-                $candidate = realpath($local.DIRECTORY_SEPARATOR.str_replace('/', DIRECTORY_SEPARATOR, $mapping['path']));
-
-                return $candidate !== false && is_dir($candidate) && hash_equals($this->hasher->of($candidate), $actual)
-                    ? [PackageLockBasis::LocalPath, null]
-                    : null;
+            $candidate = $local !== null ? realpath($local.DIRECTORY_SEPARATOR.str_replace('/', DIRECTORY_SEPARATOR, $mapping['path'])) : false;
+            if ($candidate !== false && is_dir($candidate)) {
+                return hash_equals($this->hasher->of($candidate), $actual) ? [PackageLockBasis::LocalPath, null] : null;
             }
 
             $repository = trim((string) $package->source_locator) !== '' ? trim((string) $package->source_locator) : $this->map->defaultRepository();
