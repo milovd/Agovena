@@ -192,5 +192,28 @@ class CapabilityProductsTest(unittest.TestCase):
         self.assertEqual(check._capability_products(self.con), [])
 
 
+class TokenExpiryTest(unittest.TestCase):
+    NOW = check.datetime(2026, 12, 17, 10, 0, tzinfo=check.timezone.utc)
+    TOKENS = {"open": {"id": 7, "token": "7|x"}, "dated": {"id": 8, "token": "8|y", "expires_at": "2027-01-16 10:00:00"}}
+
+    def problems(self, rows: dict, phase: str) -> list[str]:
+        return check.token_expiry_problems(rows, self.TOKENS, phase, self.NOW, 90)
+
+    def test_before_the_upgrade_the_open_token_has_no_expiry(self) -> None:
+        self.assertEqual(self.problems({7: None, 8: "2027-01-16 10:00:00"}, "before"), [])
+        self.assertEqual(len(self.problems({7: "2027-03-17 23:59:59", 8: "2027-01-16 10:00:00"}, "before")), 1)
+
+    def test_after_the_upgrade_the_open_token_gets_the_default_term_and_the_dated_one_keeps_its_date(self) -> None:
+        self.assertEqual(self.problems({7: "2027-03-17 23:59:59", 8: "2027-01-16 10:00:00"}, "after"), [])
+
+    def test_an_open_token_left_without_expiry_or_a_wrong_term_fails(self) -> None:
+        self.assertIn("still has none", self.problems({7: None, 8: "2027-01-16 10:00:00"}, "after")[0])
+        self.assertIn("expected about 90 days", self.problems({7: "2027-12-31 23:59:59", 8: "2027-01-16 10:00:00"}, "after")[0])
+
+    def test_a_revoked_or_redated_token_fails(self) -> None:
+        self.assertIn("disappeared", self.problems({8: "2027-01-16 10:00:00"}, "after")[0])
+        self.assertIn("changed its date", self.problems({7: "2027-03-17 23:59:59", 8: "2027-03-17 23:59:59"}, "after")[0])
+
+
 if __name__ == "__main__":
     unittest.main()

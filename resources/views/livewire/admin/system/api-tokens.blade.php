@@ -55,12 +55,20 @@
                             type="date"
                             wire:model="tokenExpiresAt"
                             min="{{ now()->addDay()->format('Y-m-d') }}"
-                            :max="$sensitive ? $sensitiveMaxDate : null"
-                            :required="$sensitive"
+                            :max="$sensitive ? $sensitiveMaxDate : $expiryMaxDate"
+                            :required="$sensitive || $expiryMaxDate !== null"
                             autocomplete="off"
                             aria-describedby="token-expires-help"
                         />
-                        <p id="token-expires-help" class="ag-field__hint">{{ $sensitive ? __('admin.api_tokens.expires_help_sensitive') : __('admin.api_tokens.expires_help') }}</p>
+                        <p id="token-expires-help" class="ag-field__hint">
+                            @if ($sensitive)
+                                {{ __('admin.api_tokens.expires_help_sensitive') }}
+                            @elseif ($expiryMaxDate !== null)
+                                {{ __('admin.api_tokens.expires_help', ['default' => $expiryDefaultDays, 'max' => $expiryMaxDays]) }}
+                            @else
+                                {{ __('admin.api_tokens.expires_help_unlimited', ['default' => $expiryDefaultDays]) }}
+                            @endif
+                        </p>
                         @error('tokenExpiresAt') <p class="ag-field__error" role="alert">{{ $message }}</p> @enderror
                     </div>
                 </div>

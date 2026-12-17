@@ -7,6 +7,7 @@ namespace App\Livewire\Concerns;
 use App\Agovena\Api\AdminApiAbilities;
 use App\Agovena\Api\ApiIpAllowlist;
 use App\Agovena\Api\ApiTokenAbilities;
+use App\Agovena\Api\ApiTokenExpiry;
 use App\Agovena\Audit\AuditLogger;
 use App\Models\User;
 use App\Notifications\SensitiveApiTokenIssued;
@@ -56,20 +57,28 @@ trait ManagesPersonalApiTokens
             return;
         }
 
-        // Sensitive access cannot be re-confirmed per API request, so it must expire.
+        // Every token expires (ApiTokenExpiry); sensitive access cannot be re-confirmed per API
+        // request, so it must expire even when the store allows tokens without expiry.
         $sensitive = AdminApiAbilities::includesSensitive($this->selectedAbilities);
-        $maxExpiry = now()->addDays(AdminApiAbilities::SENSITIVE_MAX_DAYS)->format('Y-m-d');
+        $expiry = app(ApiTokenExpiry::class);
+        $maxDays = $expiry->maxDays();
+        $sensitiveCapped = $sensitive && ($maxDays === null || $maxDays >= AdminApiAbilities::SENSITIVE_MAX_DAYS);
+        $maxDays = $sensitiveCapped ? AdminApiAbilities::SENSITIVE_MAX_DAYS : $maxDays;
+        $expiryRules = $sensitive || $expiry->required() ? ['required', 'date', 'after:now'] : ['nullable', 'date', 'after:now'];
+        if ($maxDays !== null) {
+            $expiryRules[] = 'before_or_equal:'.now(config('app.timezone'))->addDays($maxDays)->format('Y-m-d');
+        }
         $data = $this->validate([
             'tokenName' => ['required', 'string', 'max:80'],
             'selectedAbilities' => ['required', 'array', 'min:1'],
             'selectedAbilities.*' => ['string', Rule::in(ApiTokenAbilities::keys())],
             'tokenIpAllowlist' => ['nullable', 'string', 'max:5000'],
-            'tokenExpiresAt' => $sensitive
-                ? ['required', 'date', 'after:now', 'before_or_equal:'.$maxExpiry]
-                : ['nullable', 'date', 'after:now'],
+            'tokenExpiresAt' => $expiryRules,
         ], [
-            'tokenExpiresAt.required' => __('admin.api_tokens.expiry_required_sensitive'),
-            'tokenExpiresAt.before_or_equal' => __('admin.api_tokens.expiry_max_sensitive'),
+            'tokenExpiresAt.required' => $sensitive ? __('admin.api_tokens.expiry_required_sensitive') : __('admin.api_tokens.expiry_required'),
+            'tokenExpiresAt.before_or_equal' => $sensitiveCapped
+                ? __('admin.api_tokens.expiry_max_sensitive')
+                : __('admin.api_tokens.expiry_max', ['days' => $maxDays]),
         ]);
         $expiresAt = filled($data['tokenExpiresAt'] ?? null)
             ? Carbon::parse((string) $data['tokenExpiresAt'], config('app.timezone'))->endOfDay()
@@ -164,6 +173,10 @@ trait ManagesPersonalApiTokens
     {
         $this->syncLegacyTokenName();
         $this->authorize('api.tokens');
+        // Older payloads never opened the form, so they never got the default term.
+        if ($this->tokenExpiresAt === '' && app(ApiTokenExpiry::class)->required()) {
+            $this->tokenExpiresAt = app(ApiTokenExpiry::class)->defaultDate()->format('Y-m-d');
+        }
 
         if (! $this->requireRecentPassword('completeTokenCreation')) {
             return;
@@ -221,16 +234,23 @@ trait ManagesPersonalApiTokens
         $this->token_name = '';
         $this->selectedAbilities = [];
         $this->tokenIpAllowlist = '';
-        $this->tokenExpiresAt = '';
+        // A new token starts with the default term; the creator may pick another date.
+        $this->tokenExpiresAt = app(ApiTokenExpiry::class)->defaultDate()->format('Y-m-d');
         $this->showTokenForm = false;
         $this->resetValidation();
     }
 
-    /** A token that gains sensitive access gets the default expiry unless one is already chosen. */
+    /**
+     * A token that gains sensitive access gets the shorter sensitive default, unless its creator
+     * already picked a date other than the general default.
+     */
     protected function applySensitiveExpiryDefault(): void
     {
-        if ($this->tokenExpiresAt === '' && AdminApiAbilities::includesSensitive($this->selectedAbilities)) {
-            $this->tokenExpiresAt = now()->addDays(AdminApiAbilities::SENSITIVE_DEFAULT_DAYS)->format('Y-m-d');
+        $untouched = $this->tokenExpiresAt === ''
+            || ($this->editingTokenId === null && $this->tokenExpiresAt === app(ApiTokenExpiry::class)->defaultDate()->format('Y-m-d'));
+
+        if ($untouched && AdminApiAbilities::includesSensitive($this->selectedAbilities)) {
+            $this->tokenExpiresAt = now(config('app.timezone'))->addDays(AdminApiAbilities::SENSITIVE_DEFAULT_DAYS)->format('Y-m-d');
         }
     }
 

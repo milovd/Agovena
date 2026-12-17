@@ -40,6 +40,7 @@ SHOP="$WORK/shop"
 DB="$SHOP/database/database.sqlite"
 OWNER_EMAIL="admin@agovena.com"
 PW_FILE="$WORK/secrets/demo-password"
+TOKENS_FILE="$WORK/secrets/api-tokens.json"
 SERVER_PID=""
 # Tables whose row count may change: the migration log, the database cache store and the queue.
 # A package update records itself in the audit log; only package actions may appear (checked below).
@@ -163,6 +164,8 @@ unset INSTALL_PW
   || { tail -50 "$REPORT_DIR/03-seed-demo.log"; die "agovena:seed-demo failed"; }
 grep -vi password "$REPORT_DIR/03-seed-demo.log" | tail -20
 (cd "$SHOP" && php "$HERE/upgrade_data.php" seed) | tee "$REPORT_DIR/04-seed-records.log"
+# API tokens of the previous release, one without expiry: v0.1.0 gives it the default term, not a revocation.
+(cd "$SHOP" && php "$HERE/upgrade_data.php" tokens "$TOKENS_FILE") | tee "$REPORT_DIR/04-seed-tokens.log"
 [[ -e "$SHOP/public/storage" ]] || artisan storage:link
 artisan queue:work --stop-when-empty --tries=1 > "$REPORT_DIR/05-queue-before.log" 2>&1 || true
 endgroup
@@ -170,6 +173,7 @@ endgroup
 group "Check ${FROM_TAG} over HTTP"
 start_server old
 $CHECK probe --base "$BASE" --email "$OWNER_EMAIL" --password-file "$PW_FILE" --db "$DB" --out "$REPORT_DIR/probe-1-before.json"
+$CHECK tokens --base "$BASE" --db "$DB" --tokens-file "$TOKENS_FILE" --phase before | tee "$REPORT_DIR/tokens-1-before.txt"
 stop_server
 $CHECK snapshot --db "$DB" --public "$SHOP/storage/app/public" --out "$REPORT_DIR/snapshot-1-before.json"
 endgroup
@@ -242,6 +246,7 @@ PROBE_AFTER=()
 PROBE_AFTER+=(--expect-dashboard-kpis)
 start_server new
 $CHECK probe --base "$BASE" --email "$OWNER_EMAIL" --password-file "$PW_FILE" --db "$DB" "${PROBE_AFTER[@]}" --out "$REPORT_DIR/probe-2-after-upgrade.json"
+$CHECK tokens --base "$BASE" --db "$DB" --tokens-file "$TOKENS_FILE" --phase after | tee "$REPORT_DIR/tokens-2-after-upgrade.txt"
 if [[ "$WEBP" == "yes" ]]; then
   log_artisan 16-image-variants agovena:image-variants
   grep -qE 'for 0 images' "$REPORT_DIR/16-image-variants.log" || die "agovena:image-variants is not idempotent after the upgrade"
@@ -269,6 +274,7 @@ restored_audit="$(python3 -c 'import sqlite3,sys; print(sqlite3.connect(sys.argv
 [[ "$restored_audit" == "1" ]] || die "expected one backup.restored audit entry after the restore, found ${restored_audit}"
 echo "audit: backup.restored recorded"
 $CHECK probe --base "$BASE" --email "$OWNER_EMAIL" --password-file "$PW_FILE" --db "$DB" "${PROBE_AFTER[@]}" --out "$REPORT_DIR/probe-3-after-restore.json"
+$CHECK tokens --base "$BASE" --db "$DB" --tokens-file "$TOKENS_FILE" --phase after | tee "$REPORT_DIR/tokens-3-after-restore.txt"
 stop_server
 endgroup
 

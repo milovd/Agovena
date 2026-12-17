@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Api\V1;
 use App\Agovena\Api\AdminApiAbilities;
 use App\Agovena\Api\ApiError;
 use App\Agovena\Api\ApiTokenAbilities;
+use App\Agovena\Api\ApiTokenExpiry;
 use App\Agovena\Audit\AuditLogger;
 use App\Agovena\Auth\LoginAudit;
 use App\Agovena\Auth\LoginThrottle;
@@ -23,8 +24,9 @@ use Laravel\Sanctum\PersonalAccessToken;
 
 final class TokenController
 {
-    public function store(Request $request, AuditLogger $audit, TotpTwoFactor $totp, LoginThrottle $throttle): JsonResponse
+    public function store(Request $request, AuditLogger $audit, TotpTwoFactor $totp, LoginThrottle $throttle, ApiTokenExpiry $expiry): JsonResponse
     {
+        $maxDays = $expiry->maxDays();
         $data = $request->validate([
             'email' => ['required', 'email'],
             'password' => ['required', 'string'],
@@ -32,6 +34,8 @@ final class TokenController
             'abilities' => ['sometimes', 'array', 'max:50'],
             'abilities.*' => ['string', Rule::in(ApiTokenAbilities::keys())],
             'two_factor_code' => ['sometimes', 'nullable', 'string', 'max:16'],
+            // Password grants always expire: the default term, or a chosen one up to the maximum.
+            'expires_in_days' => ['sometimes', 'integer', 'min:1', 'max:'.($maxDays ?? 3650)],
         ]);
 
         $email = mb_strtolower($data['email']);
@@ -92,17 +96,20 @@ final class TokenController
         }
 
         $throttle->succeeded($email, $ip);
-        $new = $user->createToken($data['name'], $abilities);
+        $expiresAt = $expiry->endOfDayIn((int) ($data['expires_in_days'] ?? $expiry->defaultDays()));
+        $new = $user->createToken($data['name'], $abilities, $expiresAt);
         $new->accessToken->forceFill(['ip_allowlist' => []])->save();
         $audit->log('api_token.created', $user, [
             'token_name' => $data['name'],
             'token_id' => $new->accessToken->id,
+            'expires_at' => $expiresAt->toIso8601String(),
         ]);
 
         return response()->json([
             'token' => $new->plainTextToken,
             'token_type' => 'Bearer',
             'name' => $data['name'],
+            'expires_at' => $expiresAt->toIso8601String(),
         ], 201);
     }
 

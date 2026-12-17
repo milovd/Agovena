@@ -14,9 +14,15 @@ return [
 
     'guard' => ['web'],
 
-    'expiration' => null,
+    /*
+     * Sanctum's global lifetime in minutes, counted from when a token was created. Agovena
+     * leaves it off and gives every token its own expires_at instead (AGOVENA_API_TOKEN_DEFAULT_DAYS
+     * and AGOVENA_API_TOKEN_MAX_DAYS): a global value would also end every older token at once.
+     */
+    'expiration' => is_numeric(env('SANCTUM_EXPIRATION')) ? (int) env('SANCTUM_EXPIRATION') : null,
 
-    'token_prefix' => env('SANCTUM_TOKEN_PREFIX', ''),
+    // Prefix of new plain tokens, so secret scanners recognise a leaked Agovena token. Older tokens keep working.
+    'token_prefix' => env('SANCTUM_TOKEN_PREFIX', 'agv_'),
 
     'middleware' => [
         'authenticate_session' => AuthenticateSession::class,

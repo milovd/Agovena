@@ -129,6 +129,15 @@ return [
         // Order attempts per IP address per hour at checkout, across sessions. Raise it when many
         // customers share one address (offices, schools, mobile carriers).
         'checkout_ip_limit_per_hour' => (int) env('AGOVENA_CHECKOUT_IP_LIMIT_PER_HOUR', 60),
+        /*
+         * Personal API tokens get an expiry: the default term unless the creator picks one, at
+         * most max_days ahead. max_days 0 allows tokens without expiry. Upgrading to v0.1.0
+         * gives existing tokens without expiry the default term from the upgrade date.
+         */
+        'api_tokens' => [
+            'default_days' => (int) env('AGOVENA_API_TOKEN_DEFAULT_DAYS', 90),
+            'max_days' => (int) env('AGOVENA_API_TOKEN_MAX_DAYS', 365),
+        ],
         'headers' => [
             'enabled' => filter_var(env('AGOVENA_SECURITY_HEADERS', true), FILTER_VALIDATE_BOOLEAN),
             // A full policy of your own replaces Agovena's; {nonce} in it becomes the nonce of the response.

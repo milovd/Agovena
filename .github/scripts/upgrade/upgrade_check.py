@@ -11,8 +11,11 @@
             and fails on any unexpected status or error page.
   restore   Restores a backup through Admin > Database backups: Livewire restoreBackup followed by
             the recent-password confirmation, the only restore path Agovena offers.
+  tokens    Calls the API with the two tokens upgrade_data.php created on the previous release and
+            checks their expiry: the token without one gets the default term from the upgrade, the
+            dated token keeps its date, both keep working.
 
-Standard library only. Passwords are read from a file and never printed.
+Standard library only. Passwords and tokens are read from a file and never printed.
 """
 
 from __future__ import annotations
@@ -28,6 +31,7 @@ import sqlite3
 import sys
 import urllib.error
 import urllib.request
+from datetime import datetime, timedelta, timezone
 
 KEY_TABLES = [
     "orders", "order_items", "invoices", "invoice_items", "credit_notes", "payments", "customers",
@@ -399,6 +403,67 @@ def restore(base: str, email: str, password: str, artifact: str) -> list[str]:
 # --------------------------------------------------------------------------- CLI
 
 
+def token_expiry_problems(rows: dict[int, str | None], tokens: dict, phase: str, now: datetime,
+                          default_days: int) -> list[str]:
+    """Expiry of the two seeded API tokens (upgrade_data.php tokens) in the store database.
+
+    Before the upgrade the first token has no expiry. From v0.1.0 the upgrade gives such tokens the
+    default term counted from the upgrade instead of revoking them; a token that had a date keeps it.
+    """
+    problems: list[str] = []
+    open_id, dated_id = int(tokens["open"]["id"]), int(tokens["dated"]["id"])
+    for token_id in (open_id, dated_id):
+        if token_id not in rows:
+            problems.append(f"API token {token_id} disappeared")
+    if problems:
+        return problems
+
+    if rows[dated_id] != tokens["dated"]["expires_at"]:
+        problems.append(f"API token with expiry changed its date: {tokens['dated']['expires_at']} -> {rows[dated_id]}")
+
+    open_expiry = rows[open_id]
+    if phase == "before":
+        if open_expiry is not None:
+            problems.append(f"API token without expiry has one before the upgrade: {open_expiry}")
+        return problems
+
+    if open_expiry is None:
+        problems.append("API token without expiry still has none after the upgrade")
+        return problems
+    expires = datetime.fromisoformat(open_expiry.replace(" ", "T")).replace(tzinfo=timezone.utc)
+    earliest, latest = now + timedelta(days=default_days - 1), now + timedelta(days=default_days + 1)
+    if not earliest <= expires <= latest:
+        problems.append(f"API token without expiry got {open_expiry}, expected about {default_days} days after the upgrade")
+    return problems
+
+
+def tokens_check(base: str, db_path: str, tokens_file: str, phase: str, default_days: int) -> tuple[list[str], list[str]]:
+    with open(tokens_file, encoding="utf-8") as handle:
+        tokens = json.load(handle)
+    con = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True)
+    try:
+        ids = [int(tokens["open"]["id"]), int(tokens["dated"]["id"])]
+        rows = {r[0]: r[1] for r in con.execute(
+            "select id, expires_at from personal_access_tokens where id in (?, ?)", ids)}
+    finally:
+        con.close()
+
+    problems = token_expiry_problems(rows, tokens, phase, datetime.now(timezone.utc), default_days)
+    lines = [f"token {key} expires_at: {rows.get(int(tokens[key]['id']))}" for key in ("open", "dated")]
+    for key in ("open", "dated"):
+        request = urllib.request.Request(base + "/api/v1/me", headers={
+            "Authorization": "Bearer " + tokens[key]["token"], "Accept": "application/json"})
+        try:
+            with urllib.request.urlopen(request, timeout=30) as response:
+                status = response.status
+        except urllib.error.HTTPError as error:
+            status = error.code
+        lines.append(f"GET /api/v1/me with the {key} token: {status}")
+        if status != 200:
+            problems.append(f"the {key} API token from before the upgrade is refused ({status})")
+    return problems, lines
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Upgrade and restore test checks")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -427,7 +492,23 @@ def main(argv: list[str] | None = None) -> int:
         else:
             p.add_argument("--artifact", required=True)
 
+    t = sub.add_parser("tokens")
+    t.add_argument("--base", required=True)
+    t.add_argument("--db", required=True)
+    t.add_argument("--tokens-file", required=True)
+    t.add_argument("--phase", choices=("before", "after"), required=True)
+    t.add_argument("--default-days", type=int, default=90)
+
     args = parser.parse_args(argv)
+
+    if args.command == "tokens":
+        problems, lines = tokens_check(args.base, args.db, args.tokens_file, args.phase, args.default_days)
+        for line in lines:
+            print(f"  {line}")
+        for problem in problems:
+            fail(problem)
+        print(f"tokens ({args.phase}): {len(problems)} problem(s)")
+        return 1 if problems else 0
 
     if args.command == "snapshot":
         snap = snapshot(args.db, args.public)

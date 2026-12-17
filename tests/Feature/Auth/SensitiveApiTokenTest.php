@@ -79,12 +79,12 @@ test('the access picker marks resources with sensitive write access', function (
         ->and($xpath->query('//p[contains(@class, "ag-access-note__text")]')->item(0)?->textContent)->toContain(__('admin.api_tokens.sensitive_note'));
 });
 
-test('choosing sensitive access prefills a 30 day expiry and non sensitive access keeps it optional', function () {
+test('choosing sensitive access prefills a 30 day expiry and non sensitive access keeps the general default', function () {
     $staff = $this->createStaff();
 
     $component = Livewire::actingAs($staff)->test(ApiTokens::class)->call('create')
         ->call('toggleResource', 'products', 'write')
-        ->assertSet('tokenExpiresAt', '');
+        ->assertSet('tokenExpiresAt', now()->addDays(90)->format('Y-m-d'));
 
     $component->call('toggleResource', 'payments', 'write')
         ->assertSet('tokenExpiresAt', now()->addDays(30)->format('Y-m-d'));
@@ -114,13 +114,13 @@ test('a sensitive token cannot be saved without an expiry or beyond one year', f
     expect($staff->tokens()->where('name', 'Refund bot')->exists())->toBeFalse();
     Notification::assertNothingSent();
 
-    // A non sensitive token still saves without an expiry.
+    // A non sensitive token saves with the general default term.
     Livewire::actingAs($staff)->test(ApiTokens::class)->call('create')
         ->set('tokenName', 'Catalog reader')
         ->call('toggleResource', 'products', 'read')
         ->call('saveToken')
         ->assertHasNoErrors();
-    expect($staff->tokens()->where('name', 'Catalog reader')->firstOrFail()->expires_at)->toBeNull();
+    expect($staff->tokens()->where('name', 'Catalog reader')->firstOrFail()->expires_at?->format('Y-m-d'))->toBe(now()->addDays(90)->format('Y-m-d'));
     Notification::assertNothingSent();
 });
 

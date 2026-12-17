@@ -59,6 +59,9 @@ test('an API token is created behind a password check, shows its secret once and
     await page.getByRole('button', { name: 'Add token' }).click();
 
     await page.getByLabel('Name', { exact: true }).fill(name);
+    // Every new token expires: the form starts at the default term of 90 days.
+    const expiry = new Date(Date.now() + 90 * 86_400_000).toISOString().slice(0, 10);
+    await expect(page.locator('#token-expires-at')).toHaveValue(expiry);
     // The access grid syncs to the server with a Livewire update. Create the token only after it has landed.
     const readOrders = page.getByRole('region', { name: 'Commerce' }).getByRole('checkbox', { name: 'Read access to Orders' });
     await livewireUpdate(page, () => readOrders.click());
@@ -69,12 +72,14 @@ test('an API token is created behind a password check, shows its secret once and
     await confirmPasswordIfAsked(page, identity('owner-system').password, secret);
 
     // The plain secret is shown once, right after creating the token.
-    await expect(secret).toHaveText(/^\d+\|.{20,}/);
+    // New tokens carry the agv_ prefix, so secret scanners recognise a leaked one.
+    await expect(secret).toHaveText(/^\d+\|agv_[A-Za-z0-9]{40}/);
     const token = (await secret.textContent()) ?? '';
 
     const tokens = page.getByRole('region', { name: 'Active tokens' });
     const row = tokens.getByRole('row', { name: new RegExp(name) });
     await expect(row).toBeVisible();
+    await expect(row).toContainText(expiry);
     await expect(row).not.toContainText(token);
 
     await page.reload();

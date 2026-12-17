@@ -245,7 +245,9 @@ test('admin token editor updates token metadata without changing the secret', fu
     expect($updated->name)->toBe('Updated name')
         ->and($updated->abilities)->toBe(['account.read', 'account.update'])
         ->and($updated->ip_allowlist)->toBe([])
-        ->and($updated->token)->toBe($secretHash);
+        ->and($updated->token)->toBe($secretHash)
+        // A token from before expiry was required gets the default term when it is saved again.
+        ->and($updated->expires_at?->format('Y-m-d'))->toBe(now()->addDays(90)->format('Y-m-d'));
 });
 
 test('api token abilities protect account routes', function () {

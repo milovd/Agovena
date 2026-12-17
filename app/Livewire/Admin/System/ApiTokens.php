@@ -9,6 +9,7 @@ use App\Agovena\Api\AdminApiAbilities;
 use App\Agovena\Api\ApiIpAllowlist;
 use App\Agovena\Api\ApiPermissionMatrix;
 use App\Agovena\Api\ApiTokenAbilities;
+use App\Agovena\Api\ApiTokenExpiry;
 use App\Agovena\Audit\AuditLogger;
 use App\Livewire\Concerns\ManagesPersonalApiTokens;
 use App\Livewire\Concerns\RequiresRecentPassword;
@@ -50,6 +51,10 @@ final class ApiTokens extends Component
                 : [ApiTokenAbilities::ALL],
         );
         $this->tokenExpiresAt = $token->expires_at?->timezone(config('app.timezone'))->format('Y-m-d') ?? '';
+        // A token without expiry, from before expiry was required, gets the default term once it is saved.
+        if ($this->tokenExpiresAt === '' && app(ApiTokenExpiry::class)->required()) {
+            $this->tokenExpiresAt = app(ApiTokenExpiry::class)->defaultDate()->format('Y-m-d');
+        }
         $this->tokenIpAllowlist = '';
         try {
             $this->tokenIpAllowlist = implode(PHP_EOL, $allowlist->normalizeStored($token->ip_allowlist ?? []));
@@ -182,7 +187,7 @@ final class ApiTokens extends Component
         $this->confirmRecentPasswordAfterAuthorization();
     }
 
-    public function render(AdminRegistrar $admin): View
+    public function render(AdminRegistrar $admin, ApiTokenExpiry $expiry): View
     {
         $this->authorize('api.tokens');
 
@@ -203,7 +208,10 @@ final class ApiTokens extends Component
             'checks' => $fullAccess ? [] : $this->checks($matrix, $selected),
             'columns' => $fullAccess ? [] : $this->columns($matrix, $selected),
             'sensitive' => AdminApiAbilities::includesSensitive($this->selectedAbilities),
-            'sensitiveMaxDate' => now()->addDays(AdminApiAbilities::SENSITIVE_MAX_DAYS)->format('Y-m-d'),
+            'sensitiveMaxDate' => now(config('app.timezone'))->addDays(min(AdminApiAbilities::SENSITIVE_MAX_DAYS, $expiry->maxDays() ?? AdminApiAbilities::SENSITIVE_MAX_DAYS))->format('Y-m-d'),
+            'expiryMaxDate' => $expiry->maxDate()?->format('Y-m-d'),
+            'expiryMaxDays' => $expiry->maxDays(),
+            'expiryDefaultDays' => $expiry->defaultDays(),
         ])->layout('layouts.admin', [
             'title' => __('admin.api_tokens.title'),
             'navigation' => $admin->navigationItems(),

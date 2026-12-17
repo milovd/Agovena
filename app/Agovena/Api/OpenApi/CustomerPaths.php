@@ -87,9 +87,14 @@ final class CustomerPaths implements PathGroup
                             'type' => 'string',
                             'description' => 'Required when the account has two-factor authentication: the current six-digit code from the authenticator app.',
                         ],
+                        'expires_in_days' => [
+                            'type' => 'integer',
+                            'minimum' => 1,
+                            'description' => 'Optional. Days until the token expires, at the end of that day. Default 90 (AGOVENA_API_TOKEN_DEFAULT_DAYS), at most 365 (AGOVENA_API_TOKEN_MAX_DAYS).',
+                        ],
                     ], ['email', 'password', 'name']),
                     'responses' => [
-                        '201' => ['description' => 'Plain token shown once', 'content' => ['application/json' => ['schema' => ['type' => 'object', 'properties' => ['token' => ['type' => 'string'], 'token_type' => ['type' => 'string', 'example' => 'Bearer'], 'name' => ['type' => 'string']]]]]],
+                        '201' => ['description' => 'Plain token shown once', 'content' => ['application/json' => ['schema' => ['type' => 'object', 'properties' => ['token' => ['type' => 'string', 'example' => '12|agv_...'], 'token_type' => ['type' => 'string', 'example' => 'Bearer'], 'name' => ['type' => 'string'], 'expires_at' => ['type' => 'string', 'format' => 'date-time']]]]]],
                         '403' => $this->spec->errorResponse('two_factor_required when the account uses two-factor and no two_factor_code was sent; sensitive_abilities_require_admin for sensitive abilities'),
                         '422' => $this->spec->errorResponse('Invalid credentials, an invalid two_factor_code or a validation error'),
                         '429' => $this->spec->errorResponse('Rate limited (5 per minute per IP and email)'),

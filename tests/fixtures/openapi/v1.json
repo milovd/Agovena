@@ -2287,6 +2287,11 @@
                                     "two_factor_code": {
                                         "type": "string",
                                         "description": "Required when the account has two-factor authentication: the current six-digit code from the authenticator app."
+                                    },
+                                    "expires_in_days": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "description": "Optional. Days until the token expires, at the end of that day. Default 90 (AGOVENA_API_TOKEN_DEFAULT_DAYS), at most 365 (AGOVENA_API_TOKEN_MAX_DAYS)."
                                     }
                                 },
                                 "required": [
@@ -2307,7 +2312,8 @@
                                     "type": "object",
                                     "properties": {
                                         "token": {
-                                            "type": "string"
+                                            "type": "string",
+                                            "example": "12|agv_..."
                                         },
                                         "token_type": {
                                             "type": "string",
@@ -2315,6 +2321,10 @@
                                         },
                                         "name": {
                                             "type": "string"
+                                        },
+                                        "expires_at": {
+                                            "type": "string",
+                                            "format": "date-time"
                                         }
                                     }
                                 }

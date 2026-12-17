@@ -69,6 +69,10 @@ return Application::configure(basePath: dirname(__DIR__))
         $schedule->command('agovena:check-package-updates')
             ->daily()
             ->withoutOverlapping(60);
+        // Expired API tokens stay visible in Admin for a week, then go.
+        $schedule->command('sanctum:prune-expired --hours=168')
+            ->daily()
+            ->withoutOverlapping(60);
         app(BackupSchedule::class)->register($schedule);
     })
     ->withMiddleware(function (Middleware $middleware): void {

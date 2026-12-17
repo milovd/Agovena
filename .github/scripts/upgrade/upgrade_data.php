@@ -8,6 +8,9 @@ declare(strict_types=1);
  *
  *   php upgrade_data.php seed     customer, product with an uploaded JPEG, order, invoice with item
  *   php upgrade_data.php mutate   changes made after a backup, which the restore must undo
+ *   php upgrade_data.php tokens <file>
+ *                                 two API tokens of the seeded customer, one without expiry and one
+ *                                 that expires in 30 days; their plain values go to <file> (mode 600)
  */
 
 use App\Models\Customer;
@@ -84,5 +87,33 @@ if ($mode === 'mutate') {
     exit($settings === 1 && $items >= 1 ? 0 : 1);
 }
 
-fwrite(STDERR, "Usage: php upgrade_data.php seed|mutate\n");
+if ($mode === 'tokens') {
+    $file = $argv[2] ?? '';
+    if ($file === '') {
+        fwrite(STDERR, "Usage: php upgrade_data.php tokens <file>\n");
+        exit(2);
+    }
+
+    $user = User::query()->where('email', 'upgrade-customer@example.test')->firstOrFail();
+    $open = $user->createToken('Upgrade token without expiry', ['account.read']);
+    $dated = $user->createToken('Upgrade token with expiry', ['account.read'], now()->addDays(30));
+    // Older releases may give tokens a default; the first one must reach the upgrade without expiry.
+    DB::table('personal_access_tokens')->where('id', $open->accessToken->id)->update(['expires_at' => null]);
+
+    touch($file);
+    chmod($file, 0600);
+    file_put_contents($file, json_encode([
+        'open' => ['id' => $open->accessToken->id, 'token' => $open->plainTextToken],
+        'dated' => [
+            'id' => $dated->accessToken->id,
+            'token' => $dated->plainTextToken,
+            'expires_at' => DB::table('personal_access_tokens')->where('id', $dated->accessToken->id)->value('expires_at'),
+        ],
+    ]));
+    echo json_encode(['tokens' => [$open->accessToken->id, $dated->accessToken->id]]), PHP_EOL;
+
+    exit(0);
+}
+
+fwrite(STDERR, "Usage: php upgrade_data.php seed|mutate|tokens <file>\n");
 exit(2);
