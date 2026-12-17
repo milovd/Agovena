@@ -11,27 +11,15 @@ use stdClass;
 /**
  * The resources Modules deliver under subscriptions. Modules register a
  * SubscriptionResourceSource; subscriptions link and list their resources through here.
- *
- * A fallback source only answers while no regular source has registered for its Module.
- * Core uses that to keep Modules that predate this registry working until they register
- * their own source.
  */
 final class SubscriptionResources
 {
     /** @var list<SubscriptionResourceSource> */
     private array $sources = [];
 
-    /** @var list<SubscriptionResourceSource> */
-    private array $fallbacks = [];
-
     public function register(SubscriptionResourceSource $source): void
     {
         $this->sources[] = $source;
-    }
-
-    public function registerFallback(SubscriptionResourceSource $source): void
-    {
-        $this->fallbacks[] = $source;
     }
 
     public function hasSourceFor(string $moduleId): bool
@@ -47,7 +35,7 @@ final class SubscriptionResources
 
     public function linkOrderItem(int $subscriptionId, int $orderItemId): void
     {
-        foreach ($this->activeSources() as $source) {
+        foreach ($this->sources as $source) {
             $source->linkOrderItem($subscriptionId, $orderItemId);
         }
     }
@@ -58,25 +46,10 @@ final class SubscriptionResources
     public function forSubscription(int $subscriptionId): Collection
     {
         $resources = collect();
-        foreach ($this->activeSources() as $source) {
+        foreach ($this->sources as $source) {
             $resources = $resources->concat($source->forSubscription($subscriptionId));
         }
 
         return $resources->values();
-    }
-
-    /**
-     * @return list<SubscriptionResourceSource>
-     */
-    private function activeSources(): array
-    {
-        $sources = $this->sources;
-        foreach ($this->fallbacks as $fallback) {
-            if (! $this->hasSourceFor($fallback->moduleId())) {
-                $sources[] = $fallback;
-            }
-        }
-
-        return $sources;
     }
 }

@@ -4,9 +4,7 @@ declare(strict_types=1);
 
 namespace App\Console\Commands;
 
-use App\Agovena\Extensions\Compatibility\LegacyExtensionContributions;
 use App\Agovena\Extensions\ExtensionManager;
-use App\Agovena\Extensions\ExtensionSettingsRepository;
 use App\Agovena\Operations\ProviderHealthSummary;
 use Closure;
 use Illuminate\Console\Command;
@@ -20,13 +18,13 @@ final class AgovenaVerifyProvidersCommand extends Command
 
     protected $description = 'Run enabled Extension health checks without creating payments, shipments, or servers';
 
-    public function handle(ProviderHealthSummary $summary, ExtensionManager $extensions, ExtensionSettingsRepository $settings): int
+    public function handle(ProviderHealthSummary $summary, ExtensionManager $extensions): int
     {
         $filter = $this->argument('extension');
         $filter = is_string($filter) && $filter !== '' ? $filter : null;
         $sandbox = (bool) $this->option('sandbox');
 
-        $guards = $sandbox ? $this->sandboxGuards($extensions, $settings, $filter) : [];
+        $guards = $sandbox ? $this->sandboxGuards($extensions, $filter) : [];
 
         $this->info('Agovena provider connection checks');
         $this->comment('This only tests connectivity and credentials. It does not place live charges or create remote resources.');
@@ -104,21 +102,20 @@ final class AgovenaVerifyProvidersCommand extends Command
     }
 
     /**
-     * The sandbox guards of the enabled Extensions, by Extension name. An Extension registers its
-     * own guard; Core keeps one for Extension releases that predate the guard.
+     * The sandbox guards of the enabled Extensions, by Extension name. Each Extension registers its
+     * own guard; Core names no provider credentials itself.
      *
      * @return array<string, Closure(): ?string>
      */
-    private function sandboxGuards(ExtensionManager $extensions, ExtensionSettingsRepository $settings, ?string $filter): array
+    private function sandboxGuards(ExtensionManager $extensions, ?string $filter): array
     {
-        $legacy = LegacyExtensionContributions::sandboxGuards($settings);
         $guards = [];
         foreach ($extensions->discover() as $manifest) {
             if (($filter !== null && $manifest->id !== $filter) || ! $extensions->isEnabled($manifest->id)) {
                 continue;
             }
 
-            $guard = $extensions->context($manifest->id)?->sandboxGuardCallback() ?? $legacy[$manifest->id] ?? null;
+            $guard = $extensions->context($manifest->id)?->sandboxGuardCallback();
             if ($guard !== null) {
                 $guards[$manifest->name] = $guard;
             }

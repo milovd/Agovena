@@ -70,16 +70,20 @@ return [
          * package; agovena:upgrade then updates the package, and an older installed
          * copy is not booted until it is updated.
          *
-         * Downloads 1.1.0: first release with its own Admin views. Domains 1.1.5:
-         * registers its providers (Core dropped the legacy fallback). Provisioning
-         * 1.1.5, Digital Delivery 1.1.3 and Events 1.1.3: security fixes in the Module.
+         * Domains 1.1.5: registers its providers (Core dropped the legacy fallback).
+         * Events 1.1.3: security fix in the Module. Downloads 1.1.4, Digital Delivery
+         * 1.1.5 and Provisioning 1.1.6: register their dashboard count, getting
+         * started step, subscription services and import target with Core, which no
+         * longer reads Module tables itself. Mollie 1.0.3: registers its own sandbox
+         * guard (Core no longer names Mollie credentials).
          */
         'minimum_versions' => [
-            'digital-delivery' => '1.1.3',
+            'digital-delivery' => '1.1.5',
             'domains' => '1.1.5',
-            'downloads' => '1.1.0',
+            'downloads' => '1.1.4',
             'events' => '1.1.3',
-            'provisioning' => '1.1.5',
+            'mollie' => '1.0.3',
+            'provisioning' => '1.1.6',
         ],
         /*
          * GitHub monorepo distribution (option B). Core installs individual packages

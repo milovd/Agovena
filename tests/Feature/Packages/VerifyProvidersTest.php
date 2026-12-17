@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Agovena\Extensions\Compatibility\LegacyExtensionContributions;
 use App\Agovena\Extensions\ExtensionManager;
 use App\Agovena\Extensions\ExtensionSettingsRepository;
 
@@ -91,20 +90,6 @@ test('without sandbox mode no guard runs', function () {
         ->doesntExpectOutputToContain('Refused by the Extension guard.')
         ->expectsOutputToContain('NOT CONFIGURED mollie')
         ->assertFailed();
-});
-
-test('the legacy mollie guard refuses only a stored live_ key', function () {
-    $settings = app(ExtensionSettingsRepository::class);
-    $guard = LegacyExtensionContributions::sandboxGuards($settings)['mollie'];
-
-    expect($guard())->toBeNull();
-
-    $settings->set('mollie', 'api_key', 'test_abcdefghijklmnopqrstuvwxyz123456', secret: true);
-    expect($guard())->toBeNull();
-
-    $settings->set('mollie', 'api_key', ' live_abcdefghijklmnopqrstuvwxyz123456', secret: true);
-    expect($guard())->toStartWith('Sandbox mode refuses Mollie live_ API keys.')
-        ->and($guard())->not->toContain('AGOVENA_EXT_MOLLIE_API_KEY');
 });
 
 test('mollie registers its own sandbox guard', function () {

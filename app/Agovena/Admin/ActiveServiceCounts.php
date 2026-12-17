@@ -10,27 +10,15 @@ use App\Models\User;
 /**
  * The active service counts Modules offer to the Admin dashboard. Modules register an
  * ActiveServiceCountSource; the dashboard reads the total from here.
- *
- * A fallback source only answers while no regular source has registered for its Module.
- * Core uses that to keep Modules that predate this registry working until they register
- * their own source.
  */
 final class ActiveServiceCounts
 {
     /** @var list<ActiveServiceCountSource> */
     private array $sources = [];
 
-    /** @var list<ActiveServiceCountSource> */
-    private array $fallbacks = [];
-
     public function register(ActiveServiceCountSource $source): void
     {
         $this->sources[] = $source;
-    }
-
-    public function registerFallback(ActiveServiceCountSource $source): void
-    {
-        $this->fallbacks[] = $source;
     }
 
     public function hasSourceFor(string $moduleId): bool
@@ -54,7 +42,7 @@ final class ActiveServiceCounts
     {
         $count = null;
         $href = null;
-        foreach ($this->activeSources() as $source) {
+        foreach ($this->sources as $source) {
             $sourceCount = $source->count();
             if ($sourceCount === null) {
                 continue;
@@ -65,20 +53,5 @@ final class ActiveServiceCounts
         }
 
         return $count === null ? null : ['count' => $count, 'href' => $href];
-    }
-
-    /**
-     * @return list<ActiveServiceCountSource>
-     */
-    private function activeSources(): array
-    {
-        $sources = $this->sources;
-        foreach ($this->fallbacks as $fallback) {
-            if (! $this->hasSourceFor($fallback->moduleId())) {
-                $sources[] = $fallback;
-            }
-        }
-
-        return $sources;
     }
 }

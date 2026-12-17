@@ -8,7 +8,6 @@ use App\Agovena\Admin\Contracts\GettingStartedStepSource;
 use App\Agovena\Admin\GettingStartedChecklist;
 use App\Agovena\Admin\GettingStartedItem;
 use App\Agovena\Admin\GettingStartedSteps;
-use App\Agovena\Modules\Compatibility\LegacyModuleContributions;
 use App\Agovena\Recurring\Contracts\SubscriptionResourceSource;
 use App\Agovena\Recurring\Enums\SubscriptionStatus;
 use App\Agovena\Recurring\Http\Livewire\Customer\SubscriptionShow as CustomerSubscriptionShow;
@@ -182,51 +181,40 @@ test('active service counts sum the sources that have a count and link to the fi
     expect($registry->summary(null))->toBe(['count' => 9, 'href' => '/admin/game-servers']);
 });
 
-test('a fallback count only answers while its module has no source of its own', function () {
+test('a registered count source is found by its module', function () {
     $registry = new ActiveServiceCounts;
-    $registry->registerFallback(fakeActiveServiceCount('hosting', 3, '/admin/legacy-hosting'));
-    $registry->registerFallback(fakeActiveServiceCount('vps', 1));
-
-    expect($registry->summary(null))->toBe(['count' => 4, 'href' => '/admin/legacy-hosting'])
-        ->and($registry->hasSourceFor('hosting'))->toBeFalse();
+    expect($registry->hasSourceFor('hosting'))->toBeFalse();
 
     $registry->register(fakeActiveServiceCount('hosting', 5, '/admin/hosting'));
 
-    expect($registry->summary(null))->toBe(['count' => 6, 'href' => '/admin/hosting'])
-        ->and($registry->hasSourceFor('hosting'))->toBeTrue();
+    expect($registry->hasSourceFor('hosting'))->toBeTrue()
+        ->and($registry->summary(null))->toBe(['count' => 5, 'href' => '/admin/hosting']);
 });
 
-test('getting started steps follow their position, not the registration order, and fallbacks step aside per module', function () {
+test('getting started steps follow their position, not the registration order', function () {
     $registry = new GettingStartedSteps;
-    $registry->registerFallback(fakeGettingStartedStep('first', 100, 'legacy_first'));
-    $registry->registerFallback(fakeGettingStartedStep('second', 200, 'legacy_second'));
     $registry->register(fakeGettingStartedStep('third', 300));
     $registry->register(fakeGettingStartedStep('first', 100));
     $registry->register(fakeGettingStartedStep('skipped', 150, applies: false));
+    $registry->register(fakeGettingStartedStep('second', 200));
 
     expect(array_map(fn (GettingStartedItem $item): string => $item->id, $registry->items()))
-        ->toBe(['first', 'legacy_second', 'third']);
+        ->toBe(['first', 'second', 'third']);
 });
 
-test('subscription resources link and list through every source and fallbacks step aside per module', function () {
+test('subscription resources link and list through every source in registration order', function () {
     $registry = new SubscriptionResources;
-    $legacy = fakeSubscriptionResources('hosting', [(object) ['id' => 1, 'number' => 'LEGACY-1', 'status' => 'active', 'product_id' => null]]);
-    $other = fakeSubscriptionResources('vps', [(object) ['id' => 2, 'number' => 'VPS-2', 'status' => 'active', 'product_id' => null]]);
-    $registry->registerFallback($legacy);
-    $registry->registerFallback($other);
+    $hosting = fakeSubscriptionResources('hosting', [(object) ['id' => 1, 'number' => 'HOST-1', 'status' => 'active', 'product_id' => null]]);
+    $vps = fakeSubscriptionResources('vps', [(object) ['id' => 2, 'number' => 'VPS-2', 'status' => 'active', 'product_id' => null]]);
+    $registry->register($hosting);
+    $registry->register($vps);
 
     $registry->linkOrderItem(5, 7);
-    expect($registry->forSubscription(5)->pluck('number')->all())->toBe(['LEGACY-1', 'VPS-2'])
-        ->and($legacy->linked)->toBe([[5, 7]]);
 
-    $native = fakeSubscriptionResources('hosting', [(object) ['id' => 3, 'number' => 'HOST-3', 'status' => 'active', 'product_id' => null]]);
-    $registry->register($native);
-    $registry->linkOrderItem(6, 8);
-
-    expect($registry->forSubscription(6)->pluck('number')->all())->toBe(['HOST-3', 'VPS-2'])
-        ->and($native->linked)->toBe([[6, 8]])
-        ->and($legacy->linked)->toBe([[5, 7]])
-        ->and($other->linked)->toBe([[5, 7], [6, 8]]);
+    expect($registry->forSubscription(5)->pluck('number')->all())->toBe(['HOST-1', 'VPS-2'])
+        ->and($hosting->linked)->toBe([[5, 7]])
+        ->and($vps->linked)->toBe([[5, 7]])
+        ->and($registry->hasSourceFor('hosting'))->toBeTrue();
 });
 
 test('without contributing modules the active service count stays unavailable and the checklist has no module steps', function () {
@@ -254,57 +242,6 @@ test('a registered contribution shows in the active service count, the getting s
         ->test(CustomerSubscriptionShow::class, ['subscription' => $subscription])
         ->assertSee(__('subscriptions::customer.linked_services'))
         ->assertSee('SRV-FAKE-9');
-});
-
-test('the legacy fallbacks give released provisioning, downloads and digital delivery modules their former contributions', function () {
-    enableFirstPartyModules(['digital-delivery', 'downloads', 'provisioning']);
-    $staff = $this->createStaff();
-    $counts = new ActiveServiceCounts;
-    LegacyModuleContributions::registerActiveServiceCounts($counts);
-    $steps = new GettingStartedSteps;
-    LegacyModuleContributions::registerGettingStartedSteps($steps);
-    $resources = new SubscriptionResources;
-    LegacyModuleContributions::registerSubscriptionResources($resources);
-
-    insertServiceInstance(['number' => 'SRV-ACTIVE', 'status' => 'active']);
-    insertServiceInstance(['number' => 'SRV-PENDING', 'status' => 'pending']);
-    expect($counts->summary($staff))->toBe(['count' => 1, 'href' => route('admin.provisioning.index')])
-        ->and($counts->summary($this->createStaff([], ['dashboard.view'])))->toBe(['count' => 1, 'href' => null]);
-
-    $items = $steps->items();
-    expect(array_map(fn (GettingStartedItem $item): array => [$item->id, $item->labelKey, $item->descriptionKey, $item->done], $items))
-        ->toBe([
-            ['provisioning', 'admin.dashboard.getting_started.provisioning', 'admin.dashboard.getting_started.provisioning_description', false],
-            ['downloads', 'admin.dashboard.getting_started.downloads', 'admin.dashboard.getting_started.downloads_description', false],
-            ['digital_delivery', 'admin.dashboard.getting_started.digital_delivery', 'admin.dashboard.getting_started.digital_delivery_description', false],
-        ]);
-
-    [, $subscription] = contributionSubscription();
-    $orderItem = OrderItem::factory()->create();
-    $older = insertServiceInstance(['number' => 'SRV-OLDER', 'subscription_id' => $subscription->id]);
-    $linked = insertServiceInstance(['number' => 'SRV-LINKED', 'order_item_id' => $orderItem->id]);
-    $taken = insertServiceInstance(['number' => 'SRV-TAKEN', 'order_item_id' => $orderItem->id, 'subscription_id' => 999]);
-    $resources->linkOrderItem((int) $subscription->id, $orderItem->id);
-
-    expect(DB::table('service_instances')->where('id', $taken)->value('subscription_id'))->toBe(999)
-        ->and($resources->forSubscription((int) $subscription->id)->map(fn (object $row): array => (array) $row)->all())
-        ->toBe([
-            ['id' => $linked, 'number' => 'SRV-LINKED', 'status' => 'active', 'product_id' => null],
-            ['id' => $older, 'number' => 'SRV-OLDER', 'status' => 'active', 'product_id' => null],
-        ]);
-});
-
-test('the legacy fallbacks skip modules that are not enabled, except the subscription service list', function () {
-    $counts = new ActiveServiceCounts;
-    LegacyModuleContributions::registerActiveServiceCounts($counts);
-    $steps = new GettingStartedSteps;
-    LegacyModuleContributions::registerGettingStartedSteps($steps);
-    $resources = new SubscriptionResources;
-    LegacyModuleContributions::registerSubscriptionResources($resources);
-
-    expect($counts->summary(null))->toBeNull()
-        ->and($steps->items())->toBe([])
-        ->and($resources->forSubscription(1)->all())->toBe([]);
 });
 
 test('provisioning registers its dashboard count, getting started step and subscription services natively', function () {

@@ -9,7 +9,6 @@ use App\Agovena\Imports\ImportExecutor;
 use App\Agovena\Imports\ImportReferences;
 use App\Agovena\Imports\ImportRollback;
 use App\Agovena\Imports\ImportTargets;
-use App\Agovena\Modules\Compatibility\LegacyModuleContributions;
 use App\Models\ImportRun;
 use App\Models\User;
 
@@ -76,37 +75,23 @@ function importWithTargets(ImportTargets $targets, string $entity, string $csv):
     }
 }
 
-test('a fallback target answers only until a target for its Module registers', function () {
+test('a registered target answers for its entities and model type, and the first one wins', function () {
     $targets = new ImportTargets;
-    $fallback = new RecordingImportTarget('provisioning', ['service_instance', 'service'], 'Legacy\\Service');
-    $targets->registerFallback($fallback);
+    $first = new RecordingImportTarget('acme', ['service_instance', 'service'], 'Acme\\Service');
+    $second = new RecordingImportTarget('other', ['service'], 'Other\\Service');
 
-    expect($targets->forEntity('service'))->toBe($fallback)
-        ->and($targets->forModelType('Legacy\\Service'))->toBe($fallback)
-        ->and($targets->hasTargetFor('provisioning'))->toBeFalse();
+    expect($targets->hasTargetFor('acme'))->toBeFalse()
+        ->and($targets->forEntity('service'))->toBeNull();
 
-    $native = new RecordingImportTarget('provisioning', ['service_instance', 'service'], 'Native\\Service');
-    $targets->register($native);
-
-    expect($targets->hasTargetFor('provisioning'))->toBeTrue()
-        ->and($targets->forEntity('service_instance'))->toBe($native)
-        ->and($targets->forEntity('service'))->toBe($native)
-        ->and($targets->forModelType('Native\\Service'))->toBe($native)
-        ->and($targets->forModelType('Legacy\\Service'))->toBeNull()
-        ->and($targets->forEntity('domain'))->toBeNull();
-});
-
-test('the first registered target wins an entity, ahead of fallbacks of other Modules', function () {
-    $targets = new ImportTargets;
-    $fallback = new RecordingImportTarget('provisioning', ['service']);
-    $first = new RecordingImportTarget('acme', ['service']);
-    $second = new RecordingImportTarget('other', ['service']);
-    $targets->registerFallback($fallback);
     $targets->register($first);
     $targets->register($second);
 
-    expect($targets->forEntity('service'))->toBe($first)
-        ->and($targets->forModelType('Acme\\Records\\Record'))->toBe($first);
+    expect($targets->hasTargetFor('acme'))->toBeTrue()
+        ->and($targets->forEntity('service_instance'))->toBe($first)
+        ->and($targets->forEntity('service'))->toBe($first)
+        ->and($targets->forModelType('Acme\\Service'))->toBe($first)
+        ->and($targets->forModelType('Other\\Service'))->toBe($second)
+        ->and($targets->forEntity('domain'))->toBeNull();
 });
 
 test('a registered target imports and rolls back its entity with the shared reference rules', function () {
@@ -161,16 +146,7 @@ test('an entity without a target is refused and a model type without one is not 
         ->toThrow(RuntimeException::class, 'Import rollback encountered an unsupported model type.');
 });
 
-test('core registers the legacy provisioning import target as a fallback', function () {
-    $targets = new ImportTargets;
-    LegacyModuleContributions::registerImportTargets($targets);
-
-    expect($targets->hasTargetFor('provisioning'))->toBeFalse()
-        ->and($targets->forEntity('service_instance')?->moduleId())->toBe('provisioning')
-        ->and($targets->forEntity('service')?->moduleId())->toBe('provisioning');
-});
-
-test('provisioning registers its own import target and the fallback steps aside', function () {
+test('provisioning registers its own import target', function () {
     skipWhenModuleOlderThan('provisioning', '1.1.6', 'native import target');
     installAndEnableModules(['provisioning']);
 

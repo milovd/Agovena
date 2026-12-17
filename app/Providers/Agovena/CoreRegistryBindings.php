@@ -15,7 +15,6 @@ use App\Agovena\Catalog\Pricing\ProductPriceResolverRegistry;
 use App\Agovena\Customer\CustomerAccountNav;
 use App\Agovena\Customer\CustomerAccountOverview;
 use App\Agovena\Imports\ImportTargets;
-use App\Agovena\Modules\Compatibility\LegacyModuleContributions;
 use App\Agovena\Recurring\SubscriptionResources;
 use App\Agovena\Webhooks\WebhookEventCatalog;
 use Illuminate\Contracts\Foundation\Application;
@@ -37,31 +36,11 @@ final class CoreRegistryBindings
         $this->app->singleton(ProductProviderRegistry::class);
         $this->app->singleton(ProductPriceResolverRegistry::class);
         $this->app->singleton(ProductCapabilityManager::class);
-        $this->app->singleton(ActiveServiceCounts::class, function (): ActiveServiceCounts {
-            $registry = new ActiveServiceCounts;
-            LegacyModuleContributions::registerActiveServiceCounts($registry);
-
-            return $registry;
-        });
-        $this->app->singleton(GettingStartedSteps::class, function (): GettingStartedSteps {
-            $registry = new GettingStartedSteps;
-            LegacyModuleContributions::registerGettingStartedSteps($registry);
-
-            return $registry;
-        });
-        $this->app->singleton(SubscriptionResources::class, function (): SubscriptionResources {
-            $registry = new SubscriptionResources;
-            LegacyModuleContributions::registerSubscriptionResources($registry);
-
-            return $registry;
-        });
-        $this->app->singleton(ImportTargets::class, function (): ImportTargets {
-            $registry = new ImportTargets;
-            LegacyModuleContributions::registerImportTargets($registry);
-
-            return $registry;
-        });
-        // Modules without a WebhookEventSource add no events; there is no legacy fallback to read.
+        // Modules register their own sources and targets; Core reads no Module tables itself.
+        $this->app->singleton(ActiveServiceCounts::class);
+        $this->app->singleton(GettingStartedSteps::class);
+        $this->app->singleton(SubscriptionResources::class);
+        $this->app->singleton(ImportTargets::class);
         $this->app->singleton(WebhookEventCatalog::class);
     }
 }
