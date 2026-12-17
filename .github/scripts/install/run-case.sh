@@ -22,6 +22,8 @@ OUT="${OUT:-$REPO/install-case}"
 CONTAINER="agovena-install-$OS"
 mkdir -p "$OUT"
 
+# Files copied into the system go to /var/tmp: Debian 13 mounts a tmpfs on /tmp at boot, which
+# hides files that docker cp writes there.
 # Throwaway credentials for this test system only.
 OWNER_PASSWORD="Ci-$(od -An -tx1 -N12 /dev/urandom | tr -d ' \n')!x"
 
@@ -80,7 +82,9 @@ start_container() {
   local init="/sbin/init" packages
   if [[ "$FAMILY" == "rhel" ]]; then
     init="/usr/sbin/init"
-    packages="RUN dnf -y install systemd sudo procps-ng findutils util-linux hostname && dnf clean all"
+    # pwconv: the image has no shadow entry for root, which a real server has; without it PAM
+    # refuses sudo for root.
+    packages="RUN dnf -y install systemd sudo procps-ng findutils util-linux hostname && dnf clean all && pwconv"
   else
     packages="RUN apt-get update && apt-get install -y --no-install-recommends systemd systemd-sysv dbus sudo procps && apt-get clean && rm -rf /var/lib/apt/lists/*"
   fi
@@ -125,9 +129,9 @@ prepare_host() {
 start_ps_sampler() {
   # Samples the process list during the installation; verify.sh checks no password shows up.
   if [[ "$TARGET" == "container" ]]; then
-    docker exec -d "$CONTAINER" bash -c 'while :; do ps -eo args >> /tmp/ps-samples.log; sleep 0.2; done'
+    docker exec -d "$CONTAINER" bash -c 'while :; do ps -eo args >> /var/tmp/ps-samples.log; sleep 0.2; done'
   else
-    sudo bash -c 'nohup bash -c "while :; do ps -eo args >> /tmp/ps-samples.log; sleep 0.2; done" > /dev/null 2>&1 &'
+    sudo bash -c 'nohup bash -c "while :; do ps -eo args >> /var/tmp/ps-samples.log; sleep 0.2; done" > /dev/null 2>&1 &'
   fi
 }
 
@@ -148,7 +152,7 @@ run_installer() {
   set_target_env
   in_target bash "$CI_ROOT/scripts/install/install.sh" "${args[@]}" 2>&1 | tee -a "$OUT/install-output.log"
   grep -q 'already installed' "$OUT/install-output.log" || { echo "second run did not detect the installed store" >&2; exit 1; }
-  copy_to_target "$OUT/install-output.log" /tmp/install-output.log
+  copy_to_target "$OUT/install-output.log" /var/tmp/install-output.log
 }
 
 run_manual() {
@@ -159,9 +163,9 @@ run_manual() {
     --sub 'https://github.com/milovd/Agovena/releases/latest/download' 'file:///ci/dist' \
     --sub "read -rsp 'Owner password: ' OWNER_PASSWORD && echo" 'OWNER_PASSWORD="$CI_OWNER_PASSWORD"' \
     > "$OUT/manual.sh"
-  copy_to_target "$OUT/manual.sh" /tmp/manual.sh
+  copy_to_target "$OUT/manual.sh" /var/tmp/manual.sh
   set_target_env "CI_OWNER_PASSWORD=$OWNER_PASSWORD"
-  in_target bash /tmp/manual.sh 2>&1 | tee "$OUT/manual-output.log"
+  in_target bash /var/tmp/manual.sh 2>&1 | tee "$OUT/manual-output.log"
 }
 
 verify() {
@@ -170,8 +174,8 @@ verify() {
   local db_password
   db_password="$(in_target sed -n 's/^DB_PASSWORD=//p' /var/www/agovena/.env | tr -d "'\"")"
   printf '%s\n%s\n' "$OWNER_PASSWORD" "$db_password" > "$OUT/secrets.txt"
-  copy_to_target "$OUT/secrets.txt" /tmp/secrets.txt
-  in_target bash "$CI_ROOT/.github/scripts/install/verify.sh" "$WEBSERVER" /tmp/secrets.txt 2>&1 | tee "$OUT/verify-output.log"
+  copy_to_target "$OUT/secrets.txt" /var/tmp/secrets.txt
+  in_target bash "$CI_ROOT/.github/scripts/install/verify.sh" "$WEBSERVER" /var/tmp/secrets.txt 2>&1 | tee "$OUT/verify-output.log"
 }
 
 diagnose() {

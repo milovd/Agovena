@@ -11,7 +11,9 @@ WEBSERVER="${1:?webserver}"
 SECRETS="${2:-}"
 DOMAIN="${DOMAIN:-store.example}"
 APP_DIR="${AGOVENA_APP_DIR:-/var/www/agovena}"
-PROBE="$(dirname -- "$(readlink -f -- "$0")")/app-probe.php"
+# The probe runs as the agovena user, which cannot read the checkout (for example /home/runner).
+PROBE=/var/tmp/agovena-app-probe.php
+install -m 0644 "$(dirname -- "$(readlink -f -- "$0")")/app-probe.php" "$PROBE"
 
 fail() {
   printf 'VERIFY FAILED: %s\n' "$*" >&2
@@ -99,14 +101,14 @@ if [[ -n "$SECRETS" && -f "$SECRETS" ]]; then
   while IFS= read -r secret; do
     [[ -n "$secret" ]] || continue
     checked=$((checked + 1))
-    for file in /var/log/agovena-install.log /tmp/ps-samples.log /tmp/install-output.log; do
+    for file in /var/log/agovena-install.log /var/tmp/ps-samples.log /var/tmp/install-output.log; do
       [[ -f "$file" ]] || continue
       if grep -qF -- "$secret" "$file"; then
         fail "a password appears in $file"
       fi
     done
   done < "$SECRETS"
-  ok "no password in the installer log, its output or $(wc -l < /tmp/ps-samples.log 2> /dev/null || echo 0) sampled process list lines ($checked secrets checked)"
+  ok "no password in the installer log, its output or $(wc -l < /var/tmp/ps-samples.log 2> /dev/null || echo 0) sampled process list lines ($checked secrets checked)"
 fi
 
 if [[ -f /var/log/agovena-install.log ]]; then

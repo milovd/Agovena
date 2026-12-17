@@ -925,8 +925,6 @@ download_release() {
 
   [[ "$archive_name" =~ ^agovena-([0-9]+\.[0-9]+\.[0-9]+)\.tar\.gz$ ]] || die "Unexpected archive name: $archive_name"
   RELEASE_VERSION="${BASH_REMATCH[1]}"
-  version_ge "$RELEASE_VERSION" "$MIN_CORE_VERSION" \
-    || die "Agovena $RELEASE_VERSION is older than $MIN_CORE_VERSION, the first release this installer supports. Follow the manual installation guide for older releases."
 
   grep -Eq "^[0-9a-f]{64}  ${archive_name//./\\.}\$" "$checksums" || die "checksum.txt has no checksum for $archive_name."
   grep -Eq "^[0-9a-f]{64}  ${sbom_name//./\\.}\$" "$checksums" || die "checksum.txt has no checksum for $sbom_name."
@@ -950,6 +948,9 @@ download_release() {
 
   run tar --no-same-owner -xzf "$WORK_DIR/$archive_name" -C "$WORK_DIR"
   [[ -f "$WORK_DIR/agovena-$RELEASE_VERSION/artisan" ]] || die "The archive does not contain agovena-$RELEASE_VERSION/artisan."
+  # The owner password goes to agovena:install through standard input (--password-file=-).
+  grep -q -- "--password-file" "$WORK_DIR/agovena-$RELEASE_VERSION/app/Console/Commands/Agovena/InstallCommand.php" 2> /dev/null \
+    || die "Agovena $RELEASE_VERSION cannot take the owner password safely from this installer; it needs Agovena $MIN_CORE_VERSION or newer. Follow the manual installation guide for older releases."
 }
 
 installed_version() {

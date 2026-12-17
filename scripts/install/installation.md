@@ -246,6 +246,8 @@ The presets are `physical`, `digital`, `downloadable`, `hosting`, `subscriptions
 
 You can also skip `agovena:install` here and finish in the browser: after step 7, open `http://store.example/install`. The web installer has seven steps: Getting started, Account, Store, Selling, Locale, Branding and Theme. An installed store refuses a second installation: `agovena:install` stops with `Agovena is already installed.` and `/install` returns a 404 page.
 
+`agovena:install` prints an `Admin:` address that ends in `/admin/login`; it redirects to `/login`, the sign-in page for the owner. To create an Owner account later, run `sudo -u agovena php artisan agovena:create-owner owner@example.com --name="Store owner"` on the server. It asks for the password. If a user with that email address exists, the command resets its name and password and replaces its roles with Owner, so run it only for a person you trust.
+
 ### 6. Configure PHP-FPM
 
 Agovena gets its own PHP-FPM pool that runs as the `agovena` user, with a 20 MB upload limit:
