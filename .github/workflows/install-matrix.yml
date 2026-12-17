@@ -1,0 +1,140 @@
+name: Install matrix
+
+# Proves the installer (scripts/install/install.sh) and every command of the manual installation
+# guide (scripts/install/installation.md, the source of agovena.com/docs/installation) on each
+# supported system, with Nginx and with Apache, from the release archive of this commit.
+#
+# Each case boots a systemd container of the system on a GitHub Ubuntu runner (real systemd,
+# real services, firewall rules in the container's own network namespace), installs Agovena and
+# runs .github/scripts/install/verify.sh: HTTP 200 on the storefront and /admin/login, no FAIL in
+# agovena:doctor, the running queue worker processes a job, the scheduler timer writes a heartbeat,
+# file ownership, and no password in the installer log or the sampled process list. The installer
+# runs twice per case to prove it is repeatable. Ubuntu 24.04 also runs on the runner VM itself.
+#
+# What this does not prove: SELinux (containers run without it, so the SELinux steps only run where
+# getenforce reports it on), a real Let's Encrypt certificate (needs public DNS; Certbot packages
+# are installed, the certificate request is not run), and boot after a real reboot.
+#
+# It takes about 15 minutes, so it does not run on every push. It runs on release branches (the
+# Release workflow refuses a tag whose commit has no green run of this workflow), by hand, every
+# week (package repositories of the systems change without a commit here) and, through
+# install-matrix-dev.yml, on dev pushes that change installation files.
+
+on:
+  workflow_dispatch:
+  workflow_call:
+  schedule:
+    - cron: "23 4 * * 1"
+  push:
+    branches: ["release/**"]
+
+concurrency:
+  group: install-matrix-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Unit tests of the installer helpers and the guide extractor
+        run: python3 -m unittest discover -s .github/scripts/tests -p 'test_install*.py' -v
+
+      - name: Checkout optional packages
+        uses: actions/checkout@v7
+        with:
+          repository: milovd/optional-packages
+          path: optional-packages
+          ref: main
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.3"
+          extensions: mbstring, intl, pdo_sqlite, sqlite3, bcmath, zip, openssl, curl, xml, ctype, fileinfo, tokenizer
+          coverage: none
+          tools: composer:v2
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Install dependencies
+        run: |
+          composer install --no-interaction --prefer-dist --no-progress
+          npm ci
+
+      - name: Build the release archive, SBOM and checksum.txt like the Release workflow
+        env:
+          COMPOSER_PROCESS_TIMEOUT: "600"
+        run: |
+          set -euo pipefail
+          bash scripts/build-release.sh dist
+          archive="$(basename "$(cat dist/latest-archive.txt)")"
+          sbom="${archive%.tar.gz}.sbom.cdx.json"
+          cp scripts/install/install.sh dist/install.sh
+          (cd dist && sha256sum "$archive" "$sbom" install.sh > checksum.txt)
+          cat dist/checksum.txt
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: install-dist
+          path: |
+            dist/agovena-*.tar.gz
+            dist/agovena-*.sbom.cdx.json
+            dist/install.sh
+            dist/checksum.txt
+          if-no-files-found: error
+          retention-days: 7
+
+  container:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-22.04, ubuntu-24.04, debian-12, debian-13, rocky-9, almalinux-9]
+        mode: [installer, manual]
+        webserver: [nginx, apache]
+    name: ${{ matrix.os }} ${{ matrix.mode }} ${{ matrix.webserver }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: install-dist
+          path: dist
+
+      - name: Install and verify
+        run: bash .github/scripts/install/run-case.sh container "${{ matrix.os }}" "${{ matrix.mode }}" "${{ matrix.webserver }}"
+
+  vm:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - mode: installer
+            webserver: nginx
+          - mode: manual
+            webserver: apache
+    name: ubuntu-24.04 VM ${{ matrix.mode }} ${{ matrix.webserver }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: install-dist
+          path: dist
+
+      - name: Install and verify on the runner VM
+        run: bash .github/scripts/install/run-case.sh host ubuntu-24.04 "${{ matrix.mode }}" "${{ matrix.webserver }}"

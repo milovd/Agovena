@@ -12,9 +12,9 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  # Nothing is built or published unless the tag equals config/agovena.php and every CI run for
-  # exactly the tagged commit is green (all jobs, including matrix jobs and shards). A CI run that is
-  # still going is waited for. Logic and tests: .github/scripts/release_gate.py and tests/.
+  # Nothing is built or published unless the tag equals config/agovena.php and every CI run and
+  # install-matrix run for exactly the tagged commit is green (all jobs, including matrix jobs and
+  # shards). A run that is still going is waited for. Logic and tests: .github/scripts/release_gate.py and tests/.
   gate:
     runs-on: ubuntu-24.04
     permissions:
@@ -34,6 +34,16 @@ jobs:
           sha="$(git rev-parse 'HEAD^{commit}')"
           echo "Checking ci.yml runs for ${sha}"
           python3 .github/scripts/release_gate.py ci --repo "${GITHUB_REPOSITORY}" --sha "${sha}" --workflow ci.yml --wait-minutes 90
+
+      # The installer and the manual installation guide must have passed on every supported system
+      # for this commit: install-matrix.yml runs on the release/** branch the tag points at.
+      - name: Install matrix is green for this exact commit
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          sha="$(git rev-parse 'HEAD^{commit}')"
+          python3 .github/scripts/release_gate.py ci --repo "${GITHUB_REPOSITORY}" --sha "${sha}" --workflow install-matrix.yml --wait-minutes 90
 
   publish:
     needs: gate
@@ -81,7 +91,8 @@ jobs:
           set -euo pipefail
           archive="$(basename "$(cat dist/latest-archive.txt)")"
           sbom="${archive%.tar.gz}.sbom.cdx.json"
-          (cd dist && sha256sum "$archive" "$sbom" > checksum.txt)
+          cp scripts/install/install.sh dist/install.sh
+          (cd dist && sha256sum "$archive" "$sbom" install.sh > checksum.txt)
           # Release notes live in the annotated tag message; the GitHub release is the canonical changelog.
           git fetch --force origin "refs/tags/${GITHUB_REF_NAME}:refs/tags/${GITHUB_REF_NAME}"
           if [ "$(git cat-file -t "${GITHUB_REF_NAME}")" != "tag" ]; then
@@ -100,7 +111,7 @@ jobs:
         run: |
           set -euo pipefail
           archive="$(cat dist/latest-archive.txt)"
-          gh release create "${GITHUB_REF_NAME}" "$archive" "${archive%.tar.gz}.sbom.cdx.json" dist/checksum.txt \
+          gh release create "${GITHUB_REF_NAME}" "$archive" "${archive%.tar.gz}.sbom.cdx.json" dist/install.sh dist/checksum.txt \
             --verify-tag \
             --title "${GITHUB_REF_NAME}" \
             --notes-file dist/release-notes.md

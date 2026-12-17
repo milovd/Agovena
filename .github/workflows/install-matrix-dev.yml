@@ -1,0 +1,33 @@
+name: Install matrix (dev)
+
+# Runs the install matrix on dev only when a push changes the installer, the manual guide, the
+# deployment templates or what they install. The release gate reads install-matrix.yml runs on
+# the release branch, not these.
+
+on:
+  push:
+    branches: [dev]
+    paths:
+      - "scripts/install/**"
+      - ".github/scripts/install/**"
+      - ".github/scripts/tests/test_install*.py"
+      - ".github/workflows/install-matrix*.yml"
+      - "deploy/**"
+      - "scripts/build-release.sh"
+      - "scripts/generate-sbom.php"
+      - "app/Agovena/Installation/**"
+      - "app/Console/Commands/Agovena/InstallCommand.php"
+      - "app/Console/Commands/Agovena/PackageInstallCommand.php"
+      - "app/Console/Commands/AgovenaDoctorCommand.php"
+      - ".env.example"
+
+concurrency:
+  group: install-matrix-dev
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  matrix:
+    uses: ./.github/workflows/install-matrix.yml

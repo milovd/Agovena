@@ -565,4 +565,4 @@ jobs:
         run: python3 -m unittest discover -s .github/scripts/tests -v
 
       - name: Shellcheck
-        run: shellcheck .github/scripts/upgrade/upgrade-test.sh
+        run: shellcheck -x .github/scripts/upgrade/upgrade-test.sh scripts/install/install.sh .github/scripts/install/*.sh
