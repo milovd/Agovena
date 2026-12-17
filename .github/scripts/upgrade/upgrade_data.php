@@ -11,8 +11,15 @@ declare(strict_types=1);
  *   php upgrade_data.php tokens <file>
  *                                 two API tokens of the seeded customer, one without expiry and one
  *                                 that expires in 30 days; their plain values go to <file> (mode 600)
+ *   php upgrade_data.php totp <file>
+ *                                 an account with TOTP and recovery codes made by this release's own
+ *                                 code; the secret and one recovery code go to <file> (mode 600)
+ *   php upgrade_data.php totp-check <file>
+ *                                 this release accepts that secret (code computed independently, RFC
+ *                                 6238) and the recovery code; changes no rows
  */
 
+use App\Agovena\Auth\TotpTwoFactor;
 use App\Models\Customer;
 use App\Models\Invoice;
 use App\Models\Order;
@@ -115,5 +122,55 @@ if ($mode === 'tokens') {
     exit(0);
 }
 
-fwrite(STDERR, "Usage: php upgrade_data.php seed|mutate|tokens <file>\n");
+if ($mode === 'totp' || $mode === 'totp-check') {
+    $file = $argv[2] ?? '';
+    if ($file === '') {
+        fwrite(STDERR, "Usage: php upgrade_data.php {$mode} <file>\n");
+        exit(2);
+    }
+    $totp = app(TotpTwoFactor::class);
+    $email = 'upgrade-totp@example.test';
+
+    if ($mode === 'totp') {
+        $user = User::query()->create(['name' => 'Upgrade TOTP', 'email' => $email, 'password' => Str::random(48)]);
+        Customer::query()->firstOrCreate(['email' => $email], ['user_id' => $user->id, 'name' => 'Upgrade TOTP']);
+        $secret = $totp->generateSecret();
+        $recovery = $totp->generateRecoveryCodes();
+        $totp->enable($user, $secret, $totp->hashRecoveryCodes($recovery));
+
+        touch($file);
+        chmod($file, 0600);
+        file_put_contents($file, json_encode(['secret' => $secret, 'recovery' => $recovery[3]]));
+        echo json_encode(['totp_user' => $user->id, 'secret_length' => strlen($secret), 'recovery_codes' => count($recovery)]), PHP_EOL;
+
+        exit(0);
+    }
+
+    $saved = json_decode((string) file_get_contents($file), true, flags: JSON_THROW_ON_ERROR);
+    $user = User::query()->where('email', $email)->firstOrFail();
+    $secret = (string) $user->two_factor_secret;
+
+    // RFC 6238 (HMAC-SHA1, 30 s, 6 digits), independent of the TOTP library under test.
+    $bits = '';
+    foreach (str_split($saved['secret']) as $character) {
+        $bits .= str_pad(decbin((int) strpos('ABCDEFGHIJKLMNOPQRSTUVWXYZ234567', $character)), 5, '0', STR_PAD_LEFT);
+    }
+    $key = implode('', array_map(static fn (string $byte): string => chr((int) bindec($byte)), str_split(substr($bits, 0, intdiv(strlen($bits), 8) * 8), 8)));
+    $hash = hash_hmac('sha1', pack('N2', 0, intdiv(time(), 30)), $key, true);
+    $offset = ord($hash[19]) & 0x0F;
+    $code = str_pad((string) ((((ord($hash[$offset]) & 0x7F) << 24) | (ord($hash[$offset + 1]) << 16) | (ord($hash[$offset + 2]) << 8) | ord($hash[$offset + 3])) % 1_000_000), 6, '0', STR_PAD_LEFT);
+
+    $checks = [
+        'secret_unchanged' => hash_equals($saved['secret'], $secret),
+        'enabled' => $user->hasTwoFactorEnabled(),
+        'code_accepted' => $totp->verify($secret, $code),
+        'recovery_code_accepted' => $totp->consumeRecoveryCode($user->two_factor_recovery_codes, $saved['recovery']) !== null,
+        'wrong_recovery_code_refused' => $totp->consumeRecoveryCode($user->two_factor_recovery_codes, 'XXXX-XXXX') === null,
+    ];
+    echo json_encode(['secret_length' => strlen($secret)] + $checks), PHP_EOL;
+
+    exit(in_array(false, $checks, true) ? 1 : 0);
+}
+
+fwrite(STDERR, "Usage: php upgrade_data.php seed|mutate|tokens|totp|totp-check <file>\n");
 exit(2);
