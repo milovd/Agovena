@@ -6,6 +6,8 @@ use App\Agovena\Auth\PasswordPolicy;
 use App\Agovena\Database\SqliteConnection;
 use App\Agovena\Security\ContentSecurityPolicy;
 use App\Agovena\Security\TrustedProxyList;
+use App\Agovena\Theme\LivewireScripts;
+use App\Agovena\Theme\LivewireScriptsHook;
 use App\Agovena\Theme\ViteTags;
 use App\Http\Middleware\EnforceAbusePolicy;
 use App\Http\Middleware\EnforceStorefrontMaintenance;
@@ -32,6 +34,9 @@ class AppServiceProvider extends ServiceProvider
     {
         Sanctum::usePersonalAccessTokenModel(PersonalAccessToken::class);
         $this->app->scoped(ContentSecurityPolicy::class);
+        $this->app->scoped(LivewireScripts::class);
+        // Before Livewire boots: it wires component hooks once, in its own boot().
+        Livewire::componentHook(LivewireScriptsHook::class);
 
         // SQLite transactions in the configured transaction_mode on PHP 8.3 as well (see SqliteConnection).
         Connection::resolverFor('sqlite', static fn ($connection, string $database, string $prefix, array $config): SqliteConnection => new SqliteConnection($connection, $database, $prefix, $config));
@@ -43,6 +48,11 @@ class AppServiceProvider extends ServiceProvider
 
         // `<script @cspNonce>`: the script nonce of the response, for Themes, Modules and Extensions.
         Blade::directive('cspNonce', static fn (): string => '<?php echo \\'.ContentSecurityPolicy::class.'::nonceAttribute(); ?>');
+
+        // Livewire's script (with Alpine) only on pages that need it, else the Alpine bundle (see LivewireScripts).
+        Blade::directive('livewireScriptsWhenNeeded', static fn (): string => '<?php echo app(\\'.LivewireScripts::class.'::class)->render(); ?>');
+        Blade::directive('withoutLivewireScripts', static fn (): string => '<?php app(\\'.LivewireScripts::class.'::class)->markStatic($__livewire ?? null); ?>');
+        Blade::directive('requireLivewireScripts', static fn (): string => '<?php app(\\'.LivewireScripts::class.'::class)->require(); ?>');
 
         // After the environment and config are loaded, so TRUSTED_PROXIES in .env or a cached config counts.
         TrustedProxyList::apply();

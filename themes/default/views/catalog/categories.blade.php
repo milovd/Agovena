@@ -1,3 +1,5 @@
+{{-- Needs no Livewire script: no wire: directives and no $wire from JS. Remove this line when that changes (see docs: Livewire on demand). --}}
+@withoutLivewireScripts
 <article class="store-catalog">
     <header class="store-catalog__header">
         <h1 class="store-title">{{ __('storefront.categories.title') }}</h1>

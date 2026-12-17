@@ -8,8 +8,9 @@ use Illuminate\Support\Facades\File;
 it('uses Livewire’s CSP-safe Alpine bundle', function (): void {
     expect(Config::get('livewire.csp_safe'))->toBeTrue();
 
-    $page = $this->get('/');
-    preg_match('/<script src="([^"]+\/livewire\.js[^"]*)"/', $page->getContent(), $matches);
+    // A page with an interactive component: pages without one load only the Alpine bundle.
+    $page = $this->get('/login');
+    preg_match('/<script src="([^"]+\/livewire(?:\.min)?\.js[^"]*)"/', $page->getContent(), $matches);
 
     expect($matches[1] ?? null)->not->toBeNull();
 

@@ -18,6 +18,16 @@
         "vite": "^8.4.2"
     },
     "dependencies": {
+        "@alpinejs/anchor": "3.17.6",
+        "@alpinejs/collapse": "3.17.6",
+        "@alpinejs/csp": "3.17.6",
+        "@alpinejs/focus": "3.17.6",
+        "@alpinejs/intersect": "3.17.6",
+        "@alpinejs/mask": "3.17.6",
+        "@alpinejs/morph": "3.17.6",
+        "@alpinejs/persist": "3.17.6",
+        "@alpinejs/resize": "3.17.6",
+        "@alpinejs/sort": "3.17.6",
         "@codemirror/commands": "^6.11.2",
         "@codemirror/language": "^6.13.1",
         "@codemirror/state": "^6.7.6",

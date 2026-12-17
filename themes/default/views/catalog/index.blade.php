@@ -1,3 +1,5 @@
+{{-- Needs no Livewire script: no wire: directives and no $wire from JS. Remove this line when that changes (see docs: Livewire on demand). --}}
+@withoutLivewireScripts
 @php
     $showExcerpt = ($themeConfig?->bool('catalog.show_excerpt', false) ?? false);
     $catalogImages = collect($products->all())

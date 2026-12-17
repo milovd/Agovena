@@ -125,6 +125,7 @@
     </main>
     @include('theme::partials.footer', ['themeConfig' => $config])
     @include('theme::partials.cookie-consent')
-    @livewireScripts
+    {{-- Livewire with its Alpine where a component needs it, else only the Alpine bundle (theme.json capability livewire-on-demand). --}}
+    @livewireScriptsWhenNeeded
 </body>
 </html>

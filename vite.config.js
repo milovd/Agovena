@@ -46,6 +46,7 @@ export default defineConfig({
                 'resources/css/installer.css',
                 ...themeEntries(),
                 'resources/js/admin.js',
+                'resources/js/alpine.js',
                 'resources/js/installer.js',
                 'resources/js/storefront.js',
             ],

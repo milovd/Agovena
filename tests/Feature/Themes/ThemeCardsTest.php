@@ -14,7 +14,7 @@ test('themes index renders real theme details in cards with an icon when the pre
     expect($html)->toContain('class="c-theme-card c-theme-card--active"')
         ->toContain('class="c-theme-grid"')
         ->toContain('Official Agovena Theme for the storefront and Admin.')
-        ->toContain('1.3.0')
+        ->toContain('1.4.0')
         ->toContain(__('admin.appearance.themes.active'))
         ->toContain('class="c-theme-card__preview"')
         ->not->toContain('ag-table-wrap', '<table', 'src="'.route('admin.appearance.themes.preview', ['id' => 'default']).'"');
