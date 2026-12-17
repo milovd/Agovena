@@ -7,6 +7,8 @@ use App\Agovena\Theme\Theme;
 use App\Agovena\Theme\ThemeManager;
 use App\Models\Category;
 use App\Models\Product;
+use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Vite;
 use Illuminate\Testing\TestResponse;
 use Livewire\Features\SupportAutoInjectedAssets\SupportAutoInjectedAssets;
 use Livewire\Livewire;
@@ -34,7 +36,7 @@ function livewireScriptOn(TestResponse $response): bool
 
 function alpineBundleOn(TestResponse $response): bool
 {
-    return preg_match('#<script type="module" src="[^"]*/build/assets/alpine-[^"]+\.js"#', (string) $response->getContent()) === 1;
+    return preg_match('#<script type="module" src="[^"]*/'.preg_quote(LivewireScripts::ALPINE_ENTRY, '#').'"#', (string) $response->getContent()) === 1;
 }
 
 /** Replace the active Theme by a copy of it without the livewire-on-demand capability. */
@@ -59,8 +61,17 @@ function activateThemeWithoutLivewireOnDemand(): void
 }
 
 beforeEach(function (): void {
-    // The suite renders without Vite tags; these tests read the script tags themselves.
+    // The suite renders without Vite tags; these tests read the script tags themselves. A hot file
+    // stands in for the build, so the tests also run where assets were not built (MariaDB job).
     $this->withVite();
+    $hot = storage_path('framework/testing/livewire-on-demand.hot');
+    File::ensureDirectoryExists(dirname($hot));
+    File::put($hot, 'http://vite.test');
+    Vite::useHotFile($hot);
+});
+
+afterEach(function (): void {
+    File::delete(storage_path('framework/testing/livewire-on-demand.hot'));
 });
 
 test('the Default Theme opts in to loading Livewire on demand', function (): void {
@@ -75,7 +86,7 @@ test('pages whose components need no script load only the Alpine bundle, with th
 
     expect(livewireScriptOn($response))->toBeFalse($page)
         ->and(alpineBundleOn($response))->toBeTrue($page)
-        ->and((string) $response->getContent())->toMatch('#<script type="module" src="[^"]*alpine-[^"]+\.js" nonce="[^"]+"#');
+        ->and((string) $response->getContent())->toMatch('#<script type="module" src="[^"]*/resources/js/alpine\.js" nonce="[^"]+"#');
 })->with(['/', 'category', '/categories', '/cookies']);
 
 test('a page without any Livewire component loads only the Alpine bundle', function (): void {
