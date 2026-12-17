@@ -159,7 +159,7 @@ return [
         'attachments_not_imported' => 'Ticket attachments are not imported.',
         'draft_invoice_skipped' => 'Draft invoices were never issued and are not imported.',
         'service_module_unavailable' => 'Services need the Provisioning Module; enable it and import again.',
-        'service_unmanaged' => 'The service keeps its reference to the server at the provider, but this store does not manage that server until you take it over.',
+        'service_unmanaged' => 'The service keeps its reference to the server at the provider. This store does not manage imported servers yet; they keep running where they are.',
         'staff_account' => 'This account is staff at the source: it is imported as a customer only, without its password.',
     ],
 

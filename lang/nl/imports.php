@@ -159,7 +159,7 @@ return [
         'attachments_not_imported' => 'Bijlagen van tickets worden niet geïmporteerd.',
         'draft_invoice_skipped' => 'Conceptfacturen zijn nooit uitgegeven en worden niet geïmporteerd.',
         'service_module_unavailable' => 'Services hebben de Provisioning-Module nodig; schakel die in en importeer opnieuw.',
-        'service_unmanaged' => 'De service houdt zijn verwijzing naar de server bij de provider, maar deze winkel beheert die server pas als je hem overneemt.',
+        'service_unmanaged' => 'De service houdt zijn verwijzing naar de server bij de provider. Deze winkel beheert geïmporteerde servers nog niet; ze blijven draaien waar ze staan.',
         'staff_account' => 'Dit account is staff in de bron: het wordt alleen als klant geïmporteerd, zonder wachtwoord.',
     ],
 
