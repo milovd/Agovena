@@ -84,6 +84,35 @@ it('queues failed deliveries for a controlled retry', function (): void {
     Queue::assertPushed(DeliverWebhook::class, fn (DeliverWebhook $job): bool => $job->deliveryId === $delivery->id);
 });
 
+it('offers Retry for a dead letter delivery, the status a delivery gets after its last attempt', function (): void {
+    Queue::fake();
+    $this->actingAs($this->createStaff());
+    $endpoint = WebhookEndpoint::query()->create([
+        'name' => 'Orders',
+        'url' => 'https://example.com/orders',
+        'secret' => 'dead-letter-test-secret',
+        'events' => ['order.created'],
+        'active' => true,
+    ]);
+    $delivery = WebhookDelivery::query()->create([
+        'delivery_id' => 'delivery-dead-letter',
+        'webhook_endpoint_id' => $endpoint->id,
+        'event_type' => 'order.created',
+        'payload' => ['type' => 'order.created'],
+        'status' => 'dead_letter',
+        'attempt_count' => 5,
+        'failure_code' => 'retry_exhausted',
+    ]);
+
+    Livewire::test(Index::class)
+        ->assertSeeHtml('wire:click="retryDelivery('.$delivery->id.')"')
+        ->call('retryDelivery', $delivery->id)
+        ->assertHasNoErrors();
+
+    expect($delivery->fresh()->status)->toBe('queued');
+    Queue::assertPushed(DeliverWebhook::class, fn (DeliverWebhook $job): bool => $job->deliveryId === $delivery->id);
+});
+
 it('paginates endpoint and delivery histories independently instead of silently truncating them', function (): void {
     $viewer = $this->createStaff([], ['webhooks.view']);
     $firstEndpointId = $lastEndpointId = $firstDeliveryId = $lastDeliveryId = null;

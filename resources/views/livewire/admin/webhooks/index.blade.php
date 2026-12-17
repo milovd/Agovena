@@ -230,7 +230,7 @@
                                 <td data-label="{{ __('admin.webhooks.attempts') }}">{{ $delivery->attempt_count }}</td>
                                 @can('webhooks.manage')
                                 <td class="ag-table__actions" data-label="{{ __('common.actions') }}">
-                                    @if (in_array($delivery->status, ['failed', 'retrying'], true))
+                                    @if (in_array($delivery->status, ['dead_letter', 'failed', 'retrying'], true))
                                         <button type="button" class="ag-icon-btn" wire:click="retryDelivery({{ $delivery->id }})" title="{{ __('admin.webhooks.retry') }}" aria-label="{{ __('admin.webhooks.retry') }}: {{ $delivery->delivery_id }}">
                                             <x-ag.icon name="rotate-ccw" :size="16" />
                                             <span class="ag-table__action-label">{{ __('admin.webhooks.retry') }}</span>
