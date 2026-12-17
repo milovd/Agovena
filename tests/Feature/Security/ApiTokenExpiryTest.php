@@ -145,7 +145,7 @@ test('the upgrade gives tokens without an expiry the default term instead of rev
     $user = User::factory()->create();
     $open = $user->createToken('Open ended', ['account.read'])->accessToken;
     $dated = $user->createToken('Dated', ['account.read'], now()->addDays(5))->accessToken;
-    DB::table('personal_access_tokens')->whereKey($open->id)->update(['expires_at' => null]);
+    DB::table('personal_access_tokens')->where('id', $open->id)->update(['expires_at' => null]);
 
     $migration->up();
 
@@ -158,7 +158,7 @@ test('the upgrade leaves tokens without expiry alone when the maximum is switche
     config(['agovena.security.api_tokens.max_days' => 0]);
     $migration = require database_path('migrations/2026_12_17_000000_give_api_tokens_without_expiry_a_date.php');
     $open = User::factory()->create()->createToken('Open ended', ['account.read'])->accessToken;
-    DB::table('personal_access_tokens')->whereKey($open->id)->update(['expires_at' => null]);
+    DB::table('personal_access_tokens')->where('id', $open->id)->update(['expires_at' => null]);
 
     $migration->up();
 
