@@ -189,6 +189,7 @@ final class PackageStateRestorer
         $query = DB::table($table)->where($column, $agovenaId);
         if ($previous === null) {
             $query->delete();
+            $this->forgetEnabled($kind);
 
             return;
         }
@@ -199,6 +200,17 @@ final class PackageStateRestorer
             unset($values['id']);
         }
         DB::table($table)->updateOrInsert($identity, $values);
+        $this->forgetEnabled($kind);
+    }
+
+    /** Query builder writes skip the model events that drop the remembered enabled ids. */
+    private function forgetEnabled(PackageKind $kind): void
+    {
+        if ($kind === PackageKind::Module) {
+            $this->modules->forgetEnabled();
+        } else {
+            $this->extensions->forgetEnabled();
+        }
     }
 
     public function refreshManagers(): void

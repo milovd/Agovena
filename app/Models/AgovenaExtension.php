@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Agovena\Extensions\ExtensionManager;
+use App\Support\RequestMemo;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
@@ -32,6 +34,15 @@ use Illuminate\Support\Carbon;
 class AgovenaExtension extends Model
 {
     protected $table = 'agovena_extensions';
+
+    /** The enabled ids are remembered per request (ExtensionManager); a write shows on the next read. */
+    protected static function booted(): void
+    {
+        $forget = static fn () => app(RequestMemo::class)->forget(ExtensionManager::ENABLED_MEMO_KEY);
+
+        static::saved($forget);
+        static::deleted($forget);
+    }
 
     protected function casts(): array
     {

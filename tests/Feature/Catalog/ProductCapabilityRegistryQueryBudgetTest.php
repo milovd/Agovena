@@ -66,7 +66,19 @@ test('enabling a Module is visible to the next availability check', function ():
     $registry = qaRegistry();
     expect($registry->availableKeys())->toBe(['core_cap']);
 
+    AgovenaModule::query()->where('module_id', 'qa-two')->firstOrFail()->update(['enabled' => true]);
+
+    expect($registry->availableKeys())->toBe(['core_cap', 'cap_qa-two']);
+});
+
+test('a Module enabled behind the request\'s back is visible from the next request or job', function (): void {
+    qaModuleRow('qa-two', false);
+    $registry = qaRegistry();
+    expect($registry->availableKeys())->toBe(['core_cap']);
+
+    // A query builder write skips model events, like a write from another process.
     AgovenaModule::query()->where('module_id', 'qa-two')->update(['enabled' => true]);
+    app()->forgetScopedInstances();
 
     expect($registry->availableKeys())->toBe(['core_cap', 'cap_qa-two']);
 });

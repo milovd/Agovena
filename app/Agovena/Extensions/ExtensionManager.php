@@ -18,6 +18,7 @@ use App\Agovena\Payments\PaymentGatewayRegistry;
 use App\Agovena\Provisioning\ProvisionerRegistry;
 use App\Agovena\Shipping\ShippingCarrierRegistry;
 use App\Models\AgovenaExtension;
+use App\Support\RequestMemo;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Schema;
@@ -26,6 +27,9 @@ use RuntimeException;
 
 final class ExtensionManager
 {
+    /** RequestMemo key of the enabled Extension ids: read once per request or job, dropped on every write. */
+    public const ENABLED_MEMO_KEY = 'agovena.extensions.enabled';
+
     /** @var list<string> */
     /** @var array<string, ExtensionManifest>|null */
     private ?array $discovered = null;
@@ -59,6 +63,16 @@ final class ExtensionManager
         $this->discovered = null;
         $this->booted = [];
         $this->contexts = [];
+        $this->forgetEnabled();
+    }
+
+    /**
+     * Drop the enabled ids this request remembers. Model saves and deletes do this on their own;
+     * query builder writes to agovena_extensions must call it.
+     */
+    public function forgetEnabled(): void
+    {
+        $this->app->make(RequestMemo::class)->forget(self::ENABLED_MEMO_KEY);
     }
 
     /**
@@ -76,18 +90,11 @@ final class ExtensionManager
 
     public function isEnabled(string $extensionId): bool
     {
-        if (! $this->extensionsTableReady()) {
-            return false;
-        }
-
-        return AgovenaExtension::query()
-            ->where('extension_id', $extensionId)
-            ->where('enabled', true)
-            ->exists();
+        return in_array($extensionId, $this->enabledIds(), true);
     }
 
     /**
-     * Ids of every enabled Extension in one query, for callers that check many Extensions per request.
+     * Ids of every enabled Extension, read once per request or queue job.
      *
      * @return list<string>
      */
@@ -97,10 +104,12 @@ final class ExtensionManager
             return [];
         }
 
-        /** @var list<string> $ids extension_id is a non-null string column and pluck() returns a sequential list. */
-        $ids = AgovenaExtension::query()->where('enabled', true)->orderBy('extension_id')->pluck('extension_id')->all();
+        return $this->app->make(RequestMemo::class)->remember(self::ENABLED_MEMO_KEY, function (): array {
+            /** @var list<string> $ids extension_id is a non-null string column and pluck() returns a sequential list. */
+            $ids = AgovenaExtension::query()->where('enabled', true)->orderBy('extension_id')->pluck('extension_id')->all();
 
-        return $ids;
+            return $ids;
+        });
     }
 
     public function isInstalled(string $extensionId): bool
@@ -138,8 +147,8 @@ final class ExtensionManager
         // Discovery also registers each package's autoloading, which code and static analysis
         // rely on even when the package is disabled; keep it before the enabled check.
         $manifests = $this->discover();
-        // One read for the whole pass: this runs on every request. Dependency checks below stay live.
-        $enabled = array_flip(AgovenaExtension::query()->where('enabled', true)->pluck('extension_id')->all());
+        // One read for the whole pass, shared with the rest of the request.
+        $enabled = array_flip($this->enabledIds());
 
         foreach ($manifests as $manifest) {
             if (! isset($enabled[$manifest->id]) || ! $this->canUseManifest($manifest)) {
@@ -233,6 +242,7 @@ final class ExtensionManager
                 'disabled_at' => $disabledAt,
                 'updated_at' => $disabledAt,
             ]);
+        $this->forgetEnabled();
 
         $this->rebuildRuntime();
 
@@ -271,6 +281,7 @@ final class ExtensionManager
                 'disabled_at' => $disabledAt,
                 'updated_at' => $disabledAt,
             ]);
+        $this->forgetEnabled();
 
         $this->rebuildRuntime();
     }
@@ -588,6 +599,7 @@ final class ExtensionManager
                 'disabled_at' => $now,
                 'updated_at' => $now,
             ]);
+        $this->forgetEnabled();
     }
 
     private function requireManifest(string $extensionId): ExtensionManifest

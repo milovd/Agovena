@@ -17,6 +17,7 @@ use App\Agovena\Packages\PackageCompatibility;
 use App\Agovena\Packages\PackageMigrationRunner;
 use App\Agovena\Packages\PackageStates;
 use App\Models\AgovenaModule;
+use App\Support\RequestMemo;
 use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Support\Facades\DB;
@@ -27,6 +28,9 @@ use RuntimeException;
 
 final class ModuleManager
 {
+    /** RequestMemo key of the enabled Module ids: read once per request or job, dropped on every write. */
+    public const ENABLED_MEMO_KEY = 'agovena.modules.enabled';
+
     /** @var array<string, ModuleManifest>|null */
     private ?array $discovered = null;
 
@@ -51,6 +55,16 @@ final class ModuleManager
     {
         $this->discovered = null;
         $this->booted = [];
+        $this->forgetEnabled();
+    }
+
+    /**
+     * Drop the enabled ids this request remembers. Model saves and deletes do this on their own;
+     * query builder writes to agovena_modules must call it.
+     */
+    public function forgetEnabled(): void
+    {
+        $this->app->make(RequestMemo::class)->forget(self::ENABLED_MEMO_KEY);
     }
 
     /**
@@ -68,18 +82,11 @@ final class ModuleManager
 
     public function isEnabled(string $moduleId): bool
     {
-        if (! $this->modulesTableReady()) {
-            return false;
-        }
-
-        return AgovenaModule::query()
-            ->where('module_id', $moduleId)
-            ->where('enabled', true)
-            ->exists();
+        return in_array($moduleId, $this->enabledIds(), true);
     }
 
     /**
-     * Ids of every enabled Module in one query, for callers that check many Modules per request.
+     * Ids of every enabled Module, read once per request or queue job.
      *
      * @return list<string>
      */
@@ -89,10 +96,12 @@ final class ModuleManager
             return [];
         }
 
-        /** @var list<string> $ids module_id is a non-null string column and pluck() returns a sequential list. */
-        $ids = AgovenaModule::query()->where('enabled', true)->orderBy('module_id')->pluck('module_id')->all();
+        return $this->app->make(RequestMemo::class)->remember(self::ENABLED_MEMO_KEY, function (): array {
+            /** @var list<string> $ids module_id is a non-null string column and pluck() returns a sequential list. */
+            $ids = AgovenaModule::query()->where('enabled', true)->orderBy('module_id')->pluck('module_id')->all();
 
-        return $ids;
+            return $ids;
+        });
     }
 
     public function isInstalled(string $moduleId): bool
@@ -133,8 +142,8 @@ final class ModuleManager
         // Discovery also registers each package's autoloading, which code and static analysis
         // rely on even when the package is disabled; keep it before the enabled check.
         $manifests = $this->discover();
-        // One read for the whole pass: this runs on every request. Dependency checks below stay live.
-        $enabled = array_flip(AgovenaModule::query()->where('enabled', true)->pluck('module_id')->all());
+        // One read for the whole pass, shared with the rest of the request.
+        $enabled = array_flip($this->enabledIds());
 
         foreach ($manifests as $manifest) {
             if (! isset($enabled[$manifest->id])) {
@@ -216,19 +225,25 @@ final class ModuleManager
         $moduleIds = $this->dependentModuleIds($moduleId);
         $disabledAt = now();
 
-        DB::transaction(function () use ($moduleIds, $disabledAt): void {
-            AgovenaModule::query()
-                ->whereIn('module_id', $moduleIds)
-                ->where('enabled', true)
-                ->update([
-                    'enabled' => false,
-                    'disabled_at' => $disabledAt,
-                    'updated_at' => $disabledAt,
-                ]);
+        // Also after a rollback: reads inside the transaction may have remembered rows that never landed.
+        try {
+            DB::transaction(function () use ($moduleIds, $disabledAt): void {
+                AgovenaModule::query()
+                    ->whereIn('module_id', $moduleIds)
+                    ->where('enabled', true)
+                    ->update([
+                        'enabled' => false,
+                        'disabled_at' => $disabledAt,
+                        'updated_at' => $disabledAt,
+                    ]);
+                $this->forgetEnabled();
 
-            $this->app->make(ExtensionManager::class)
-                ->disableForModules($moduleIds, $disabledAt);
-        });
+                $this->app->make(ExtensionManager::class)
+                    ->disableForModules($moduleIds, $disabledAt);
+            });
+        } finally {
+            $this->forgetEnabled();
+        }
 
         return $row->fresh() ?? $row;
     }
@@ -425,6 +440,7 @@ final class ModuleManager
                 'disabled_at' => $now,
                 'updated_at' => $now,
             ]);
+        $this->forgetEnabled();
     }
 
     private function requireManifest(string $moduleId): ModuleManifest
