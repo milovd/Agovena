@@ -165,5 +165,7 @@ return [
         'frontend_assets' => 'Vooraf gebouwde frontend-assets',
         'private_disk' => 'Privé-opslag wordt niet publiek geserveerd',
         'storage_persistent' => 'Opslagpad lijkt persistent',
+        'package_integrity' => 'Package-bestanden komen overeen met hun package-lock',
+        'package_ref' => 'Packages komen van een release-tag',
     ],
 ];

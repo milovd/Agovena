@@ -9,8 +9,13 @@ use App\Agovena\Installation\InstallationRequirements;
 use App\Agovena\Installation\InstallationState;
 use App\Agovena\Installation\RequirementCheck;
 use App\Agovena\Operations\SchedulerHealth;
+use App\Agovena\Packages\Integrity\PackageIntegrity;
+use App\Agovena\Packages\Integrity\PackageIntegrityState;
+use App\Agovena\Packages\MonorepoDefaultRef;
 use App\Agovena\Theme\ThemeManager;
 use App\Agovena\Theme\ThemeViews;
+use App\Enums\PackageLockBasis;
+use App\Enums\PackageSourceType;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -144,6 +149,91 @@ final class AgovenaDoctorCommand extends Command
             ),
             ...$this->runtimeHealthChecks($env),
             $this->themeViewsCheck(),
+            ...$this->packageChecks(),
+        ];
+    }
+
+    /**
+     * The installed packages against their package lock, and whether packages come from a release
+     * tag. Both only warn: the files keep running, the operator decides what to do.
+     *
+     * @return list<RequirementCheck>
+     */
+    private function packageChecks(): array
+    {
+        try {
+            if (! Schema::hasTable('agovena_packages') || ! Schema::hasColumn('agovena_packages', 'tree_sha256')) {
+                return [];
+            }
+        } catch (\Throwable) {
+            return [];
+        }
+
+        $reports = app(PackageIntegrity::class)->inspectAll();
+        $byState = [];
+        $unverifiedOrigin = [];
+        $officialUploads = [];
+        $branchPackages = [];
+        $official = array_keys((array) config('agovena.packages.monorepo.packages', []));
+        foreach ($reports as $report) {
+            $byState[$report->state->value][] = $report->package->agovena_id;
+            $basis = $report->package->lock_basis;
+            if ($basis === PackageLockBasis::Branch) {
+                $branchPackages[] = $report->package->agovena_id;
+            }
+            if ($report->package->source_type === PackageSourceType::Zip && in_array($report->package->agovena_id, $official, true)) {
+                $officialUploads[] = $report->package->agovena_id;
+            } elseif ($basis !== null && ! $basis->verifiesOrigin()) {
+                $unverifiedOrigin[] = $report->package->agovena_id.' ('.$basis->value.')';
+            }
+        }
+
+        $problems = [];
+        foreach ([
+            PackageIntegrityState::Modified->value => 'files changed after install: %s (run php artisan agovena:packages:verify)',
+            PackageIntegrityState::Missing->value => 'files missing: %s',
+            PackageIntegrityState::Unlocked->value => 'no lock yet: %s (run php artisan agovena:upgrade)',
+        ] as $state => $text) {
+            if (($byState[$state] ?? []) !== []) {
+                $problems[] = sprintf($text, implode(', ', $byState[$state]));
+            }
+        }
+        if ($officialUploads !== []) {
+            $problems[] = 'uploaded ZIP with the id of an official package, not checked against its release: '.implode(', ', $officialUploads);
+        }
+        $verified = count($byState[PackageIntegrityState::Verified->value] ?? []);
+        $detail = $problems !== []
+            ? implode('; ', $problems)
+            : $verified.' package(s) match their lock';
+        if ($unverifiedOrigin !== []) {
+            $detail .= '; origin not checked against a release: '.implode(', ', $unverifiedOrigin);
+        }
+
+        $defaultRef = app(MonorepoDefaultRef::class);
+        $current = $defaultRef->current();
+        $refProblems = [];
+        if ($defaultRef->currentIsMoving()) {
+            $refProblems[] = sprintf('new packages install from %s, a branch whose files can change; set AGOVENA_PACKAGES_MONOREPO_REF=v%s on a production store', $current, (string) config('agovena.version'));
+        }
+        if ($branchPackages !== []) {
+            $refProblems[] = 'installed from a branch: '.implode(', ', $branchPackages).' (move them with php artisan agovena:packages:ref)';
+        }
+
+        return [
+            new RequirementCheck(
+                id: 'package_integrity',
+                label: 'installer.checks.package_integrity',
+                passed: $problems === [],
+                required: false,
+                detail: $detail,
+            ),
+            new RequirementCheck(
+                id: 'package_ref',
+                label: 'installer.checks.package_ref',
+                passed: $refProblems === [],
+                required: false,
+                detail: $refProblems !== [] ? implode('; ', $refProblems) : $current.' (release tag)',
+            ),
         ];
     }
 

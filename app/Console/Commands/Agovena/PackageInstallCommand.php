@@ -69,6 +69,13 @@ final class PackageInstallCommand extends Command
 
         $ref = $defaultRef->current();
         $this->line(sprintf('Package repository ref: %s', $ref));
+        if ($defaultRef->currentIsMoving()) {
+            $this->warn(sprintf(
+                '%s is a branch: its files can change between two installs. Use it for development only; a production store sets AGOVENA_PACKAGES_MONOREPO_REF=v%s.',
+                $ref,
+                (string) config('agovena.version'),
+            ));
+        }
 
         $failed = 0;
         foreach ($kinds as $id => $kind) {

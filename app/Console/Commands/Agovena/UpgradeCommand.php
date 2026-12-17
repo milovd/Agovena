@@ -7,11 +7,14 @@ namespace App\Console\Commands\Agovena;
 use App\Agovena\Extensions\ExtensionManager;
 use App\Agovena\Installation\ApplicationSchemaStatus;
 use App\Agovena\Modules\ModuleManager;
+use App\Agovena\Packages\Integrity\PackageIntegrity;
+use App\Agovena\Packages\Integrity\PackageIntegrityState;
 use App\Agovena\Packages\MonorepoDefaultRef;
 use App\Agovena\Packages\MonorepoRemoteCatalog;
 use App\Agovena\Packages\PackageCompatibility;
 use App\Agovena\Packages\PackageInstaller;
 use App\Enums\PackageKind;
+use App\Enums\PackageLockBasis;
 use App\Enums\PackageSourceType;
 use App\Models\AgovenaPackage;
 use Illuminate\Console\Attributes\Description;
@@ -31,6 +34,7 @@ final class UpgradeCommand extends Command
         MonorepoRemoteCatalog $monorepo,
         PackageCompatibility $compatibility,
         MonorepoDefaultRef $defaultRef,
+        PackageIntegrity $integrity,
     ): int {
         $packages->recover();
         $pending = $schema->pending();
@@ -50,9 +54,11 @@ final class UpgradeCommand extends Command
             return self::FAILURE;
         }
 
+        $changedPackages = $this->checkPackageLocks($integrity);
+
         $updatesFailed = $this->option('without-package-updates')
             ? false
-            : ! $this->updatePackages($packages, $monorepo, $modules, $extensions, $defaultRef);
+            : ! $this->updatePackages($packages, $monorepo, $modules, $extensions, $defaultRef, $changedPackages);
 
         $modules->refresh();
         $extensions->refresh();
@@ -85,6 +91,12 @@ final class UpgradeCommand extends Command
         }
 
         if ($updatesFailed) {
+            return self::FAILURE;
+        }
+
+        if ($changedPackages !== []) {
+            $this->error('These packages do not match their package lock and were left as they are: '.implode(', ', $changedPackages).'. Run php artisan agovena:packages:verify for the next step.');
+
             return self::FAILURE;
         }
 
@@ -127,10 +139,77 @@ final class UpgradeCommand extends Command
     }
 
     /**
+     * Compare every installed package with its package lock. A package without a lock (installed
+     * before Core recorded locks) gets one from the files installed now; a package whose files
+     * differ from its lock is reported and left alone.
+     *
+     * @return list<string> agovena ids of packages whose files do not match their lock
+     */
+    private function checkPackageLocks(PackageIntegrity $integrity): array
+    {
+        $changed = [];
+        foreach ($integrity->inspectAll() as $report) {
+            $package = $report->package;
+            switch ($report->state) {
+                case PackageIntegrityState::Verified:
+                    break;
+                case PackageIntegrityState::Unlocked:
+                    try {
+                        $basis = $integrity->adopt($package);
+                    } catch (\Throwable $e) {
+                        report($e);
+                        $this->error(sprintf('Could not record the package lock of %s: %s', $report->label(), $e->getMessage()));
+
+                        break;
+                    }
+                    $this->line(match ($basis) {
+                        PackageLockBasis::Adopted => sprintf(
+                            'Recorded the package lock of %s %s from the files installed now. They were not compared with a release, because they differ from %s or it could not be read.',
+                            $report->label(),
+                            (string) $package->installed_version,
+                            $integrity->refLabel($package),
+                        ),
+                        PackageLockBasis::LocalPath => sprintf(
+                            'Recorded the package lock of %s %s from the files installed now; they match the local package directory.',
+                            $report->label(),
+                            (string) $package->installed_version,
+                        ),
+                        default => sprintf(
+                            'Recorded the package lock of %s %s from the files installed now; they match %s%s.',
+                            $report->label(),
+                            (string) $package->installed_version,
+                            $integrity->refLabel($package),
+                            $package->source_commit !== null ? ' (commit '.substr($package->source_commit, 0, 12).')' : '',
+                        ),
+                    });
+                    break;
+                case PackageIntegrityState::Modified:
+                    $changed[] = $package->agovena_id;
+                    $this->error(sprintf(
+                        'The files of %s differ from its package lock: they changed after they were installed. It is not updated. Restore it with php artisan agovena:packages:ref %s --to=%s --replace-modified, or keep the change with php artisan agovena:packages:verify --accept=%s.',
+                        $report->label(),
+                        $package->agovena_id,
+                        $integrity->refLabel($package),
+                        $package->agovena_id,
+                    ));
+                    break;
+                case PackageIntegrityState::Missing:
+                    $changed[] = $package->agovena_id;
+                    $this->error(sprintf('The files of %s are missing (%s). It is not updated.', $report->label(), (string) $package->install_path));
+                    break;
+            }
+        }
+
+        return $changed;
+    }
+
+    /**
      * Update every installed package that has a newer version available or cannot run on this Core.
      * Each update is atomic: a failed update rolls back to the previously installed copy.
+     *
+     * @param  list<string>  $changedPackages  packages whose files differ from their lock: never updated here
      */
-    private function updatePackages(PackageInstaller $packages, MonorepoRemoteCatalog $monorepo, ModuleManager $modules, ExtensionManager $extensions, MonorepoDefaultRef $defaultRef): bool
+    private function updatePackages(PackageInstaller $packages, MonorepoRemoteCatalog $monorepo, ModuleManager $modules, ExtensionManager $extensions, MonorepoDefaultRef $defaultRef, array $changedPackages): bool
     {
         $monorepo->syncAvailableVersions();
 
@@ -143,6 +222,9 @@ final class UpgradeCommand extends Command
             ->get();
 
         foreach ($updatable as $package) {
+            if (in_array($package->agovena_id, $changedPackages, true)) {
+                continue;
+            }
             $manager = $package->kind === PackageKind::Module ? $modules : $extensions;
             $cannotRun = $manager->isInstalled($package->agovena_id)
                 && ! $manager->status($package->agovena_id)['compatible'];

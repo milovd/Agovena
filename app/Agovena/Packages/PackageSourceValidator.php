@@ -110,8 +110,9 @@ final class PackageSourceValidator
             ]);
         }
 
+        // Livewire keeps uploads as random .bin files, so the content decides, not the file name.
         $resolved = realpath($path);
-        if ($resolved === false || ! is_file($resolved) || ! str_ends_with(strtolower($resolved), '.zip')) {
+        if ($resolved === false || ! is_file($resolved) || ! $this->hasZipSignature($resolved)) {
             throw ValidationException::withMessages([
                 'package' => __('admin.packages.zip_invalid'),
             ]);
@@ -131,6 +132,23 @@ final class PackageSourceValidator
         throw ValidationException::withMessages([
             'package' => __('admin.packages.zip_not_allowed'),
         ]);
+    }
+
+    private function hasZipSignature(string $path): bool
+    {
+        $handle = @fopen($path, 'rb');
+        if ($handle === false) {
+            return false;
+        }
+
+        try {
+            $signature = fread($handle, 4);
+        } finally {
+            fclose($handle);
+        }
+
+        // A local file header, or the end-of-directory record of an empty archive.
+        return $signature === "PK\x03\x04" || $signature === "PK\x05\x06";
     }
 
     public function assertVcs(PackageSource $source): void

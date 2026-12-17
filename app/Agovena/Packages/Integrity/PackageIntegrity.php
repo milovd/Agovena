@@ -95,8 +95,9 @@ final class PackageIntegrity
 
         throw ValidationException::withMessages([
             'package' => __('admin.packages.integrity.modified', [
-                'package' => $report->label(),
-                'ref' => $this->refLabel($package),
+                'label' => $report->label(),
+                'locked_ref' => $this->refLabel($package),
+                'id' => $package->agovena_id,
             ]),
         ]);
     }

@@ -723,6 +723,7 @@ final class Index extends Component
 
         return view('livewire.admin.extensions.index', [
             ...$this->packageUpdateViewData($updates, $installedIds),
+            ...$this->packageRefViewData(),
             'groups' => $groups,
             'installedGroups' => $this->filterGroups($groups, fn (array $row): bool => $row['installed']),
             'availableGroups' => $this->filterGroups($groups, fn (array $row): bool => ! $row['installed']),

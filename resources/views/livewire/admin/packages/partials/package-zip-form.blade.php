@@ -22,9 +22,27 @@
                 @enderror
             </x-ag.file-upload>
 
+            <p class="ag-muted ag-package-zip__note">{{ __('admin.packages.zip_unverified') }}</p>
+
+            @if ($zipOfficialConflict !== '')
+                <div class="ag-alert ag-alert--warning" role="alert" wire:key="zip-official-{{ $kind }}">
+                    <div class="ag-alert__body ag-stack ag-package-zip__conflict">
+                        <p class="ag-package-zip__conflict-title">{{ __('admin.packages.integrity.zip_official_title') }}</p>
+                        <p>{{ $zipOfficialConflict }}</p>
+                        <label class="ag-check">
+                            <input type="checkbox" wire:model="acceptOfficialZip">
+                            <span>{{ __('admin.packages.integrity.zip_official_accept') }}</span>
+                        </label>
+                        @error('acceptOfficialZip')
+                            <p class="ag-field__error" role="alert">{{ $message }}</p>
+                        @enderror
+                    </div>
+                </div>
+            @endif
+
             <div class="ag-form__actions">
                 <button class="ag-btn ag-btn--primary" type="submit" wire:loading.attr="disabled">
-                    <span wire:loading.remove wire:target="installFromZip,packageZip">{{ __('admin.packages.actions.upload_install') }}</span>
+                    <span wire:loading.remove wire:target="installFromZip,packageZip">{{ $zipOfficialConflict !== '' ? __('admin.packages.integrity.zip_official_install') : __('admin.packages.actions.upload_install') }}</span>
                     <span wire:loading wire:target="installFromZip,packageZip">{{ __('common.loading') }}</span>
                 </button>
             </div>

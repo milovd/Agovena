@@ -82,6 +82,46 @@
 .ag-package-updates__warning { color: var(--ag-color-warning); }
 .ag-package-updates > .ag-btn { flex: 0 0 auto; }
 
+/* Lowered so it reads as part of the upload field, like the field hint above it. */
+.ag-package-zip__note { margin: calc(-1 * var(--ag-space-2)) 0 0; font-size: var(--ag-font-size-xs); }
+.ag-package-zip__conflict { gap: var(--ag-space-2); }
+.ag-package-zip__conflict p { margin: 0; }
+.ag-package-zip__conflict-title { font-weight: 600; }
+
+/* Package ref: shown only when new installs come from a branch or packages sit on another ref.
+   It sits right under the updates bar as one group, its action stays on the right like the bar above. */
+.ag-package-updates + .ag-package-ref {
+  margin-top: calc(var(--ag-space-2) - var(--ag-space-section) - var(--ag-space-4));
+}
+.ag-package-ref > .ag-package-updates__summary { flex: 1 1 28rem; }
+.ag-package-ref > .ag-btn { margin-left: auto; }
+.ag-package-ref code {
+  padding: 0 var(--ag-space-1);
+  border-radius: var(--ag-radius-sm);
+  background: var(--ag-color-surface-muted);
+  font-family: var(--ag-font-mono, ui-monospace, monospace);
+  font-size: var(--ag-font-size-xs);
+  font-weight: 500;
+}
+.ag-package-ref__preview {
+  display: grid;
+  flex: 1 1 100%;
+  gap: var(--ag-space-2);
+  padding-top: var(--ag-space-3);
+  border-top: 1px solid var(--ag-color-border-container);
+}
+.ag-package-ref__preview-title { margin: 0; font-size: var(--ag-font-size-sm); font-weight: 600; }
+.ag-package-ref__list {
+  display: grid;
+  gap: var(--ag-space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--ag-font-size-sm);
+}
+.ag-package-ref__list li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ag-space-2); }
+.ag-package-ref__list .ag-icon { color: var(--ag-color-text-muted); }
+
 .ag-package-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));

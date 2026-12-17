@@ -165,5 +165,7 @@ return [
         'frontend_assets' => 'Prebuilt frontend assets',
         'private_disk' => 'Private storage is not publicly served',
         'storage_persistent' => 'Storage path looks persistent',
+        'package_integrity' => 'Package files match their package lock',
+        'package_ref' => 'Packages come from a release tag',
     ],
 ];
