@@ -10,8 +10,12 @@
                 $uspBenefits[] = $usp;
             }
         }
+        // WCAG AA colours of the bar and its button, derived from the accent of each colour mode.
+        $uspConfig = $themeConfig ?? app(\App\Agovena\Theme\ThemeManager::class)->config();
+        $uspLight = \App\Agovena\Theme\AnnouncementBarColours::for($uspConfig->string('colors.accent', '#155EEF'));
+        $uspDark = \App\Agovena\Theme\AnnouncementBarColours::for($uspConfig->string('colors.dark_accent', '#60a5fa'));
     @endphp
-    <div class="store-usp" role="region" aria-label="{{ __('storefront.benefits_aria') }}">
+    <div class="store-usp" style="--theme-announce-light-bg: {{ $uspLight['background'] }}; --theme-announce-light-text: {{ $uspLight['text'] }}; --theme-announce-dark-bg: {{ $uspDark['background'] }}; --theme-announce-dark-text: {{ $uspDark['text'] }}" role="region" aria-label="{{ __('storefront.benefits_aria') }}">
         <div class="store-usp__inner">
             @if ($uspBenefits !== [])
                 <ul class="store-usp__benefits">

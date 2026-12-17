@@ -45,13 +45,22 @@
 /* -- USP / benefits bar -- */
 
 .store-usp {
-  background: var(--theme-color-accent, #155eef);
+  /* The bar and its button read at WCAG AA for any accent: the theme prints the bar colours per colour mode
+     (--theme-announce-light-* / --theme-announce-dark-*), these are the defaults for the shipped accents. */
+  --theme-announce-bg: var(--theme-announce-light-bg, #155eef);
+  --theme-announce-text: var(--theme-announce-light-text, #ffffff);
+  background: var(--theme-announce-bg);
   border-bottom: none;
-  color: #fff;
+  color: var(--theme-announce-text);
   font-size: 0.8125rem;
   font-weight: 400;
   letter-spacing: 0.01em;
   line-height: 1.35;
+}
+
+[data-theme="dark"] .store-usp {
+  --theme-announce-bg: var(--theme-announce-dark-bg, #60a5fa);
+  --theme-announce-text: var(--theme-announce-dark-text, #0b1220);
 }
 
 .store-usp__inner {
@@ -92,7 +101,7 @@
 }
 
 .store-usp__item strong {
-  color: #fff;
+  color: inherit;
   font-weight: 700;
 }
 
@@ -117,8 +126,9 @@
   gap: 0.25rem;
   padding: 0.3rem 0.75rem;
   border-radius: 0.35rem;
-  background: color-mix(in srgb, #fff 18%, transparent);
-  color: #fff;
+  /* Inverted pair: the button holds the same contrast against the bar as the bar text does. */
+  background: var(--theme-announce-text);
+  color: var(--theme-announce-bg);
   font-weight: 600;
   text-decoration: none;
   transition: background var(--theme-ease);
@@ -126,7 +136,13 @@
 }
 
 .store-usp__cta:hover {
-  background: color-mix(in srgb, #fff 28%, transparent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.store-usp__cta:focus-visible {
+  outline: 2px solid var(--theme-announce-text);
+  outline-offset: 2px;
 }
 
 .store-usp__cta strong {
