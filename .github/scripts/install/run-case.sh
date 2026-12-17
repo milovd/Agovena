@@ -4,6 +4,7 @@
 #
 #   run-case.sh container OS MODE WEBSERVER   in a systemd container of OS on this runner
 #   run-case.sh host OS MODE WEBSERVER        directly on this machine (a GitHub VM runner)
+#   run-case.sh vm OS MODE WEBSERVER          in the QEMU VM that boot-vm.sh started (SELinux on)
 #
 # OS: ubuntu-22.04 ubuntu-24.04 debian-12 debian-13 rocky-9 almalinux-9
 # MODE: installer (scripts/install/install.sh, run twice to prove it is repeatable) or manual
@@ -64,6 +65,23 @@ if [[ "$TARGET" == "container" ]]; then
     docker exec -i "${env_args[@]}" "$CONTAINER" "$@"
   }
   copy_to_target() { docker cp "$1" "$CONTAINER:$2"; }
+elif [[ "$TARGET" == "vm" ]]; then
+  CI_ROOT="/ci"
+  VM_DIR="${VM_DIR:-$REPO/vm}"
+  ssh_vm() {
+    ssh -q -i "$VM_DIR/id_ed25519" -p "${VM_SSH_PORT:-2222}" -o StrictHostKeyChecking=no \
+      -o UserKnownHostsFile=/dev/null -o BatchMode=yes root@127.0.0.1 "$@"
+  }
+  in_target() {
+    # Variables travel in a root-only file, so they are not on the VM's command lines.
+    local name command
+    for name in "${TARGET_ENV_NAMES[@]}"; do
+      printf 'export %s=%q\n' "$name" "${!name}"
+    done | ssh_vm 'umask 077; cat > /var/tmp/ci-env'
+    command="$(printf '%q ' "$@")"
+    ssh_vm ". /var/tmp/ci-env; rm -f /var/tmp/ci-env; cd /root && $command"
+  }
+  copy_to_target() { ssh_vm "cat > $(printf '%q' "$2")" < "$1"; }
 else
   CI_ROOT="$REPO"
   in_target() {
@@ -130,6 +148,8 @@ start_ps_sampler() {
   # Samples the process list during the installation; verify.sh checks no password shows up.
   if [[ "$TARGET" == "container" ]]; then
     docker exec -d "$CONTAINER" bash -c 'while :; do ps -eo args >> /var/tmp/ps-samples.log; sleep 0.2; done'
+  elif [[ "$TARGET" == "vm" ]]; then
+    ssh_vm 'nohup bash -c "while :; do ps -eo args >> /var/tmp/ps-samples.log; sleep 0.2; done" > /dev/null 2>&1 &'
   else
     sudo bash -c 'nohup bash -c "while :; do ps -eo args >> /var/tmp/ps-samples.log; sleep 0.2; done" > /dev/null 2>&1 &'
   fi
@@ -204,11 +224,12 @@ on_exit() {
 }
 trap on_exit EXIT
 
-if [[ "$TARGET" == "container" ]]; then
-  start_container
-else
-  prepare_host
-fi
+case "$TARGET" in
+  container) start_container ;;
+  host) prepare_host ;;
+  vm) ;;
+  *) echo "unknown target $TARGET" >&2; exit 2 ;;
+esac
 start_ps_sampler
 if [[ "$MODE" == "installer" ]]; then
   run_installer

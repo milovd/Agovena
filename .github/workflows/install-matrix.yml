@@ -9,11 +9,13 @@ name: Install matrix
 # runs .github/scripts/install/verify.sh: HTTP 200 on the storefront and /admin/login, no FAIL in
 # agovena:doctor, the running queue worker processes a job, the scheduler timer writes a heartbeat,
 # file ownership, and no password in the installer log or the sampled process list. The installer
-# runs twice per case to prove it is repeatable. Ubuntu 24.04 also runs on the runner VM itself.
+# runs twice per case to prove it is repeatable. Ubuntu 24.04 also runs on the runner VM itself,
+# and Rocky Linux 9 and AlmaLinux 9 also run in a QEMU VM of their cloud image with SELinux
+# enforcing (containers run without SELinux).
 #
-# What this does not prove: SELinux (containers run without it, so the SELinux steps only run where
-# getenforce reports it on), a real Let's Encrypt certificate (needs public DNS; Certbot packages
-# are installed, the certificate request is not run), and boot after a real reboot.
+# What this does not prove: a real Let's Encrypt certificate (needs public DNS; the Certbot
+# packages are installed, the certificate request is not run), a reboot of the server, and
+# upgrades from an earlier installation (CI job upgrade in ci.yml covers the update path).
 #
 # It takes about 15 minutes, so it does not run on every push. It runs on release branches (the
 # Release workflow refuses a tag whose commit has no green run of this workflow), by hand, every
@@ -138,3 +140,41 @@ jobs:
 
       - name: Install and verify on the runner VM
         run: bash .github/scripts/install/run-case.sh host ubuntu-24.04 "${{ matrix.mode }}" "${{ matrix.webserver }}"
+
+  # Rocky Linux and AlmaLinux run with SELinux enforcing on a real kernel: the cloud image of
+  # each system boots in QEMU with KVM on the runner, so the SELinux steps of the installer and of
+  # the guide run, and verify.sh fails on any SELinux denial for PHP-FPM, Nginx or Apache.
+  selinux-vm:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: rocky-9
+            mode: installer
+            webserver: apache
+          - os: rocky-9
+            mode: manual
+            webserver: nginx
+          - os: almalinux-9
+            mode: installer
+            webserver: nginx
+          - os: almalinux-9
+            mode: manual
+            webserver: apache
+    name: ${{ matrix.os }} VM SELinux ${{ matrix.mode }} ${{ matrix.webserver }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: install-dist
+          path: dist
+
+      - name: Boot the cloud image with SELinux enforcing
+        run: bash .github/scripts/install/boot-vm.sh "${{ matrix.os }}"
+
+      - name: Install and verify in the VM
+        run: bash .github/scripts/install/run-case.sh vm "${{ matrix.os }}" "${{ matrix.mode }}" "${{ matrix.webserver }}"

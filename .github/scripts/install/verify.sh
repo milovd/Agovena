@@ -88,11 +88,12 @@ ok "scheduler: the timer ran schedule:run"
 if command -v getenforce > /dev/null 2>&1; then
   ok "SELinux: $(getenforce)"
   if [[ "$(getenforce)" == "Enforcing" ]]; then
-    if ausearch -m avc -ts recent 2> /dev/null | grep -q 'denied'; then
-      ausearch -m avc -ts recent 2> /dev/null | tail -n 20 >&2 || true
-      fail "SELinux denials were logged"
+    denials="$(ausearch -m avc -ts boot 2> /dev/null | grep -E 'comm="(php-fpm|nginx|httpd|php)"' || true)"
+    if [[ -n "$denials" ]]; then
+      printf '%s\n' "$denials" | tail -n 20 >&2
+      fail "SELinux denied PHP-FPM or the web server something since boot"
     fi
-    ok "SELinux: no recent denials"
+    ok "SELinux: no denials for PHP-FPM, Nginx or Apache since boot"
   fi
 fi
 
