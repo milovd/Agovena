@@ -260,9 +260,17 @@ final class WebhookEventSubscriber
         }
     }
 
+    /**
+     * A backup often fails because the database itself is unreachable. Queueing the webhook then
+     * fails too, and that must not turn the clean backup failure into a crash of the command.
+     */
     public function backupFailed(BackupFailed $event): void
     {
-        $this->publisher->publish('backup.failed', ['error_code' => $event->errorCode]);
+        try {
+            $this->publisher->publish('backup.failed', ['error_code' => $event->errorCode]);
+        } catch (\Throwable $exception) {
+            report($exception);
+        }
     }
 
     public function packageUpdateFound(PackageUpdateFound $event): void

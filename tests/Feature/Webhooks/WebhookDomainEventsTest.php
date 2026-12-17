@@ -30,7 +30,10 @@ use App\Models\Product;
 use App\Models\Refund;
 use App\Models\WebhookDelivery;
 use App\Models\WebhookEndpoint;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Queue;
 
 /*
@@ -267,13 +270,40 @@ it('sends maintenance events when the storefront closes and opens, not on a mess
         ->and(webhookData('maintenance.enabled'))->toHaveKey('ends_at');
 });
 
-it('sends backup.failed when agovena:backup fails', function (): void {
-    config(['database.default' => 'sqlite', 'database.connections.sqlite.database' => ':memory:', 'agovena.backups.disk' => 'w1-missing-disk']);
+it('dispatches BackupFailed with the error code when agovena:backup fails', function (): void {
+    // Only the event is checked here: the default connection points at a missing file, so
+    // nothing may read the database. The next tests cover the webhook the event becomes.
+    Event::fake([BackupFailed::class]);
+    $originalDefault = config('database.default');
+    $originalSqliteDatabase = config('database.connections.sqlite.database');
 
-    $this->artisan('agovena:backup')->assertFailed();
+    try {
+        config([
+            'database.default' => 'sqlite',
+            'database.connections.sqlite.database' => storage_path('framework/w1-missing-backup-source.sqlite'),
+        ]);
 
-    expect(webhookTypes())->toBe(['backup.failed'])
-        ->and(array_keys(webhookData('backup.failed')))->toBe(['error_code']);
+        expect(Artisan::call('agovena:backup'))->toBe(1);
+    } finally {
+        config(['database.default' => $originalDefault, 'database.connections.sqlite.database' => $originalSqliteDatabase]);
+    }
+
+    Event::assertDispatched(BackupFailed::class, fn (BackupFailed $event): bool => $event->errorCode === 'source_missing');
+});
+
+it('does not let an unreachable database turn backup.failed into an exception', function (): void {
+    DB::connection()->beforeExecuting(function (string $query): void {
+        if (str_contains($query, 'webhook_endpoints')) {
+            throw new RuntimeException('database unreachable');
+        }
+    });
+
+    Exceptions::fake();
+
+    BackupFailed::dispatch('source_missing');
+
+    Exceptions::assertReported(fn (RuntimeException $exception): bool => $exception->getMessage() === 'database unreachable');
+    expect(WebhookDelivery::query()->count())->toBe(0);
 });
 
 it('sends backup.failed with only the error code', function (): void {
