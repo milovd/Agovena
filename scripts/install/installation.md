@@ -135,8 +135,9 @@ Check that PHP is 8.3 or 8.4 and that no required extension is missing. The loop
 
 ```bash
 php -v
+PHP_MODULES="$(php -m)"
 for ext in bcmath ctype curl dom fileinfo intl mbstring openssl pdo_mysql tokenizer xml xmlwriter zip; do
-  php -m | grep -qix "$ext" || echo "Missing PHP extension: $ext"
+  grep -qix "$ext" <<< "$PHP_MODULES" || echo "Missing PHP extension: $ext"
 done
 ```
 

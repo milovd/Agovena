@@ -799,7 +799,7 @@ EOF
 
 dnf_module_stream() {
   local module="$1" stream="$2"
-  if ! dnf -q module list --enabled "$module" 2> /dev/null | grep -Eq "^${module}[[:space:]]+${stream}[[:space:]]"; then
+  if ! dnf -q module list --enabled "$module" 2> /dev/null | grep -E "^${module}[[:space:]]+${stream}[[:space:]]" > /dev/null; then
     run dnf -y -q module reset "$module"
     run dnf -y -q module enable "${module}:${stream}"
   fi
@@ -834,9 +834,10 @@ install_system_packages() {
   local installed
   installed="$(php -r 'echo PHP_MAJOR_VERSION.".".PHP_MINOR_VERSION;')"
   [[ "$installed" == "$PHP_VERSION" ]] || die "The php command runs PHP $installed, expected PHP $PHP_VERSION. Make php point to PHP $PHP_VERSION and run the installer again."
-  local ext
+  local ext modules
+  modules="$(php -m)"
   for ext in bcmath ctype curl dom fileinfo intl mbstring openssl pdo_mysql tokenizer xml xmlwriter zip; do
-    php -m | grep -qix "$ext" || die "The PHP extension $ext is missing after the package installation."
+    grep -ix "$ext" <<< "$modules" > /dev/null || die "The PHP extension $ext is missing after the package installation."
   done
   info "PHP $(php -r 'echo PHP_VERSION;'), all required extensions present."
 }
@@ -954,7 +955,7 @@ download_release() {
 }
 
 installed_version() {
-  sed -n "s/^[[:space:]]*'version'[[:space:]]*=>[[:space:]]*'\([^']*\)'.*/\1/p" "$APP_DIR/config/agovena.php" 2> /dev/null | head -n 1
+  sed -n "s/^[[:space:]]*'version'[[:space:]]*=>[[:space:]]*'\([^']*\)'.*/\1/p;T;q" "$APP_DIR/config/agovena.php" 2> /dev/null
 }
 
 install_application_files() {
@@ -1051,7 +1052,7 @@ set_permissions() {
     info "SELinux is enabled: labelling storage/ and bootstrap/cache/ as writable for the web server."
     local path
     for path in "$APP_DIR/storage(/.*)?" "$APP_DIR/bootstrap/cache(/.*)?"; do
-      if ! semanage fcontext -l | grep -qF "$path"; then
+      if ! semanage fcontext -l | grep -F "$path" > /dev/null; then
         run semanage fcontext -a -t httpd_sys_rw_content_t "$path"
       fi
     done
@@ -1339,7 +1340,7 @@ configure_ssl() {
   run certbot "$plugin" -d "$DOMAIN" --non-interactive --agree-tos -m "$SSL_EMAIL" --redirect --keep-until-expiring
   local timer
   for timer in certbot.timer certbot-renew.timer snap.certbot.renew.timer; do
-    if systemctl list-unit-files "$timer" > /dev/null 2>&1 && systemctl list-unit-files "$timer" | grep -q "$timer"; then
+    if systemctl list-unit-files "$timer" > /dev/null 2>&1 && systemctl list-unit-files "$timer" | grep -F "$timer" > /dev/null; then
       run systemctl enable --now "$timer"
       break
     fi

@@ -1,4 +1,4 @@
-# Support matrix (v0.0.1)
+# Support matrix (v0.1.0)
 
 Statuses:
 
@@ -6,6 +6,23 @@ Statuses:
 - **PRODUCTION-READY** - first-party Extension marked `production_ready: true` for its documented scope
 - **EXPECTED COMPATIBLE** - should work from dependency/runtime similarity; not separately proven
 - **UNVERIFIED** - not proven; do not assume production readiness
+
+## Supported operating systems
+
+A system is supported when the install matrix (`.github/workflows/install-matrix.yml`, see `RELEASING.md`) is green for it: `scripts/install/install.sh` (run twice) and every command of the manual guide `scripts/install/installation.md`, each with Nginx and with Apache, on x86_64. After each installation the matrix checks HTTP 200 on the storefront and `/admin/login`, `agovena:doctor` without a failure, a job processed by the running queue worker, the scheduler timer, that `.env` and Composer files are not served, the file ownership, and that no password reaches the install log or the process list. The installer refuses every system that is not in this table.
+
+| System | PHP | MariaDB | How the matrix runs it | Status |
+|--------|-----|---------|------------------------|--------|
+| Ubuntu 24.04 | 8.3 (Ubuntu) | 10.11 (Ubuntu) | runner VM and systemd container | VALIDATED |
+| Ubuntu 22.04 | 8.3 (PPA `ondrej/php`) | 11.4 (MariaDB repository) | systemd container | VALIDATED |
+| Debian 13 | 8.4 (Debian) | 11.8 (Debian) | systemd container | VALIDATED |
+| Debian 12 | 8.3 (packages.sury.org) | 10.11 (Debian) | systemd container | VALIDATED |
+| Rocky Linux 9 | 8.3 (AppStream module `php:8.3`) | 10.11 (AppStream module `mariadb:10.11`) | systemd container and QEMU VM with SELinux enforcing | VALIDATED |
+| AlmaLinux 9 | 8.3 (AppStream module `php:8.3`) | 10.11 (AppStream module `mariadb:10.11`) | systemd container and QEMU VM with SELinux enforcing | VALIDATED |
+| Ubuntu 26.04, Rocky Linux 10, AlmaLinux 10, RHEL, CentOS Stream, Fedora | | | not in the matrix | UNVERIFIED (installer refuses) |
+| arm64 | | | not in the matrix | UNVERIFIED |
+
+What the matrix does not prove: a real Let's Encrypt certificate (needs a public DNS name; the HTTPS step is not run), a reboot of the installed server, and updates of an installed store (the `upgrade` job of CI covers the update path). Containers run without SELinux, which is why Rocky Linux and AlmaLinux also run in a VM.
 
 ## Application runtime
 
@@ -15,12 +32,8 @@ Statuses:
 | PHP 8.4 (CI Pest) | VALIDATED |
 | MariaDB 11.4 (CI Feature / Upgrade / Concurrency) | VALIDATED |
 | SQLite (local/dev + default CI) | VALIDATED for non-production |
-| Ubuntu 24.04 + Nginx + PHP-FPM (native CI job) | VALIDATED |
-| Queue worker + scheduler heartbeat (native CI) | VALIDATED |
-| Ubuntu 22.04 | EXPECTED COMPATIBLE |
-| Debian 12/13 | UNVERIFIED |
-| Rocky Linux 9 / AlmaLinux 9 | UNVERIFIED |
-| Apache (`deploy/apache.conf`) | EXPECTED COMPATIBLE |
+| Nginx and Apache with PHP-FPM (install matrix, `deploy/`) | VALIDATED |
+| Queue worker + scheduler heartbeat (native CI, install matrix) | VALIDATED |
 | Redis (cache/queue/locks) | EXPECTED COMPATIBLE (recommended multi-node; not mandatory single VPS) |
 | Docker Compose prod stack | UNVERIFIED |
 
@@ -62,7 +75,7 @@ Attribution and license notes: [ATTRIBUTION.md](ATTRIBUTION.md).
 ## Known limitations
 
 - Docker optional/unverified
-- No broad OS matrix beyond Ubuntu 24.04 CI
+- Native installation is proven on x86_64 for the systems in the table above only; no arm64 and no Ubuntu 26.04 or RHEL 10 family yet
 - Minimal dunning; no reserved seating; no OAuth/Admin API
 - Third-party Modules/Extensions are trusted code - only install code you trust (see `SECURITY.md`)
 - Automatic tax covers EU standard VAT rates only (not reduced rates, not US sales tax)

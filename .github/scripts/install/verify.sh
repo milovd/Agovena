@@ -24,7 +24,7 @@ ok() { printf 'ok: %s\n' "$*"; }
 . /etc/os-release
 case "$ID" in
   ubuntu|debian)
-    fpm_service="$(systemctl list-unit-files 'php*-fpm.service' --no-legend | awk '{print $1}' | head -n 1)"
+    fpm_service="$(systemctl list-unit-files 'php*-fpm.service' --no-legend | awk 'NR == 1 {print $1}')"
     if [[ "$WEBSERVER" == "nginx" ]]; then web_service="nginx"; else web_service="apache2"; fi
     ;;
   *)
@@ -41,7 +41,7 @@ ok "services active and enabled: mariadb $fpm_service $web_service agovena-queue
 
 systemctl is-enabled --quiet agovena-scheduler.timer || fail "agovena-scheduler.timer is not enabled"
 systemctl is-active --quiet agovena-scheduler.timer || fail "agovena-scheduler.timer is not active"
-systemctl list-timers --all --no-legend | grep -q 'agovena-scheduler.timer' || fail "agovena-scheduler.timer is not listed"
+systemctl list-timers --all --no-legend | grep -F 'agovena-scheduler.timer' > /dev/null || fail "agovena-scheduler.timer is not listed"
 ok "scheduler entry: agovena-scheduler.timer enabled and active"
 
 code="$(curl -s -o /tmp/verify-home.html -w '%{http_code}' "http://$DOMAIN/")"
@@ -64,8 +64,8 @@ ok "/.env, /composer.json and /artisan are not served"
 [[ "$(stat -c '%U:%G %a' "$APP_DIR/.env")" == "root:agovena 640" ]] || fail ".env is $(stat -c '%U:%G %a' "$APP_DIR/.env"), expected root:agovena 640"
 [[ "$(stat -c '%U' "$APP_DIR/storage")" == "agovena" ]] || fail "storage is not owned by agovena"
 [[ "$(stat -c '%U' "$APP_DIR/bootstrap/cache")" == "agovena" ]] || fail "bootstrap/cache is not owned by agovena"
-if find "$APP_DIR/storage" "$APP_DIR/bootstrap/cache" -user root | grep -q .; then
-  find "$APP_DIR/storage" "$APP_DIR/bootstrap/cache" -user root | head -n 5 >&2
+if [[ -n "$(find "$APP_DIR/storage" "$APP_DIR/bootstrap/cache" -user root)" ]]; then
+  find "$APP_DIR/storage" "$APP_DIR/bootstrap/cache" -user root | sed -n 1,5p >&2
   fail "root-owned files in storage or bootstrap/cache"
 fi
 ok "ownership: code root, storage and bootstrap/cache agovena, .env root:agovena 640"

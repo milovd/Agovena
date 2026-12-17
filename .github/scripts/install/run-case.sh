@@ -162,7 +162,7 @@ start_ps_sampler() {
 
 run_installer() {
   local archive
-  archive="$(basename -- "$(find "$DIST" -maxdepth 1 -name 'agovena-*.tar.gz' | head -n 1)")"
+  archive="$(basename -- "$(find "$DIST" -maxdepth 1 -name 'agovena-*.tar.gz' -print -quit)")"
   # shellcheck disable=SC2054 # the commas belong to the --presets value
   local -a args=(--non-interactive --domain store.example --webserver "$WEBSERVER"
     --admin-name "CI Owner" --admin-email owner@example.com --store-name "CI Store"
