@@ -83,6 +83,7 @@ final class CorePermissions
             'backups.view',
             'backups.manage',
             'data.export',
+            'imports.manage',
             'maintenance.manage',
         ] as $ability) {
             $admin->permission($ability, 'admin.permissions.'.$ability);

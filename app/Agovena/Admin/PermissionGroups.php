@@ -26,7 +26,7 @@ final class PermissionGroups
         'customers' => ['customers', 'tickets'],
         'storefront' => ['theme', 'pages', 'navigation'],
         'access' => ['users', 'roles', 'audit'],
-        'platform' => ['modules', 'extensions', 'webhooks', 'api', 'jobs', 'backups', 'data', 'maintenance'],
+        'platform' => ['modules', 'extensions', 'webhooks', 'api', 'jobs', 'backups', 'data', 'imports', 'maintenance'],
     ];
 
     /**

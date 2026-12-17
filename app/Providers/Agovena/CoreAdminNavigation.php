@@ -207,6 +207,16 @@ final class CoreAdminNavigation
         ));
 
         $admin->navigation(new NavigationItem(
+            id: 'imports',
+            label: 'admin.nav.imports',
+            group: 'admin.nav_groups.system',
+            href: '/admin/imports',
+            icon: 'upload',
+            sort: 225,
+            permission: 'imports.manage',
+        ));
+
+        $admin->navigation(new NavigationItem(
             id: 'maintenance',
             label: 'admin.nav.maintenance',
             group: 'admin.nav_groups.system',

@@ -87,6 +87,7 @@ return [
         'cron_statistics' => 'Cron statistics',
         'backups' => 'Database backups',
         'exports' => 'Exports',
+        'imports' => 'Imports',
         'maintenance' => 'Maintenance mode',
         'themes' => 'Themes',
         'customize' => 'Customize',
@@ -312,6 +313,9 @@ return [
         ],
         'data' => [
             'export' => 'Export data',
+        ],
+        'imports' => [
+            'manage' => 'Import from another platform and roll imports back',
         ],
         'maintenance' => [
             'manage' => 'Turn storefront maintenance mode on and off',
@@ -2090,6 +2094,7 @@ return [
             'notifications' => 'Mail',
             'analytics' => 'Analytics',
             'tax' => 'Tax',
+            'importer' => 'Importers',
             'other' => 'Other',
         ],
         'health' => [

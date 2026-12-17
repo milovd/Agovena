@@ -2181,6 +2181,13 @@
                 "permission": "data.export"
             },
             {
+                "key": "imports.manage",
+                "group": "imports",
+                "action": "manage",
+                "audience": "staff",
+                "permission": "imports.manage"
+            },
+            {
                 "key": "inventory.view",
                 "group": "inventory",
                 "action": "view",

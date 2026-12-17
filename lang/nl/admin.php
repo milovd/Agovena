@@ -87,6 +87,7 @@ return [
         'cron_statistics' => 'Cron-statistieken',
         'backups' => 'Databaseback-ups',
         'exports' => 'Exports',
+        'imports' => 'Imports',
         'maintenance' => 'Onderhoudsmodus',
         'themes' => 'Thema’s',
         'customize' => 'Aanpassen',
@@ -312,6 +313,9 @@ return [
         ],
         'data' => [
             'export' => 'Gegevens exporteren',
+        ],
+        'imports' => [
+            'manage' => 'Importeren uit een ander platform en imports terugdraaien',
         ],
         'maintenance' => [
             'manage' => 'Onderhoudsmodus van de webshop in- en uitschakelen',
@@ -2090,6 +2094,7 @@ return [
             'notifications' => 'Mail',
             'analytics' => 'Analytics',
             'tax' => 'Belasting',
+            'importer' => 'Importers',
             'other' => 'Overig',
         ],
         'health' => [

@@ -21,6 +21,7 @@ use App\Agovena\Availability\InventoryService;
 use App\Agovena\Catalog\Capabilities\ProductCapabilityManager;
 use App\Agovena\Extensions\ExtensionManager;
 use App\Agovena\Extensions\ExtensionSettingsRepository;
+use App\Agovena\Imports\Platform\SourceImportManager;
 use App\Agovena\Invoices\IssueCreditNote;
 use App\Agovena\Invoices\IssueDebitNote;
 use App\Agovena\Invoices\IssueInvoiceFromOrder;
@@ -44,6 +45,7 @@ use App\Models\OrderItem;
 use App\Models\Page;
 use App\Models\Payment;
 use App\Models\Product;
+use App\Models\SourceImport;
 use App\Models\Ticket;
 use App\Models\TicketMessageAttachment;
 use App\Models\User;
@@ -109,7 +111,7 @@ $makeRole('e2e-customer-manager', ['customers.view', 'customers.manage']);
 $makeRole('e2e-no-access', []);
 
 // One owner per spec file: a TOTP code is accepted once per secret, so specs that log in must not share an account.
-foreach (['auth', 'orders', 'billing', 'products', 'customers', 'packages', 'settings', 'pages', 'a11y', 'system', 'backups', 'catalog', 'access', 'support', 'appearance', 'documents', 'modules', 'data', 'crawl', 'onboarding', 'dashboard', 'maintenance'] as $key) {
+foreach (['auth', 'orders', 'billing', 'products', 'customers', 'packages', 'settings', 'pages', 'a11y', 'system', 'backups', 'catalog', 'access', 'support', 'appearance', 'documents', 'modules', 'data', 'crawl', 'onboarding', 'dashboard', 'maintenance', 'imports'] as $key) {
     $makeIdentity('owner-'.$key, 'E2E Owner '.ucfirst($key), ['owner']);
 }
 $makeIdentity('owner-target', 'E2E Protected Owner', ['owner']);
@@ -353,6 +355,14 @@ $extensionSettings->set('pterodactyl', 'panel_url', 'https://panel.example.test'
 $extensionSettings->set('pterodactyl', 'application_api_key', 'e2e-fake-application-secret-4f9c1d', secret: true);
 $extensionSettings->set('pterodactyl', 'client_api_key', 'e2e-fake-client-secret-77ab20', secret: true);
 
+// An import session that never got a connection, so the route crawl opens the import page. It names the
+// Paymenter source, which is only installed when optional-packages has the importer; without it the page says
+// the source is unavailable.
+SourceImport::query()->firstOrCreate(
+    ['source' => 'paymenter', 'status' => SourceImport::DRAFT, 'created_by' => null],
+    ['options' => SourceImportManager::defaultOptions()],
+);
+
 // Every GET route of the Admin, with a concrete URL for the ones that take parameters. The route crawl spec reads
 // this file, so a page added later is crawled without anyone listing it. A route whose parameter has no fixture is
 // written with a null URL, and the spec then asks for it to be named in its list of known gaps.
@@ -388,6 +398,7 @@ $parameterValues = [
     'kind' => 'module',
     'returnRequest' => $firstKey(ReturnRequest::class),
     'attachment' => $firstKey(TicketMessageAttachment::class),
+    'import' => $firstKey(SourceImport::class, fn ($q) => $q->where('source', 'paymenter')->whereNull('created_by')),
 ];
 // The artwork route takes the kind and the id of a package.
 $artworkIds = ['module' => 'downloads'];

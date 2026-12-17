@@ -50,7 +50,7 @@ test('the sidebar shows the dashboard and commerce-style dropdown sections', fun
         'admin.nav_groups.online_store' => ['themes', 'theme-customize', 'pages'],
         'admin.nav_groups.integrations' => ['modules', 'extensions', 'webhooks', 'api-tokens'],
         'admin.nav_groups.settings' => ['settings', 'currencies', 'taxes', 'notification-templates', 'roles'],
-        'admin.nav_groups.system' => ['updates', 'backups', 'exports', 'maintenance', 'audit', 'email-log', 'cron-statistics', 'failed-jobs'],
+        'admin.nav_groups.system' => ['updates', 'backups', 'exports', 'imports', 'maintenance', 'audit', 'email-log', 'cron-statistics', 'failed-jobs'],
     ]);
 });
 

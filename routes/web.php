@@ -40,6 +40,8 @@ use App\Livewire\Admin\DebitNotes\Show as DebitNotesShow;
 use App\Livewire\Admin\Discounts\Index as DiscountsIndex;
 use App\Livewire\Admin\Exports\Index as ExportsIndex;
 use App\Livewire\Admin\Extensions\Index as ExtensionsIndex;
+use App\Livewire\Admin\Imports\Index as ImportsIndex;
+use App\Livewire\Admin\Imports\Show as ImportsShow;
 use App\Livewire\Admin\Invoices\Design as InvoicesDesign;
 use App\Livewire\Admin\Invoices\Index as InvoicesIndex;
 use App\Livewire\Admin\Invoices\Show as InvoicesShow;
@@ -253,6 +255,8 @@ Route::middleware(['auth', 'abuse', SyncStaffPermissions::class, 'admin.access',
     Route::get('/cron-statistics', SystemCronStatistics::class)->name('cron-statistics');
     Route::get('/backups', SystemBackups::class)->name('backups');
     Route::get('/exports', ExportsIndex::class)->name('exports.index');
+    Route::get('/imports', ImportsIndex::class)->name('imports.index');
+    Route::get('/imports/{import}', ImportsShow::class)->name('imports.show');
     Route::get('/exports/download', DataExportController::class)->name('exports.download');
     Route::get('/maintenance', SystemMaintenance::class)->name('maintenance');
     Route::get('/updates', SystemUpdates::class)->name('updates');
