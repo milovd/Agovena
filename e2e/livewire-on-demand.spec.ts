@@ -54,7 +54,7 @@ test('a product page loads Livewire with its own Alpine and adds to the cart', a
 
     await addProductToCart(page, 'e2e-physical');
     await page.goto('/cart');
-    await expect(page.getByRole('link', { name: /E2E Physical/i }).first()).toBeVisible();
+    await expect(page.locator('.store-cart-line')).toHaveCount(1);
 });
 
 test('moving from a page without Livewire to one with it starts Livewire', async ({ page }) => {
