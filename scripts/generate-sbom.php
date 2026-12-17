@@ -50,6 +50,13 @@ $component = static function (string $name, string $version, string $purl, ?stri
     return $item;
 };
 
+// The application version is the one the release archive is named after (config/agovena.php).
+$config = file_get_contents($root.'/config/agovena.php');
+if ($config === false || preg_match("/'version'\\s*=>\\s*'([^']+)'/", $config, $versionMatch) !== 1) {
+    throw new RuntimeException('Cannot read the application version from config/agovena.php.');
+}
+$appVersion = $versionMatch[1];
+
 $composer = $readJson($root.'/composer.lock');
 $npm = $readJson($root.'/package-lock.json');
 $components = [];
@@ -104,7 +111,7 @@ $document = [
         'component' => [
             'type' => 'application',
             'name' => 'agovena/agovena',
-            'version' => '0.0.1',
+            'version' => $appVersion,
         ],
     ],
     'components' => $components,

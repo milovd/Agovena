@@ -21,7 +21,8 @@ use Illuminate\Validation\Rules\Password;
 #[Signature('agovena:install
     {--name= : Owner full name}
     {--email= : Owner email}
-    {--password= : Owner password (never logged)}
+    {--password= : Owner password (never logged; visible in the process list, prefer --password-file)}
+    {--password-file= : Read the owner password from this file, or from standard input with -}
     {--site-name= : Store / company name}
     {--locale= : Default locale code}
     {--timezone= : Default timezone}
@@ -61,9 +62,23 @@ final class InstallCommand extends Command
 
         $interactive = ! $this->option('no-interaction');
 
+        $passwordFromOption = $this->stringOption('password');
+        $passwordFile = $this->stringOption('password-file');
+        if ($passwordFromOption !== null && $passwordFile !== null) {
+            $this->error('Use either --password or --password-file, not both.');
+
+            return self::FAILURE;
+        }
+        if ($passwordFile !== null) {
+            $passwordFromOption = $this->readPasswordFile($passwordFile);
+            if ($passwordFromOption === null) {
+                return self::FAILURE;
+            }
+        }
+
         $name = $this->stringOption('name') ?? ($interactive ? (string) $this->ask('Owner name') : null);
         $email = $this->stringOption('email') ?? ($interactive ? (string) $this->ask('Owner email') : null);
-        $password = $this->stringOption('password') ?? ($interactive ? (string) $this->secret('Owner password') : null);
+        $password = $passwordFromOption ?? ($interactive ? (string) $this->secret('Owner password') : null);
         $siteName = $this->stringOption('site-name') ?? ($interactive ? (string) $this->ask('Store name', config('app.name', 'Agovena')) : null);
         $locale = $this->stringOption('locale') ?? ($interactive ? $this->singleChoice($this->choice(
             'Default language',
@@ -86,13 +101,13 @@ final class InstallCommand extends Command
             : $defaultTheme);
 
         if ($name === null || $email === null || $password === null || $siteName === null || $locale === null || $timezone === null || $currency === null || $theme === null) {
-            $this->error('Missing required options for non-interactive install: --name, --email, --password, --site-name, --locale, --timezone, --currency (and --theme if multiple Themes exist).');
+            $this->error('Missing required options for non-interactive install: --name, --email, --password-file (or --password), --site-name, --locale, --timezone, --currency (and --theme if multiple Themes exist).');
 
             return self::FAILURE;
         }
 
         $confirmPassword = $password;
-        if ($interactive && $this->stringOption('password') === null) {
+        if ($interactive && $passwordFromOption === null) {
             $confirmPassword = (string) $this->secret('Confirm password');
         }
 
@@ -170,6 +185,32 @@ final class InstallCommand extends Command
         }
 
         return $ids;
+    }
+
+    /**
+     * The password file holds only the password. One trailing line break (as written by echo or
+     * a text editor) is removed; every other character counts.
+     */
+    private function readPasswordFile(string $path): ?string
+    {
+        if ($path === '-') {
+            $contents = stream_get_contents(STDIN);
+        } elseif (! is_file($path) || ! is_readable($path)) {
+            $this->error('The password file cannot be read: '.$path);
+
+            return null;
+        } else {
+            $contents = file_get_contents($path);
+        }
+
+        $password = is_string($contents) ? (string) preg_replace('/\r?\n\z/', '', $contents) : '';
+        if ($password === '') {
+            $this->error('The password file is empty.');
+
+            return null;
+        }
+
+        return $password;
     }
 
     private function stringOption(string $name): ?string

@@ -242,6 +242,86 @@ test('cli installation succeeds', function () {
     expect(app(SettingsRepository::class)->get('general', 'base_currency'))->toBe('GBP');
 });
 
+test('cli installation reads the owner password from a file', function () {
+    $file = tempnam(sys_get_temp_dir(), 'agovena-owner-');
+    // One trailing line break is removed, every other character is part of the password.
+    file_put_contents($file, " Secret-Pass-123 \n");
+
+    try {
+        $this->artisan('agovena:install', [
+            '--name' => 'File Owner',
+            '--email' => 'file-owner@example.com',
+            '--password-file' => $file,
+            '--site-name' => 'File Shop',
+            '--locale' => 'en',
+            '--timezone' => 'Europe/Brussels',
+            '--currency' => 'EUR',
+            '--no-interaction' => true,
+        ])->assertSuccessful();
+    } finally {
+        unlink($file);
+    }
+
+    $owner = User::query()->where('email', 'file-owner@example.com')->firstOrFail();
+    expect(Hash::check(' Secret-Pass-123 ', $owner->password))->toBeTrue()
+        ->and(Hash::check('Secret-Pass-123', $owner->password))->toBeFalse();
+});
+
+test('cli installation refuses a missing or empty password file and both password options', function () {
+    $options = [
+        '--name' => 'File Owner',
+        '--email' => 'file-owner@example.com',
+        '--site-name' => 'File Shop',
+        '--locale' => 'en',
+        '--timezone' => 'UTC',
+        '--currency' => 'EUR',
+        '--no-interaction' => true,
+    ];
+
+    $this->artisan('agovena:install', [...$options, '--password-file' => sys_get_temp_dir().'/agovena-missing-'.uniqid()])
+        ->expectsOutputToContain('The password file cannot be read')
+        ->assertFailed();
+
+    $empty = tempnam(sys_get_temp_dir(), 'agovena-owner-');
+    file_put_contents($empty, "\n");
+    try {
+        $this->artisan('agovena:install', [...$options, '--password-file' => $empty])
+            ->expectsOutputToContain('The password file is empty')
+            ->assertFailed();
+
+        $this->artisan('agovena:install', [...$options, '--password-file' => $empty, '--password' => 'Secret-Pass-123'])
+            ->expectsOutputToContain('Use either --password or --password-file')
+            ->assertFailed();
+    } finally {
+        unlink($empty);
+    }
+
+    expect(app(InstallationState::class)->notInstalled())->toBeTrue()
+        ->and(User::query()->where('email', 'file-owner@example.com')->exists())->toBeFalse();
+});
+
+test('cli installation applies the password rules to a password file', function () {
+    $file = tempnam(sys_get_temp_dir(), 'agovena-owner-');
+    file_put_contents($file, 'short');
+
+    try {
+        $this->artisan('agovena:install', [
+            '--name' => 'File Owner',
+            '--email' => 'file-owner@example.com',
+            '--password-file' => $file,
+            '--site-name' => 'File Shop',
+            '--locale' => 'en',
+            '--timezone' => 'UTC',
+            '--currency' => 'EUR',
+            '--no-interaction' => true,
+        ])->assertFailed();
+    } finally {
+        unlink($file);
+    }
+
+    expect(app(InstallationState::class)->notInstalled())->toBeTrue();
+});
+
 test('non-interactive cli install fails without required options', function () {
     $this->artisan('agovena:install', ['--no-interaction' => true])
         ->assertFailed();

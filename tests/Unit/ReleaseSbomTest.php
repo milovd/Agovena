@@ -32,3 +32,20 @@ test('release SBOM preserves npm dependency licenses from the lockfile', functio
         unlink($output);
     }
 });
+
+test('release SBOM names the application version from config/agovena.php', function (): void {
+    $output = tempnam(sys_get_temp_dir(), 'agovena-sbom-');
+    expect($output)->toBeString();
+
+    try {
+        (new Process([PHP_BINARY, base_path('scripts/generate-sbom.php'), $output], base_path()))->mustRun();
+        $bom = json_decode((string) file_get_contents($output), true, 512, JSON_THROW_ON_ERROR);
+        expect($bom['metadata']['component'])->toBe([
+            'type' => 'application',
+            'name' => 'agovena/agovena',
+            'version' => config('agovena.version'),
+        ]);
+    } finally {
+        unlink($output);
+    }
+});
