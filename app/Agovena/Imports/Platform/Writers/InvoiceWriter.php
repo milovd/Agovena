@@ -62,11 +62,17 @@ final class InvoiceWriter implements RecordWriter
         [$lines, $subtotal, $discount] = $this->lines($data);
         $bps = RecordValues::optionalInt($data, 'tax_rate_bps', 'Tax rate', 0, 100000) ?? 0;
         $includesTax = RecordValues::bool($data, 'prices_include_tax', true);
+        $sourceTax = RecordValues::optionalInt($data, 'tax_amount', 'Invoice tax');
+        $credit = RecordValues::optionalInt($data, 'credit_amount', 'Invoice credit') ?? 0;
         $net = $subtotal - $discount;
         if ($net < 0) {
             throw new InvalidArgumentException('Invoice discounts exceed its lines.');
         }
-        if ($bps === 0) {
+        if ($sourceTax !== null) {
+            // The tax the source charged (it may round per line or have two tax levels).
+            $tax = $sourceTax;
+            $total = $includesTax ? $net : $net + $tax;
+        } elseif ($bps === 0) {
             $tax = 0;
             $total = $net;
         } elseif ($includesTax) {
@@ -75,6 +81,17 @@ final class InvoiceWriter implements RecordWriter
         } else {
             $tax = intdiv($net * $bps + 5000, 10000);
             $total = $net + $tax;
+        }
+        if ($credit > $total) {
+            throw new InvalidArgumentException('Invoice credit exceeds its total.');
+        }
+        $total -= $credit;
+        $expectedTotal = RecordValues::optionalInt($data, 'expected_total', 'Invoice total', PHP_INT_MIN);
+        if ($expectedTotal !== null && $expectedTotal !== $total) {
+            throw new InvalidArgumentException('The invoice total does not add up from its lines, tax and credit as the source stored them, so it is not imported.');
+        }
+        if ($credit > 0) {
+            $lines[] = ['kind' => InvoiceItemKind::Credit, 'label' => __('common.credit'), 'quantity' => 1, 'unit_amount' => $credit, 'product_id' => null];
         }
 
         $transactions = $this->transactions($data);
@@ -132,7 +149,7 @@ final class InvoiceWriter implements RecordWriter
             'due_at' => RecordValues::date($data, 'due_at', 'Invoice due date'),
             'subtotal_amount' => $subtotal,
             'discount_amount' => $discount,
-            'credit_amount' => 0,
+            'credit_amount' => $credit,
             'tax_amount' => $tax,
             'tax_rate_name' => $bps > 0 ? RecordValues::optionalString($data, 'tax_rate_name') : null,
             'tax_rate_bps' => $bps > 0 ? $bps : null,

@@ -80,7 +80,7 @@ Attribution and license notes: [ATTRIBUTION.md](ATTRIBUTION.md).
 - Third-party Modules/Extensions are trusted code - only install code you trust (see `SECURITY.md`)
 - Automatic tax covers EU standard VAT rates only (not reduced rates, not US sales tax)
 - One built-in invoice template; more templates are planned after v0.0.1
-- Imports use CSV mapping profiles; no direct Paymenter, WHMCS, WooCommerce or Shopify importers yet
+- Platform imports exist for Paymenter (tested against a real Paymenter 1.6.1) and WHMCS (built from WHMCS's published schema and API documentation, not yet tested against a real WHMCS installation); no WooCommerce or Shopify importer yet. Imported services and domains are not managed by a provider or registrar Extension yet
 - No VPN, proxy, Tor or IP reputation detection yet
 - No bulk CSV/JSON/XML exports yet; only the audit log and per-customer data export
 - No Admin maintenance toggle yet; use `php artisan down --secret=<token>`

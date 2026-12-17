@@ -114,6 +114,7 @@ return [
                 'virtualizor' => ['kind' => 'extension', 'path' => 'extensions/provisioning/virtualizor'],
                 'postnl' => ['kind' => 'extension', 'path' => 'extensions/shipping/postnl'],
                 'paymenter-importer' => ['kind' => 'extension', 'path' => 'extensions/importers/paymenter'],
+                'whmcs-importer' => ['kind' => 'extension', 'path' => 'extensions/importers/whmcs'],
             ],
         ],
     ],

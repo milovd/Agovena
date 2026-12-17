@@ -39,7 +39,7 @@ final class TicketWriter implements RecordWriter
         $order = $context->references->optionalOrder($data['order'] ?? null);
         $related = $context->references->filled($data['service'] ?? null)
             ? $context->references->find('service', $data['service'])
-            : null;
+            : ($context->references->filled($data['domain'] ?? null) ? $context->references->find('domain', $data['domain']) : null);
         $createdAt = RecordValues::date($data, 'created_at', 'Ticket date');
 
         $messages = [];

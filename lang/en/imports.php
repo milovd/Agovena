@@ -9,7 +9,7 @@ return [
     'start_description' => 'Choose the platform you move from. Nothing is written to this store until you start the import after a dry-run.',
     'start' => 'Start',
     'sources_empty_title' => 'No importer installed',
-    'sources_empty_text' => 'Importers are Extensions. Install the importer for your current platform, for example Paymenter, under Extensions.',
+    'sources_empty_text' => 'Importers are Extensions. Install the importer for your current platform, for example Paymenter or WHMCS, under Extensions.',
     'sources_empty_action' => 'Go to Extensions',
 
     'sessions_title' => 'Imports',
@@ -99,6 +99,7 @@ return [
         'credit_balance' => 'Account balances',
         'subscription' => 'Subscriptions',
         'service' => 'Services',
+        'domain' => 'Domains',
         'ticket' => 'Tickets',
     ],
 
@@ -160,6 +161,8 @@ return [
         'draft_invoice_skipped' => 'Draft invoices were never issued and are not imported.',
         'service_module_unavailable' => 'Services need the Provisioning Module; enable it and import again.',
         'service_unmanaged' => 'The service keeps its reference to the server at the provider. This store does not manage imported servers yet; they keep running where they are.',
+        'domain_module_unavailable' => 'Domains need the Domains Module (version 1.4 or later); enable it and import again.',
+        'domain_unmanaged' => 'The domain keeps its status and expiry date but no registrar is linked: this store does not renew it or change its DNS until you connect a registrar yourself.',
         'staff_account' => 'This account is staff at the source: it is imported as a customer only, without its password.',
     ],
 

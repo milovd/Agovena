@@ -9,7 +9,7 @@ return [
     'start_description' => 'Kies het platform waar je vandaan komt. Er wordt niets in deze winkel geschreven tot je na een dry-run de import start.',
     'start' => 'Starten',
     'sources_empty_title' => 'Geen importer geïnstalleerd',
-    'sources_empty_text' => 'Importers zijn Extensions. Installeer onder Extensions de importer voor je huidige platform, bijvoorbeeld Paymenter.',
+    'sources_empty_text' => 'Importers zijn Extensions. Installeer onder Extensions de importer voor je huidige platform, bijvoorbeeld Paymenter of WHMCS.',
     'sources_empty_action' => 'Naar Extensions',
 
     'sessions_title' => 'Imports',
@@ -99,6 +99,7 @@ return [
         'credit_balance' => 'Tegoeden',
         'subscription' => 'Abonnementen',
         'service' => 'Services',
+        'domain' => 'Domeinen',
         'ticket' => 'Tickets',
     ],
 
@@ -160,6 +161,8 @@ return [
         'draft_invoice_skipped' => 'Conceptfacturen zijn nooit uitgegeven en worden niet geïmporteerd.',
         'service_module_unavailable' => 'Services hebben de Provisioning-Module nodig; schakel die in en importeer opnieuw.',
         'service_unmanaged' => 'De service houdt zijn verwijzing naar de server bij de provider. Deze winkel beheert geïmporteerde servers nog niet; ze blijven draaien waar ze staan.',
+        'domain_module_unavailable' => 'Domeinen hebben de Domains-Module nodig (versie 1.4 of later); schakel die in en importeer opnieuw.',
+        'domain_unmanaged' => 'Het domein houdt zijn status en vervaldatum, maar er is geen registrar gekoppeld: deze winkel verlengt het niet en wijzigt geen DNS tot je zelf een registrar koppelt.',
         'staff_account' => 'Dit account is staff in de bron: het wordt alleen als klant geïmporteerd, zonder wachtwoord.',
     ],
 

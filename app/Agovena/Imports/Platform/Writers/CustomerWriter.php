@@ -90,6 +90,15 @@ final class CustomerWriter implements RecordWriter
         }
 
         $warnings = [...$warnings, ...$this->writeAddress($customer, $name, RecordValues::map($data, 'address'))];
+        foreach (RecordValues::list($data, 'addresses', 'Customer addresses') as $address) {
+            $addressName = RecordValues::optionalString($address, 'name') ?? $name;
+            $warnings = [...$warnings, ...$this->writeAddress(
+                $customer,
+                $addressName,
+                $address,
+                RecordValues::optionalString($address, 'label', 64) ?? mb_substr($addressName, 0, 64),
+            )];
+        }
         $warnings = [...$warnings, ...$this->writeProperties($customer, RecordValues::map($data, 'properties'))];
 
         return new WrittenRecord(User::class, (int) $user->id, warnings: $warnings);
@@ -158,10 +167,12 @@ final class CustomerWriter implements RecordWriter
     }
 
     /**
+     * The default address (no label), or one more address book entry under its label.
+     *
      * @param  array<string, mixed>  $address
      * @return list<string>
      */
-    private function writeAddress(Customer $customer, string $name, array $address): array
+    private function writeAddress(Customer $customer, string $name, array $address, ?string $label = null): array
     {
         if ($address === []) {
             return [];
@@ -185,6 +196,16 @@ final class CustomerWriter implements RecordWriter
             region: RecordValues::optionalString($address, 'region'),
             phone: RecordValues::optionalString($address, 'phone', 32),
         );
+        if ($label !== null) {
+            $this->addresses->handle($customer, $data, [
+                'label' => $label,
+                'is_default_billing' => false,
+                'is_default_shipping' => false,
+            ]);
+
+            return [];
+        }
+
         $this->addresses->handle($customer, $data, [
             'label' => __('customer.addresses.default_label'),
             'is_default_billing' => true,

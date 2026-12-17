@@ -9,6 +9,7 @@ use App\Agovena\Imports\Platform\Writers\CategoryWriter;
 use App\Agovena\Imports\Platform\Writers\CreditBalanceWriter;
 use App\Agovena\Imports\Platform\Writers\CustomerWriter;
 use App\Agovena\Imports\Platform\Writers\DiscountCodeWriter;
+use App\Agovena\Imports\Platform\Writers\DomainWriter;
 use App\Agovena\Imports\Platform\Writers\InvoiceWriter;
 use App\Agovena\Imports\Platform\Writers\OrderWriter;
 use App\Agovena\Imports\Platform\Writers\ProductWriter;
@@ -60,6 +61,7 @@ final class PlatformImporter
         'credit_balance' => CreditBalanceWriter::class,
         'subscription' => SubscriptionWriter::class,
         'service' => ServiceWriter::class,
+        'domain' => DomainWriter::class,
         'ticket' => TicketWriter::class,
     ];
 
