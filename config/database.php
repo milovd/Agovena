@@ -53,7 +53,8 @@ return [
             // Several PHP workers can write at once. A DEFERRED transaction that reads first and writes
             // later fails at once with "database is locked" when another worker wrote in between, and
             // no busy timeout helps. IMMEDIATE takes the write lock up front, so workers queue up and
-            // wait up to the busy timeout instead of failing with a 500.
+            // wait up to the busy timeout instead of failing with a 500. Laravel only applies the mode on
+            // PHP 8.4 and later; App\Agovena\Database\SqliteConnection applies it on PHP 8.3 too.
             'busy_timeout' => env('DB_BUSY_TIMEOUT', 10000),
             'journal_mode' => env('DB_JOURNAL_MODE'),
             'synchronous' => null,

@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Agovena\Auth\PasswordPolicy;
+use App\Agovena\Database\SqliteConnection;
 use App\Agovena\Security\ContentSecurityPolicy;
 use App\Agovena\Security\TrustedProxyList;
 use App\Agovena\Theme\ViteTags;
@@ -14,6 +15,7 @@ use App\Http\Middleware\EnsurePrivilegedTwoFactor;
 use App\Models\PersonalAccessToken;
 use Composer\CaBundle\CaBundle;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Database\Connection;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Http;
@@ -30,6 +32,9 @@ class AppServiceProvider extends ServiceProvider
     {
         Sanctum::usePersonalAccessTokenModel(PersonalAccessToken::class);
         $this->app->scoped(ContentSecurityPolicy::class);
+
+        // SQLite transactions in the configured transaction_mode on PHP 8.3 as well (see SqliteConnection).
+        Connection::resolverFor('sqlite', static fn ($connection, string $database, string $prefix, array $config): SqliteConnection => new SqliteConnection($connection, $database, $prefix, $config));
     }
 
     public function boot(): void
