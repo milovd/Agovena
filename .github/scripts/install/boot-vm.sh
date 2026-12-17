@@ -37,7 +37,12 @@ echo "==> KVM and QEMU"
 echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm-ci.rules > /dev/null
 sudo udevadm control --reload-rules
 sudo udevadm trigger --name-match=kvm
-[[ -w /dev/kvm ]] || { echo "/dev/kvm is not available on this runner" >&2; exit 1; }
+# The trigger works asynchronously; wait for it, and set the mode directly if it has not landed.
+sudo udevadm settle --timeout=30 || true
+if [[ -e /dev/kvm && ! -w /dev/kvm ]]; then
+  sudo chmod 0666 /dev/kvm
+fi
+[[ -w /dev/kvm ]] || { echo "/dev/kvm is not available on this runner" >&2; false; }
 sudo apt-get update -q > /dev/null
 sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -q --no-install-recommends qemu-system-x86 qemu-utils cloud-image-utils > /dev/null
 
