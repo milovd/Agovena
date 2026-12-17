@@ -1,0 +1,3178 @@
+{
+    "source": "Paymenter v1.6.1 (commit 252cafa9), migrated on MariaDB 10.11.20 and seeded through its own models",
+    "schema": {
+        "users": [
+            {
+                "name": "id",
+                "type": "integer",
+                "nullable": false
+            },
+            {
+                "name": "first_name",
+                "type": "text",
+                "nullable": true
+            },
+            {
+                "name": "last_name",
+                "type": "text",
+                "nullable": true
+            },
+            {
+                "name": "email",
+                "type": "text",
+                "nullable": false
+            },
+            {
+                "name": "role_id",
+                "type": "integer",
+                "nullable": true
+            },
+            {
+                "name": "email_verified_at",
+                "type": "text",
+                "nullable": true
+            },
+            {
+                "name": "password",
+                "type": "text",
+                "nullable": false
+            },
+            {
+                "name": "tfa_secret",
+                "type": "text",
+                "nullable": true
+            },
+            {
+                "name": "created_at",
+                "type": "text",
+                "nullable": true
+            },
+            {
+                "name": "updated_at",
+                "type": "text",
+                "nullable": true
+            }
+        ],
+        "properties": [
+            {
+                "name": "id",
+                "type": "integer",
+                "nullable": false
+            },
+            {
+                "name": "custom_property_id",
+                "type": "integer",
+                "nullable": true
+            },
+            {
+                "name": "name",
+                "type": "text",
+                "nullable": true
+            },
+            {
+                "name": "key",
+                "type": "text",
+                "nullable": false
+            },
+            {
+                "name": "value",
+                "type": "text",
+                "nullable": false
+            },
+            {
+                "name": "model_type",
+                "type": "text",
+                "nullable": false
+            },
+            {
+                "name": "model_id",
+                "type": "integer",
+                "nullable": false
+            },
+            {
+                "name": "created_at",
+                "type": "text",
+                "nullable": true
+            },
+            {
+                "name": "updated_at",
+                "type": "text",
+                "nullable": true
+            }
+        ],
+        "custom_properties": [
+            {
+                "name": "id",
+                "type": "integer",
+                "nullable": false
+            },
+            {
+                "name": "name",
+                "type": "text",
+                "nullable": false
+            },
+            {
+                "name": "description",
+                "type": "text",
+                "nullable": true
+            },
+            {
+                "name": "key",
+                "type": "text",
+                "nullable": false
+            },
+            {
+                "name": "type",
+                "type": "text",
+                "nullable": false
+            },
+            {
+                "name": "model",
+                "type": "text",
+                "nullable": false
+            },
+            {
+                "name": "validation",
+                "type": "text",
+                "nullable": true
+            },
+            {
+                "name": "allowed_values",
+                "type": "text",
+                "nullable": true
+            },
+            {
+                "name": "non_editable",
+                "type": "integer",
+                "nullable": false
+            },
+            {
+                "name": "required",
+                "type": "integer",
+                "nullable": false
+            },
+            {
+                "name": "show_on_invoice",
+                "type": "integer",
+                "nullable": false
+            }
+        ],
+        "categories": [
+            {
+                "name": "id",
+                "type": "integer",
+                "nullable": false
+            },
+            {
+                "name": "slug",
+                "type": "text",
+                "nullable": false
+            },
+            {
+                "name": "name",
+                "type": "text",
+                "nullable": false
+            },
+            {
+                "name": "description",
+                "type": "text",
+                "nullable": true
+            },
+            {
+                "name": "image",
+                "type": "text",
+                "nullable": true
+            },
+            {
+                "name": "parent_id",
+                "type": "integer",
+                "nullable": true
+            },
+            {
+                "name": "full_slug",
+                "type": "text",
+                "nullable": true
+            },
+            {
+                "name": "sort",
+                "type": "integer",
+                "nullable": true
+            },
+            {
+                "name": "created_at",
+                "type": "text",
+                "nullable": true
+            },
+            {
+                "name": "updated_at",
+                "type": "text",
+                "nullable": true
+            }
+        ],
+        "products": [
+            {
+                "name": "id",
+                "type": "integer",
+                "nullable": false
+            },
+            {
+                "name": "category_id",
+                "type": "integer",
+                "nullable": false
+            },
+            {
+                "name": "name",
+                "type": "text",
+                "nullable": false
+            },
+            {
+                "name": "image",
+                "type": "text",
+                "nullable": true
+            },
+            {
+                "name": "slug",
+                "type": "text",
+                "nullable": true
+            },
+            {
+                "name": "description",
+                "type": "text",
+                "nullable": true
+            },
+            {
+                "name": "stock",
+                "type": "integer",
+                "nullable": true
+            },
+            {
+                "name": "per_user_limit",
+                "type": "integer",
+                "nullable": true
+            },
+            {
+                "name": "sort",
+                "type": "integer",
+                "nullable": true
+            },
+            {
+                "name": "allow_quantity",
+                "type": "text",
+                "nullable": false
+            },
+            {
+                "name": "server_id",
+                "type": "integer",
+                "nullable": true
+            },
+            {
+                "name": "email_template",
+                "type": "text",
+                "nullable": true
+            },
+            {
+                "name": "created_at",
+                "type": "text",
+                "nullable": true
+            },
+            {
+                "name": "updated_at",
+                "type": "text",
+                "nullable": true
+            },
+            {
+                "name": "hidden",
+                "type": "integer",
+                "nullable": false
+            }
+        ],
+        "plans": [
+            {
+                "name": "id",
+                "type": "integer",
+                "nullable": false
+            },
+            {
+                "name": "name",
+                "type": "text",
+                "nullable": true
+            },
+            {
+                "name": "priceable_type",
+                "type": "text",
+                "nullable": false
+            },
+            {
+                "name": "priceable_id",
+                "type": "integer",
+                "nullable": false
+            },
+            {
+                "name": "type",
+                "type": "text",
+                "nullable": false
+            },
+            {
+                "name": "billing_period",
+                "type": "integer",
+                "nullable": true
+            },
+            {
+                "name": "billing_unit",
+                "type": "text",
+                "nullable": true
+            },
+            {
+                "name": "sort",
+                "type": "integer",
+                "nullable": true
+            }
+        ],
+        "prices": [
+            {
+                "name": "id",
+                "type": "integer",
+                "nullable": false
+            },
+            {
+                "name": "price",
+                "type": "numeric",
+                "nullable": true
+            },
+            {
+                "name": "setup_fee",
+                "type": "numeric",
+                "nullable": true
+            },
+            {
+                "name": "currency_code",
+                "type": "text",
+                "nullable": false
+            },
+            {
+                "name": "plan_id",
+                "type": "integer",
+                "nullable": true
+            }
+        ],
+        "config_options": [
+            {
+                "name": "id",
+                "type": "integer",
+                "nullable": false
+            },
+            {
+                "name": "name",
+                "type": "text",
+                "nullable": false
+            },
+            {
+                "name": "description",
+                "type": "text",
+                "nullable": true
+            },
+            {
+                "name": "env_variable",
+                "type": "text",
+                "nullable": true
+            },
+            {
+                "name": "type",
+                "type": "text",
+                "nullable": true
+            },
+            {
+                "name": "sort",
+                "type": "integer",
+                "nullable": true
+            },
+            {
+                "name": "hidden",
+                "type": "integer",
+                "nullable": false
+            },
+            {
+                "name": "upgradable",
+                "type": "integer",
+                "nullable": false
+            },
+            {
+                "name": "created_at",
+                "type": "text",
+                "nullable": true
+            },
+            {
+                "name": "updated_at",
+                "type": "text",
+                "nullable": true
+            },
+            {
+                "name": "parent_id",
+                "type": "integer",
+                "nullable": true
+            }
+        ],
+        "config_option_products": [
+            {
+                "name": "id",
+                "type": "integer",
+                "nullable": false
+            },
+            {
+                "name": "config_option_id",
+                "type": "integer",
+                "nullable": false
+            },
+            {
+                "name": "product_id",
+                "type": "integer",
+                "nullable": false
+            }
+        ],
+        "orders": [
+            {
+                "name": "id",
+                "type": "integer",
+                "nullable": false
+            },
+            {
+                "name": "user_id",
+                "type": "integer",
+                "nullable": false
+            },
+            {
+                "name": "currency_code",
+                "type": "text",
+                "nullable": false
+            },
+            {
+                "name": "created_at",
+                "type": "text",
+                "nullable": true
+            },
+            {
+                "name": "updated_at",
+                "type": "text",
+                "nullable": true
+            }
+        ],
+        "services": [
+            {
+                "name": "id",
+                "type": "integer",
+                "nullable": false
+            },
+            {
+                "name": "status",
+                "type": "text",
+                "nullable": false
+            },
+            {
+                "name": "order_id",
+                "type": "integer",
+                "nullable": true
+            },
+            {
+                "name": "product_id",
+                "type": "integer",
+                "nullable": true
+            },
+            {
+                "name": "user_id",
+                "type": "integer",
+                "nullable": false
+            },
+            {
+                "name": "currency_code",
+                "type": "text",
+                "nullable": false
+            },
+            {
+                "name": "quantity",
+                "type": "integer",
+                "nullable": false
+            },
+            {
+                "name": "price",
+                "type": "numeric",
+                "nullable": false
+            },
+            {
+                "name": "plan_id",
+                "type": "integer",
+                "nullable": true
+            },
+            {
+                "name": "coupon_id",
+                "type": "integer",
+                "nullable": true
+            },
+            {
+                "name": "expires_at",
+                "type": "text",
+                "nullable": true
+            },
+            {
+                "name": "suspend_hold_until",
+                "type": "text",
+                "nullable": true
+            },
+            {
+                "name": "subscription_id",
+                "type": "text",
+                "nullable": true
+            },
+            {
+                "name": "created_at",
+                "type": "text",
+                "nullable": true
+            },
+            {
+                "name": "updated_at",
+                "type": "text",
+                "nullable": true
+            },
+            {
+                "name": "billing_agreement_id",
+                "type": "integer",
+                "nullable": true
+            },
+            {
+                "name": "label",
+                "type": "text",
+                "nullable": true
+            }
+        ],
+        "service_configs": [
+            {
+                "name": "id",
+                "type": "integer",
+                "nullable": false
+            },
+            {
+                "name": "configurable_type",
+                "type": "text",
+                "nullable": false
+            },
+            {
+                "name": "configurable_id",
+                "type": "integer",
+                "nullable": false
+            },
+            {
+                "name": "config_option_id",
+                "type": "integer",
+                "nullable": false
+            },
+            {
+                "name": "config_value_id",
+                "type": "integer",
+                "nullable": false
+            },
+            {
+                "name": "created_at",
+                "type": "text",
+                "nullable": true
+            },
+            {
+                "name": "updated_at",
+                "type": "text",
+                "nullable": true
+            }
+        ],
+        "service_cancellations": [
+            {
+                "name": "id",
+                "type": "integer",
+                "nullable": false
+            },
+            {
+                "name": "service_id",
+                "type": "integer",
+                "nullable": false
+            },
+            {
+                "name": "reason",
+                "type": "text",
+                "nullable": true
+            },
+            {
+                "name": "type",
+                "type": "text",
+                "nullable": false
+            },
+            {
+                "name": "created_at",
+                "type": "text",
+                "nullable": true
+            },
+            {
+                "name": "updated_at",
+                "type": "text",
+                "nullable": true
+            }
+        ],
+        "invoices": [
+            {
+                "name": "id",
+                "type": "integer",
+                "nullable": false
+            },
+            {
+                "name": "number",
+                "type": "text",
+                "nullable": true
+            },
+            {
+                "name": "status",
+                "type": "text",
+                "nullable": false
+            },
+            {
+                "name": "cancellation_reason",
+                "type": "text",
+                "nullable": true
+            },
+            {
+                "name": "due_at",
+                "type": "text",
+                "nullable": true
+            },
+            {
+                "name": "currency_code",
+                "type": "text",
+                "nullable": false
+            },
+            {
+                "name": "user_id",
+                "type": "integer",
+                "nullable": true
+            },
+            {
+                "name": "created_at",
+                "type": "text",
+                "nullable": true
+            },
+            {
+                "name": "updated_at",
+                "type": "text",
+                "nullable": true
+            }
+        ],
+        "invoice_items": [
+            {
+                "name": "id",
+                "type": "integer",
+                "nullable": false
+            },
+            {
+                "name": "invoice_id",
+                "type": "integer",
+                "nullable": false
+            },
+            {
+                "name": "price",
+                "type": "numeric",
+                "nullable": false
+            },
+            {
+                "name": "quantity",
+                "type": "integer",
+                "nullable": false
+            },
+            {
+                "name": "description",
+                "type": "text",
+                "nullable": true
+            },
+            {
+                "name": "reference_type",
+                "type": "text",
+                "nullable": true
+            },
+            {
+                "name": "reference_id",
+                "type": "integer",
+                "nullable": true
+            },
+            {
+                "name": "created_at",
+                "type": "text",
+                "nullable": true
+            },
+            {
+                "name": "updated_at",
+                "type": "text",
+                "nullable": true
+            }
+        ],
+        "invoice_transactions": [
+            {
+                "name": "id",
+                "type": "integer",
+                "nullable": false
+            },
+            {
+                "name": "invoice_id",
+                "type": "integer",
+                "nullable": false
+            },
+            {
+                "name": "gateway_id",
+                "type": "integer",
+                "nullable": true
+            },
+            {
+                "name": "amount",
+                "type": "numeric",
+                "nullable": false
+            },
+            {
+                "name": "refunded_amount",
+                "type": "numeric",
+                "nullable": false
+            },
+            {
+                "name": "fee",
+                "type": "numeric",
+                "nullable": true
+            },
+            {
+                "name": "transaction_id",
+                "type": "text",
+                "nullable": true
+            },
+            {
+                "name": "status",
+                "type": "text",
+                "nullable": false
+            },
+            {
+                "name": "created_at",
+                "type": "text",
+                "nullable": true
+            },
+            {
+                "name": "updated_at",
+                "type": "text",
+                "nullable": true
+            },
+            {
+                "name": "is_credit_transaction",
+                "type": "integer",
+                "nullable": false
+            }
+        ],
+        "invoice_snapshots": [
+            {
+                "name": "id",
+                "type": "integer",
+                "nullable": false
+            },
+            {
+                "name": "name",
+                "type": "text",
+                "nullable": true
+            },
+            {
+                "name": "properties",
+                "type": "text",
+                "nullable": true
+            },
+            {
+                "name": "tax_name",
+                "type": "text",
+                "nullable": true
+            },
+            {
+                "name": "tax_rate",
+                "type": "numeric",
+                "nullable": true
+            },
+            {
+                "name": "tax_country",
+                "type": "text",
+                "nullable": true
+            },
+            {
+                "name": "bill_to",
+                "type": "text",
+                "nullable": true
+            },
+            {
+                "name": "invoice_id",
+                "type": "integer",
+                "nullable": false
+            },
+            {
+                "name": "created_at",
+                "type": "text",
+                "nullable": true
+            },
+            {
+                "name": "updated_at",
+                "type": "text",
+                "nullable": true
+            }
+        ],
+        "adjustment_notes": [
+            {
+                "name": "id",
+                "type": "integer",
+                "nullable": false
+            },
+            {
+                "name": "invoice_id",
+                "type": "integer",
+                "nullable": false
+            },
+            {
+                "name": "type",
+                "type": "text",
+                "nullable": false
+            },
+            {
+                "name": "number",
+                "type": "text",
+                "nullable": true
+            },
+            {
+                "name": "amount",
+                "type": "numeric",
+                "nullable": false
+            },
+            {
+                "name": "description",
+                "type": "text",
+                "nullable": true
+            },
+            {
+                "name": "status",
+                "type": "text",
+                "nullable": false
+            },
+            {
+                "name": "created_at",
+                "type": "text",
+                "nullable": true
+            },
+            {
+                "name": "updated_at",
+                "type": "text",
+                "nullable": true
+            }
+        ],
+        "credits": [
+            {
+                "name": "id",
+                "type": "integer",
+                "nullable": false
+            },
+            {
+                "name": "user_id",
+                "type": "integer",
+                "nullable": false
+            },
+            {
+                "name": "currency_code",
+                "type": "text",
+                "nullable": false
+            },
+            {
+                "name": "amount",
+                "type": "numeric",
+                "nullable": false
+            },
+            {
+                "name": "created_at",
+                "type": "text",
+                "nullable": true
+            },
+            {
+                "name": "updated_at",
+                "type": "text",
+                "nullable": true
+            }
+        ],
+        "coupons": [
+            {
+                "name": "id",
+                "type": "integer",
+                "nullable": false
+            },
+            {
+                "name": "type",
+                "type": "text",
+                "nullable": false
+            },
+            {
+                "name": "applies_to",
+                "type": "text",
+                "nullable": false
+            },
+            {
+                "name": "recurring",
+                "type": "integer",
+                "nullable": true
+            },
+            {
+                "name": "code",
+                "type": "text",
+                "nullable": false
+            },
+            {
+                "name": "value",
+                "type": "numeric",
+                "nullable": true
+            },
+            {
+                "name": "max_uses",
+                "type": "integer",
+                "nullable": true
+            },
+            {
+                "name": "max_uses_per_user",
+                "type": "integer",
+                "nullable": true
+            },
+            {
+                "name": "starts_at",
+                "type": "text",
+                "nullable": true
+            },
+            {
+                "name": "expires_at",
+                "type": "text",
+                "nullable": true
+            },
+            {
+                "name": "created_at",
+                "type": "text",
+                "nullable": true
+            },
+            {
+                "name": "updated_at",
+                "type": "text",
+                "nullable": true
+            }
+        ],
+        "coupon_products": [
+            {
+                "name": "id",
+                "type": "integer",
+                "nullable": false
+            },
+            {
+                "name": "coupon_id",
+                "type": "integer",
+                "nullable": false
+            },
+            {
+                "name": "product_id",
+                "type": "integer",
+                "nullable": false
+            }
+        ],
+        "tickets": [
+            {
+                "name": "id",
+                "type": "integer",
+                "nullable": false
+            },
+            {
+                "name": "subject",
+                "type": "text",
+                "nullable": false
+            },
+            {
+                "name": "status",
+                "type": "text",
+                "nullable": false
+            },
+            {
+                "name": "priority",
+                "type": "text",
+                "nullable": false
+            },
+            {
+                "name": "department",
+                "type": "text",
+                "nullable": true
+            },
+            {
+                "name": "user_id",
+                "type": "integer",
+                "nullable": false
+            },
+            {
+                "name": "assigned_to",
+                "type": "integer",
+                "nullable": true
+            },
+            {
+                "name": "service_id",
+                "type": "integer",
+                "nullable": true
+            },
+            {
+                "name": "created_at",
+                "type": "text",
+                "nullable": true
+            },
+            {
+                "name": "updated_at",
+                "type": "text",
+                "nullable": true
+            }
+        ],
+        "ticket_messages": [
+            {
+                "name": "id",
+                "type": "integer",
+                "nullable": false
+            },
+            {
+                "name": "ticket_id",
+                "type": "integer",
+                "nullable": false
+            },
+            {
+                "name": "user_id",
+                "type": "integer",
+                "nullable": false
+            },
+            {
+                "name": "message",
+                "type": "text",
+                "nullable": false
+            },
+            {
+                "name": "ticket_mail_log_id",
+                "type": "integer",
+                "nullable": true
+            },
+            {
+                "name": "created_at",
+                "type": "text",
+                "nullable": true
+            },
+            {
+                "name": "updated_at",
+                "type": "text",
+                "nullable": true
+            }
+        ],
+        "ticket_message_attachments": [
+            {
+                "name": "id",
+                "type": "integer",
+                "nullable": false
+            },
+            {
+                "name": "uuid",
+                "type": "text",
+                "nullable": false
+            },
+            {
+                "name": "filename",
+                "type": "text",
+                "nullable": false
+            },
+            {
+                "name": "path",
+                "type": "text",
+                "nullable": false
+            },
+            {
+                "name": "filesize",
+                "type": "integer",
+                "nullable": false
+            },
+            {
+                "name": "mime_type",
+                "type": "text",
+                "nullable": false
+            },
+            {
+                "name": "ticket_message_id",
+                "type": "integer",
+                "nullable": false
+            },
+            {
+                "name": "created_at",
+                "type": "text",
+                "nullable": true
+            },
+            {
+                "name": "updated_at",
+                "type": "text",
+                "nullable": true
+            }
+        ],
+        "extensions": [
+            {
+                "name": "id",
+                "type": "integer",
+                "nullable": false
+            },
+            {
+                "name": "name",
+                "type": "text",
+                "nullable": false
+            },
+            {
+                "name": "extension",
+                "type": "text",
+                "nullable": false
+            },
+            {
+                "name": "type",
+                "type": "text",
+                "nullable": false
+            },
+            {
+                "name": "enabled",
+                "type": "integer",
+                "nullable": false
+            },
+            {
+                "name": "created_at",
+                "type": "text",
+                "nullable": true
+            },
+            {
+                "name": "updated_at",
+                "type": "text",
+                "nullable": true
+            },
+            {
+                "name": "deleted_at",
+                "type": "text",
+                "nullable": true
+            }
+        ],
+        "settings": [
+            {
+                "name": "id",
+                "type": "integer",
+                "nullable": false
+            },
+            {
+                "name": "key",
+                "type": "text",
+                "nullable": false
+            },
+            {
+                "name": "value",
+                "type": "text",
+                "nullable": true
+            },
+            {
+                "name": "type",
+                "type": "text",
+                "nullable": false
+            },
+            {
+                "name": "encrypted",
+                "type": "integer",
+                "nullable": false
+            },
+            {
+                "name": "settingable_type",
+                "type": "text",
+                "nullable": true
+            },
+            {
+                "name": "settingable_id",
+                "type": "integer",
+                "nullable": true
+            },
+            {
+                "name": "created_at",
+                "type": "text",
+                "nullable": true
+            },
+            {
+                "name": "updated_at",
+                "type": "text",
+                "nullable": true
+            }
+        ],
+        "currencies": [
+            {
+                "name": "code",
+                "type": "text",
+                "nullable": false
+            },
+            {
+                "name": "name",
+                "type": "text",
+                "nullable": false
+            },
+            {
+                "name": "prefix",
+                "type": "text",
+                "nullable": true
+            },
+            {
+                "name": "suffix",
+                "type": "text",
+                "nullable": true
+            },
+            {
+                "name": "format",
+                "type": "text",
+                "nullable": false
+            }
+        ],
+        "migrations": [
+            {
+                "name": "id",
+                "type": "integer",
+                "nullable": false
+            },
+            {
+                "name": "migration",
+                "type": "text",
+                "nullable": false
+            },
+            {
+                "name": "batch",
+                "type": "integer",
+                "nullable": false
+            }
+        ],
+        "billing_agreements": [
+            {
+                "name": "id",
+                "type": "integer",
+                "nullable": false
+            },
+            {
+                "name": "ulid",
+                "type": "text",
+                "nullable": false
+            },
+            {
+                "name": "user_id",
+                "type": "integer",
+                "nullable": false
+            },
+            {
+                "name": "gateway_id",
+                "type": "integer",
+                "nullable": false
+            },
+            {
+                "name": "name",
+                "type": "text",
+                "nullable": false
+            },
+            {
+                "name": "type",
+                "type": "text",
+                "nullable": true
+            },
+            {
+                "name": "expiry",
+                "type": "text",
+                "nullable": true
+            },
+            {
+                "name": "external_reference",
+                "type": "text",
+                "nullable": false
+            },
+            {
+                "name": "deleted_at",
+                "type": "text",
+                "nullable": true
+            },
+            {
+                "name": "created_at",
+                "type": "text",
+                "nullable": true
+            },
+            {
+                "name": "updated_at",
+                "type": "text",
+                "nullable": true
+            }
+        ],
+        "api_keys": [
+            {
+                "name": "id",
+                "type": "integer",
+                "nullable": false
+            },
+            {
+                "name": "name",
+                "type": "text",
+                "nullable": false
+            },
+            {
+                "name": "permissions",
+                "type": "text",
+                "nullable": true
+            },
+            {
+                "name": "token",
+                "type": "text",
+                "nullable": false
+            },
+            {
+                "name": "user_id",
+                "type": "integer",
+                "nullable": true
+            },
+            {
+                "name": "type",
+                "type": "text",
+                "nullable": true
+            },
+            {
+                "name": "ip_addresses",
+                "type": "text",
+                "nullable": true
+            },
+            {
+                "name": "last_used_at",
+                "type": "text",
+                "nullable": true
+            },
+            {
+                "name": "enabled",
+                "type": "integer",
+                "nullable": false
+            },
+            {
+                "name": "created_at",
+                "type": "text",
+                "nullable": true
+            },
+            {
+                "name": "updated_at",
+                "type": "text",
+                "nullable": true
+            }
+        ],
+        "roles": [
+            {
+                "name": "id",
+                "type": "integer",
+                "nullable": false
+            },
+            {
+                "name": "name",
+                "type": "text",
+                "nullable": false
+            },
+            {
+                "name": "permissions",
+                "type": "text",
+                "nullable": true
+            },
+            {
+                "name": "created_at",
+                "type": "text",
+                "nullable": true
+            },
+            {
+                "name": "updated_at",
+                "type": "text",
+                "nullable": true
+            }
+        ],
+        "tax_rates": [
+            {
+                "name": "id",
+                "type": "integer",
+                "nullable": false
+            },
+            {
+                "name": "name",
+                "type": "text",
+                "nullable": false
+            },
+            {
+                "name": "rate",
+                "type": "numeric",
+                "nullable": false
+            },
+            {
+                "name": "country",
+                "type": "text",
+                "nullable": false
+            },
+            {
+                "name": "created_at",
+                "type": "text",
+                "nullable": true
+            },
+            {
+                "name": "updated_at",
+                "type": "text",
+                "nullable": true
+            }
+        ]
+    },
+    "rows": {
+        "users": [
+            {
+                "id": 1,
+                "first_name": "Alice",
+                "last_name": "Janssens",
+                "email": "alice@example.test",
+                "role_id": null,
+                "email_verified_at": "2025-12-17 15:35:32",
+                "password": "$2y$12$jyyAyKdMXKyDQi8g/b4LGew.aD8pd4c7iqlrlpAhqQiLAwltIm3UC",
+                "tfa_secret": null,
+                "created_at": "2026-12-17 15:35:32",
+                "updated_at": "2026-12-17 15:35:32"
+            },
+            {
+                "id": 2,
+                "first_name": "Bob",
+                "last_name": "Peeters",
+                "email": "bob@example.test",
+                "role_id": null,
+                "email_verified_at": null,
+                "password": "$2y$12$G/jhD.u20PswLgMBuwjiUOqv72XywAwzxXnpYuGIPMXzemL5zKPjm",
+                "tfa_secret": null,
+                "created_at": "2026-12-17 15:35:32",
+                "updated_at": "2026-12-17 15:35:32"
+            },
+            {
+                "id": 3,
+                "first_name": "Carol",
+                "last_name": "Smith",
+                "email": "carol@example.test",
+                "role_id": null,
+                "email_verified_at": "2026-11-17 15:35:32",
+                "password": "ca09cdb59a8571b42b5a35830369f8b4",
+                "tfa_secret": null,
+                "created_at": "2026-12-17 15:35:32",
+                "updated_at": "2026-12-17 15:35:32"
+            },
+            {
+                "id": 4,
+                "first_name": "Site",
+                "last_name": "Admin",
+                "email": "admin@example.test",
+                "role_id": 1,
+                "email_verified_at": null,
+                "password": "$2y$12$gVJVd93u9oQ0puOjFj8SG.2uPUgXY9/iONJ3Ifb0qCwxq9tdoX08y",
+                "tfa_secret": "SECRET-TWO-FACTOR",
+                "created_at": "2026-12-17 15:35:33",
+                "updated_at": "2026-12-17 15:35:33"
+            },
+            {
+                "id": 5,
+                "first_name": "Dave",
+                "last_name": "de Vries",
+                "email": "dave@example.test",
+                "role_id": null,
+                "email_verified_at": "2026-12-03 15:35:33",
+                "password": "$2y$12$EmrsfQMVpSjp/M8jLJ47.OEkdmFmq9LdGNtkV.PEatG0N1KAG5wAy",
+                "tfa_secret": null,
+                "created_at": "2026-12-17 15:35:33",
+                "updated_at": "2026-12-17 15:35:33"
+            }
+        ],
+        "properties": [
+            {
+                "id": 1,
+                "custom_property_id": 3,
+                "name": "Address",
+                "key": "address",
+                "value": "Kerkstraat 1",
+                "model_type": "App\\Models\\User",
+                "model_id": 1,
+                "created_at": "2026-12-17 15:35:32",
+                "updated_at": "2026-12-17 15:35:32"
+            },
+            {
+                "id": 2,
+                "custom_property_id": 5,
+                "name": "City",
+                "key": "city",
+                "value": "Gent",
+                "model_type": "App\\Models\\User",
+                "model_id": 1,
+                "created_at": "2026-12-17 15:35:32",
+                "updated_at": "2026-12-17 15:35:32"
+            },
+            {
+                "id": 3,
+                "custom_property_id": 7,
+                "name": "ZIP",
+                "key": "zip",
+                "value": "9000",
+                "model_type": "App\\Models\\User",
+                "model_id": 1,
+                "created_at": "2026-12-17 15:35:32",
+                "updated_at": "2026-12-17 15:35:32"
+            },
+            {
+                "id": 4,
+                "custom_property_id": 8,
+                "name": "Country",
+                "key": "country",
+                "value": "BE",
+                "model_type": "App\\Models\\User",
+                "model_id": 1,
+                "created_at": "2026-12-17 15:35:32",
+                "updated_at": "2026-12-17 15:35:32"
+            },
+            {
+                "id": 5,
+                "custom_property_id": 1,
+                "name": "Phone",
+                "key": "phone",
+                "value": "+32470000001",
+                "model_type": "App\\Models\\User",
+                "model_id": 1,
+                "created_at": "2026-12-17 15:35:32",
+                "updated_at": "2026-12-17 15:35:32"
+            },
+            {
+                "id": 6,
+                "custom_property_id": 2,
+                "name": "Company Name",
+                "key": "company_name",
+                "value": "Janssens BV",
+                "model_type": "App\\Models\\User",
+                "model_id": 1,
+                "created_at": "2026-12-17 15:35:32",
+                "updated_at": "2026-12-17 15:35:32"
+            },
+            {
+                "id": 7,
+                "custom_property_id": 3,
+                "name": "Address",
+                "key": "address",
+                "value": "Main street 5",
+                "model_type": "App\\Models\\User",
+                "model_id": 2,
+                "created_at": "2026-12-17 15:35:32",
+                "updated_at": "2026-12-17 15:35:32"
+            },
+            {
+                "id": 8,
+                "custom_property_id": 5,
+                "name": "City",
+                "key": "city",
+                "value": "Brugge",
+                "model_type": "App\\Models\\User",
+                "model_id": 2,
+                "created_at": "2026-12-17 15:35:32",
+                "updated_at": "2026-12-17 15:35:32"
+            },
+            {
+                "id": 9,
+                "custom_property_id": 8,
+                "name": "Country",
+                "key": "country",
+                "value": "BE",
+                "model_type": "App\\Models\\User",
+                "model_id": 2,
+                "created_at": "2026-12-17 15:35:32",
+                "updated_at": "2026-12-17 15:35:32"
+            },
+            {
+                "id": 10,
+                "custom_property_id": null,
+                "name": "Server note",
+                "key": "server_note",
+                "value": "node-2",
+                "model_type": "App\\Models\\Service",
+                "model_id": 1,
+                "created_at": "2026-12-17 15:35:33",
+                "updated_at": "2026-12-17 15:35:33"
+            }
+        ],
+        "custom_properties": [
+            {
+                "id": 1,
+                "name": "Phone",
+                "description": null,
+                "key": "phone",
+                "type": "string",
+                "model": "App\\Models\\User",
+                "validation": "string|max:255",
+                "allowed_values": null,
+                "non_editable": 0,
+                "required": 1,
+                "show_on_invoice": 0
+            },
+            {
+                "id": 2,
+                "name": "Company Name",
+                "description": null,
+                "key": "company_name",
+                "type": "string",
+                "model": "App\\Models\\User",
+                "validation": "string|max:255",
+                "allowed_values": null,
+                "non_editable": 0,
+                "required": 0,
+                "show_on_invoice": 1
+            },
+            {
+                "id": 3,
+                "name": "Address",
+                "description": null,
+                "key": "address",
+                "type": "string",
+                "model": "App\\Models\\User",
+                "validation": "string|max:255",
+                "allowed_values": null,
+                "non_editable": 0,
+                "required": 1,
+                "show_on_invoice": 1
+            },
+            {
+                "id": 4,
+                "name": "Address 2",
+                "description": null,
+                "key": "address2",
+                "type": "string",
+                "model": "App\\Models\\User",
+                "validation": "string|max:255",
+                "allowed_values": null,
+                "non_editable": 0,
+                "required": 0,
+                "show_on_invoice": 0
+            },
+            {
+                "id": 5,
+                "name": "City",
+                "description": null,
+                "key": "city",
+                "type": "string",
+                "model": "App\\Models\\User",
+                "validation": "string|max:255",
+                "allowed_values": null,
+                "non_editable": 0,
+                "required": 1,
+                "show_on_invoice": 1
+            },
+            {
+                "id": 6,
+                "name": "State",
+                "description": null,
+                "key": "state",
+                "type": "string",
+                "model": "App\\Models\\User",
+                "validation": "string|max:255",
+                "allowed_values": null,
+                "non_editable": 0,
+                "required": 1,
+                "show_on_invoice": 1
+            },
+            {
+                "id": 7,
+                "name": "ZIP",
+                "description": null,
+                "key": "zip",
+                "type": "string",
+                "model": "App\\Models\\User",
+                "validation": "string|max:255",
+                "allowed_values": null,
+                "non_editable": 0,
+                "required": 1,
+                "show_on_invoice": 1
+            },
+            {
+                "id": 8,
+                "name": "Country",
+                "description": null,
+                "key": "country",
+                "type": "select",
+                "model": "App\\Models\\User",
+                "validation": "string|max:255",
+                "allowed_values": "[\"Afghanistan\",\"Aland Islands\",\"Albania\",\"Algeria\",\"American Samoa\",\"Andorra\",\"Angola\",\"Anguilla\",\"Antarctica\",\"Antigua And Barbuda\",\"Argentina\",\"Armenia\",\"Aruba\",\"Australia\",\"Austria\",\"Azerbaijan\",\"Bahamas\",\"Bahrain\",\"Bangladesh\",\"Barbados\",\"Belarus\",\"Belgium\",\"Belize\",\"Benin\",\"Bermuda\",\"Bhutan\",\"Bolivia\",\"Bosnia And Herzegovina\",\"Botswana\",\"Brazil\",\"British Indian Ocean Territory\",\"Brunei Darussalam\",\"Bulgaria\",\"Burkina Faso\",\"Burundi\",\"Cambodia\",\"Cameroon\",\"Canada\",\"Canary Islands\",\"Cape Verde\",\"Cayman Islands\",\"Central African Republic\",\"Chad\",\"Chile\",\"China\",\"Christmas Island\",\"Cocos (Keeling) Islands\",\"Colombia\",\"Comoros\",\"Congo\",\"Congo, Democratic Republic\",\"Cook Islands\",\"Costa Rica\",\"Cote D'Ivoire\",\"Croatia\",\"Cuba\",\"Curacao\",\"Cyprus\",\"Czech Republic\",\"Denmark\",\"Djibouti\",\"Dominica\",\"Dominican Republic\",\"Ecuador\",\"Egypt\",\"El Salvador\",\"Equatorial Guinea\",\"Eritrea\",\"Estonia\",\"Ethiopia\",\"Falkland Islands (Malvinas)\",\"Faroe Islands\",\"Fiji\",\"Finland\",\"France\",\"French Guiana\",\"French Polynesia\",\"French Southern Territories\",\"Gabon\",\"Gambia\",\"Georgia\",\"Germany\",\"Ghana\",\"Gibraltar\",\"Greece\",\"Greenland\",\"Grenada\",\"Guadeloupe\",\"Guam\",\"Guatemala\",\"Guernsey\",\"Guinea\",\"Guinea-Bissau\",\"Guyana\",\"Haiti\",\"Heard Island & Mcdonald Islands\",\"Holy See (Vatican City State)\",\"Honduras\",\"Hong Kong\",\"Hungary\",\"Iceland\",\"India\",\"Indonesia\",\"Iran, Islamic Republic Of\",\"Iraq\",\"Ireland\",\"Isle Of Man\",\"Israel\",\"Italy\",\"Jamaica\",\"Japan\",\"Jersey\",\"Jordan\",\"Kazakhstan\",\"Kenya\",\"Kiribati\",\"Korea\",\"Kosovo\",\"Kuwait\",\"Kyrgyzstan\",\"Lao People's Democratic Republic\",\"Latvia\",\"Lebanon\",\"Lesotho\",\"Liberia\",\"Libyan Arab Jamahiriya\",\"Liechtenstein\",\"Lithuania\",\"Luxembourg\",\"Macao\",\"Macedonia\",\"Madagascar\",\"Malawi\",\"Malaysia\",\"Maldives\",\"Mali\",\"Malta\",\"Marshall Islands\",\"Martinique\",\"Mauritania\",\"Mauritius\",\"Mayotte\",\"Mexico\",\"Micronesia, Federated States Of\",\"Moldova\",\"Monaco\",\"Mongolia\",\"Montenegro\",\"Montserrat\",\"Morocco\",\"Mozambique\",\"Myanmar\",\"Namibia\",\"Nauru\",\"Nepal\",\"Netherlands\",\"Netherlands Antilles\",\"New Caledonia\",\"New Zealand\",\"Nicaragua\",\"Niger\",\"Nigeria\",\"Niue\",\"Norfolk Island\",\"Northern Mariana Islands\",\"Norway\",\"Oman\",\"Pakistan\",\"Palau\",\"Palestine, State of\",\"Panama\",\"Papua New Guinea\",\"Paraguay\",\"Peru\",\"Philippines\",\"Pitcairn\",\"Poland\",\"Portugal\",\"Puerto Rico\",\"Qatar\",\"Reunion\",\"Romania\",\"Russian Federation\",\"Rwanda\",\"Saint Barthelemy\",\"Saint Helena\",\"Saint Kitts And Nevis\",\"Saint Lucia\",\"Saint Martin\",\"Saint Pierre And Miquelon\",\"Saint Vincent And Grenadines\",\"Samoa\",\"San Marino\",\"Sao Tome And Principe\",\"Saudi Arabia\",\"Senegal\",\"Serbia\",\"Seychelles\",\"Sierra Leone\",\"Singapore\",\"Slovakia\",\"Slovenia\",\"Solomon Islands\",\"Somalia\",\"South Africa\",\"South Georgia And Sandwich Isl.\",\"Spain\",\"Sri Lanka\",\"Sudan\",\"South Sudan\",\"Suriname\",\"Svalbard And Jan Mayen\",\"Swaziland\",\"Sweden\",\"Switzerland\",\"Syrian Arab Republic\",\"Taiwan\",\"Tajikistan\",\"Tanzania\",\"Thailand\",\"Timor-Leste\",\"Togo\",\"Tokelau\",\"Tonga\",\"Trinidad And Tobago\",\"Tunisia\",\"Turkey\",\"Turkmenistan\",\"Turks And Caicos Islands\",\"Tuvalu\",\"Uganda\",\"Ukraine\",\"United Arab Emirates\",\"United Kingdom\",\"United States\",\"United States Outlying Islands\",\"Uruguay\",\"Uzbekistan\",\"Vanuatu\",\"Venezuela\",\"Viet Nam\",\"Virgin Islands, British\",\"Virgin Islands, U.S.\",\"Wallis And Futuna\",\"Western Sahara\",\"Yemen\",\"Zambia\",\"Zimbabwe\"]",
+                "non_editable": 0,
+                "required": 1,
+                "show_on_invoice": 1
+            }
+        ],
+        "categories": [
+            {
+                "id": 1,
+                "slug": "game-servers",
+                "name": "Game servers",
+                "description": "Servers for games",
+                "image": null,
+                "parent_id": null,
+                "full_slug": "game-servers",
+                "sort": null,
+                "created_at": "2026-12-17 15:35:32",
+                "updated_at": "2026-12-17 15:35:32"
+            },
+            {
+                "id": 2,
+                "slug": "minecraft",
+                "name": "Minecraft",
+                "description": null,
+                "image": null,
+                "parent_id": 1,
+                "full_slug": "game-servers/minecraft",
+                "sort": null,
+                "created_at": "2026-12-17 15:35:32",
+                "updated_at": "2026-12-17 15:35:32"
+            },
+            {
+                "id": 3,
+                "slug": "web-hosting",
+                "name": "Web hosting",
+                "description": null,
+                "image": null,
+                "parent_id": null,
+                "full_slug": "web-hosting",
+                "sort": null,
+                "created_at": "2026-12-17 15:35:32",
+                "updated_at": "2026-12-17 15:35:32"
+            }
+        ],
+        "products": [
+            {
+                "id": 1,
+                "category_id": 2,
+                "name": "Minecraft 4 GB",
+                "image": null,
+                "slug": "minecraft-4gb",
+                "description": "<p>4 GB RAM Minecraft server</p>",
+                "stock": null,
+                "per_user_limit": null,
+                "sort": null,
+                "allow_quantity": "disabled",
+                "server_id": 2,
+                "email_template": null,
+                "created_at": "2026-12-17 15:35:32",
+                "updated_at": "2026-12-17 15:35:32",
+                "hidden": 0
+            },
+            {
+                "id": 2,
+                "category_id": 3,
+                "name": "Web Hosting Starter",
+                "image": null,
+                "slug": "web-starter",
+                "description": "Starter plan",
+                "stock": null,
+                "per_user_limit": null,
+                "sort": null,
+                "allow_quantity": "disabled",
+                "server_id": null,
+                "email_template": null,
+                "created_at": "2026-12-17 15:35:32",
+                "updated_at": "2026-12-17 15:35:32",
+                "hidden": 0
+            },
+            {
+                "id": 3,
+                "category_id": 3,
+                "name": "Hourly VPS",
+                "image": null,
+                "slug": "hourly-vps",
+                "description": null,
+                "stock": null,
+                "per_user_limit": null,
+                "sort": null,
+                "allow_quantity": "disabled",
+                "server_id": null,
+                "email_template": null,
+                "created_at": "2026-12-17 15:35:32",
+                "updated_at": "2026-12-17 15:35:32",
+                "hidden": 0
+            },
+            {
+                "id": 4,
+                "category_id": 3,
+                "name": "Setup service",
+                "image": null,
+                "slug": "setup-service",
+                "description": null,
+                "stock": null,
+                "per_user_limit": null,
+                "sort": null,
+                "allow_quantity": "disabled",
+                "server_id": null,
+                "email_template": null,
+                "created_at": "2026-12-17 15:35:32",
+                "updated_at": "2026-12-17 15:35:32",
+                "hidden": 0
+            }
+        ],
+        "plans": [
+            {
+                "id": 1,
+                "name": "Monthly",
+                "priceable_type": "App\\Models\\Product",
+                "priceable_id": 1,
+                "type": "recurring",
+                "billing_period": 1,
+                "billing_unit": "month",
+                "sort": 1
+            },
+            {
+                "id": 2,
+                "name": "Quarterly",
+                "priceable_type": "App\\Models\\Product",
+                "priceable_id": 1,
+                "type": "recurring",
+                "billing_period": 3,
+                "billing_unit": "month",
+                "sort": 2
+            },
+            {
+                "id": 3,
+                "name": "Yearly",
+                "priceable_type": "App\\Models\\Product",
+                "priceable_id": 2,
+                "type": "recurring",
+                "billing_period": 1,
+                "billing_unit": "year",
+                "sort": 1
+            },
+            {
+                "id": 4,
+                "name": "Hourly",
+                "priceable_type": "App\\Models\\Product",
+                "priceable_id": 3,
+                "type": "recurring",
+                "billing_period": 1,
+                "billing_unit": "hour",
+                "sort": 1
+            },
+            {
+                "id": 5,
+                "name": "Once",
+                "priceable_type": "App\\Models\\Product",
+                "priceable_id": 4,
+                "type": "one-time",
+                "billing_period": null,
+                "billing_unit": null,
+                "sort": 1
+            },
+            {
+                "id": 6,
+                "name": "Monthly",
+                "priceable_type": "App\\Models\\ConfigOption",
+                "priceable_id": 2,
+                "type": "recurring",
+                "billing_period": 1,
+                "billing_unit": "month",
+                "sort": null
+            },
+            {
+                "id": 7,
+                "name": "Monthly",
+                "priceable_type": "App\\Models\\ConfigOption",
+                "priceable_id": 3,
+                "type": "recurring",
+                "billing_period": 1,
+                "billing_unit": "month",
+                "sort": null
+            },
+            {
+                "id": 8,
+                "name": "Monthly",
+                "priceable_type": "App\\Models\\ConfigOption",
+                "priceable_id": 5,
+                "type": "recurring",
+                "billing_period": 1,
+                "billing_unit": "month",
+                "sort": null
+            }
+        ],
+        "prices": [
+            {
+                "id": 1,
+                "price": "8.00",
+                "setup_fee": null,
+                "currency_code": "EUR",
+                "plan_id": 1
+            },
+            {
+                "id": 2,
+                "price": "9.50",
+                "setup_fee": null,
+                "currency_code": "USD",
+                "plan_id": 1
+            },
+            {
+                "id": 3,
+                "price": "22.00",
+                "setup_fee": null,
+                "currency_code": "EUR",
+                "plan_id": 2
+            },
+            {
+                "id": 4,
+                "price": "49.99",
+                "setup_fee": "5.00",
+                "currency_code": "EUR",
+                "plan_id": 3
+            },
+            {
+                "id": 5,
+                "price": "0.02",
+                "setup_fee": null,
+                "currency_code": "EUR",
+                "plan_id": 4
+            },
+            {
+                "id": 6,
+                "price": "25.00",
+                "setup_fee": null,
+                "currency_code": "EUR",
+                "plan_id": 5
+            },
+            {
+                "id": 7,
+                "price": "0.00",
+                "setup_fee": null,
+                "currency_code": "EUR",
+                "plan_id": 6
+            },
+            {
+                "id": 8,
+                "price": "1.00",
+                "setup_fee": null,
+                "currency_code": "EUR",
+                "plan_id": 7
+            },
+            {
+                "id": 9,
+                "price": "2.00",
+                "setup_fee": null,
+                "currency_code": "EUR",
+                "plan_id": 8
+            }
+        ],
+        "config_options": [
+            {
+                "id": 1,
+                "name": "Location",
+                "description": null,
+                "env_variable": "location",
+                "type": "select",
+                "sort": 1,
+                "hidden": 0,
+                "upgradable": 0,
+                "created_at": "2026-12-17 15:35:32",
+                "updated_at": "2026-12-17 15:35:32",
+                "parent_id": null
+            },
+            {
+                "id": 2,
+                "name": "Amsterdam",
+                "description": null,
+                "env_variable": "ams",
+                "type": null,
+                "sort": 1,
+                "hidden": 0,
+                "upgradable": 0,
+                "created_at": "2026-12-17 15:35:32",
+                "updated_at": "2026-12-17 15:35:32",
+                "parent_id": 1
+            },
+            {
+                "id": 3,
+                "name": "Frankfurt",
+                "description": null,
+                "env_variable": "fra",
+                "type": null,
+                "sort": 2,
+                "hidden": 0,
+                "upgradable": 0,
+                "created_at": "2026-12-17 15:35:32",
+                "updated_at": "2026-12-17 15:35:32",
+                "parent_id": 1
+            },
+            {
+                "id": 4,
+                "name": "Extra backups",
+                "description": null,
+                "env_variable": "backups",
+                "type": "checkbox",
+                "sort": 2,
+                "hidden": 0,
+                "upgradable": 0,
+                "created_at": "2026-12-17 15:35:32",
+                "updated_at": "2026-12-17 15:35:32",
+                "parent_id": null
+            },
+            {
+                "id": 5,
+                "name": "Enabled",
+                "description": null,
+                "env_variable": "1",
+                "type": null,
+                "sort": 1,
+                "hidden": 0,
+                "upgradable": 0,
+                "created_at": "2026-12-17 15:35:32",
+                "updated_at": "2026-12-17 15:35:32",
+                "parent_id": 4
+            }
+        ],
+        "config_option_products": [
+            {
+                "id": 1,
+                "config_option_id": 1,
+                "product_id": 1
+            },
+            {
+                "id": 2,
+                "config_option_id": 4,
+                "product_id": 1
+            }
+        ],
+        "orders": [
+            {
+                "id": 1,
+                "user_id": 1,
+                "currency_code": "EUR",
+                "created_at": "2026-10-08 15:35:33",
+                "updated_at": "2026-10-08 15:35:33"
+            },
+            {
+                "id": 2,
+                "user_id": 2,
+                "currency_code": "EUR",
+                "created_at": "2026-12-17 15:35:33",
+                "updated_at": "2026-12-17 15:35:33"
+            },
+            {
+                "id": 3,
+                "user_id": 3,
+                "currency_code": "EUR",
+                "created_at": "2026-12-17 15:35:33",
+                "updated_at": "2026-12-17 15:35:33"
+            },
+            {
+                "id": 4,
+                "user_id": 5,
+                "currency_code": "EUR",
+                "created_at": "2026-12-17 15:35:33",
+                "updated_at": "2026-12-17 15:35:33"
+            }
+        ],
+        "services": [
+            {
+                "id": 1,
+                "status": "active",
+                "order_id": 1,
+                "product_id": 1,
+                "user_id": 1,
+                "currency_code": "EUR",
+                "quantity": 1,
+                "price": "11.00",
+                "plan_id": 1,
+                "coupon_id": null,
+                "expires_at": "2027-03-06 00:00:00",
+                "suspend_hold_until": null,
+                "subscription_id": null,
+                "created_at": "2026-12-17 15:35:33",
+                "updated_at": "2026-12-17 15:35:33",
+                "billing_agreement_id": null,
+                "label": "Survival world"
+            },
+            {
+                "id": 2,
+                "status": "suspended",
+                "order_id": 2,
+                "product_id": 2,
+                "user_id": 2,
+                "currency_code": "EUR",
+                "quantity": 1,
+                "price": "49.99",
+                "plan_id": 3,
+                "coupon_id": null,
+                "expires_at": "2026-12-14 15:35:33",
+                "suspend_hold_until": null,
+                "subscription_id": null,
+                "created_at": "2026-12-17 15:35:33",
+                "updated_at": "2026-12-17 15:35:33",
+                "billing_agreement_id": null,
+                "label": null
+            },
+            {
+                "id": 3,
+                "status": "pending",
+                "order_id": 3,
+                "product_id": 1,
+                "user_id": 3,
+                "currency_code": "EUR",
+                "quantity": 1,
+                "price": "22.00",
+                "plan_id": 2,
+                "coupon_id": null,
+                "expires_at": null,
+                "suspend_hold_until": null,
+                "subscription_id": null,
+                "created_at": "2026-12-17 15:35:33",
+                "updated_at": "2026-12-17 15:35:33",
+                "billing_agreement_id": null,
+                "label": null
+            },
+            {
+                "id": 4,
+                "status": "active",
+                "order_id": 4,
+                "product_id": 3,
+                "user_id": 5,
+                "currency_code": "EUR",
+                "quantity": 1,
+                "price": "0.02",
+                "plan_id": 4,
+                "coupon_id": null,
+                "expires_at": "2026-12-17 01:00:00",
+                "suspend_hold_until": null,
+                "subscription_id": null,
+                "created_at": "2026-12-17 15:35:33",
+                "updated_at": "2026-12-17 15:35:33",
+                "billing_agreement_id": null,
+                "label": null
+            },
+            {
+                "id": 5,
+                "status": "active",
+                "order_id": 4,
+                "product_id": 4,
+                "user_id": 5,
+                "currency_code": "EUR",
+                "quantity": 2,
+                "price": "25.00",
+                "plan_id": 5,
+                "coupon_id": null,
+                "expires_at": null,
+                "suspend_hold_until": null,
+                "subscription_id": null,
+                "created_at": "2026-12-17 15:35:33",
+                "updated_at": "2026-12-17 15:35:33",
+                "billing_agreement_id": null,
+                "label": null
+            }
+        ],
+        "service_configs": [
+            {
+                "id": 1,
+                "configurable_type": "App\\Models\\Service",
+                "configurable_id": 1,
+                "config_option_id": 1,
+                "config_value_id": 3,
+                "created_at": "2026-12-17 15:35:33",
+                "updated_at": "2026-12-17 15:35:33"
+            },
+            {
+                "id": 2,
+                "configurable_type": "App\\Models\\Service",
+                "configurable_id": 1,
+                "config_option_id": 4,
+                "config_value_id": 5,
+                "created_at": "2026-12-17 15:35:33",
+                "updated_at": "2026-12-17 15:35:33"
+            }
+        ],
+        "service_cancellations": [],
+        "invoices": [
+            {
+                "id": 1,
+                "number": "1",
+                "status": "paid",
+                "cancellation_reason": null,
+                "due_at": "2026-10-15",
+                "currency_code": "EUR",
+                "user_id": 1,
+                "created_at": "2026-10-08 15:35:33",
+                "updated_at": "2026-12-17 15:35:33"
+            },
+            {
+                "id": 2,
+                "number": "2",
+                "status": "paid",
+                "cancellation_reason": null,
+                "due_at": "2026-11-14",
+                "currency_code": "EUR",
+                "user_id": 1,
+                "created_at": "2026-11-07 15:35:33",
+                "updated_at": "2026-12-17 15:35:33"
+            },
+            {
+                "id": 3,
+                "number": "3",
+                "status": "pending",
+                "cancellation_reason": null,
+                "due_at": "2026-12-19",
+                "currency_code": "EUR",
+                "user_id": 1,
+                "created_at": "2026-12-12 15:35:33",
+                "updated_at": "2026-12-12 15:35:33"
+            },
+            {
+                "id": 4,
+                "number": "4",
+                "status": "paid",
+                "cancellation_reason": null,
+                "due_at": "2025-12-19",
+                "currency_code": "EUR",
+                "user_id": 2,
+                "created_at": "2025-12-12 15:35:33",
+                "updated_at": "2025-12-12 15:35:33"
+            },
+            {
+                "id": 5,
+                "number": "5",
+                "status": "cancelled",
+                "cancellation_reason": "Customer request",
+                "due_at": "2026-12-14",
+                "currency_code": "EUR",
+                "user_id": 2,
+                "created_at": "2026-12-07 15:35:33",
+                "updated_at": "2026-12-17 15:35:33"
+            },
+            {
+                "id": 6,
+                "number": "6",
+                "status": "pending",
+                "cancellation_reason": null,
+                "due_at": "2026-12-22",
+                "currency_code": "EUR",
+                "user_id": 3,
+                "created_at": "2026-12-15 15:35:33",
+                "updated_at": "2026-12-15 15:35:33"
+            },
+            {
+                "id": 7,
+                "number": "7",
+                "status": "draft",
+                "cancellation_reason": null,
+                "due_at": "2026-12-23",
+                "currency_code": "EUR",
+                "user_id": 3,
+                "created_at": "2026-12-16 15:35:33",
+                "updated_at": "2026-12-16 15:35:33"
+            },
+            {
+                "id": 8,
+                "number": "8",
+                "status": "paid",
+                "cancellation_reason": null,
+                "due_at": "2026-12-10",
+                "currency_code": "EUR",
+                "user_id": 5,
+                "created_at": "2026-12-03 15:35:33",
+                "updated_at": "2026-12-17 15:35:33"
+            }
+        ],
+        "invoice_items": [
+            {
+                "id": 1,
+                "invoice_id": 1,
+                "price": "11.00",
+                "quantity": 1,
+                "description": "Minecraft 4 GB (Frankfurt, backups)",
+                "reference_type": "App\\Models\\Service",
+                "reference_id": 1,
+                "created_at": "2026-12-17 15:35:33",
+                "updated_at": "2026-12-17 15:35:33"
+            },
+            {
+                "id": 2,
+                "invoice_id": 2,
+                "price": "11.00",
+                "quantity": 1,
+                "description": "Minecraft 4 GB renewal",
+                "reference_type": "App\\Models\\Service",
+                "reference_id": 1,
+                "created_at": "2026-12-17 15:35:33",
+                "updated_at": "2026-12-17 15:35:33"
+            },
+            {
+                "id": 3,
+                "invoice_id": 3,
+                "price": "11.00",
+                "quantity": 1,
+                "description": "Minecraft 4 GB renewal",
+                "reference_type": "App\\Models\\Service",
+                "reference_id": 1,
+                "created_at": "2026-12-17 15:35:33",
+                "updated_at": "2026-12-17 15:35:33"
+            },
+            {
+                "id": 4,
+                "invoice_id": 4,
+                "price": "49.99",
+                "quantity": 1,
+                "description": "Web Hosting Starter (yearly)",
+                "reference_type": "App\\Models\\Service",
+                "reference_id": 2,
+                "created_at": "2026-12-17 15:35:33",
+                "updated_at": "2026-12-17 15:35:33"
+            },
+            {
+                "id": 5,
+                "invoice_id": 4,
+                "price": "5.00",
+                "quantity": 1,
+                "description": "Setup fee",
+                "reference_type": "App\\Models\\Service",
+                "reference_id": 2,
+                "created_at": "2026-12-17 15:35:33",
+                "updated_at": "2026-12-17 15:35:33"
+            },
+            {
+                "id": 6,
+                "invoice_id": 5,
+                "price": "49.99",
+                "quantity": 1,
+                "description": "Web Hosting Starter renewal",
+                "reference_type": "App\\Models\\Service",
+                "reference_id": 2,
+                "created_at": "2026-12-17 15:35:33",
+                "updated_at": "2026-12-17 15:35:33"
+            },
+            {
+                "id": 7,
+                "invoice_id": 6,
+                "price": "22.00",
+                "quantity": 1,
+                "description": "Minecraft 4 GB (quarterly)",
+                "reference_type": "App\\Models\\Service",
+                "reference_id": 3,
+                "created_at": "2026-12-17 15:35:33",
+                "updated_at": "2026-12-17 15:35:33"
+            },
+            {
+                "id": 8,
+                "invoice_id": 7,
+                "price": "50.00",
+                "quantity": 1,
+                "description": "Consultancy",
+                "reference_type": null,
+                "reference_id": null,
+                "created_at": "2026-12-17 15:35:33",
+                "updated_at": "2026-12-17 15:35:33"
+            },
+            {
+                "id": 9,
+                "invoice_id": 8,
+                "price": "0.02",
+                "quantity": 1,
+                "description": "Hourly VPS",
+                "reference_type": "App\\Models\\Service",
+                "reference_id": 4,
+                "created_at": "2026-12-17 15:35:33",
+                "updated_at": "2026-12-17 15:35:33"
+            },
+            {
+                "id": 10,
+                "invoice_id": 8,
+                "price": "25.00",
+                "quantity": 2,
+                "description": "Setup service",
+                "reference_type": "App\\Models\\Service",
+                "reference_id": 5,
+                "created_at": "2026-12-17 15:35:33",
+                "updated_at": "2026-12-17 15:35:33"
+            }
+        ],
+        "invoice_transactions": [
+            {
+                "id": 1,
+                "invoice_id": 1,
+                "gateway_id": 1,
+                "amount": "11.00",
+                "refunded_amount": "0.00",
+                "fee": "0.35",
+                "transaction_id": "pi_alice_1",
+                "status": "succeeded",
+                "created_at": "2026-10-09 15:35:33",
+                "updated_at": "2026-10-09 15:35:33",
+                "is_credit_transaction": 0
+            },
+            {
+                "id": 2,
+                "invoice_id": 2,
+                "gateway_id": 1,
+                "amount": "11.00",
+                "refunded_amount": "0.00",
+                "fee": "0.35",
+                "transaction_id": "pi_alice_2",
+                "status": "succeeded",
+                "created_at": "2026-11-08 15:35:33",
+                "updated_at": "2026-11-08 15:35:33",
+                "is_credit_transaction": 0
+            },
+            {
+                "id": 3,
+                "invoice_id": 4,
+                "gateway_id": 1,
+                "amount": "54.99",
+                "refunded_amount": "5.00",
+                "fee": "0.35",
+                "transaction_id": "pi_bob_1",
+                "status": "succeeded",
+                "created_at": "2025-12-13 15:35:33",
+                "updated_at": "2025-12-13 15:35:33",
+                "is_credit_transaction": 0
+            },
+            {
+                "id": 4,
+                "invoice_id": 8,
+                "gateway_id": 1,
+                "amount": "50.02",
+                "refunded_amount": "0.00",
+                "fee": "0.35",
+                "transaction_id": "pi_dave_1",
+                "status": "succeeded",
+                "created_at": "2026-12-03 15:35:33",
+                "updated_at": "2026-12-03 15:35:33",
+                "is_credit_transaction": 0
+            }
+        ],
+        "invoice_snapshots": [
+            {
+                "id": 1,
+                "name": "Alice Janssens",
+                "properties": "{\"address\":\"Kerkstraat 1\",\"city\":\"Gent\",\"zip\":\"9000\",\"country\":\"BE\",\"company_name\":\"Janssens BV\"}",
+                "tax_name": "VAT",
+                "tax_rate": "21.00",
+                "tax_country": "BE",
+                "bill_to": null,
+                "invoice_id": 1,
+                "created_at": "2026-12-17 15:35:33",
+                "updated_at": "2026-12-17 15:35:33"
+            },
+            {
+                "id": 2,
+                "name": "Alice Janssens",
+                "properties": "{\"address\":\"Kerkstraat 1\",\"city\":\"Gent\",\"zip\":\"9000\",\"country\":\"BE\",\"company_name\":\"Janssens BV\"}",
+                "tax_name": "VAT",
+                "tax_rate": "21.00",
+                "tax_country": "BE",
+                "bill_to": null,
+                "invoice_id": 2,
+                "created_at": "2026-12-17 15:35:33",
+                "updated_at": "2026-12-17 15:35:33"
+            },
+            {
+                "id": 3,
+                "name": "Alice Janssens",
+                "properties": "{\"address\":\"Kerkstraat 1\",\"city\":\"Gent\",\"zip\":\"9000\",\"country\":\"BE\",\"company_name\":\"Janssens BV\"}",
+                "tax_name": "VAT",
+                "tax_rate": "21.00",
+                "tax_country": "BE",
+                "bill_to": null,
+                "invoice_id": 3,
+                "created_at": "2026-12-17 15:35:33",
+                "updated_at": "2026-12-17 15:35:33"
+            },
+            {
+                "id": 4,
+                "name": "Bob Peeters",
+                "properties": "{\"address\":\"Main street 5\",\"city\":\"Brugge\",\"country\":\"BE\"}",
+                "tax_name": "VAT",
+                "tax_rate": "21.00",
+                "tax_country": "BE",
+                "bill_to": null,
+                "invoice_id": 4,
+                "created_at": "2026-12-17 15:35:33",
+                "updated_at": "2026-12-17 15:35:33"
+            },
+            {
+                "id": 5,
+                "name": "Bob Peeters",
+                "properties": "{\"address\":\"Main street 5\",\"city\":\"Brugge\",\"country\":\"BE\"}",
+                "tax_name": "VAT",
+                "tax_rate": "21.00",
+                "tax_country": "BE",
+                "bill_to": null,
+                "invoice_id": 5,
+                "created_at": "2026-12-17 15:35:33",
+                "updated_at": "2026-12-17 15:35:33"
+            },
+            {
+                "id": 6,
+                "name": "Carol Smith",
+                "properties": "[]",
+                "tax_name": null,
+                "tax_rate": null,
+                "tax_country": null,
+                "bill_to": null,
+                "invoice_id": 6,
+                "created_at": "2026-12-17 15:35:33",
+                "updated_at": "2026-12-17 15:35:33"
+            },
+            {
+                "id": 7,
+                "name": "Dave de Vries",
+                "properties": "[]",
+                "tax_name": null,
+                "tax_rate": null,
+                "tax_country": null,
+                "bill_to": null,
+                "invoice_id": 8,
+                "created_at": "2026-12-17 15:35:33",
+                "updated_at": "2026-12-17 15:35:33"
+            }
+        ],
+        "adjustment_notes": [
+            {
+                "id": 1,
+                "invoice_id": 5,
+                "type": "credit",
+                "number": "2",
+                "amount": "-49.99",
+                "description": "Customer request",
+                "status": "active",
+                "created_at": "2026-12-17 15:35:33",
+                "updated_at": "2026-12-17 15:35:33"
+            }
+        ],
+        "credits": [
+            {
+                "id": 1,
+                "user_id": 1,
+                "currency_code": "EUR",
+                "amount": "15.00",
+                "created_at": "2026-12-17 15:35:33",
+                "updated_at": "2026-12-17 15:35:33"
+            },
+            {
+                "id": 2,
+                "user_id": 2,
+                "currency_code": "USD",
+                "amount": "5.00",
+                "created_at": "2026-12-17 15:35:33",
+                "updated_at": "2026-12-17 15:35:33"
+            }
+        ],
+        "coupons": [
+            {
+                "id": 1,
+                "type": "percentage",
+                "applies_to": "all",
+                "recurring": null,
+                "code": "WELCOME10",
+                "value": "10.00",
+                "max_uses": 100,
+                "max_uses_per_user": 1,
+                "starts_at": "2026-11-17 15:35:33",
+                "expires_at": "2027-01-16 15:35:33",
+                "created_at": "2026-12-17 15:35:33",
+                "updated_at": "2026-12-17 15:35:33"
+            },
+            {
+                "id": 2,
+                "type": "fixed",
+                "applies_to": "price",
+                "recurring": 0,
+                "code": "MC5OFF",
+                "value": "5.00",
+                "max_uses": null,
+                "max_uses_per_user": null,
+                "starts_at": null,
+                "expires_at": null,
+                "created_at": "2026-12-17 15:35:33",
+                "updated_at": "2026-12-17 15:35:33"
+            },
+            {
+                "id": 3,
+                "type": "percentage",
+                "applies_to": "setup_fee",
+                "recurring": null,
+                "code": "freesetup",
+                "value": "100.00",
+                "max_uses": null,
+                "max_uses_per_user": null,
+                "starts_at": null,
+                "expires_at": null,
+                "created_at": "2026-12-17 15:35:33",
+                "updated_at": "2026-12-17 15:35:33"
+            }
+        ],
+        "coupon_products": [
+            {
+                "id": 1,
+                "coupon_id": 2,
+                "product_id": 1
+            }
+        ],
+        "tickets": [
+            {
+                "id": 1,
+                "subject": "Server does not start",
+                "status": "replied",
+                "priority": "high",
+                "department": "Support",
+                "user_id": 1,
+                "assigned_to": null,
+                "service_id": 1,
+                "created_at": "2026-12-17 15:35:33",
+                "updated_at": "2026-12-17 15:35:33"
+            },
+            {
+                "id": 2,
+                "subject": "Invoice question",
+                "status": "open",
+                "priority": "low",
+                "department": null,
+                "user_id": 2,
+                "assigned_to": null,
+                "service_id": null,
+                "created_at": "2026-12-17 15:35:33",
+                "updated_at": "2026-12-17 15:35:33"
+            }
+        ],
+        "ticket_messages": [
+            {
+                "id": 1,
+                "ticket_id": 1,
+                "user_id": 1,
+                "message": "My server crashes on boot.",
+                "ticket_mail_log_id": null,
+                "created_at": "2026-12-17 15:35:33",
+                "updated_at": "2026-12-17 15:35:33"
+            },
+            {
+                "id": 2,
+                "ticket_id": 1,
+                "user_id": 4,
+                "message": "We restarted the node, please try again.",
+                "ticket_mail_log_id": null,
+                "created_at": "2026-12-17 15:35:33",
+                "updated_at": "2026-12-17 15:35:33"
+            },
+            {
+                "id": 3,
+                "ticket_id": 2,
+                "user_id": 2,
+                "message": "Why was I charged a setup fee?",
+                "ticket_mail_log_id": null,
+                "created_at": "2026-12-17 15:35:33",
+                "updated_at": "2026-12-17 15:35:33"
+            }
+        ],
+        "ticket_message_attachments": [],
+        "extensions": [
+            {
+                "id": 1,
+                "name": "Stripe",
+                "extension": "Stripe",
+                "type": "gateway",
+                "enabled": 1,
+                "created_at": "2026-12-17 15:35:32",
+                "updated_at": "2026-12-17 15:35:32",
+                "deleted_at": null
+            },
+            {
+                "id": 2,
+                "name": "Game panel",
+                "extension": "Pterodactyl",
+                "type": "server",
+                "enabled": 1,
+                "created_at": "2026-12-17 15:35:32",
+                "updated_at": "2026-12-17 15:35:32",
+                "deleted_at": null
+            }
+        ],
+        "settings": [
+            {
+                "id": 12,
+                "key": "tax_enabled",
+                "value": "1",
+                "type": "boolean",
+                "encrypted": 0,
+                "settingable_type": null,
+                "settingable_id": null,
+                "created_at": "2026-12-17 15:35:31",
+                "updated_at": "2026-12-17 15:35:31"
+            },
+            {
+                "id": 13,
+                "key": "tax_type",
+                "value": "inclusive",
+                "type": "string",
+                "encrypted": 0,
+                "settingable_type": null,
+                "settingable_id": null,
+                "created_at": "2026-12-17 15:35:31",
+                "updated_at": "2026-12-17 15:35:31"
+            },
+            {
+                "id": 72,
+                "key": "default_currency",
+                "value": "EUR",
+                "type": "string",
+                "encrypted": 0,
+                "settingable_type": null,
+                "settingable_id": null,
+                "created_at": "2026-12-17 15:35:31",
+                "updated_at": "2026-12-17 15:35:31"
+            },
+            {
+                "id": 77,
+                "key": "api_key",
+                "value": "SECRET-SERVER-API-KEY",
+                "type": "string",
+                "encrypted": 1,
+                "settingable_type": "App\\Models\\Extension",
+                "settingable_id": 2,
+                "created_at": "2026-12-17 15:35:32",
+                "updated_at": "2026-12-17 15:35:32"
+            }
+        ],
+        "currencies": [
+            {
+                "code": "EUR",
+                "name": "Euro",
+                "prefix": "€",
+                "suffix": null,
+                "format": "1.000,00"
+            },
+            {
+                "code": "USD",
+                "name": "US Dollar",
+                "prefix": "$",
+                "suffix": null,
+                "format": "1,000.00"
+            }
+        ],
+        "migrations": [
+            {
+                "id": 1,
+                "migration": "0001_01_01_000002_create_jobs_table",
+                "batch": 1
+            },
+            {
+                "id": 2,
+                "migration": "2024_02_15_122223_create_roles_table",
+                "batch": 1
+            },
+            {
+                "id": 3,
+                "migration": "2024_02_15_122224_create_users_table",
+                "batch": 1
+            },
+            {
+                "id": 4,
+                "migration": "2024_02_15_122225_create_settings_table",
+                "batch": 1
+            },
+            {
+                "id": 5,
+                "migration": "2024_02_15_122227_create_extensions_table",
+                "batch": 1
+            },
+            {
+                "id": 6,
+                "migration": "2024_02_15_122228_create_categories_table",
+                "batch": 1
+            },
+            {
+                "id": 7,
+                "migration": "2024_02_15_122231_create_products_table",
+                "batch": 1
+            },
+            {
+                "id": 8,
+                "migration": "2024_02_15_122232_create_currencies_table",
+                "batch": 1
+            },
+            {
+                "id": 9,
+                "migration": "2024_02_15_122233_create_plans_table",
+                "batch": 1
+            },
+            {
+                "id": 10,
+                "migration": "2024_02_15_122235_create_prices_table",
+                "batch": 1
+            },
+            {
+                "id": 11,
+                "migration": "2024_04_20_111206_create_audit_logs_table",
+                "batch": 1
+            },
+            {
+                "id": 12,
+                "migration": "2024_06_19_143154_create_config_options_table",
+                "batch": 1
+            },
+            {
+                "id": 13,
+                "migration": "2024_06_27_122914_create_config_option_products_table",
+                "batch": 1
+            },
+            {
+                "id": 14,
+                "migration": "2024_07_02_190049_create_tax_rates_table",
+                "batch": 1
+            },
+            {
+                "id": 15,
+                "migration": "2024_07_05_142906_create_coupons_table",
+                "batch": 1
+            },
+            {
+                "id": 16,
+                "migration": "2024_07_05_143848_create_orders_table",
+                "batch": 1
+            },
+            {
+                "id": 17,
+                "migration": "2024_07_05_143851_create_services_table",
+                "batch": 1
+            },
+            {
+                "id": 18,
+                "migration": "2024_07_05_143855_create_service_configs_table",
+                "batch": 1
+            },
+            {
+                "id": 19,
+                "migration": "2024_07_05_144020_create_invoices_table",
+                "batch": 1
+            },
+            {
+                "id": 20,
+                "migration": "2024_07_05_144024_create_invoice_items_table",
+                "batch": 1
+            },
+            {
+                "id": 21,
+                "migration": "2024_07_10_203119_create_invoice_transactions_table",
+                "batch": 1
+            },
+            {
+                "id": 22,
+                "migration": "2024_07_13_121420_create_coupon_products_table",
+                "batch": 1
+            },
+            {
+                "id": 23,
+                "migration": "2024_07_15_134223_create_custom_properties_table",
+                "batch": 1
+            },
+            {
+                "id": 24,
+                "migration": "2024_07_15_134515_create_properties_table",
+                "batch": 1
+            },
+            {
+                "id": 25,
+                "migration": "2024_08_09_120929_create_tickets_table",
+                "batch": 1
+            },
+            {
+                "id": 26,
+                "migration": "2024_08_09_120938_create_ticket_messages_table",
+                "batch": 1
+            },
+            {
+                "id": 27,
+                "migration": "2024_08_13_185122_create_email_templates_table",
+                "batch": 1
+            },
+            {
+                "id": 28,
+                "migration": "2024_08_22_094747_create_email_logs_table",
+                "batch": 1
+            },
+            {
+                "id": 29,
+                "migration": "2024_09_13_193832_create_oauth_auth_codes_table",
+                "batch": 1
+            },
+            {
+                "id": 30,
+                "migration": "2024_09_13_193833_create_oauth_access_tokens_table",
+                "batch": 1
+            },
+            {
+                "id": 31,
+                "migration": "2024_09_13_193834_create_oauth_refresh_tokens_table",
+                "batch": 1
+            },
+            {
+                "id": 32,
+                "migration": "2024_09_13_193835_create_oauth_clients_table",
+                "batch": 1
+            },
+            {
+                "id": 33,
+                "migration": "2024_09_13_193836_create_oauth_personal_access_clients_table",
+                "batch": 1
+            },
+            {
+                "id": 34,
+                "migration": "2024_09_16_171549_create_service_cancellations_table",
+                "batch": 1
+            },
+            {
+                "id": 35,
+                "migration": "2024_09_16_171555_create_service_upgrades_table",
+                "batch": 1
+            },
+            {
+                "id": 36,
+                "migration": "2024_09_17_111932_create_product_upgrades_table",
+                "batch": 1
+            },
+            {
+                "id": 37,
+                "migration": "2024_12_26_185218_create_credits_table",
+                "batch": 1
+            },
+            {
+                "id": 38,
+                "migration": "2025_02_24_052318_make_invoice_nullable_in_service_upgrades",
+                "batch": 1
+            },
+            {
+                "id": 39,
+                "migration": "2025_03_07_190949_create_debug_logs_table",
+                "batch": 1
+            },
+            {
+                "id": 40,
+                "migration": "2025_03_11_205629_add_hidden_to_products",
+                "batch": 1
+            },
+            {
+                "id": 41,
+                "migration": "2025_04_25_064729_add_number_to_invoices",
+                "batch": 1
+            },
+            {
+                "id": 42,
+                "migration": "2025_05_22_073500_add_max_uses_per_user_to_coupons_table",
+                "batch": 1
+            },
+            {
+                "id": 43,
+                "migration": "2025_06_04_132119_create_api_keys_table",
+                "batch": 1
+            },
+            {
+                "id": 44,
+                "migration": "2025_06_20_101701_add_upgradable_to_config_options",
+                "batch": 1
+            },
+            {
+                "id": 45,
+                "migration": "2025_06_30_092448_cascade_config_value_id_on_service_configs",
+                "batch": 1
+            },
+            {
+                "id": 46,
+                "migration": "2025_07_31_165713_create_ticket_message_attachments_table",
+                "batch": 1
+            },
+            {
+                "id": 47,
+                "migration": "2025_08_02_150516_create_ticket_mail_logs_table",
+                "batch": 1
+            },
+            {
+                "id": 48,
+                "migration": "2025_08_04_181811_add_ticket_mail_log_id_to_ticket_messages",
+                "batch": 1
+            },
+            {
+                "id": 49,
+                "migration": "2025_08_15_100111_change_gateway_id_on_invoice_transactions",
+                "batch": 1
+            },
+            {
+                "id": 50,
+                "migration": "2025_08_15_132711_create_audits_table",
+                "batch": 1
+            },
+            {
+                "id": 51,
+                "migration": "2025_09_03_190940_add_name_to_currencies",
+                "batch": 1
+            },
+            {
+                "id": 52,
+                "migration": "2025_09_12_163530_make_number_nullable_on_invoices",
+                "batch": 1
+            },
+            {
+                "id": 53,
+                "migration": "2025_09_16_130604_create_invoice_snapshots_table",
+                "batch": 1
+            },
+            {
+                "id": 54,
+                "migration": "2025_09_19_140421_create_cron_stats_table",
+                "batch": 1
+            },
+            {
+                "id": 55,
+                "migration": "2025_09_20_185200_add_applies_to_to_coupons",
+                "batch": 1
+            },
+            {
+                "id": 56,
+                "migration": "2025_09_26_102234_create_carts_table",
+                "batch": 1
+            },
+            {
+                "id": 57,
+                "migration": "2025_09_26_102237_create_cart_items_table",
+                "batch": 1
+            },
+            {
+                "id": 58,
+                "migration": "2025_09_27_182553_create_billing_agreements_table",
+                "batch": 1
+            },
+            {
+                "id": 59,
+                "migration": "2025_09_29_100814_add_deleted_at_to_extensions",
+                "batch": 1
+            },
+            {
+                "id": 60,
+                "migration": "2025_09_29_113738_add_billing_agreement_id_to_services",
+                "batch": 1
+            },
+            {
+                "id": 61,
+                "migration": "2025_09_30_100549_add_status_to_invoice_transactions",
+                "batch": 1
+            },
+            {
+                "id": 62,
+                "migration": "2025_10_04_183152_rename_email_templates_to_notification_templates_table",
+                "batch": 1
+            },
+            {
+                "id": 63,
+                "migration": "2025_10_06_161337_create_notification_preferences_table",
+                "batch": 1
+            },
+            {
+                "id": 64,
+                "migration": "2025_10_07_195108_create_notification_subscriptions_table",
+                "batch": 1
+            },
+            {
+                "id": 65,
+                "migration": "2025_10_08_193743_create_notifications_table",
+                "batch": 1
+            },
+            {
+                "id": 66,
+                "migration": "2025_10_14_140749_add_is_credit_transaction_to_invoice_transactions",
+                "batch": 1
+            },
+            {
+                "id": 67,
+                "migration": "2025_10_27_210931_create_user_authentication_logs_table",
+                "batch": 1
+            },
+            {
+                "id": 68,
+                "migration": "2025_11_02_103925_add_description_to_config_options_table",
+                "batch": 1
+            },
+            {
+                "id": 69,
+                "migration": "2025_12_13_125749_create_user_sessions_table",
+                "batch": 1
+            },
+            {
+                "id": 70,
+                "migration": "2025_12_15_205656_drop_remember_token_from_users",
+                "batch": 1
+            },
+            {
+                "id": 71,
+                "migration": "2025_12_17_125349_add_label_to_services",
+                "batch": 1
+            },
+            {
+                "id": 72,
+                "migration": "2026_05_15_140242_change_default_invoice_status_to_draft",
+                "batch": 1
+            },
+            {
+                "id": 73,
+                "migration": "2026_05_20_144000_create_adjustment_notes_table",
+                "batch": 1
+            },
+            {
+                "id": 74,
+                "migration": "2026_05_26_112630_add_refunded_amount_to_invoice_transactions",
+                "batch": 1
+            },
+            {
+                "id": 75,
+                "migration": "2026_08_27_000000_add_suspend_hold_until_to_services",
+                "batch": 1
+            },
+            {
+                "id": 76,
+                "migration": "2026_10_08_000000_create_passkeys_table",
+                "batch": 1
+            }
+        ],
+        "billing_agreements": [
+            {
+                "id": 1,
+                "ulid": "01JFAKEBILLINGAGREEMENT00",
+                "user_id": 1,
+                "gateway_id": 1,
+                "name": "Visa",
+                "external_reference": "SECRET-CARD-pm_4242",
+                "type": "card",
+                "expiry": "12/30",
+                "deleted_at": null,
+                "created_at": null,
+                "updated_at": null
+            }
+        ],
+        "api_keys": [
+            {
+                "id": 1,
+                "name": "Admin",
+                "type": "admin",
+                "token": "SECRET-API-TOKEN",
+                "user_id": 4,
+                "permissions": "[]",
+                "ip_addresses": "[]",
+                "enabled": 1,
+                "last_used_at": null,
+                "created_at": null,
+                "updated_at": null
+            }
+        ],
+        "roles": [
+            {
+                "id": 1,
+                "name": "admin",
+                "permissions": "[\"*\"]",
+                "created_at": "2026-12-17 15:35:31",
+                "updated_at": "2026-12-17 15:35:31"
+            }
+        ],
+        "tax_rates": [
+            {
+                "id": 1,
+                "name": "VAT",
+                "rate": "21.00",
+                "country": "BE",
+                "created_at": "2026-12-17 15:35:32",
+                "updated_at": "2026-12-17 15:35:32"
+            }
+        ]
+    }
+}
