@@ -580,12 +580,12 @@
     width: auto;
     min-width: 9.5rem;
     min-height: 3rem;
-    background: var(--theme-color-accent);
-    color: #fff;
+    background: var(--theme-color-accent-fill);
+    color: var(--theme-color-on-accent);
   }
 
   .store-configure-summary__submit:hover:not(:disabled) {
-    background: var(--theme-color-accent-hover);
+    background: var(--theme-color-accent-fill-hover);
   }
 
   .store-configure-summary__submit.is-unavailable:disabled {

@@ -61,8 +61,8 @@
 .store-pagination .pagination .active > span,
 .store-pagination .pagination .active > a,
 .store-pagination .page-item.active .page-link {
-  color: var(--theme-color-on-accent, #fff);
-  background: var(--theme-color-accent);
+  color: var(--theme-color-on-accent);
+  background: var(--theme-color-accent-fill);
   border-color: var(--theme-color-accent);
 }
 

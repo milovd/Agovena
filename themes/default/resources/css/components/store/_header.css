@@ -603,8 +603,8 @@ button.store-header__utility[aria-expanded="true"] {
   padding: 0 0.28rem;
   border: 2px solid var(--theme-color-surface);
   border-radius: 999px;
-  background: var(--theme-color-accent);
-  color: #fff;
+  background: var(--theme-color-accent-fill);
+  color: var(--theme-color-on-accent);
   font-size: 0.625rem;
   font-weight: 700;
   line-height: 1;
@@ -655,16 +655,16 @@ button.store-header__utility[aria-expanded="true"] {
 }
 
 .store-header__auth-register {
-  color: #fff;
-  background: var(--theme-color-accent);
+  color: var(--theme-color-on-accent);
+  background: var(--theme-color-accent-fill);
   border: 1px solid transparent;
 }
 
 .store-header__auth-register:hover,
 .store-header__auth-register:focus-visible,
 .store-header__auth-register:active {
-  color: #fff;
-  background: var(--theme-color-accent-hover);
+  color: var(--theme-color-on-accent);
+  background: var(--theme-color-accent-fill-hover);
 }
 
 .store-header__account {
@@ -814,8 +814,8 @@ button.store-header__utility[aria-expanded="true"] {
   margin-left: auto;
   padding: 0 0.3rem;
   border-radius: 999px;
-  background: var(--theme-color-accent);
-  color: #fff;
+  background: var(--theme-color-accent-fill);
+  color: var(--theme-color-on-accent);
   font-size: 0.625rem;
   font-weight: 750;
   line-height: 1;

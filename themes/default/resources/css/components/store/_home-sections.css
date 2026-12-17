@@ -50,8 +50,8 @@
 }
 
 [data-theme="dark"] .store-hero {
-  --hero-contrast: var(--theme-custom-light-accent, #155eef);
-  --hero-on-contrast: #ffffff;
+  --hero-contrast: var(--theme-custom-light-accent-fill, var(--theme-custom-light-accent, #155eef));
+  --hero-on-contrast: var(--theme-custom-light-on-accent, #ffffff);
   --hero-line: var(--theme-color-border);
   --hero-icon-bg: var(--theme-color-surface-muted);
 }

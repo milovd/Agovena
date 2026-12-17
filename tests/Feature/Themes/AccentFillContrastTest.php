@@ -1,0 +1,135 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Agovena\Theme\AccentColours;
+use App\Agovena\Theme\ThemeManager;
+
+/**
+ * Text on a surface filled with the accent (primary buttons, active navigation, the Register
+ * button) must read at WCAG AA in both colour modes, for the shipped colours and for any brand
+ * colour a merchant picks. The text colour (and, for a mid-tone accent, the fill) is derived per
+ * colour mode by AccentColours, the same logic as the announcement bar.
+ */
+
+/** @return list<string> */
+function fillAccents(): array
+{
+    $accents = [];
+    foreach ([0, 40, 80, 120, 160, 200, 255] as $r) {
+        foreach ([0, 64, 128, 192, 255] as $g) {
+            foreach ([0, 64, 128, 192, 255] as $b) {
+                $accents[] = sprintf('#%02x%02x%02x', $r, $g, $b);
+            }
+        }
+    }
+
+    return [...$accents, '#155eef', '#60a5fa', '#fde047', '#3b82f6', '#0ea5e9', '#22c55e', '#ef4444', '#f97316', '#797979', '#777777', '#7e22ce', '#0f766e'];
+}
+
+/** @return array<string, string> "file | selector" => declaration block of the store stylesheets */
+function storeRules(): array
+{
+    $rules = [];
+    $files = glob(base_path('themes/default/resources/css/components/store/*.css')) ?: [];
+    foreach ($files as $file) {
+        preg_match_all('/([^{}]+)\{([^{}]*)\}/', (string) file_get_contents($file), $m, PREG_SET_ORDER);
+        foreach ($m as $rule) {
+            $rules[basename($file).' | '.trim($rule[1])] = $rule[2];
+        }
+    }
+
+    return $rules;
+}
+
+test('text, fill and hover fill reach WCAG AA for any accent and any hover colour', function () {
+    foreach (fillAccents() as $accent) {
+        foreach ([$accent, '#1249c7', '#93c5fd', '#ffffff', '#000000', '#eab308'] as $hover) {
+            $button = AccentColours::button($accent, $hover);
+
+            expect(AccentColours::ratio($button['fill'], $button['text']))
+                ->toBeGreaterThanOrEqual(AccentColours::MIN_TEXT_RATIO, "text on fill for {$accent}")
+                ->and(AccentColours::ratio($button['hover'], $button['text']))
+                ->toBeGreaterThanOrEqual(AccentColours::MIN_TEXT_RATIO, "text on hover fill for {$accent} / {$hover}");
+        }
+    }
+});
+
+test('the brand colour only moves when neither text colour can read on it', function () {
+    expect(AccentColours::button('#155eef', '#1249c7'))->toBe(['fill' => '#155eef', 'hover' => '#1249c7', 'text' => '#ffffff'])
+        ->and(AccentColours::button('#60a5fa', '#93c5fd'))->toBe(['fill' => '#60a5fa', 'hover' => '#93c5fd', 'text' => '#0b1220'])
+        ->and(AccentColours::button('#fde047', '#eab308')['fill'])->toBe('#fde047');
+
+    $mid = AccentColours::button('#777777', '#888888');
+    expect($mid['fill'])->not->toBe('#777777')
+        ->and($mid['text'])->toBe('#ffffff')
+        ->and(AccentColours::ratio($mid['fill'], '#777777'))->toBeLessThan(1.1);
+});
+
+test('no store rule fills a surface with the accent and keeps a hardcoded white label', function () {
+    $offenders = [];
+    foreach (storeRules() as $name => $body) {
+        $filled = preg_match('/background(?:-color)?:\s*var\(--theme-color-accent(?:-fill)?(?:-hover)?\)/', $body) === 1;
+        $white = preg_match('/(?<![-\w])color:\s*(?:#fff\b|#ffffff|white)/i', $body) === 1;
+        if ($filled && $white) {
+            $offenders[] = $name;
+        }
+    }
+
+    expect($offenders)->toBe([]);
+});
+
+test('a rule with on-accent text fills with the derived fill token, not the raw accent', function () {
+    $offenders = [];
+    $withOnAccent = 0;
+    foreach (storeRules() as $name => $body) {
+        if (preg_match('/(?<![-\w])color:\s*var\(--theme-color-on-accent\)/', $body) !== 1) {
+            continue;
+        }
+        $withOnAccent++;
+        if (preg_match('/background(?:-color)?:\s*var\(--theme-color-accent(?:-hover)?\)/', $body) === 1) {
+            $offenders[] = $name;
+        }
+    }
+
+    expect($offenders)->toBe([])
+        ->and($withOnAccent)->toBeGreaterThan(8);
+
+    $forms = (string) file_get_contents(base_path('themes/default/resources/css/components/store/_forms.css'));
+    expect($forms)
+        ->toMatch('/\.store-btn--primary \{[^}]*background: var\(--theme-color-accent-fill\);[^}]*color: var\(--theme-color-on-accent\);/s')
+        ->toContain('background: var(--theme-color-accent-fill-hover);');
+
+    $tokens = (string) file_get_contents(base_path('themes/default/resources/css/settings/_tokens.css'));
+    expect($tokens)
+        ->toContain('--theme-color-on-accent: var(--theme-custom-light-on-accent, #ffffff);')
+        ->toContain('--theme-color-on-accent: var(--theme-custom-dark-on-accent, #0b1220);');
+});
+
+test('the storefront and the error layout print fill and on-accent colours per mode for a merchant accent', function () {
+    $config = app(ThemeManager::class)->config();
+    $config->set('colors.accent', '#fde047');
+    $config->set('colors.accent_hover', '#eab308');
+    $config->set('colors.dark_accent', '#1e3a8a');
+    $config->set('colors.dark_accent_hover', '#1e40af');
+
+    $this->get('/')
+        ->assertOk()
+        ->assertSee('--theme-custom-light-accent-fill: #fde047', false)
+        ->assertSee('--theme-custom-light-on-accent: #0b1220', false)
+        ->assertSee('--theme-custom-dark-accent-fill: #1e3a8a', false)
+        ->assertSee('--theme-custom-dark-on-accent: #ffffff', false);
+
+    $this->get('/this-page-does-not-exist')
+        ->assertNotFound()
+        ->assertSee('--theme-custom-light-on-accent: #0b1220', false)
+        ->assertSee('--theme-custom-dark-on-accent: #ffffff', false);
+});
+
+test('every theme layout prints the accent fill tokens for both modes', function () {
+    foreach (['storefront', 'checkout', 'error'] as $layout) {
+        $source = (string) file_get_contents(base_path("themes/default/views/layouts/{$layout}.blade.php"));
+
+        expect(substr_count($source, 'theme::partials.accent-fill-tokens'))->toBe(2, $layout);
+    }
+});

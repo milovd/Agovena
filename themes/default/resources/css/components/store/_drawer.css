@@ -524,8 +524,8 @@
   margin-left: 0.35rem;
   padding: 0 0.3rem;
   border-radius: 999px;
-  background: var(--theme-color-accent);
-  color: var(--theme-color-on-accent, #fff);
+  background: var(--theme-color-accent-fill);
+  color: var(--theme-color-on-accent);
   font-size: 0.6875rem;
   font-weight: 750;
   line-height: 1;

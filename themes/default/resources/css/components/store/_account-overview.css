@@ -539,9 +539,9 @@ a.store-order-card__item-title:focus-visible {
 }
 
 .store-account-panel__pagination .ag-pagination__btn--current {
-  background: var(--theme-color-accent);
+  background: var(--theme-color-accent-fill);
   border-color: var(--theme-color-accent);
-  color: #fff;
+  color: var(--theme-color-on-accent);
 }
 
 .store-account-panel__pagination .ag-pagination__btn--disabled {

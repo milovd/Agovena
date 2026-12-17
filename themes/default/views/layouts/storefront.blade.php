@@ -103,6 +103,8 @@
             --theme-custom-light-border-strong: {{ $borderStrong }};
             --theme-custom-dark-accent: {{ $darkAccent }};
             --theme-custom-dark-accent-hover: {{ $darkAccentHover }};
+            @include('theme::partials.accent-fill-tokens', ['mode' => 'light', 'accent' => $accent, 'hover' => $accentHover])
+            @include('theme::partials.accent-fill-tokens', ['mode' => 'dark', 'accent' => $darkAccent, 'hover' => $darkAccentHover])
             --theme-custom-dark-surface: {{ $darkSurface }};
             --theme-custom-dark-background: {{ $darkBackground }};
             --theme-custom-dark-text: {{ $darkText }};

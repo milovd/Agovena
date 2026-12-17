@@ -205,14 +205,14 @@
 
 .store-stepper__item--current .store-stepper__mark {
   border-color: var(--theme-color-accent);
-  background: var(--theme-color-accent);
-  color: #fff;
+  background: var(--theme-color-accent-fill);
+  color: var(--theme-color-on-accent);
 }
 
 .store-stepper__mark--done {
   border-color: var(--theme-color-accent);
-  background: var(--theme-color-accent);
-  color: #fff;
+  background: var(--theme-color-accent-fill);
+  color: var(--theme-color-on-accent);
 }
 
 .store-stepper__label {

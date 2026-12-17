@@ -200,8 +200,8 @@
 }
 
 .store-account__link.is-active {
-  background: var(--theme-color-accent);
-  color: #fff;
+  background: var(--theme-color-accent-fill);
+  color: var(--theme-color-on-accent);
 }
 
 .store-account__link--muted {

@@ -15,6 +15,10 @@
   --theme-color-accent: var(--theme-custom-light-accent, #155eef);
   --theme-color-accent-hover: var(--theme-custom-light-accent-hover, #1249c7);
   --theme-color-accent-soft: color-mix(in srgb, var(--theme-color-accent) 10%, transparent);
+  /* Surfaces filled with the accent (primary buttons, active navigation): the layout derives fill, hover fill and a readable text colour per mode. */
+  --theme-color-accent-fill: var(--theme-custom-light-accent-fill, var(--theme-color-accent));
+  --theme-color-accent-fill-hover: var(--theme-custom-light-accent-fill-hover, var(--theme-color-accent-hover));
+  --theme-color-on-accent: var(--theme-custom-light-on-accent, #ffffff);
   --theme-color-success: #059669;
   --theme-color-danger: #dc2626;
   --theme-color-danger-soft: rgb(220 38 38 / 0.1);
@@ -70,6 +74,9 @@
   --theme-color-accent: var(--theme-custom-dark-accent, #60a5fa);
   --theme-color-accent-hover: var(--theme-custom-dark-accent-hover, #93c5fd);
   --theme-color-accent-soft: color-mix(in srgb, var(--theme-color-accent) 16%, transparent);
+  --theme-color-accent-fill: var(--theme-custom-dark-accent-fill, var(--theme-color-accent));
+  --theme-color-accent-fill-hover: var(--theme-custom-dark-accent-fill-hover, var(--theme-color-accent-hover));
+  --theme-color-on-accent: var(--theme-custom-dark-on-accent, #0b1220);
   --theme-color-danger-soft: rgb(248 113 113 / 0.14);
   --theme-color-announce: #020617;
   --theme-shadow-sm: 0 1px 2px rgb(0 0 0 / 0.35);

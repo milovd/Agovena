@@ -241,13 +241,13 @@ textarea.store-input {
 }
 
 .store-btn--primary {
-  background: var(--theme-color-accent);
+  background: var(--theme-color-accent-fill);
   border-color: transparent;
-  color: #fff;
+  color: var(--theme-color-on-accent);
 }
 
 .store-btn--primary:hover:not(:disabled) {
-  background: var(--theme-color-accent-hover);
+  background: var(--theme-color-accent-fill-hover);
   border-color: transparent;
 }
 

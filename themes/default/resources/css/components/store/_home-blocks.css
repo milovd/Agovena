@@ -234,8 +234,8 @@
 }
 
 .store-highlights__item:nth-child(1) .store-highlights__icon {
-  background: var(--theme-color-accent);
-  color: #fff;
+  background: var(--theme-color-accent-fill);
+  color: var(--theme-color-on-accent);
 }
 
 .store-highlights__item:nth-child(4) .store-highlights__icon {
