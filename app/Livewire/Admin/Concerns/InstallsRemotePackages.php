@@ -120,7 +120,7 @@ trait InstallsRemotePackages
                 sourceType: PackageSourceType::Zip,
                 locator: $this->packageZip->getRealPath() ?: $this->packageZip->path(),
                 constraint: '*',
-            ), allowOfficialId: $this->zipOfficialConflict !== '' && $this->acceptOfficialZip);
+            ), allowOfficialId: $this->zipOfficialConflict !== '');
             session()->flash('status', __('admin.packages.flash.zip_installed'));
             $this->reset('packageZip', 'zipOfficialConflict', 'acceptOfficialZip');
         } catch (ValidationException $e) {

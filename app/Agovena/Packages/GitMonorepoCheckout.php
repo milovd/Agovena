@@ -214,8 +214,7 @@ final class GitMonorepoCheckout implements MonorepoCheckout
 
         try {
             File::ensureDirectoryExists(dirname($checkoutRoot));
-            $body = null;
-            $kind = null;
+            $archive = null;
             $lastError = 'no archive URL answered';
             foreach ($candidates as $candidateKind => $archiveUrl) {
                 try {
@@ -228,16 +227,16 @@ final class GitMonorepoCheckout implements MonorepoCheckout
                     continue;
                 }
                 if ($response->successful()) {
-                    $body = $response->body();
-                    $kind = $candidateKind;
+                    $archive = ['body' => $response->body(), 'kind' => (string) $candidateKind];
 
                     break;
                 }
                 $lastError = 'Monorepo archive download returned HTTP '.$response->status().'.';
             }
-            if ($body === null || $kind === null) {
+            if ($archive === null) {
                 throw new \RuntimeException($lastError);
             }
+            ['body' => $body, 'kind' => $kind] = $archive;
 
             $maxBytes = max(1, (int) config('agovena.packages.zip_max_compressed_bytes', 50 * 1024 * 1024));
             if (strlen($body) > $maxBytes) {

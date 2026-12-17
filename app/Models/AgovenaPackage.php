@@ -9,6 +9,7 @@ use App\Enums\PackageLockBasis;
 use App\Enums\PackageSourceType;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Carbon;
 
 /**
  * Merchant-installed Module or Extension package (Composer/VCS/path). Bundled first-party packages may have no row.
@@ -27,7 +28,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property PackageLockBasis|null $lock_basis what the package lock was recorded from
  * @property string|null $source_commit package repository commit the installed files came from
  * @property string|null $tree_sha256 sha256 over the installed file tree (PackageTreeHash)
- * @property \Illuminate\Support\Carbon|null $locked_at
+ * @property Carbon|null $locked_at
  */
 #[Fillable([
     'kind',
