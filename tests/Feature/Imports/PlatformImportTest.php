@@ -240,3 +240,74 @@ test('a product mapping only accepts products of the source and existing product
         ->call('saveMapping')
         ->assertHasErrors('productLinks.1');
 });
+
+/** Run a fake source through dry-run and import the way the queued job does. */
+function runFakeImport(array $records): SourceImport
+{
+    useFakeImportSource(new FakeImportSource($records));
+    $manager = app(SourceImportManager::class);
+    $import = $manager->start('fake', null);
+    $manager->saveConnection($import, ['host' => 'db.example.test', 'password' => 'x']);
+    $manager->claim($import, [SourceImport::DRAFT], SourceImport::PREVIEWING);
+    $manager->runPreview($import->refresh());
+    $manager->claim($import->refresh(), [SourceImport::PREVIEWED], SourceImport::RUNNING);
+    $manager->runExecute($import->refresh());
+
+    return $import->refresh();
+}
+
+test('invoices keep the tax and credit the source stored, and a total that does not add up is refused', function () {
+    $records = FakeImportSource::shop();
+    $base = $records['invoice'][0]->data;
+    $records['invoice'] = [
+        // 10.00 + 2.10 tax charged on top, 5.00 balance applied: 7.10 left.
+        new SourceRecord('invoice', '1', 'F-1', [...$base, 'number' => 'F-1', 'prices_include_tax' => false, 'tax_amount' => 210, 'tax_rate_bps' => 2100, 'credit_amount' => 500, 'expected_total' => 710, 'transactions' => [['amount' => 710, 'status' => 'succeeded']]]),
+        new SourceRecord('invoice', '2', 'F-2', [...$base, 'number' => 'F-2', 'order' => null, 'order_number' => 'FAKE-INV-2', 'prices_include_tax' => false, 'tax_amount' => 210, 'expected_total' => 1500]),
+    ];
+
+    $import = runFakeImport($records);
+
+    $invoice = Invoice::query()->where('number', 'F-1')->firstOrFail();
+    expect($invoice->subtotal_amount)->toBe(1000)
+        ->and($invoice->tax_amount)->toBe(210)
+        ->and($invoice->credit_amount)->toBe(500)
+        ->and($invoice->total_amount)->toBe(710)
+        ->and($invoice->items()->where('kind', 'credit')->value('line_total_amount'))->toBe(500)
+        ->and(Invoice::query()->where('number', 'F-2')->exists())->toBeFalse()
+        ->and($import->result['errors'][0]['message'] ?? '')->toContain('does not add up');
+});
+
+test('domains are skipped and reported when no Module imports them', function () {
+    $records = FakeImportSource::shop();
+    $records['domain'] = [new SourceRecord('domain', '1', 'example.test', ['number' => 'FAKE-DOM-1', 'customer' => '1', 'domain' => 'example.test', 'status' => 'active'])];
+    $records['ticket'][0] = new SourceRecord('ticket', '1', 'FAKE-T-1', [...$records['ticket'][0]->data, 'domain' => '1']);
+
+    $import = runFakeImport($records);
+
+    expect($import->result['entities']['domain'])->toMatchArray(['found' => 1, 'skipped' => 1])
+        ->and(array_keys($import->result['warnings']))->toContain('domain_module_unavailable')
+        ->and(Ticket::query()->where('number', 'FAKE-T-1')->value('related_type'))->toBeNull();
+});
+
+test('a customer brings more address book entries from the source', function () {
+    $records = FakeImportSource::shop();
+    $records['customer'][0] = new SourceRecord('customer', '1', 'buyer@example.test', [
+        ...$records['customer'][0]->data,
+        'address' => ['line1' => 'Main 1', 'city' => 'Gent', 'postal_code' => '9000', 'country' => 'BE'],
+        'addresses' => [
+            ['label' => 'Billing department', 'name' => 'Ann Buyer', 'line1' => 'Side 2', 'city' => 'Antwerpen', 'postal_code' => '2000', 'country' => 'BE'],
+            ['label' => 'Incomplete', 'line1' => 'Nowhere 3'],
+        ],
+    ]);
+
+    $import = runFakeImport($records);
+
+    $addresses = User::query()->where('email', 'buyer@example.test')->firstOrFail()->customer->addresses()->orderBy('id')->get();
+    expect($addresses)->toHaveCount(2)
+        ->and($addresses[0]->city)->toBe('Gent')
+        ->and($addresses[0]->is_default_billing)->toBeTrue()
+        ->and($addresses[1]->label)->toBe('Billing department')
+        ->and($addresses[1]->name)->toBe('Ann Buyer')
+        ->and($addresses[1]->is_default_billing)->toBeFalse()
+        ->and(array_keys($import->result['warnings']))->toContain('address_incomplete');
+});

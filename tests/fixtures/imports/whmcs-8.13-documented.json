@@ -1,0 +1,5590 @@
+{
+    "source": "WHMCS 8.13 / 9.0 schema as WHMCS documents it publicly; invented rows; not exported from a WHMCS installation",
+    "notes": {
+        "what": "A WHMCS database for importer tests. WHMCS is closed source and licensed; no WHMCS installation or code was used.",
+        "schema": "Tables and columns as WHMCS documents them publicly for WHMCS 8.13 and 9.0: the API reference (GetClientsDetails, GetClientsProducts, GetClientsDomains, GetInvoice, GetTransactions, GetCredits, GetOrders, GetProducts, GetPromotions, GetTicket, GetContacts, GetCurrencies), the class reference (WHMCS\\User\\Client 7.10, WHMCS\\User\\User 8.x) and the developer documentation. Column names WHMCS does not document (tblpricing, configurable option tables, tbltickets, tblticketreplies, tblservers, tblhostingaddons) follow the names in common use and are marked unverified in the importer README.",
+        "rows": "Invented sample data. Values starting with SENTINEL stand for encrypted or secret data and must never reach Agovena.",
+        "not_verified": "Not compared with a real WHMCS database. Replace this note when a real installation was used."
+    },
+    "schema": {
+        "tblconfiguration": [
+            {
+                "name": "setting",
+                "type": "VARCHAR(255)",
+                "nullable": true
+            },
+            {
+                "name": "value",
+                "type": "TEXT",
+                "nullable": true
+            },
+            {
+                "name": "created_at",
+                "type": "DATETIME",
+                "nullable": true
+            },
+            {
+                "name": "updated_at",
+                "type": "DATETIME",
+                "nullable": true
+            }
+        ],
+        "tblcurrencies": [
+            {
+                "name": "id",
+                "type": "INT",
+                "nullable": false
+            },
+            {
+                "name": "code",
+                "type": "VARCHAR(255)",
+                "nullable": true
+            },
+            {
+                "name": "prefix",
+                "type": "VARCHAR(255)",
+                "nullable": true
+            },
+            {
+                "name": "suffix",
+                "type": "VARCHAR(255)",
+                "nullable": true
+            },
+            {
+                "name": "format",
+                "type": "INT",
+                "nullable": true
+            },
+            {
+                "name": "rate",
+                "type": "DECIMAL(10,5)",
+                "nullable": true
+            },
+            {
+                "name": "default",
+                "type": "INT",
+                "nullable": true
+            }
+        ],
+        "tblclients": [
+            {
+                "name": "id",
+                "type": "INT",
+                "nullable": false
+            },
+            {
+                "name": "uuid",
+                "type": "VARCHAR(255)",
+                "nullable": true
+            },
+            {
+                "name": "firstname",
+                "type": "VARCHAR(255)",
+                "nullable": true
+            },
+            {
+                "name": "lastname",
+                "type": "VARCHAR(255)",
+                "nullable": true
+            },
+            {
+                "name": "companyname",
+                "type": "VARCHAR(255)",
+                "nullable": true
+            },
+            {
+                "name": "email",
+                "type": "VARCHAR(255)",
+                "nullable": true
+            },
+            {
+                "name": "address1",
+                "type": "VARCHAR(255)",
+                "nullable": true
+            },
+            {
+                "name": "address2",
+                "type": "VARCHAR(255)",
+                "nullable": true
+            },
+            {
+                "name": "city",
+                "type": "VARCHAR(255)",
+                "nullable": true
+            },
+            {
+                "name": "state",
+                "type": "VARCHAR(255)",
+                "nullable": true
+            },
+            {
+                "name": "postcode",
+                "type": "VARCHAR(255)",
+                "nullable": true
+            },
+            {
+                "name": "country",
+                "type": "VARCHAR(255)",
+                "nullable": true
+            },
+            {
+                "name": "phonenumber",
+                "type": "VARCHAR(255)",
+                "nullable": true
+            },
+            {
+                "name": "tax_id",
+                "type": "VARCHAR(255)",
+                "nullable": true
+            },
+            {
+                "name": "password",
+                "type": "TEXT",
+                "nullable": true
+            },
+            {
+                "name": "authmodule",
+                "type": "VARCHAR(255)",
+                "nullable": true
+            },
+            {
+                "name": "authdata",
+                "type": "TEXT",
+                "nullable": true
+            },
+            {
+                "name": "currency",
+                "type": "INT",
+                "nullable": true
+            },
+            {
+                "name": "defaultgateway",
+                "type": "VARCHAR(255)",
+                "nullable": true
+            },
+            {
+                "name": "credit",
+                "type": "DECIMAL(16,2)",
+                "nullable": true
+            },
+            {
+                "name": "taxexempt",
+                "type": "TINYINT",
+                "nullable": true
+            },
+            {
+                "name": "latefeeoveride",
+                "type": "TINYINT",
+                "nullable": true
+            },
+            {
+                "name": "overideduenotices",
+                "type": "TINYINT",
+                "nullable": true
+            },
+            {
+                "name": "separateinvoices",
+                "type": "TINYINT",
+                "nullable": true
+            },
+            {
+                "name": "disableautocc",
+                "type": "TINYINT",
+                "nullable": true
+            },
+            {
+                "name": "datecreated",
+                "type": "DATE",
+                "nullable": true
+            },
+            {
+                "name": "notes",
+                "type": "TEXT",
+                "nullable": true
+            },
+            {
+                "name": "billingcid",
+                "type": "INT",
+                "nullable": true
+            },
+            {
+                "name": "securityqid",
+                "type": "INT",
+                "nullable": true
+            },
+            {
+                "name": "securityqans",
+                "type": "TEXT",
+                "nullable": true
+            },
+            {
+                "name": "groupid",
+                "type": "INT",
+                "nullable": true
+            },
+            {
+                "name": "cardtype",
+                "type": "VARCHAR(255)",
+                "nullable": true
+            },
+            {
+                "name": "cardlastfour",
+                "type": "VARCHAR(255)",
+                "nullable": true
+            },
+            {
+                "name": "cardnum",
+                "type": "TEXT",
+                "nullable": true
+            },
+            {
+                "name": "startdate",
+                "type": "TEXT",
+                "nullable": true
+            },
+            {
+                "name": "expdate",
+                "type": "TEXT",
+                "nullable": true
+            },
+            {
+                "name": "issuenumber",
+                "type": "TEXT",
+                "nullable": true
+            },
+            {
+                "name": "bankname",
+                "type": "TEXT",
+                "nullable": true
+            },
+            {
+                "name": "banktype",
+                "type": "TEXT",
+                "nullable": true
+            },
+            {
+                "name": "bankcode",
+                "type": "TEXT",
+                "nullable": true
+            },
+            {
+                "name": "bankacct",
+                "type": "TEXT",
+                "nullable": true
+            },
+            {
+                "name": "gatewayid",
+                "type": "VARCHAR(255)",
+                "nullable": true
+            },
+            {
+                "name": "lastlogin",
+                "type": "DATETIME",
+                "nullable": true
+            },
+            {
+                "name": "ip",
+                "type": "VARCHAR(255)",
+                "nullable": true
+            },
+            {
+                "name": "host",
+                "type": "VARCHAR(255)",
+                "nullable": true
+            },
+            {
+                "name": "status",
+                "type": "VARCHAR(255)",
+                "nullable": true
+            },
+            {
+                "name": "language",
+                "type": "VARCHAR(255)",
+                "nullable": true
+            },
+            {
+                "name": "pwresetkey",
+                "type": "TEXT",
+                "nullable": true
+            },
+            {
+                "name": "emailoptout",
+                "type": "TINYINT",
+                "nullable": true
+            },
+            {
+                "name": "marketing_emails_opt_in",
+                "type": "TINYINT",
+                "nullable": true
+            },
+            {
+                "name": "overrideautoclose",
+                "type": "TINYINT",
+                "nullable": true
+            },
+            {
+                "name": "allow_sso",
+                "type": "TINYINT",
+                "nullable": true
+            },
+            {
+                "name": "email_verified",
+                "type": "TINYINT",
+                "nullable": true
+            },
+            {
+                "name": "email_preferences",
+                "type": "TEXT",
+                "nullable": true
+            },
+            {
+                "name": "created_at",
+                "type": "DATETIME",
+                "nullable": true
+            },
+            {
+                "name": "updated_at",
+                "type": "DATETIME",
+                "nullable": true
+            },
+            {
+                "name": "pwresetexpiry",
+                "type": "DATETIME",
+                "nullable": true
+            }
+        ],
+        "tblusers": [
+            {
+                "name": "id",
+                "type": "INT",
+                "nullable": false
+            },
+            {
+                "name": "first_name",
+                "type": "VARCHAR(255)",
+                "nullable": true
+            },
+            {
+                "name": "last_name",
+                "type": "VARCHAR(255)",
+                "nullable": true
+            },
+            {
+                "name": "email",
+                "type": "VARCHAR(255)",
+                "nullable": true
+            },
+            {
+                "name": "password",
+                "type": "VARCHAR(255)",
+                "nullable": true
+            },
+            {
+                "name": "language",
+                "type": "VARCHAR(255)",
+                "nullable": true
+            },
+            {
+                "name": "second_factor",
+                "type": "VARCHAR(255)",
+                "nullable": true
+            },
+            {
+                "name": "second_factor_config",
+                "type": "TEXT",
+                "nullable": true
+            },
+            {
+                "name": "remember_token",
+                "type": "VARCHAR(255)",
+                "nullable": true
+            },
+            {
+                "name": "reset_token",
+                "type": "VARCHAR(255)",
+                "nullable": true
+            },
+            {
+                "name": "reset_token_expiry",
+                "type": "DATETIME",
+                "nullable": true
+            },
+            {
+                "name": "security_question_id",
+                "type": "INT",
+                "nullable": true
+            },
+            {
+                "name": "security_question_answer",
+                "type": "TEXT",
+                "nullable": true
+            },
+            {
+                "name": "last_ip",
+                "type": "VARCHAR(255)",
+                "nullable": true
+            },
+            {
+                "name": "last_hostname",
+                "type": "VARCHAR(255)",
+                "nullable": true
+            },
+            {
+                "name": "last_login",
+                "type": "DATETIME",
+                "nullable": true
+            },
+            {
+                "name": "email_verification_token",
+                "type": "VARCHAR(255)",
+                "nullable": true
+            },
+            {
+                "name": "email_verification_token_expiry",
+                "type": "DATETIME",
+                "nullable": true
+            },
+            {
+                "name": "email_verified_at",
+                "type": "DATETIME",
+                "nullable": true
+            },
+            {
+                "name": "created_at",
+                "type": "DATETIME",
+                "nullable": true
+            },
+            {
+                "name": "updated_at",
+                "type": "DATETIME",
+                "nullable": true
+            }
+        ],
+        "tblusers_clients": [
+            {
+                "name": "id",
+                "type": "INT",
+                "nullable": false
+            },
+            {
+                "name": "auth_user_id",
+                "type": "INT",
+                "nullable": true
+            },
+            {
+                "name": "client_id",
+                "type": "INT",
+                "nullable": true
+            },
+            {
+                "name": "invite_id",
+                "type": "INT",
+                "nullable": true
+            },
+            {
+                "name": "owner",
+                "type": "TINYINT",
+                "nullable": true
+            },
+            {
+                "name": "permissions",
+                "type": "TEXT",
+                "nullable": true
+            },
+            {
+                "name": "last_login",
+                "type": "DATETIME",
+                "nullable": true
+            },
+            {
+                "name": "created_at",
+                "type": "DATETIME",
+                "nullable": true
+            },
+            {
+                "name": "updated_at",
+                "type": "DATETIME",
+                "nullable": true
+            }
+        ],
+        "tblcontacts": [
+            {
+                "name": "id",
+                "type": "INT",
+                "nullable": false
+            },
+            {
+                "name": "userid",
+                "type": "INT",
+                "nullable": true
+            },
+            {
+                "name": "firstname",
+                "type": "VARCHAR(255)",
+                "nullable": true
+            },
+            {
+                "name": "lastname",
+                "type": "VARCHAR(255)",
+                "nullable": true
+            },
+            {
+                "name": "companyname",
+                "type": "VARCHAR(255)",
+                "nullable": true
+            },
+            {
+                "name": "email",
+                "type": "VARCHAR(255)",
+                "nullable": true
+            },
+            {
+                "name": "address1",
+                "type": "VARCHAR(255)",
+                "nullable": true
+            },
+            {
+                "name": "address2",
+                "type": "VARCHAR(255)",
+                "nullable": true
+            },
+            {
+                "name": "city",
+                "type": "VARCHAR(255)",
+                "nullable": true
+            },
+            {
+                "name": "state",
+                "type": "VARCHAR(255)",
+                "nullable": true
+            },
+            {
+                "name": "postcode",
+                "type": "VARCHAR(255)",
+                "nullable": true
+            },
+            {
+                "name": "country",
+                "type": "VARCHAR(255)",
+                "nullable": true
+            },
+            {
+                "name": "phonenumber",
+                "type": "VARCHAR(255)",
+                "nullable": true
+            },
+            {
+                "name": "tax_id",
+                "type": "VARCHAR(255)",
+                "nullable": true
+            },
+            {
+                "name": "subaccount",
+                "type": "TINYINT",
+                "nullable": true
+            },
+            {
+                "name": "password",
+                "type": "TEXT",
+                "nullable": true
+            },
+            {
+                "name": "permissions",
+                "type": "TEXT",
+                "nullable": true
+            },
+            {
+                "name": "domainemails",
+                "type": "TINYINT",
+                "nullable": true
+            },
+            {
+                "name": "generalemails",
+                "type": "TINYINT",
+                "nullable": true
+            },
+            {
+                "name": "invoiceemails",
+                "type": "TINYINT",
+                "nullable": true
+            },
+            {
+                "name": "productemails",
+                "type": "TINYINT",
+                "nullable": true
+            },
+            {
+                "name": "supportemails",
+                "type": "TINYINT",
+                "nullable": true
+            },
+            {
+                "name": "affiliateemails",
+                "type": "TINYINT",
+                "nullable": true
+            },
+            {
+                "name": "pwresetkey",
+                "type": "TEXT",
+                "nullable": true
+            },
+            {
+                "name": "pwresetexpiry",
+                "type": "DATETIME",
+                "nullable": true
+            },
+            {
+                "name": "created_at",
+                "type": "DATETIME",
+                "nullable": true
+            },
+            {
+                "name": "updated_at",
+                "type": "DATETIME",
+                "nullable": true
+            }
+        ],
+        "tblproductgroups": [
+            {
+                "name": "id",
+                "type": "INT",
+                "nullable": false
+            },
+            {
+                "name": "name",
+                "type": "VARCHAR(255)",
+                "nullable": true
+            },
+            {
+                "name": "slug",
+                "type": "VARCHAR(255)",
+                "nullable": true
+            },
+            {
+                "name": "headline",
+                "type": "TEXT",
+                "nullable": true
+            },
+            {
+                "name": "tagline",
+                "type": "TEXT",
+                "nullable": true
+            },
+            {
+                "name": "orderfrmtpl",
+                "type": "VARCHAR(255)",
+                "nullable": true
+            },
+            {
+                "name": "disabledgateways",
+                "type": "TEXT",
+                "nullable": true
+            },
+            {
+                "name": "hidden",
+                "type": "TINYINT",
+                "nullable": true
+            },
+            {
+                "name": "order",
+                "type": "INT",
+                "nullable": true
+            },
+            {
+                "name": "created_at",
+                "type": "DATETIME",
+                "nullable": true
+            },
+            {
+                "name": "updated_at",
+                "type": "DATETIME",
+                "nullable": true
+            }
+        ],
+        "tblproducts": [
+            {
+                "name": "id",
+                "type": "INT",
+                "nullable": false
+            },
+            {
+                "name": "type",
+                "type": "VARCHAR(255)",
+                "nullable": true
+            },
+            {
+                "name": "gid",
+                "type": "INT",
+                "nullable": true
+            },
+            {
+                "name": "name",
+                "type": "VARCHAR(255)",
+                "nullable": true
+            },
+            {
+                "name": "slug",
+                "type": "VARCHAR(255)",
+                "nullable": true
+            },
+            {
+                "name": "description",
+                "type": "TEXT",
+                "nullable": true
+            },
+            {
+                "name": "hidden",
+                "type": "TINYINT",
+                "nullable": true
+            },
+            {
+                "name": "showdomainoptions",
+                "type": "TINYINT",
+                "nullable": true
+            },
+            {
+                "name": "welcomeemail",
+                "type": "INT",
+                "nullable": true
+            },
+            {
+                "name": "stockcontrol",
+                "type": "TINYINT",
+                "nullable": true
+            },
+            {
+                "name": "qty",
+                "type": "INT",
+                "nullable": true
+            },
+            {
+                "name": "proratabilling",
+                "type": "TINYINT",
+                "nullable": true
+            },
+            {
+                "name": "paytype",
+                "type": "VARCHAR(255)",
+                "nullable": true
+            },
+            {
+                "name": "allowqty",
+                "type": "INT",
+                "nullable": true
+            },
+            {
+                "name": "autosetup",
+                "type": "VARCHAR(255)",
+                "nullable": true
+            },
+            {
+                "name": "servertype",
+                "type": "VARCHAR(255)",
+                "nullable": true
+            },
+            {
+                "name": "servergroup",
+                "type": "INT",
+                "nullable": true
+            },
+            {
+                "name": "configoption1",
+                "type": "TEXT",
+                "nullable": true
+            },
+            {
+                "name": "configoption2",
+                "type": "TEXT",
+                "nullable": true
+            },
+            {
+                "name": "freedomain",
+                "type": "VARCHAR(255)",
+                "nullable": true
+            },
+            {
+                "name": "recurringcycles",
+                "type": "INT",
+                "nullable": true
+            },
+            {
+                "name": "tax",
+                "type": "TINYINT",
+                "nullable": true
+            },
+            {
+                "name": "order",
+                "type": "INT",
+                "nullable": true
+            },
+            {
+                "name": "retired",
+                "type": "TINYINT",
+                "nullable": true
+            },
+            {
+                "name": "is_featured",
+                "type": "TINYINT",
+                "nullable": true
+            },
+            {
+                "name": "created_at",
+                "type": "DATETIME",
+                "nullable": true
+            },
+            {
+                "name": "updated_at",
+                "type": "DATETIME",
+                "nullable": true
+            }
+        ],
+        "tblpricing": [
+            {
+                "name": "id",
+                "type": "INT",
+                "nullable": false
+            },
+            {
+                "name": "type",
+                "type": "VARCHAR(255)",
+                "nullable": true
+            },
+            {
+                "name": "currency",
+                "type": "INT",
+                "nullable": true
+            },
+            {
+                "name": "relid",
+                "type": "INT",
+                "nullable": true
+            },
+            {
+                "name": "msetupfee",
+                "type": "DECIMAL(16,2)",
+                "nullable": true
+            },
+            {
+                "name": "qsetupfee",
+                "type": "DECIMAL(16,2)",
+                "nullable": true
+            },
+            {
+                "name": "ssetupfee",
+                "type": "DECIMAL(16,2)",
+                "nullable": true
+            },
+            {
+                "name": "asetupfee",
+                "type": "DECIMAL(16,2)",
+                "nullable": true
+            },
+            {
+                "name": "bsetupfee",
+                "type": "DECIMAL(16,2)",
+                "nullable": true
+            },
+            {
+                "name": "tsetupfee",
+                "type": "DECIMAL(16,2)",
+                "nullable": true
+            },
+            {
+                "name": "monthly",
+                "type": "DECIMAL(16,2)",
+                "nullable": true
+            },
+            {
+                "name": "quarterly",
+                "type": "DECIMAL(16,2)",
+                "nullable": true
+            },
+            {
+                "name": "semiannually",
+                "type": "DECIMAL(16,2)",
+                "nullable": true
+            },
+            {
+                "name": "annually",
+                "type": "DECIMAL(16,2)",
+                "nullable": true
+            },
+            {
+                "name": "biennially",
+                "type": "DECIMAL(16,2)",
+                "nullable": true
+            },
+            {
+                "name": "triennially",
+                "type": "DECIMAL(16,2)",
+                "nullable": true
+            }
+        ],
+        "tblproductconfiggroups": [
+            {
+                "name": "id",
+                "type": "INT",
+                "nullable": false
+            },
+            {
+                "name": "name",
+                "type": "VARCHAR(255)",
+                "nullable": true
+            },
+            {
+                "name": "description",
+                "type": "TEXT",
+                "nullable": true
+            }
+        ],
+        "tblproductconfiglinks": [
+            {
+                "name": "id",
+                "type": "INT",
+                "nullable": false
+            },
+            {
+                "name": "gid",
+                "type": "INT",
+                "nullable": true
+            },
+            {
+                "name": "pid",
+                "type": "INT",
+                "nullable": true
+            }
+        ],
+        "tblproductconfigoptions": [
+            {
+                "name": "id",
+                "type": "INT",
+                "nullable": false
+            },
+            {
+                "name": "gid",
+                "type": "INT",
+                "nullable": true
+            },
+            {
+                "name": "optionname",
+                "type": "VARCHAR(255)",
+                "nullable": true
+            },
+            {
+                "name": "optiontype",
+                "type": "VARCHAR(255)",
+                "nullable": true
+            },
+            {
+                "name": "qtyminimum",
+                "type": "INT",
+                "nullable": true
+            },
+            {
+                "name": "qtymaximum",
+                "type": "INT",
+                "nullable": true
+            },
+            {
+                "name": "order",
+                "type": "INT",
+                "nullable": true
+            },
+            {
+                "name": "hidden",
+                "type": "TINYINT",
+                "nullable": true
+            }
+        ],
+        "tblproductconfigoptionssub": [
+            {
+                "name": "id",
+                "type": "INT",
+                "nullable": false
+            },
+            {
+                "name": "configid",
+                "type": "INT",
+                "nullable": true
+            },
+            {
+                "name": "optionname",
+                "type": "VARCHAR(255)",
+                "nullable": true
+            },
+            {
+                "name": "sortorder",
+                "type": "INT",
+                "nullable": true
+            },
+            {
+                "name": "hidden",
+                "type": "TINYINT",
+                "nullable": true
+            }
+        ],
+        "tblhostingconfigoptions": [
+            {
+                "name": "id",
+                "type": "INT",
+                "nullable": false
+            },
+            {
+                "name": "relid",
+                "type": "INT",
+                "nullable": true
+            },
+            {
+                "name": "configid",
+                "type": "INT",
+                "nullable": true
+            },
+            {
+                "name": "optionid",
+                "type": "INT",
+                "nullable": true
+            },
+            {
+                "name": "qty",
+                "type": "INT",
+                "nullable": true
+            }
+        ],
+        "tblservers": [
+            {
+                "name": "id",
+                "type": "INT",
+                "nullable": false
+            },
+            {
+                "name": "name",
+                "type": "VARCHAR(255)",
+                "nullable": true
+            },
+            {
+                "name": "ipaddress",
+                "type": "VARCHAR(255)",
+                "nullable": true
+            },
+            {
+                "name": "assignedips",
+                "type": "TEXT",
+                "nullable": true
+            },
+            {
+                "name": "hostname",
+                "type": "VARCHAR(255)",
+                "nullable": true
+            },
+            {
+                "name": "maxaccounts",
+                "type": "INT",
+                "nullable": true
+            },
+            {
+                "name": "type",
+                "type": "VARCHAR(255)",
+                "nullable": true
+            },
+            {
+                "name": "username",
+                "type": "VARCHAR(255)",
+                "nullable": true
+            },
+            {
+                "name": "password",
+                "type": "TEXT",
+                "nullable": true
+            },
+            {
+                "name": "accesshash",
+                "type": "TEXT",
+                "nullable": true
+            },
+            {
+                "name": "secure",
+                "type": "VARCHAR(255)",
+                "nullable": true
+            },
+            {
+                "name": "port",
+                "type": "INT",
+                "nullable": true
+            },
+            {
+                "name": "active",
+                "type": "TINYINT",
+                "nullable": true
+            },
+            {
+                "name": "disabled",
+                "type": "TINYINT",
+                "nullable": true
+            }
+        ],
+        "tblorders": [
+            {
+                "name": "id",
+                "type": "INT",
+                "nullable": false
+            },
+            {
+                "name": "ordernum",
+                "type": "BIGINT",
+                "nullable": true
+            },
+            {
+                "name": "userid",
+                "type": "INT",
+                "nullable": true
+            },
+            {
+                "name": "contactid",
+                "type": "INT",
+                "nullable": true
+            },
+            {
+                "name": "requestor_id",
+                "type": "INT",
+                "nullable": true
+            },
+            {
+                "name": "admin_requestor_id",
+                "type": "INT",
+                "nullable": true
+            },
+            {
+                "name": "date",
+                "type": "DATETIME",
+                "nullable": true
+            },
+            {
+                "name": "nameservers",
+                "type": "TEXT",
+                "nullable": true
+            },
+            {
+                "name": "transfersecret",
+                "type": "TEXT",
+                "nullable": true
+            },
+            {
+                "name": "renewals",
+                "type": "TEXT",
+                "nullable": true
+            },
+            {
+                "name": "promocode",
+                "type": "TEXT",
+                "nullable": true
+            },
+            {
+                "name": "promotype",
+                "type": "TEXT",
+                "nullable": true
+            },
+            {
+                "name": "promovalue",
+                "type": "TEXT",
+                "nullable": true
+            },
+            {
+                "name": "orderdata",
+                "type": "TEXT",
+                "nullable": true
+            },
+            {
+                "name": "amount",
+                "type": "DECIMAL(16,2)",
+                "nullable": true
+            },
+            {
+                "name": "paymentmethod",
+                "type": "TEXT",
+                "nullable": true
+            },
+            {
+                "name": "invoiceid",
+                "type": "INT",
+                "nullable": true
+            },
+            {
+                "name": "status",
+                "type": "VARCHAR(255)",
+                "nullable": true
+            },
+            {
+                "name": "ipaddress",
+                "type": "TEXT",
+                "nullable": true
+            },
+            {
+                "name": "fraudmodule",
+                "type": "TEXT",
+                "nullable": true
+            },
+            {
+                "name": "fraudoutput",
+                "type": "TEXT",
+                "nullable": true
+            },
+            {
+                "name": "notes",
+                "type": "TEXT",
+                "nullable": true
+            }
+        ],
+        "tblhosting": [
+            {
+                "name": "id",
+                "type": "INT",
+                "nullable": false
+            },
+            {
+                "name": "userid",
+                "type": "INT",
+                "nullable": true
+            },
+            {
+                "name": "orderid",
+                "type": "INT",
+                "nullable": true
+            },
+            {
+                "name": "packageid",
+                "type": "INT",
+                "nullable": true
+            },
+            {
+                "name": "server",
+                "type": "INT",
+                "nullable": true
+            },
+            {
+                "name": "regdate",
+                "type": "DATE",
+                "nullable": true
+            },
+            {
+                "name": "domain",
+                "type": "TEXT",
+                "nullable": true
+            },
+            {
+                "name": "paymentmethod",
+                "type": "TEXT",
+                "nullable": true
+            },
+            {
+                "name": "qty",
+                "type": "INT",
+                "nullable": true
+            },
+            {
+                "name": "firstpaymentamount",
+                "type": "DECIMAL(16,2)",
+                "nullable": true
+            },
+            {
+                "name": "amount",
+                "type": "DECIMAL(16,2)",
+                "nullable": true
+            },
+            {
+                "name": "billingcycle",
+                "type": "TEXT",
+                "nullable": true
+            },
+            {
+                "name": "nextduedate",
+                "type": "DATE",
+                "nullable": true
+            },
+            {
+                "name": "nextinvoicedate",
+                "type": "DATE",
+                "nullable": true
+            },
+            {
+                "name": "termination_date",
+                "type": "DATE",
+                "nullable": true
+            },
+            {
+                "name": "completed_date",
+                "type": "DATE",
+                "nullable": true
+            },
+            {
+                "name": "domainstatus",
+                "type": "VARCHAR(255)",
+                "nullable": true
+            },
+            {
+                "name": "username",
+                "type": "TEXT",
+                "nullable": true
+            },
+            {
+                "name": "password",
+                "type": "TEXT",
+                "nullable": true
+            },
+            {
+                "name": "notes",
+                "type": "TEXT",
+                "nullable": true
+            },
+            {
+                "name": "subscriptionid",
+                "type": "TEXT",
+                "nullable": true
+            },
+            {
+                "name": "promoid",
+                "type": "INT",
+                "nullable": true
+            },
+            {
+                "name": "suspendreason",
+                "type": "TEXT",
+                "nullable": true
+            },
+            {
+                "name": "overideautosuspend",
+                "type": "TINYINT",
+                "nullable": true
+            },
+            {
+                "name": "overidesuspenduntil",
+                "type": "DATE",
+                "nullable": true
+            },
+            {
+                "name": "dedicatedip",
+                "type": "TEXT",
+                "nullable": true
+            },
+            {
+                "name": "assignedips",
+                "type": "TEXT",
+                "nullable": true
+            },
+            {
+                "name": "ns1",
+                "type": "TEXT",
+                "nullable": true
+            },
+            {
+                "name": "ns2",
+                "type": "TEXT",
+                "nullable": true
+            },
+            {
+                "name": "diskusage",
+                "type": "INT",
+                "nullable": true
+            },
+            {
+                "name": "disklimit",
+                "type": "INT",
+                "nullable": true
+            },
+            {
+                "name": "bwusage",
+                "type": "INT",
+                "nullable": true
+            },
+            {
+                "name": "bwlimit",
+                "type": "INT",
+                "nullable": true
+            },
+            {
+                "name": "lastupdate",
+                "type": "DATETIME",
+                "nullable": true
+            },
+            {
+                "name": "created_at",
+                "type": "DATETIME",
+                "nullable": true
+            },
+            {
+                "name": "updated_at",
+                "type": "DATETIME",
+                "nullable": true
+            }
+        ],
+        "tblhostingaddons": [
+            {
+                "name": "id",
+                "type": "INT",
+                "nullable": false
+            },
+            {
+                "name": "orderid",
+                "type": "INT",
+                "nullable": true
+            },
+            {
+                "name": "hostingid",
+                "type": "INT",
+                "nullable": true
+            },
+            {
+                "name": "addonid",
+                "type": "INT",
+                "nullable": true
+            },
+            {
+                "name": "userid",
+                "type": "INT",
+                "nullable": true
+            },
+            {
+                "name": "server",
+                "type": "INT",
+                "nullable": true
+            },
+            {
+                "name": "name",
+                "type": "TEXT",
+                "nullable": true
+            },
+            {
+                "name": "setupfee",
+                "type": "DECIMAL(16,2)",
+                "nullable": true
+            },
+            {
+                "name": "recurring",
+                "type": "DECIMAL(16,2)",
+                "nullable": true
+            },
+            {
+                "name": "billingcycle",
+                "type": "TEXT",
+                "nullable": true
+            },
+            {
+                "name": "tax",
+                "type": "TEXT",
+                "nullable": true
+            },
+            {
+                "name": "status",
+                "type": "VARCHAR(255)",
+                "nullable": true
+            },
+            {
+                "name": "regdate",
+                "type": "DATE",
+                "nullable": true
+            },
+            {
+                "name": "nextduedate",
+                "type": "DATE",
+                "nullable": true
+            },
+            {
+                "name": "nextinvoicedate",
+                "type": "DATE",
+                "nullable": true
+            },
+            {
+                "name": "termination_date",
+                "type": "DATE",
+                "nullable": true
+            },
+            {
+                "name": "paymentmethod",
+                "type": "TEXT",
+                "nullable": true
+            },
+            {
+                "name": "notes",
+                "type": "TEXT",
+                "nullable": true
+            },
+            {
+                "name": "created_at",
+                "type": "DATETIME",
+                "nullable": true
+            },
+            {
+                "name": "updated_at",
+                "type": "DATETIME",
+                "nullable": true
+            }
+        ],
+        "tbldomains": [
+            {
+                "name": "id",
+                "type": "INT",
+                "nullable": false
+            },
+            {
+                "name": "userid",
+                "type": "INT",
+                "nullable": true
+            },
+            {
+                "name": "orderid",
+                "type": "INT",
+                "nullable": true
+            },
+            {
+                "name": "type",
+                "type": "VARCHAR(255)",
+                "nullable": true
+            },
+            {
+                "name": "registrationdate",
+                "type": "DATE",
+                "nullable": true
+            },
+            {
+                "name": "domain",
+                "type": "VARCHAR(255)",
+                "nullable": true
+            },
+            {
+                "name": "firstpaymentamount",
+                "type": "DECIMAL(16,2)",
+                "nullable": true
+            },
+            {
+                "name": "recurringamount",
+                "type": "DECIMAL(16,2)",
+                "nullable": true
+            },
+            {
+                "name": "registrar",
+                "type": "TEXT",
+                "nullable": true
+            },
+            {
+                "name": "registrationperiod",
+                "type": "INT",
+                "nullable": true
+            },
+            {
+                "name": "expirydate",
+                "type": "DATE",
+                "nullable": true
+            },
+            {
+                "name": "subscriptionid",
+                "type": "TEXT",
+                "nullable": true
+            },
+            {
+                "name": "promoid",
+                "type": "INT",
+                "nullable": true
+            },
+            {
+                "name": "status",
+                "type": "VARCHAR(255)",
+                "nullable": true
+            },
+            {
+                "name": "nextduedate",
+                "type": "DATE",
+                "nullable": true
+            },
+            {
+                "name": "nextinvoicedate",
+                "type": "DATE",
+                "nullable": true
+            },
+            {
+                "name": "additionalnotes",
+                "type": "TEXT",
+                "nullable": true
+            },
+            {
+                "name": "paymentmethod",
+                "type": "TEXT",
+                "nullable": true
+            },
+            {
+                "name": "dnsmanagement",
+                "type": "TINYINT",
+                "nullable": true
+            },
+            {
+                "name": "emailforwarding",
+                "type": "TINYINT",
+                "nullable": true
+            },
+            {
+                "name": "idprotection",
+                "type": "TINYINT",
+                "nullable": true
+            },
+            {
+                "name": "is_premium",
+                "type": "TINYINT",
+                "nullable": true
+            },
+            {
+                "name": "donotrenew",
+                "type": "TINYINT",
+                "nullable": true
+            },
+            {
+                "name": "reminders",
+                "type": "TEXT",
+                "nullable": true
+            },
+            {
+                "name": "synced",
+                "type": "TINYINT",
+                "nullable": true
+            },
+            {
+                "name": "created_at",
+                "type": "DATETIME",
+                "nullable": true
+            },
+            {
+                "name": "updated_at",
+                "type": "DATETIME",
+                "nullable": true
+            }
+        ],
+        "tblinvoices": [
+            {
+                "name": "id",
+                "type": "INT",
+                "nullable": false
+            },
+            {
+                "name": "userid",
+                "type": "INT",
+                "nullable": true
+            },
+            {
+                "name": "invoicenum",
+                "type": "TEXT",
+                "nullable": true
+            },
+            {
+                "name": "date",
+                "type": "DATE",
+                "nullable": true
+            },
+            {
+                "name": "duedate",
+                "type": "DATE",
+                "nullable": true
+            },
+            {
+                "name": "datepaid",
+                "type": "DATETIME",
+                "nullable": true
+            },
+            {
+                "name": "last_capture_attempt",
+                "type": "DATETIME",
+                "nullable": true
+            },
+            {
+                "name": "date_refunded",
+                "type": "DATETIME",
+                "nullable": true
+            },
+            {
+                "name": "date_cancelled",
+                "type": "DATETIME",
+                "nullable": true
+            },
+            {
+                "name": "subtotal",
+                "type": "DECIMAL(16,2)",
+                "nullable": true
+            },
+            {
+                "name": "credit",
+                "type": "DECIMAL(16,2)",
+                "nullable": true
+            },
+            {
+                "name": "tax",
+                "type": "DECIMAL(16,2)",
+                "nullable": true
+            },
+            {
+                "name": "tax2",
+                "type": "DECIMAL(16,2)",
+                "nullable": true
+            },
+            {
+                "name": "total",
+                "type": "DECIMAL(16,2)",
+                "nullable": true
+            },
+            {
+                "name": "taxrate",
+                "type": "DECIMAL(10,3)",
+                "nullable": true
+            },
+            {
+                "name": "taxrate2",
+                "type": "DECIMAL(10,3)",
+                "nullable": true
+            },
+            {
+                "name": "status",
+                "type": "TEXT",
+                "nullable": true
+            },
+            {
+                "name": "paymentmethod",
+                "type": "TEXT",
+                "nullable": true
+            },
+            {
+                "name": "paymethodid",
+                "type": "INT",
+                "nullable": true
+            },
+            {
+                "name": "notes",
+                "type": "TEXT",
+                "nullable": true
+            },
+            {
+                "name": "created_at",
+                "type": "DATETIME",
+                "nullable": true
+            },
+            {
+                "name": "updated_at",
+                "type": "DATETIME",
+                "nullable": true
+            }
+        ],
+        "tblinvoiceitems": [
+            {
+                "name": "id",
+                "type": "INT",
+                "nullable": false
+            },
+            {
+                "name": "invoiceid",
+                "type": "INT",
+                "nullable": true
+            },
+            {
+                "name": "userid",
+                "type": "INT",
+                "nullable": true
+            },
+            {
+                "name": "type",
+                "type": "VARCHAR(255)",
+                "nullable": true
+            },
+            {
+                "name": "relid",
+                "type": "INT",
+                "nullable": true
+            },
+            {
+                "name": "description",
+                "type": "TEXT",
+                "nullable": true
+            },
+            {
+                "name": "amount",
+                "type": "DECIMAL(16,2)",
+                "nullable": true
+            },
+            {
+                "name": "taxed",
+                "type": "INT",
+                "nullable": true
+            },
+            {
+                "name": "duedate",
+                "type": "DATE",
+                "nullable": true
+            },
+            {
+                "name": "paymentmethod",
+                "type": "TEXT",
+                "nullable": true
+            },
+            {
+                "name": "notes",
+                "type": "TEXT",
+                "nullable": true
+            }
+        ],
+        "tblaccounts": [
+            {
+                "name": "id",
+                "type": "INT",
+                "nullable": false
+            },
+            {
+                "name": "userid",
+                "type": "INT",
+                "nullable": true
+            },
+            {
+                "name": "currency",
+                "type": "INT",
+                "nullable": true
+            },
+            {
+                "name": "gateway",
+                "type": "TEXT",
+                "nullable": true
+            },
+            {
+                "name": "date",
+                "type": "DATETIME",
+                "nullable": true
+            },
+            {
+                "name": "description",
+                "type": "TEXT",
+                "nullable": true
+            },
+            {
+                "name": "amountin",
+                "type": "DECIMAL(16,2)",
+                "nullable": true
+            },
+            {
+                "name": "fees",
+                "type": "DECIMAL(16,2)",
+                "nullable": true
+            },
+            {
+                "name": "amountout",
+                "type": "DECIMAL(16,2)",
+                "nullable": true
+            },
+            {
+                "name": "rate",
+                "type": "DECIMAL(10,5)",
+                "nullable": true
+            },
+            {
+                "name": "transid",
+                "type": "TEXT",
+                "nullable": true
+            },
+            {
+                "name": "invoiceid",
+                "type": "INT",
+                "nullable": true
+            },
+            {
+                "name": "refundid",
+                "type": "INT",
+                "nullable": true
+            }
+        ],
+        "tblcredit": [
+            {
+                "name": "id",
+                "type": "INT",
+                "nullable": false
+            },
+            {
+                "name": "clientid",
+                "type": "INT",
+                "nullable": true
+            },
+            {
+                "name": "admin_id",
+                "type": "INT",
+                "nullable": true
+            },
+            {
+                "name": "date",
+                "type": "DATE",
+                "nullable": true
+            },
+            {
+                "name": "description",
+                "type": "TEXT",
+                "nullable": true
+            },
+            {
+                "name": "amount",
+                "type": "DECIMAL(16,2)",
+                "nullable": true
+            },
+            {
+                "name": "relid",
+                "type": "INT",
+                "nullable": true
+            }
+        ],
+        "tblpromotions": [
+            {
+                "name": "id",
+                "type": "INT",
+                "nullable": false
+            },
+            {
+                "name": "code",
+                "type": "VARCHAR(255)",
+                "nullable": true
+            },
+            {
+                "name": "type",
+                "type": "TEXT",
+                "nullable": true
+            },
+            {
+                "name": "recurring",
+                "type": "INT",
+                "nullable": true
+            },
+            {
+                "name": "value",
+                "type": "DECIMAL(16,2)",
+                "nullable": true
+            },
+            {
+                "name": "cycles",
+                "type": "TEXT",
+                "nullable": true
+            },
+            {
+                "name": "appliesto",
+                "type": "TEXT",
+                "nullable": true
+            },
+            {
+                "name": "requires",
+                "type": "TEXT",
+                "nullable": true
+            },
+            {
+                "name": "requiresexisting",
+                "type": "INT",
+                "nullable": true
+            },
+            {
+                "name": "startdate",
+                "type": "DATE",
+                "nullable": true
+            },
+            {
+                "name": "expirationdate",
+                "type": "DATE",
+                "nullable": true
+            },
+            {
+                "name": "maxuses",
+                "type": "INT",
+                "nullable": true
+            },
+            {
+                "name": "uses",
+                "type": "INT",
+                "nullable": true
+            },
+            {
+                "name": "lifetimepromo",
+                "type": "INT",
+                "nullable": true
+            },
+            {
+                "name": "applyonce",
+                "type": "INT",
+                "nullable": true
+            },
+            {
+                "name": "newsignups",
+                "type": "INT",
+                "nullable": true
+            },
+            {
+                "name": "existingclient",
+                "type": "INT",
+                "nullable": true
+            },
+            {
+                "name": "onceperclient",
+                "type": "INT",
+                "nullable": true
+            },
+            {
+                "name": "recurfor",
+                "type": "INT",
+                "nullable": true
+            },
+            {
+                "name": "upgrades",
+                "type": "INT",
+                "nullable": true
+            },
+            {
+                "name": "upgradeconfig",
+                "type": "TEXT",
+                "nullable": true
+            },
+            {
+                "name": "notes",
+                "type": "TEXT",
+                "nullable": true
+            }
+        ],
+        "tblticketdepartments": [
+            {
+                "name": "id",
+                "type": "INT",
+                "nullable": false
+            },
+            {
+                "name": "name",
+                "type": "TEXT",
+                "nullable": true
+            },
+            {
+                "name": "description",
+                "type": "TEXT",
+                "nullable": true
+            },
+            {
+                "name": "email",
+                "type": "TEXT",
+                "nullable": true
+            },
+            {
+                "name": "host",
+                "type": "TEXT",
+                "nullable": true
+            },
+            {
+                "name": "port",
+                "type": "TEXT",
+                "nullable": true
+            },
+            {
+                "name": "login",
+                "type": "TEXT",
+                "nullable": true
+            },
+            {
+                "name": "password",
+                "type": "TEXT",
+                "nullable": true
+            },
+            {
+                "name": "order",
+                "type": "INT",
+                "nullable": true
+            },
+            {
+                "name": "hidden",
+                "type": "VARCHAR(255)",
+                "nullable": true
+            }
+        ],
+        "tbltickets": [
+            {
+                "name": "id",
+                "type": "INT",
+                "nullable": false
+            },
+            {
+                "name": "tid",
+                "type": "VARCHAR(255)",
+                "nullable": true
+            },
+            {
+                "name": "did",
+                "type": "INT",
+                "nullable": true
+            },
+            {
+                "name": "userid",
+                "type": "INT",
+                "nullable": true
+            },
+            {
+                "name": "contactid",
+                "type": "INT",
+                "nullable": true
+            },
+            {
+                "name": "requestor_id",
+                "type": "INT",
+                "nullable": true
+            },
+            {
+                "name": "name",
+                "type": "TEXT",
+                "nullable": true
+            },
+            {
+                "name": "email",
+                "type": "TEXT",
+                "nullable": true
+            },
+            {
+                "name": "cc",
+                "type": "TEXT",
+                "nullable": true
+            },
+            {
+                "name": "c",
+                "type": "TEXT",
+                "nullable": true
+            },
+            {
+                "name": "ipaddress",
+                "type": "TEXT",
+                "nullable": true
+            },
+            {
+                "name": "date",
+                "type": "DATETIME",
+                "nullable": true
+            },
+            {
+                "name": "title",
+                "type": "TEXT",
+                "nullable": true
+            },
+            {
+                "name": "message",
+                "type": "TEXT",
+                "nullable": true
+            },
+            {
+                "name": "status",
+                "type": "VARCHAR(255)",
+                "nullable": true
+            },
+            {
+                "name": "urgency",
+                "type": "TEXT",
+                "nullable": true
+            },
+            {
+                "name": "admin",
+                "type": "TEXT",
+                "nullable": true
+            },
+            {
+                "name": "attachment",
+                "type": "TEXT",
+                "nullable": true
+            },
+            {
+                "name": "attachments_removed",
+                "type": "TINYINT",
+                "nullable": true
+            },
+            {
+                "name": "lastreply",
+                "type": "DATETIME",
+                "nullable": true
+            },
+            {
+                "name": "flag",
+                "type": "INT",
+                "nullable": true
+            },
+            {
+                "name": "clientunread",
+                "type": "INT",
+                "nullable": true
+            },
+            {
+                "name": "adminunread",
+                "type": "TEXT",
+                "nullable": true
+            },
+            {
+                "name": "replyingadmin",
+                "type": "INT",
+                "nullable": true
+            },
+            {
+                "name": "replyingtime",
+                "type": "DATETIME",
+                "nullable": true
+            },
+            {
+                "name": "service",
+                "type": "TEXT",
+                "nullable": true
+            },
+            {
+                "name": "merged_ticket_id",
+                "type": "INT",
+                "nullable": true
+            },
+            {
+                "name": "editor",
+                "type": "VARCHAR(255)",
+                "nullable": true
+            },
+            {
+                "name": "updated_at",
+                "type": "DATETIME",
+                "nullable": true
+            }
+        ],
+        "tblticketreplies": [
+            {
+                "name": "id",
+                "type": "INT",
+                "nullable": false
+            },
+            {
+                "name": "tid",
+                "type": "INT",
+                "nullable": true
+            },
+            {
+                "name": "userid",
+                "type": "INT",
+                "nullable": true
+            },
+            {
+                "name": "contactid",
+                "type": "INT",
+                "nullable": true
+            },
+            {
+                "name": "requestor_id",
+                "type": "INT",
+                "nullable": true
+            },
+            {
+                "name": "name",
+                "type": "TEXT",
+                "nullable": true
+            },
+            {
+                "name": "email",
+                "type": "TEXT",
+                "nullable": true
+            },
+            {
+                "name": "date",
+                "type": "DATETIME",
+                "nullable": true
+            },
+            {
+                "name": "message",
+                "type": "TEXT",
+                "nullable": true
+            },
+            {
+                "name": "admin",
+                "type": "TEXT",
+                "nullable": true
+            },
+            {
+                "name": "attachment",
+                "type": "TEXT",
+                "nullable": true
+            },
+            {
+                "name": "attachments_removed",
+                "type": "TINYINT",
+                "nullable": true
+            },
+            {
+                "name": "rating",
+                "type": "INT",
+                "nullable": true
+            },
+            {
+                "name": "editor",
+                "type": "VARCHAR(255)",
+                "nullable": true
+            }
+        ],
+        "tblpaymethods": [
+            {
+                "name": "id",
+                "type": "INT",
+                "nullable": false
+            },
+            {
+                "name": "userid",
+                "type": "INT",
+                "nullable": true
+            },
+            {
+                "name": "description",
+                "type": "VARCHAR(255)",
+                "nullable": true
+            },
+            {
+                "name": "contact_id",
+                "type": "INT",
+                "nullable": true
+            },
+            {
+                "name": "contact_type",
+                "type": "VARCHAR(255)",
+                "nullable": true
+            },
+            {
+                "name": "payment_id",
+                "type": "INT",
+                "nullable": true
+            },
+            {
+                "name": "payment_type",
+                "type": "VARCHAR(255)",
+                "nullable": true
+            },
+            {
+                "name": "gateway_name",
+                "type": "VARCHAR(255)",
+                "nullable": true
+            },
+            {
+                "name": "order_preference",
+                "type": "INT",
+                "nullable": true
+            },
+            {
+                "name": "created_at",
+                "type": "DATETIME",
+                "nullable": true
+            },
+            {
+                "name": "updated_at",
+                "type": "DATETIME",
+                "nullable": true
+            },
+            {
+                "name": "deleted_at",
+                "type": "DATETIME",
+                "nullable": true
+            }
+        ],
+        "tblcreditcards": [
+            {
+                "name": "id",
+                "type": "INT",
+                "nullable": false
+            },
+            {
+                "name": "pay_method_id",
+                "type": "INT",
+                "nullable": true
+            },
+            {
+                "name": "card_type",
+                "type": "VARCHAR(255)",
+                "nullable": true
+            },
+            {
+                "name": "last_four",
+                "type": "VARCHAR(255)",
+                "nullable": true
+            },
+            {
+                "name": "expiry_date",
+                "type": "TEXT",
+                "nullable": true
+            },
+            {
+                "name": "card_data",
+                "type": "TEXT",
+                "nullable": true
+            },
+            {
+                "name": "created_at",
+                "type": "DATETIME",
+                "nullable": true
+            },
+            {
+                "name": "updated_at",
+                "type": "DATETIME",
+                "nullable": true
+            }
+        ]
+    },
+    "rows": {
+        "tblconfiguration": [
+            {
+                "setting": "Version",
+                "value": "8.13.1-release.1",
+                "created_at": "2026-01-01 00:00:00",
+                "updated_at": "2026-01-01 00:00:00"
+            },
+            {
+                "setting": "TaxType",
+                "value": "Exclusive",
+                "created_at": "2026-01-01 00:00:00",
+                "updated_at": "2026-01-01 00:00:00"
+            },
+            {
+                "setting": "TaxEnabled",
+                "value": "on",
+                "created_at": "2026-01-01 00:00:00",
+                "updated_at": "2026-01-01 00:00:00"
+            },
+            {
+                "setting": "CompanyName",
+                "value": "Example Hosting",
+                "created_at": "2026-01-01 00:00:00",
+                "updated_at": "2026-01-01 00:00:00"
+            }
+        ],
+        "tblcurrencies": [
+            {
+                "id": 1,
+                "code": "EUR",
+                "prefix": "€",
+                "suffix": " EUR",
+                "format": 2,
+                "rate": "1.00000",
+                "default": 1
+            },
+            {
+                "id": 2,
+                "code": "USD",
+                "prefix": "$",
+                "suffix": " USD",
+                "format": 1,
+                "rate": "1.08000",
+                "default": 0
+            }
+        ],
+        "tblclients": [
+            {
+                "id": 1,
+                "uuid": "00000000-0000-4000-8000-000000000001",
+                "firstname": "Alice",
+                "lastname": "Jansen",
+                "companyname": "Jansen Web",
+                "email": "alice@example.test",
+                "address1": "Keizersgracht 1",
+                "address2": "",
+                "city": "Amsterdam",
+                "state": "Noord-Holland",
+                "postcode": "1015 CJ",
+                "country": "NL",
+                "phonenumber": "+31.201234567",
+                "tax_id": "NL001234567B01",
+                "password": "",
+                "authmodule": "",
+                "authdata": "",
+                "currency": 1,
+                "defaultgateway": "stripe",
+                "credit": "12.50",
+                "taxexempt": 0,
+                "latefeeoveride": 0,
+                "overideduenotices": 0,
+                "separateinvoices": 0,
+                "disableautocc": 0,
+                "datecreated": "2025-02-03",
+                "notes": "SENTINEL-ADMIN-NOTE",
+                "billingcid": 0,
+                "securityqid": 0,
+                "securityqans": "",
+                "groupid": 0,
+                "cardtype": "",
+                "cardlastfour": "",
+                "cardnum": "",
+                "startdate": "",
+                "expdate": "",
+                "issuenumber": "",
+                "bankname": "",
+                "banktype": "",
+                "bankcode": "",
+                "bankacct": "",
+                "gatewayid": "",
+                "lastlogin": "2026-03-01 09:00:00",
+                "ip": "203.0.113.10",
+                "host": "host.example.test",
+                "status": "Active",
+                "language": "english",
+                "pwresetkey": "",
+                "emailoptout": 0,
+                "marketing_emails_opt_in": 1,
+                "overrideautoclose": 0,
+                "allow_sso": 1,
+                "email_verified": 1,
+                "email_preferences": "{\"general\":1,\"invoice\":1}",
+                "created_at": "2025-02-03 10:00:00",
+                "updated_at": "2026-03-01 09:00:00",
+                "pwresetexpiry": "0000-00-00 00:00:00"
+            },
+            {
+                "id": 2,
+                "uuid": "00000000-0000-4000-8000-000000000002",
+                "firstname": "Bob",
+                "lastname": "Smith",
+                "companyname": "",
+                "email": "bob@example.test",
+                "address1": "1 Main Street",
+                "address2": "",
+                "city": "Springfield",
+                "state": "IL",
+                "postcode": "62701",
+                "country": "US",
+                "phonenumber": "+1.2175550100",
+                "tax_id": "",
+                "password": "",
+                "authmodule": "",
+                "authdata": "",
+                "currency": 2,
+                "defaultgateway": "stripe",
+                "credit": "5.00",
+                "taxexempt": 0,
+                "latefeeoveride": 0,
+                "overideduenotices": 0,
+                "separateinvoices": 0,
+                "disableautocc": 0,
+                "datecreated": "2025-05-20",
+                "notes": "SENTINEL-ADMIN-NOTE",
+                "billingcid": 0,
+                "securityqid": 0,
+                "securityqans": "",
+                "groupid": 0,
+                "cardtype": "",
+                "cardlastfour": "",
+                "cardnum": "",
+                "startdate": "",
+                "expdate": "",
+                "issuenumber": "",
+                "bankname": "",
+                "banktype": "",
+                "bankcode": "",
+                "bankacct": "",
+                "gatewayid": "",
+                "lastlogin": "2026-03-01 09:00:00",
+                "ip": "203.0.113.10",
+                "host": "host.example.test",
+                "status": "Active",
+                "language": "english",
+                "pwresetkey": "",
+                "emailoptout": 0,
+                "marketing_emails_opt_in": 1,
+                "overrideautoclose": 0,
+                "allow_sso": 1,
+                "email_verified": 1,
+                "email_preferences": "{\"general\":1,\"invoice\":1}",
+                "created_at": "2025-05-20 10:00:00",
+                "updated_at": "2026-03-01 09:00:00",
+                "pwresetexpiry": "0000-00-00 00:00:00"
+            },
+            {
+                "id": 3,
+                "uuid": "00000000-0000-4000-8000-000000000003",
+                "firstname": "Carol",
+                "lastname": "Peeters",
+                "companyname": "",
+                "email": "carol@example.test",
+                "address1": "Meir 10",
+                "address2": "",
+                "city": "Antwerpen",
+                "state": "Antwerpen",
+                "postcode": "2000",
+                "country": "BE",
+                "phonenumber": "",
+                "tax_id": "",
+                "password": "",
+                "authmodule": "",
+                "authdata": "",
+                "currency": 1,
+                "defaultgateway": "stripe",
+                "credit": "0.00",
+                "taxexempt": 0,
+                "latefeeoveride": 0,
+                "overideduenotices": 0,
+                "separateinvoices": 0,
+                "disableautocc": 0,
+                "datecreated": "2025-09-12",
+                "notes": "SENTINEL-ADMIN-NOTE",
+                "billingcid": 0,
+                "securityqid": 0,
+                "securityqans": "",
+                "groupid": 0,
+                "cardtype": "",
+                "cardlastfour": "",
+                "cardnum": "",
+                "startdate": "",
+                "expdate": "",
+                "issuenumber": "",
+                "bankname": "",
+                "banktype": "",
+                "bankcode": "",
+                "bankacct": "",
+                "gatewayid": "",
+                "lastlogin": "2026-03-01 09:00:00",
+                "ip": "203.0.113.10",
+                "host": "host.example.test",
+                "status": "Active",
+                "language": "english",
+                "pwresetkey": "",
+                "emailoptout": 0,
+                "marketing_emails_opt_in": 1,
+                "overrideautoclose": 0,
+                "allow_sso": 1,
+                "email_verified": 1,
+                "email_preferences": "{\"general\":1,\"invoice\":1}",
+                "created_at": "2025-09-12 10:00:00",
+                "updated_at": "2026-03-01 09:00:00",
+                "pwresetexpiry": "0000-00-00 00:00:00"
+            },
+            {
+                "id": 4,
+                "uuid": "00000000-0000-4000-8000-000000000004",
+                "firstname": "Dave",
+                "lastname": "Existing",
+                "companyname": "",
+                "email": "dave@example.test",
+                "address1": "Stationsplein 2",
+                "address2": "",
+                "city": "Utrecht",
+                "state": "Utrecht",
+                "postcode": "3511 ED",
+                "country": "NL",
+                "phonenumber": "",
+                "tax_id": "",
+                "password": "",
+                "authmodule": "",
+                "authdata": "",
+                "currency": 1,
+                "defaultgateway": "stripe",
+                "credit": "0.00",
+                "taxexempt": 0,
+                "latefeeoveride": 0,
+                "overideduenotices": 0,
+                "separateinvoices": 0,
+                "disableautocc": 0,
+                "datecreated": "2025-10-01",
+                "notes": "SENTINEL-ADMIN-NOTE",
+                "billingcid": 0,
+                "securityqid": 0,
+                "securityqans": "",
+                "groupid": 0,
+                "cardtype": "",
+                "cardlastfour": "",
+                "cardnum": "",
+                "startdate": "",
+                "expdate": "",
+                "issuenumber": "",
+                "bankname": "",
+                "banktype": "",
+                "bankcode": "",
+                "bankacct": "",
+                "gatewayid": "",
+                "lastlogin": "2026-03-01 09:00:00",
+                "ip": "203.0.113.10",
+                "host": "host.example.test",
+                "status": "Active",
+                "language": "english",
+                "pwresetkey": "",
+                "emailoptout": 0,
+                "marketing_emails_opt_in": 1,
+                "overrideautoclose": 0,
+                "allow_sso": 1,
+                "email_verified": 1,
+                "email_preferences": "{\"general\":1,\"invoice\":1}",
+                "created_at": "2025-10-01 10:00:00",
+                "updated_at": "2026-03-01 09:00:00",
+                "pwresetexpiry": "0000-00-00 00:00:00"
+            },
+            {
+                "id": 5,
+                "uuid": "00000000-0000-4000-8000-000000000005",
+                "firstname": "Eve",
+                "lastname": "Closed",
+                "companyname": "",
+                "email": "eve@example.test",
+                "address1": "Grote Markt 5",
+                "address2": "",
+                "city": "Gent",
+                "state": "Oost-Vlaanderen",
+                "postcode": "9000",
+                "country": "BE",
+                "phonenumber": "",
+                "tax_id": "",
+                "password": "",
+                "authmodule": "",
+                "authdata": "",
+                "currency": 1,
+                "defaultgateway": "stripe",
+                "credit": "3.00",
+                "taxexempt": 0,
+                "latefeeoveride": 0,
+                "overideduenotices": 0,
+                "separateinvoices": 0,
+                "disableautocc": 0,
+                "datecreated": "2024-11-11",
+                "notes": "SENTINEL-ADMIN-NOTE",
+                "billingcid": 0,
+                "securityqid": 0,
+                "securityqans": "",
+                "groupid": 0,
+                "cardtype": "",
+                "cardlastfour": "",
+                "cardnum": "",
+                "startdate": "",
+                "expdate": "",
+                "issuenumber": "",
+                "bankname": "",
+                "banktype": "",
+                "bankcode": "",
+                "bankacct": "",
+                "gatewayid": "",
+                "lastlogin": "2026-03-01 09:00:00",
+                "ip": "203.0.113.10",
+                "host": "host.example.test",
+                "status": "Closed",
+                "language": "english",
+                "pwresetkey": "",
+                "emailoptout": 0,
+                "marketing_emails_opt_in": 1,
+                "overrideautoclose": 0,
+                "allow_sso": 1,
+                "email_verified": 1,
+                "email_preferences": "{\"general\":1,\"invoice\":1}",
+                "created_at": "2024-11-11 10:00:00",
+                "updated_at": "2026-03-01 09:00:00",
+                "pwresetexpiry": "0000-00-00 00:00:00"
+            },
+            {
+                "id": 6,
+                "uuid": "00000000-0000-4000-8000-000000000006",
+                "firstname": "Frank",
+                "lastname": "Secret",
+                "companyname": "Secret BV",
+                "email": "frank@example.test",
+                "address1": "Dam 1",
+                "address2": "",
+                "city": "Amsterdam",
+                "state": "",
+                "postcode": "1012 JS",
+                "country": "NL",
+                "phonenumber": "",
+                "tax_id": "",
+                "password": "",
+                "authmodule": "totp",
+                "authdata": "SENTINEL-CLIENT-AUTHDATA",
+                "currency": 1,
+                "defaultgateway": "stripe",
+                "credit": "0.00",
+                "taxexempt": 0,
+                "latefeeoveride": 0,
+                "overideduenotices": 0,
+                "separateinvoices": 0,
+                "disableautocc": 0,
+                "datecreated": "2026-01-05",
+                "notes": "SENTINEL-ADMIN-NOTE",
+                "billingcid": 0,
+                "securityqid": 1,
+                "securityqans": "SENTINEL-SECURITY-ANSWER",
+                "groupid": 0,
+                "cardtype": "Visa",
+                "cardlastfour": "4242",
+                "cardnum": "SENTINEL-ENCRYPTED-CARD",
+                "startdate": "",
+                "expdate": "SENTINEL-ENCRYPTED-EXPIRY",
+                "issuenumber": "",
+                "bankname": "SENTINEL-ENCRYPTED-BANK",
+                "banktype": "",
+                "bankcode": "",
+                "bankacct": "SENTINEL-ENCRYPTED-ACCOUNT",
+                "gatewayid": "cus_SENTINEL",
+                "lastlogin": "2026-03-01 09:00:00",
+                "ip": "203.0.113.10",
+                "host": "host.example.test",
+                "status": "Active",
+                "language": "english",
+                "pwresetkey": "SENTINEL-CLIENT-RESETKEY",
+                "emailoptout": 0,
+                "marketing_emails_opt_in": 1,
+                "overrideautoclose": 0,
+                "allow_sso": 1,
+                "email_verified": 1,
+                "email_preferences": "{\"general\":1,\"invoice\":1}",
+                "created_at": "2026-01-05 10:00:00",
+                "updated_at": "2026-03-01 09:00:00",
+                "pwresetexpiry": "0000-00-00 00:00:00"
+            }
+        ],
+        "tblusers": [
+            {
+                "id": 1,
+                "first_name": "Alice",
+                "last_name": "Jansen",
+                "email": "alice@example.test",
+                "password": "$2y$10$ho5zb.jH3ztDag13lEnMt.zz7hoO82Du/9qn9UwZw1eMZD.GDnTCK",
+                "language": "english",
+                "second_factor": "",
+                "second_factor_config": "",
+                "remember_token": "",
+                "reset_token": "",
+                "reset_token_expiry": null,
+                "security_question_id": 0,
+                "security_question_answer": "",
+                "last_ip": "203.0.113.10",
+                "last_hostname": "host.example.test",
+                "last_login": "2026-03-01 09:00:00",
+                "email_verification_token": "",
+                "email_verification_token_expiry": null,
+                "email_verified_at": "2025-02-03 10:05:00",
+                "created_at": "2025-01-01 00:00:00",
+                "updated_at": "2026-03-01 09:00:00"
+            },
+            {
+                "id": 2,
+                "first_name": "Bob",
+                "last_name": "Smith",
+                "email": "bob@example.test",
+                "password": "5f4dcc3b5aa765d61d8327deb882cf99:k3Ys",
+                "language": "english",
+                "second_factor": "",
+                "second_factor_config": "",
+                "remember_token": "",
+                "reset_token": "",
+                "reset_token_expiry": null,
+                "security_question_id": 0,
+                "security_question_answer": "",
+                "last_ip": "203.0.113.10",
+                "last_hostname": "host.example.test",
+                "last_login": "2026-03-01 09:00:00",
+                "email_verification_token": "",
+                "email_verification_token_expiry": null,
+                "email_verified_at": "2025-05-20 10:00:00",
+                "created_at": "2025-01-01 00:00:00",
+                "updated_at": "2026-03-01 09:00:00"
+            },
+            {
+                "id": 3,
+                "first_name": "Rita",
+                "last_name": "Reseller",
+                "email": "reseller@example.test",
+                "password": "$2y$10$ZEVcI8OXMPEsdQnLwY.Acu1asYzD.5RFoSOvcuVIiOfS3hI3xbsKy",
+                "language": "english",
+                "second_factor": "",
+                "second_factor_config": "",
+                "remember_token": "",
+                "reset_token": "",
+                "reset_token_expiry": null,
+                "security_question_id": 0,
+                "security_question_answer": "",
+                "last_ip": "203.0.113.10",
+                "last_hostname": "host.example.test",
+                "last_login": "2026-03-01 09:00:00",
+                "email_verification_token": "",
+                "email_verification_token_expiry": null,
+                "email_verified_at": "2025-09-12 10:00:00",
+                "created_at": "2025-01-01 00:00:00",
+                "updated_at": "2026-03-01 09:00:00"
+            },
+            {
+                "id": 4,
+                "first_name": "Carl",
+                "last_name": "Colleague",
+                "email": "colleague@example.test",
+                "password": "$2y$10$ZEVcI8OXMPEsdQnLwY.Acu1asYzD.5RFoSOvcuVIiOfS3hI3xbsKy",
+                "language": "english",
+                "second_factor": "",
+                "second_factor_config": "",
+                "remember_token": "",
+                "reset_token": "",
+                "reset_token_expiry": null,
+                "security_question_id": 0,
+                "security_question_answer": "",
+                "last_ip": "203.0.113.10",
+                "last_hostname": "host.example.test",
+                "last_login": "2026-03-01 09:00:00",
+                "email_verification_token": "",
+                "email_verification_token_expiry": null,
+                "email_verified_at": null,
+                "created_at": "2025-01-01 00:00:00",
+                "updated_at": "2026-03-01 09:00:00"
+            },
+            {
+                "id": 5,
+                "first_name": "Dave",
+                "last_name": "Existing",
+                "email": "dave@example.test",
+                "password": "$2y$10$e0zu9pg6jIT.cd0Hl3gqQuvXnmB7APNrVHxgXZ.3B89U1LplUZEUO",
+                "language": "english",
+                "second_factor": "",
+                "second_factor_config": "",
+                "remember_token": "",
+                "reset_token": "",
+                "reset_token_expiry": null,
+                "security_question_id": 0,
+                "security_question_answer": "",
+                "last_ip": "203.0.113.10",
+                "last_hostname": "host.example.test",
+                "last_login": "2026-03-01 09:00:00",
+                "email_verification_token": "",
+                "email_verification_token_expiry": null,
+                "email_verified_at": "2025-10-01 10:00:00",
+                "created_at": "2025-01-01 00:00:00",
+                "updated_at": "2026-03-01 09:00:00"
+            },
+            {
+                "id": 6,
+                "first_name": "Eve",
+                "last_name": "Closed",
+                "email": "eve@example.test",
+                "password": "$2y$10$6sTQP4IiyEqpm/eHYKOv9exw6rpGGIIL0HXPsEA27MCSVpO8rO4Ny",
+                "language": "english",
+                "second_factor": "",
+                "second_factor_config": "",
+                "remember_token": "",
+                "reset_token": "",
+                "reset_token_expiry": null,
+                "security_question_id": 0,
+                "security_question_answer": "",
+                "last_ip": "203.0.113.10",
+                "last_hostname": "host.example.test",
+                "last_login": "2026-03-01 09:00:00",
+                "email_verification_token": "",
+                "email_verification_token_expiry": null,
+                "email_verified_at": "2024-11-11 10:00:00",
+                "created_at": "2025-01-01 00:00:00",
+                "updated_at": "2026-03-01 09:00:00"
+            },
+            {
+                "id": 7,
+                "first_name": "Frank",
+                "last_name": "Secret",
+                "email": "frank@example.test",
+                "password": "$2y$10$SHU2n2FKnhNvD81UnjmSU.cvr2zroCB20wDb8.JX6vt/lM49Y2/JS",
+                "language": "english",
+                "second_factor": "totp",
+                "second_factor_config": "SENTINEL-2FA-CONFIG",
+                "remember_token": "SENTINEL-REMEMBER-TOKEN",
+                "reset_token": "SENTINEL-RESET-TOKEN",
+                "reset_token_expiry": null,
+                "security_question_id": 0,
+                "security_question_answer": "SENTINEL-USER-SECURITY-ANSWER",
+                "last_ip": "203.0.113.10",
+                "last_hostname": "host.example.test",
+                "last_login": "2026-03-01 09:00:00",
+                "email_verification_token": "",
+                "email_verification_token_expiry": null,
+                "email_verified_at": "2026-01-05 10:00:00",
+                "created_at": "2025-01-01 00:00:00",
+                "updated_at": "2026-03-01 09:00:00"
+            }
+        ],
+        "tblusers_clients": [
+            {
+                "id": 1,
+                "auth_user_id": 1,
+                "client_id": 1,
+                "invite_id": null,
+                "owner": 1,
+                "permissions": null,
+                "last_login": "2026-03-01 09:00:00",
+                "created_at": "2025-02-03 10:00:00",
+                "updated_at": "2025-02-03 10:00:00"
+            },
+            {
+                "id": 2,
+                "auth_user_id": 2,
+                "client_id": 2,
+                "invite_id": null,
+                "owner": 1,
+                "permissions": null,
+                "last_login": null,
+                "created_at": "2025-05-20 10:00:00",
+                "updated_at": "2025-05-20 10:00:00"
+            },
+            {
+                "id": 3,
+                "auth_user_id": 3,
+                "client_id": 3,
+                "invite_id": null,
+                "owner": 1,
+                "permissions": null,
+                "last_login": null,
+                "created_at": "2025-09-12 10:00:00",
+                "updated_at": "2025-09-12 10:00:00"
+            },
+            {
+                "id": 4,
+                "auth_user_id": 4,
+                "client_id": 3,
+                "invite_id": 1,
+                "owner": 0,
+                "permissions": "products,invoices",
+                "last_login": null,
+                "created_at": "2025-09-20 10:00:00",
+                "updated_at": "2025-09-20 10:00:00"
+            },
+            {
+                "id": 5,
+                "auth_user_id": 5,
+                "client_id": 4,
+                "invite_id": null,
+                "owner": 1,
+                "permissions": null,
+                "last_login": null,
+                "created_at": "2025-10-01 10:00:00",
+                "updated_at": "2025-10-01 10:00:00"
+            },
+            {
+                "id": 6,
+                "auth_user_id": 6,
+                "client_id": 5,
+                "invite_id": null,
+                "owner": 1,
+                "permissions": null,
+                "last_login": null,
+                "created_at": "2024-11-11 10:00:00",
+                "updated_at": "2024-11-11 10:00:00"
+            },
+            {
+                "id": 7,
+                "auth_user_id": 7,
+                "client_id": 6,
+                "invite_id": null,
+                "owner": 1,
+                "permissions": null,
+                "last_login": null,
+                "created_at": "2026-01-05 10:00:00",
+                "updated_at": "2026-01-05 10:00:00"
+            }
+        ],
+        "tblcontacts": [
+            {
+                "id": 1,
+                "userid": 1,
+                "firstname": "Bram",
+                "lastname": "Jansen",
+                "companyname": "Jansen Web",
+                "email": "billing@example.test",
+                "address1": "Oudegracht 20",
+                "address2": "",
+                "city": "Utrecht",
+                "state": "Utrecht",
+                "postcode": "3511 AP",
+                "country": "NL",
+                "phonenumber": "",
+                "tax_id": "",
+                "subaccount": 0,
+                "password": "",
+                "permissions": "",
+                "domainemails": 0,
+                "generalemails": 0,
+                "invoiceemails": 1,
+                "productemails": 0,
+                "supportemails": 0,
+                "affiliateemails": 0,
+                "pwresetkey": "",
+                "pwresetexpiry": null,
+                "created_at": "2025-03-01 00:00:00",
+                "updated_at": "2025-03-01 00:00:00"
+            },
+            {
+                "id": 2,
+                "userid": 2,
+                "firstname": "Betty",
+                "lastname": "Smith",
+                "companyname": "",
+                "email": "betty@example.test",
+                "address1": "2 Side Street",
+                "address2": "",
+                "city": "",
+                "state": "IL",
+                "postcode": "62702",
+                "country": "US",
+                "phonenumber": "",
+                "tax_id": "",
+                "subaccount": 0,
+                "password": "",
+                "permissions": "",
+                "domainemails": 0,
+                "generalemails": 0,
+                "invoiceemails": 0,
+                "productemails": 0,
+                "supportemails": 0,
+                "affiliateemails": 0,
+                "pwresetkey": "",
+                "pwresetexpiry": null,
+                "created_at": "2025-06-01 00:00:00",
+                "updated_at": "2025-06-01 00:00:00"
+            },
+            {
+                "id": 3,
+                "userid": 6,
+                "firstname": "Fiona",
+                "lastname": "Secret",
+                "companyname": "Secret BV",
+                "email": "fiona@example.test",
+                "address1": "Damrak 2",
+                "address2": "",
+                "city": "Amsterdam",
+                "state": "",
+                "postcode": "1012 LG",
+                "country": "NL",
+                "phonenumber": "",
+                "tax_id": "",
+                "subaccount": 1,
+                "password": "SENTINEL-CONTACT-PASSWORD",
+                "permissions": "all",
+                "domainemails": 1,
+                "generalemails": 1,
+                "invoiceemails": 1,
+                "productemails": 1,
+                "supportemails": 1,
+                "affiliateemails": 0,
+                "pwresetkey": "SENTINEL-CONTACT-RESETKEY",
+                "pwresetexpiry": null,
+                "created_at": "2026-01-06 00:00:00",
+                "updated_at": "2026-01-06 00:00:00"
+            }
+        ],
+        "tblproductgroups": [
+            {
+                "id": 1,
+                "name": "Shared Hosting",
+                "slug": "shared-hosting",
+                "headline": "Fast hosting",
+                "tagline": "",
+                "orderfrmtpl": "",
+                "disabledgateways": "",
+                "hidden": 0,
+                "order": 1,
+                "created_at": "2025-01-01 00:00:00",
+                "updated_at": "2025-01-01 00:00:00"
+            },
+            {
+                "id": 2,
+                "name": "VPS",
+                "slug": "vps",
+                "headline": "",
+                "tagline": "",
+                "orderfrmtpl": "",
+                "disabledgateways": "",
+                "hidden": 0,
+                "order": 2,
+                "created_at": "2025-01-01 00:00:00",
+                "updated_at": "2025-01-01 00:00:00"
+            }
+        ],
+        "tblproducts": [
+            {
+                "id": 1,
+                "type": "hostingaccount",
+                "gid": 1,
+                "name": "Starter Hosting",
+                "slug": "starter-hosting",
+                "description": "<p>10 GB disk<br>Unmetered traffic</p>",
+                "hidden": 0,
+                "showdomainoptions": 1,
+                "welcomeemail": 0,
+                "stockcontrol": 0,
+                "qty": 0,
+                "proratabilling": 0,
+                "paytype": "recurring",
+                "allowqty": 0,
+                "autosetup": "payment",
+                "servertype": "examplepanel",
+                "servergroup": 1,
+                "configoption1": "SENTINEL-MODULE-SETTING",
+                "configoption2": "",
+                "freedomain": "",
+                "recurringcycles": 0,
+                "tax": 1,
+                "order": 1,
+                "retired": 0,
+                "is_featured": 0,
+                "created_at": "2025-01-01 00:00:00",
+                "updated_at": "2025-01-01 00:00:00"
+            },
+            {
+                "id": 2,
+                "type": "server",
+                "gid": 2,
+                "name": "VPS S",
+                "slug": "vps-s",
+                "description": "2 vCPU &amp; 4 GB RAM",
+                "hidden": 0,
+                "showdomainoptions": 1,
+                "welcomeemail": 0,
+                "stockcontrol": 0,
+                "qty": 0,
+                "proratabilling": 0,
+                "paytype": "recurring",
+                "allowqty": 0,
+                "autosetup": "payment",
+                "servertype": "examplevps",
+                "servergroup": 1,
+                "configoption1": "SENTINEL-MODULE-SETTING",
+                "configoption2": "",
+                "freedomain": "",
+                "recurringcycles": 0,
+                "tax": 1,
+                "order": 2,
+                "retired": 0,
+                "is_featured": 0,
+                "created_at": "2025-01-01 00:00:00",
+                "updated_at": "2025-01-01 00:00:00"
+            },
+            {
+                "id": 3,
+                "type": "other",
+                "gid": 1,
+                "name": "SSL Certificate",
+                "slug": "ssl-certificate",
+                "description": "Domain validated certificate",
+                "hidden": 0,
+                "showdomainoptions": 1,
+                "welcomeemail": 0,
+                "stockcontrol": 0,
+                "qty": 0,
+                "proratabilling": 0,
+                "paytype": "onetime",
+                "allowqty": 0,
+                "autosetup": "payment",
+                "servertype": "",
+                "servergroup": 0,
+                "configoption1": "",
+                "configoption2": "",
+                "freedomain": "",
+                "recurringcycles": 0,
+                "tax": 1,
+                "order": 3,
+                "retired": 0,
+                "is_featured": 0,
+                "created_at": "2025-01-01 00:00:00",
+                "updated_at": "2025-01-01 00:00:00"
+            },
+            {
+                "id": 4,
+                "type": "hostingaccount",
+                "gid": 1,
+                "name": "Free Trial",
+                "slug": "free-trial",
+                "description": "",
+                "hidden": 0,
+                "showdomainoptions": 1,
+                "welcomeemail": 0,
+                "stockcontrol": 0,
+                "qty": 0,
+                "proratabilling": 0,
+                "paytype": "free",
+                "allowqty": 0,
+                "autosetup": "payment",
+                "servertype": "examplepanel",
+                "servergroup": 1,
+                "configoption1": "SENTINEL-MODULE-SETTING",
+                "configoption2": "",
+                "freedomain": "",
+                "recurringcycles": 0,
+                "tax": 1,
+                "order": 4,
+                "retired": 0,
+                "is_featured": 0,
+                "created_at": "2025-01-01 00:00:00",
+                "updated_at": "2025-01-01 00:00:00"
+            },
+            {
+                "id": 5,
+                "type": "hostingaccount",
+                "gid": 1,
+                "name": "Legacy Plan",
+                "slug": "legacy-plan",
+                "description": "No longer sold",
+                "hidden": 0,
+                "showdomainoptions": 1,
+                "welcomeemail": 0,
+                "stockcontrol": 0,
+                "qty": 0,
+                "proratabilling": 0,
+                "paytype": "recurring",
+                "allowqty": 0,
+                "autosetup": "payment",
+                "servertype": "examplepanel",
+                "servergroup": 1,
+                "configoption1": "SENTINEL-MODULE-SETTING",
+                "configoption2": "",
+                "freedomain": "",
+                "recurringcycles": 0,
+                "tax": 1,
+                "order": 5,
+                "retired": 1,
+                "is_featured": 0,
+                "created_at": "2025-01-01 00:00:00",
+                "updated_at": "2025-01-01 00:00:00"
+            },
+            {
+                "id": 6,
+                "type": "server",
+                "gid": 2,
+                "name": "Unpriced VPS",
+                "slug": "unpriced-vps",
+                "description": "",
+                "hidden": 0,
+                "showdomainoptions": 1,
+                "welcomeemail": 0,
+                "stockcontrol": 0,
+                "qty": 0,
+                "proratabilling": 0,
+                "paytype": "recurring",
+                "allowqty": 0,
+                "autosetup": "payment",
+                "servertype": "examplevps",
+                "servergroup": 1,
+                "configoption1": "SENTINEL-MODULE-SETTING",
+                "configoption2": "",
+                "freedomain": "",
+                "recurringcycles": 0,
+                "tax": 1,
+                "order": 6,
+                "retired": 0,
+                "is_featured": 0,
+                "created_at": "2025-01-01 00:00:00",
+                "updated_at": "2025-01-01 00:00:00"
+            }
+        ],
+        "tblpricing": [
+            {
+                "id": 1,
+                "type": "product",
+                "currency": 1,
+                "relid": 1,
+                "msetupfee": "2.00",
+                "qsetupfee": "0.00",
+                "ssetupfee": "0.00",
+                "asetupfee": "0.00",
+                "bsetupfee": "0.00",
+                "tsetupfee": "0.00",
+                "monthly": "5.00",
+                "quarterly": "-1.00",
+                "semiannually": "-1.00",
+                "annually": "50.00",
+                "biennially": "-1.00",
+                "triennially": "-1.00"
+            },
+            {
+                "id": 2,
+                "type": "product",
+                "currency": 2,
+                "relid": 1,
+                "msetupfee": "2.50",
+                "qsetupfee": "0.00",
+                "ssetupfee": "0.00",
+                "asetupfee": "0.00",
+                "bsetupfee": "0.00",
+                "tsetupfee": "0.00",
+                "monthly": "6.00",
+                "quarterly": "-1.00",
+                "semiannually": "-1.00",
+                "annually": "60.00",
+                "biennially": "-1.00",
+                "triennially": "-1.00"
+            },
+            {
+                "id": 3,
+                "type": "product",
+                "currency": 1,
+                "relid": 2,
+                "msetupfee": "0.00",
+                "qsetupfee": "0.00",
+                "ssetupfee": "0.00",
+                "asetupfee": "0.00",
+                "bsetupfee": "0.00",
+                "tsetupfee": "0.00",
+                "monthly": "-1.00",
+                "quarterly": "30.00",
+                "semiannually": "-1.00",
+                "annually": "-1.00",
+                "biennially": "-1.00",
+                "triennially": "-1.00"
+            },
+            {
+                "id": 4,
+                "type": "product",
+                "currency": 1,
+                "relid": 3,
+                "msetupfee": "0.00",
+                "qsetupfee": "0.00",
+                "ssetupfee": "0.00",
+                "asetupfee": "0.00",
+                "bsetupfee": "0.00",
+                "tsetupfee": "0.00",
+                "monthly": "49.95",
+                "quarterly": "-1.00",
+                "semiannually": "-1.00",
+                "annually": "-1.00",
+                "biennially": "-1.00",
+                "triennially": "-1.00"
+            },
+            {
+                "id": 5,
+                "type": "product",
+                "currency": 2,
+                "relid": 3,
+                "msetupfee": "0.00",
+                "qsetupfee": "0.00",
+                "ssetupfee": "0.00",
+                "asetupfee": "0.00",
+                "bsetupfee": "0.00",
+                "tsetupfee": "0.00",
+                "monthly": "54.95",
+                "quarterly": "-1.00",
+                "semiannually": "-1.00",
+                "annually": "-1.00",
+                "biennially": "-1.00",
+                "triennially": "-1.00"
+            },
+            {
+                "id": 6,
+                "type": "product",
+                "currency": 1,
+                "relid": 4,
+                "msetupfee": "0.00",
+                "qsetupfee": "0.00",
+                "ssetupfee": "0.00",
+                "asetupfee": "0.00",
+                "bsetupfee": "0.00",
+                "tsetupfee": "0.00",
+                "monthly": "0.00",
+                "quarterly": "-1.00",
+                "semiannually": "-1.00",
+                "annually": "-1.00",
+                "biennially": "-1.00",
+                "triennially": "-1.00"
+            },
+            {
+                "id": 7,
+                "type": "product",
+                "currency": 1,
+                "relid": 5,
+                "msetupfee": "0.00",
+                "qsetupfee": "0.00",
+                "ssetupfee": "0.00",
+                "asetupfee": "0.00",
+                "bsetupfee": "0.00",
+                "tsetupfee": "0.00",
+                "monthly": "-1.00",
+                "quarterly": "-1.00",
+                "semiannually": "-1.00",
+                "annually": "-1.00",
+                "biennially": "-1.00",
+                "triennially": "-1.00"
+            },
+            {
+                "id": 8,
+                "type": "product",
+                "currency": 1,
+                "relid": 6,
+                "msetupfee": "0.00",
+                "qsetupfee": "0.00",
+                "ssetupfee": "0.00",
+                "asetupfee": "0.00",
+                "bsetupfee": "0.00",
+                "tsetupfee": "0.00",
+                "monthly": "-1.00",
+                "quarterly": "-1.00",
+                "semiannually": "-1.00",
+                "annually": "-1.00",
+                "biennially": "-1.00",
+                "triennially": "-1.00"
+            },
+            {
+                "id": 9,
+                "type": "configoptions",
+                "currency": 1,
+                "relid": 1,
+                "msetupfee": "0.00",
+                "qsetupfee": "0.00",
+                "ssetupfee": "0.00",
+                "asetupfee": "0.00",
+                "bsetupfee": "0.00",
+                "tsetupfee": "0.00",
+                "monthly": "0.00",
+                "quarterly": "0.00",
+                "semiannually": "0.00",
+                "annually": "0.00",
+                "biennially": "0.00",
+                "triennially": "0.00"
+            },
+            {
+                "id": 10,
+                "type": "configoptions",
+                "currency": 1,
+                "relid": 2,
+                "msetupfee": "0.00",
+                "qsetupfee": "0.00",
+                "ssetupfee": "0.00",
+                "asetupfee": "0.00",
+                "bsetupfee": "0.00",
+                "tsetupfee": "0.00",
+                "monthly": "3.00",
+                "quarterly": "9.00",
+                "semiannually": "18.00",
+                "annually": "30.00",
+                "biennially": "60.00",
+                "triennially": "90.00"
+            },
+            {
+                "id": 11,
+                "type": "configoptions",
+                "currency": 1,
+                "relid": 3,
+                "msetupfee": "0.00",
+                "qsetupfee": "0.00",
+                "ssetupfee": "0.00",
+                "asetupfee": "0.00",
+                "bsetupfee": "0.00",
+                "tsetupfee": "0.00",
+                "monthly": "1.50",
+                "quarterly": "4.50",
+                "semiannually": "9.00",
+                "annually": "15.00",
+                "biennially": "30.00",
+                "triennially": "45.00"
+            },
+            {
+                "id": 12,
+                "type": "configoptions",
+                "currency": 1,
+                "relid": 4,
+                "msetupfee": "0.00",
+                "qsetupfee": "0.00",
+                "ssetupfee": "0.00",
+                "asetupfee": "0.00",
+                "bsetupfee": "0.00",
+                "tsetupfee": "0.00",
+                "monthly": "2.00",
+                "quarterly": "6.00",
+                "semiannually": "12.00",
+                "annually": "20.00",
+                "biennially": "40.00",
+                "triennially": "60.00"
+            },
+            {
+                "id": 13,
+                "type": "configoptions",
+                "currency": 2,
+                "relid": 2,
+                "msetupfee": "0.00",
+                "qsetupfee": "0.00",
+                "ssetupfee": "0.00",
+                "asetupfee": "0.00",
+                "bsetupfee": "0.00",
+                "tsetupfee": "0.00",
+                "monthly": "3.50",
+                "quarterly": "10.50",
+                "semiannually": "21.00",
+                "annually": "35.00",
+                "biennially": "70.00",
+                "triennially": "105.00"
+            }
+        ],
+        "tblproductconfiggroups": [
+            {
+                "id": 1,
+                "name": "Hosting options",
+                "description": "Disk, backups and IPs"
+            }
+        ],
+        "tblproductconfiglinks": [
+            {
+                "id": 1,
+                "gid": 1,
+                "pid": 1
+            },
+            {
+                "id": 2,
+                "gid": 1,
+                "pid": 5
+            }
+        ],
+        "tblproductconfigoptions": [
+            {
+                "id": 1,
+                "gid": 1,
+                "optionname": "disk|Disk space",
+                "optiontype": "1",
+                "qtyminimum": 0,
+                "qtymaximum": 0,
+                "order": 1,
+                "hidden": 0
+            },
+            {
+                "id": 2,
+                "gid": 1,
+                "optionname": "Daily backups",
+                "optiontype": "3",
+                "qtyminimum": 0,
+                "qtymaximum": 0,
+                "order": 2,
+                "hidden": 0
+            },
+            {
+                "id": 3,
+                "gid": 1,
+                "optionname": "ips|Extra IP addresses",
+                "optiontype": "4",
+                "qtyminimum": 0,
+                "qtymaximum": 8,
+                "order": 3,
+                "hidden": 0
+            },
+            {
+                "id": 4,
+                "gid": 1,
+                "optionname": "Internal flag",
+                "optiontype": "1",
+                "qtyminimum": 0,
+                "qtymaximum": 0,
+                "order": 4,
+                "hidden": 1
+            }
+        ],
+        "tblproductconfigoptionssub": [
+            {
+                "id": 1,
+                "configid": 1,
+                "optionname": "10gb|10 GB",
+                "sortorder": 1,
+                "hidden": 0
+            },
+            {
+                "id": 2,
+                "configid": 1,
+                "optionname": "20gb|20 GB",
+                "sortorder": 2,
+                "hidden": 0
+            },
+            {
+                "id": 3,
+                "configid": 2,
+                "optionname": "Daily backups",
+                "sortorder": 1,
+                "hidden": 0
+            },
+            {
+                "id": 4,
+                "configid": 3,
+                "optionname": "IP address",
+                "sortorder": 1,
+                "hidden": 0
+            },
+            {
+                "id": 5,
+                "configid": 1,
+                "optionname": "5gb|5 GB",
+                "sortorder": 0,
+                "hidden": 1
+            }
+        ],
+        "tblservers": [
+            {
+                "id": 1,
+                "name": "web01",
+                "ipaddress": "192.0.2.10",
+                "assignedips": "",
+                "hostname": "web01.example.test",
+                "maxaccounts": 200,
+                "type": "examplepanel",
+                "username": "root",
+                "password": "SENTINEL-SERVER-PASSWORD",
+                "accesshash": "SENTINEL-SERVER-ACCESSHASH",
+                "secure": "on",
+                "port": 2087,
+                "active": 1,
+                "disabled": 0
+            },
+            {
+                "id": 2,
+                "name": "vps01",
+                "ipaddress": "192.0.2.20",
+                "assignedips": "",
+                "hostname": "vps01.example.test",
+                "maxaccounts": 50,
+                "type": "examplevps",
+                "username": "api",
+                "password": "SENTINEL-VPS-PASSWORD",
+                "accesshash": "SENTINEL-VPS-TOKEN",
+                "secure": "on",
+                "port": 443,
+                "active": 1,
+                "disabled": 0
+            }
+        ],
+        "tblorders": [
+            {
+                "id": 1,
+                "ordernum": 1000000001,
+                "userid": 1,
+                "contactid": 0,
+                "requestor_id": 1,
+                "admin_requestor_id": 0,
+                "date": "2026-01-10 11:58:00",
+                "nameservers": "ns1.example.test,ns2.example.test",
+                "transfersecret": "",
+                "renewals": "",
+                "promocode": "SPRING10",
+                "promotype": "Percentage",
+                "promovalue": "10.00",
+                "orderdata": "{}",
+                "amount": "66.44",
+                "paymentmethod": "stripe",
+                "invoiceid": 1,
+                "status": "Active",
+                "ipaddress": "203.0.113.10",
+                "fraudmodule": "examplefraud",
+                "fraudoutput": "SENTINEL-FRAUD-OUTPUT",
+                "notes": "SENTINEL-ORDER-NOTE"
+            },
+            {
+                "id": 2,
+                "ordernum": 1000000002,
+                "userid": 2,
+                "contactid": 0,
+                "requestor_id": 2,
+                "admin_requestor_id": 0,
+                "date": "2026-01-15 09:00:00",
+                "nameservers": "ns1.example.test,ns2.example.test",
+                "transfersecret": "SENTINEL-EPP-CODE",
+                "renewals": "",
+                "promocode": "",
+                "promotype": "",
+                "promovalue": "",
+                "orderdata": "{}",
+                "amount": "42.00",
+                "paymentmethod": "stripe",
+                "invoiceid": 3,
+                "status": "Active",
+                "ipaddress": "203.0.113.10",
+                "fraudmodule": "examplefraud",
+                "fraudoutput": "SENTINEL-FRAUD-OUTPUT",
+                "notes": "SENTINEL-ORDER-NOTE"
+            },
+            {
+                "id": 3,
+                "ordernum": 1000000003,
+                "userid": 3,
+                "contactid": 0,
+                "requestor_id": 3,
+                "admin_requestor_id": 0,
+                "date": "2026-02-01 14:00:00",
+                "nameservers": "ns1.example.test,ns2.example.test",
+                "transfersecret": "",
+                "renewals": "",
+                "promocode": "",
+                "promotype": "",
+                "promovalue": "",
+                "orderdata": "{}",
+                "amount": "58.50",
+                "paymentmethod": "stripe",
+                "invoiceid": 4,
+                "status": "Pending",
+                "ipaddress": "203.0.113.10",
+                "fraudmodule": "examplefraud",
+                "fraudoutput": "SENTINEL-FRAUD-OUTPUT",
+                "notes": "SENTINEL-ORDER-NOTE"
+            },
+            {
+                "id": 4,
+                "ordernum": 1000000004,
+                "userid": 1,
+                "contactid": 0,
+                "requestor_id": 1,
+                "admin_requestor_id": 0,
+                "date": "2026-02-15 10:00:00",
+                "nameservers": "ns1.example.test,ns2.example.test",
+                "transfersecret": "",
+                "renewals": "",
+                "promocode": "",
+                "promotype": "",
+                "promovalue": "",
+                "orderdata": "{}",
+                "amount": "4.00",
+                "paymentmethod": "stripe",
+                "invoiceid": 0,
+                "status": "Cancelled",
+                "ipaddress": "203.0.113.10",
+                "fraudmodule": "examplefraud",
+                "fraudoutput": "SENTINEL-FRAUD-OUTPUT",
+                "notes": "SENTINEL-ORDER-NOTE"
+            },
+            {
+                "id": 5,
+                "ordernum": 1000000005,
+                "userid": 5,
+                "contactid": 0,
+                "requestor_id": 5,
+                "admin_requestor_id": 0,
+                "date": "2026-01-01 08:00:00",
+                "nameservers": "ns1.example.test,ns2.example.test",
+                "transfersecret": "",
+                "renewals": "",
+                "promocode": "",
+                "promotype": "",
+                "promovalue": "",
+                "orderdata": "{}",
+                "amount": "5.00",
+                "paymentmethod": "stripe",
+                "invoiceid": 5,
+                "status": "Cancelled",
+                "ipaddress": "203.0.113.10",
+                "fraudmodule": "examplefraud",
+                "fraudoutput": "SENTINEL-FRAUD-OUTPUT",
+                "notes": "SENTINEL-ORDER-NOTE"
+            },
+            {
+                "id": 6,
+                "ordernum": 1000000006,
+                "userid": 6,
+                "contactid": 0,
+                "requestor_id": 6,
+                "admin_requestor_id": 0,
+                "date": "2026-02-20 16:00:00",
+                "nameservers": "ns1.example.test,ns2.example.test",
+                "transfersecret": "",
+                "renewals": "",
+                "promocode": "",
+                "promotype": "",
+                "promovalue": "",
+                "orderdata": "{}",
+                "amount": "21.99",
+                "paymentmethod": "stripe",
+                "invoiceid": 8,
+                "status": "Fraud",
+                "ipaddress": "203.0.113.10",
+                "fraudmodule": "examplefraud",
+                "fraudoutput": "SENTINEL-FRAUD-OUTPUT",
+                "notes": "SENTINEL-ORDER-NOTE"
+            },
+            {
+                "id": 7,
+                "ordernum": 1000000007,
+                "userid": 4,
+                "contactid": 0,
+                "requestor_id": 4,
+                "admin_requestor_id": 0,
+                "date": "2026-03-01 10:00:00",
+                "nameservers": "ns1.example.test,ns2.example.test",
+                "transfersecret": "",
+                "renewals": "",
+                "promocode": "",
+                "promotype": "",
+                "promovalue": "",
+                "orderdata": "{}",
+                "amount": "5.00",
+                "paymentmethod": "stripe",
+                "invoiceid": 9,
+                "status": "Active",
+                "ipaddress": "203.0.113.10",
+                "fraudmodule": "examplefraud",
+                "fraudoutput": "SENTINEL-FRAUD-OUTPUT",
+                "notes": "SENTINEL-ORDER-NOTE"
+            }
+        ],
+        "tblhosting": [
+            {
+                "id": 1,
+                "userid": 1,
+                "orderid": 1,
+                "packageid": 1,
+                "server": 1,
+                "regdate": "2026-01-10",
+                "domain": "alice-site.nl",
+                "paymentmethod": "stripe",
+                "qty": 1,
+                "firstpaymentamount": "7.00",
+                "amount": "8.00",
+                "billingcycle": "Monthly",
+                "nextduedate": "2027-01-10",
+                "nextinvoicedate": "2027-01-10",
+                "termination_date": "0000-00-00",
+                "completed_date": "0000-00-00",
+                "domainstatus": "Active",
+                "username": "alicesit",
+                "password": "SENTINEL-SERVICE-PASSWORD-1",
+                "notes": "SENTINEL-SERVICE-NOTE",
+                "subscriptionid": "sub_SENTINEL",
+                "promoid": 0,
+                "suspendreason": "",
+                "overideautosuspend": 0,
+                "overidesuspenduntil": "0000-00-00",
+                "dedicatedip": "",
+                "assignedips": "",
+                "ns1": "",
+                "ns2": "",
+                "diskusage": 100,
+                "disklimit": 10240,
+                "bwusage": 0,
+                "bwlimit": 0,
+                "lastupdate": "2026-03-01 00:00:00",
+                "created_at": "2026-01-10 12:00:00",
+                "updated_at": "2026-03-01 00:00:00"
+            },
+            {
+                "id": 2,
+                "userid": 2,
+                "orderid": 2,
+                "packageid": 2,
+                "server": 2,
+                "regdate": "2026-01-15",
+                "domain": "",
+                "paymentmethod": "stripe",
+                "qty": 1,
+                "firstpaymentamount": "30.00",
+                "amount": "30.00",
+                "billingcycle": "Quarterly",
+                "nextduedate": "2026-04-15",
+                "nextinvoicedate": "2026-04-15",
+                "termination_date": "0000-00-00",
+                "completed_date": "0000-00-00",
+                "domainstatus": "Suspended",
+                "username": "vm1002",
+                "password": "SENTINEL-SERVICE-PASSWORD-2",
+                "notes": "SENTINEL-SERVICE-NOTE",
+                "subscriptionid": "sub_SENTINEL",
+                "promoid": 0,
+                "suspendreason": "",
+                "overideautosuspend": 0,
+                "overidesuspenduntil": "0000-00-00",
+                "dedicatedip": "",
+                "assignedips": "",
+                "ns1": "",
+                "ns2": "",
+                "diskusage": 100,
+                "disklimit": 10240,
+                "bwusage": 0,
+                "bwlimit": 0,
+                "lastupdate": "2026-03-01 00:00:00",
+                "created_at": "2026-01-15 12:00:00",
+                "updated_at": "2026-03-01 00:00:00"
+            },
+            {
+                "id": 3,
+                "userid": 3,
+                "orderid": 3,
+                "packageid": 1,
+                "server": 1,
+                "regdate": "2026-02-01",
+                "domain": "carol.be",
+                "paymentmethod": "stripe",
+                "qty": 1,
+                "firstpaymentamount": "50.00",
+                "amount": "50.00",
+                "billingcycle": "Annually",
+                "nextduedate": "2026-02-01",
+                "nextinvoicedate": "2026-02-01",
+                "termination_date": "0000-00-00",
+                "completed_date": "0000-00-00",
+                "domainstatus": "Pending",
+                "username": "",
+                "password": "SENTINEL-SERVICE-PASSWORD-3",
+                "notes": "SENTINEL-SERVICE-NOTE",
+                "subscriptionid": "sub_SENTINEL",
+                "promoid": 0,
+                "suspendreason": "",
+                "overideautosuspend": 0,
+                "overidesuspenduntil": "0000-00-00",
+                "dedicatedip": "",
+                "assignedips": "",
+                "ns1": "",
+                "ns2": "",
+                "diskusage": 100,
+                "disklimit": 10240,
+                "bwusage": 0,
+                "bwlimit": 0,
+                "lastupdate": "2026-03-01 00:00:00",
+                "created_at": "2026-02-01 12:00:00",
+                "updated_at": "2026-03-01 00:00:00"
+            },
+            {
+                "id": 4,
+                "userid": 1,
+                "orderid": 1,
+                "packageid": 3,
+                "server": 0,
+                "regdate": "2026-01-10",
+                "domain": "alice-site.nl",
+                "paymentmethod": "stripe",
+                "qty": 1,
+                "firstpaymentamount": "49.95",
+                "amount": "0.00",
+                "billingcycle": "One Time",
+                "nextduedate": "0000-00-00",
+                "nextinvoicedate": "0000-00-00",
+                "termination_date": "0000-00-00",
+                "completed_date": "0000-00-00",
+                "domainstatus": "Active",
+                "username": "",
+                "password": "SENTINEL-SERVICE-PASSWORD-4",
+                "notes": "SENTINEL-SERVICE-NOTE",
+                "subscriptionid": "sub_SENTINEL",
+                "promoid": 0,
+                "suspendreason": "",
+                "overideautosuspend": 0,
+                "overidesuspenduntil": "0000-00-00",
+                "dedicatedip": "",
+                "assignedips": "",
+                "ns1": "",
+                "ns2": "",
+                "diskusage": 100,
+                "disklimit": 10240,
+                "bwusage": 0,
+                "bwlimit": 0,
+                "lastupdate": "2026-03-01 00:00:00",
+                "created_at": "2026-01-10 12:00:00",
+                "updated_at": "2026-03-01 00:00:00"
+            },
+            {
+                "id": 5,
+                "userid": 5,
+                "orderid": 5,
+                "packageid": 1,
+                "server": 1,
+                "regdate": "2026-01-01",
+                "domain": "eve-example.org",
+                "paymentmethod": "stripe",
+                "qty": 1,
+                "firstpaymentamount": "5.00",
+                "amount": "5.00",
+                "billingcycle": "Monthly",
+                "nextduedate": "2026-02-01",
+                "nextinvoicedate": "2026-02-01",
+                "termination_date": "2026-02-15",
+                "completed_date": "0000-00-00",
+                "domainstatus": "Terminated",
+                "username": "evesite",
+                "password": "SENTINEL-SERVICE-PASSWORD-5",
+                "notes": "SENTINEL-SERVICE-NOTE",
+                "subscriptionid": "sub_SENTINEL",
+                "promoid": 0,
+                "suspendreason": "",
+                "overideautosuspend": 0,
+                "overidesuspenduntil": "0000-00-00",
+                "dedicatedip": "",
+                "assignedips": "",
+                "ns1": "",
+                "ns2": "",
+                "diskusage": 100,
+                "disklimit": 10240,
+                "bwusage": 0,
+                "bwlimit": 0,
+                "lastupdate": "2026-03-01 00:00:00",
+                "created_at": "2026-01-01 12:00:00",
+                "updated_at": "2026-02-15 08:00:00"
+            },
+            {
+                "id": 6,
+                "userid": 6,
+                "orderid": 6,
+                "packageid": 5,
+                "server": 1,
+                "regdate": "2026-02-20",
+                "domain": "secret.example",
+                "paymentmethod": "stripe",
+                "qty": 1,
+                "firstpaymentamount": "9.99",
+                "amount": "9.99",
+                "billingcycle": "Monthly",
+                "nextduedate": "2026-03-20",
+                "nextinvoicedate": "2026-03-20",
+                "termination_date": "2026-02-21",
+                "completed_date": "0000-00-00",
+                "domainstatus": "Cancelled",
+                "username": "secretbv",
+                "password": "SENTINEL-SERVICE-PASSWORD-6",
+                "notes": "SENTINEL-SERVICE-NOTE",
+                "subscriptionid": "sub_SENTINEL",
+                "promoid": 0,
+                "suspendreason": "",
+                "overideautosuspend": 0,
+                "overidesuspenduntil": "0000-00-00",
+                "dedicatedip": "",
+                "assignedips": "",
+                "ns1": "",
+                "ns2": "",
+                "diskusage": 100,
+                "disklimit": 10240,
+                "bwusage": 0,
+                "bwlimit": 0,
+                "lastupdate": "2026-03-01 00:00:00",
+                "created_at": "2026-02-20 12:00:00",
+                "updated_at": "2026-03-01 00:00:00"
+            },
+            {
+                "id": 7,
+                "userid": 1,
+                "orderid": 0,
+                "packageid": 4,
+                "server": 1,
+                "regdate": "2026-02-01",
+                "domain": "trial.alice-site.nl",
+                "paymentmethod": "stripe",
+                "qty": 1,
+                "firstpaymentamount": "0.00",
+                "amount": "0.00",
+                "billingcycle": "Free Account",
+                "nextduedate": "0000-00-00",
+                "nextinvoicedate": "0000-00-00",
+                "termination_date": "0000-00-00",
+                "completed_date": "0000-00-00",
+                "domainstatus": "Active",
+                "username": "alicetri",
+                "password": "SENTINEL-SERVICE-PASSWORD-7",
+                "notes": "SENTINEL-SERVICE-NOTE",
+                "subscriptionid": "sub_SENTINEL",
+                "promoid": 0,
+                "suspendreason": "",
+                "overideautosuspend": 0,
+                "overidesuspenduntil": "0000-00-00",
+                "dedicatedip": "",
+                "assignedips": "",
+                "ns1": "",
+                "ns2": "",
+                "diskusage": 100,
+                "disklimit": 10240,
+                "bwusage": 0,
+                "bwlimit": 0,
+                "lastupdate": "2026-03-01 00:00:00",
+                "created_at": "2026-02-01 12:00:00",
+                "updated_at": "2026-03-01 00:00:00"
+            },
+            {
+                "id": 8,
+                "userid": 4,
+                "orderid": 7,
+                "packageid": 1,
+                "server": 1,
+                "regdate": "2026-03-01",
+                "domain": "dave.example",
+                "paymentmethod": "stripe",
+                "qty": 1,
+                "firstpaymentamount": "5.00",
+                "amount": "5.00",
+                "billingcycle": "Monthly",
+                "nextduedate": "2026-04-01",
+                "nextinvoicedate": "2026-04-01",
+                "termination_date": "0000-00-00",
+                "completed_date": "0000-00-00",
+                "domainstatus": "Active",
+                "username": "davesite",
+                "password": "SENTINEL-SERVICE-PASSWORD-8",
+                "notes": "SENTINEL-SERVICE-NOTE",
+                "subscriptionid": "sub_SENTINEL",
+                "promoid": 0,
+                "suspendreason": "",
+                "overideautosuspend": 0,
+                "overidesuspenduntil": "0000-00-00",
+                "dedicatedip": "",
+                "assignedips": "",
+                "ns1": "",
+                "ns2": "",
+                "diskusage": 100,
+                "disklimit": 10240,
+                "bwusage": 0,
+                "bwlimit": 0,
+                "lastupdate": "2026-03-01 00:00:00",
+                "created_at": "2026-03-01 12:00:00",
+                "updated_at": "2026-03-01 00:00:00"
+            }
+        ],
+        "tblhostingconfigoptions": [
+            {
+                "id": 1,
+                "relid": 1,
+                "configid": 1,
+                "optionid": 2,
+                "qty": 0
+            },
+            {
+                "id": 2,
+                "relid": 1,
+                "configid": 2,
+                "optionid": 3,
+                "qty": 1
+            },
+            {
+                "id": 3,
+                "relid": 1,
+                "configid": 3,
+                "optionid": 4,
+                "qty": 2
+            },
+            {
+                "id": 4,
+                "relid": 3,
+                "configid": 1,
+                "optionid": 1,
+                "qty": 0
+            }
+        ],
+        "tblhostingaddons": [
+            {
+                "id": 1,
+                "orderid": 4,
+                "hostingid": 1,
+                "addonid": 1,
+                "userid": 1,
+                "server": 0,
+                "name": "Extra mailboxes",
+                "setupfee": "0.00",
+                "recurring": "4.00",
+                "billingcycle": "Monthly",
+                "tax": "",
+                "status": "Cancelled",
+                "regdate": "2026-02-15",
+                "nextduedate": "2026-03-15",
+                "nextinvoicedate": "2026-03-15",
+                "termination_date": "0000-00-00",
+                "paymentmethod": "stripe",
+                "notes": "",
+                "created_at": "2026-02-15 10:00:00",
+                "updated_at": "2026-02-15 10:00:00"
+            }
+        ],
+        "tbldomains": [
+            {
+                "id": 1,
+                "userid": 1,
+                "orderid": 1,
+                "type": "Register",
+                "registrationdate": "2026-01-10",
+                "domain": "alice-site.nl",
+                "firstpaymentamount": "9.99",
+                "recurringamount": "9.99",
+                "registrar": "exampleregistrar",
+                "registrationperiod": 1,
+                "expirydate": "2027-01-10",
+                "subscriptionid": "",
+                "promoid": 0,
+                "status": "Active",
+                "nextduedate": "2026-12-27",
+                "nextinvoicedate": "2026-12-27",
+                "additionalnotes": "SENTINEL-DOMAIN-NOTE",
+                "paymentmethod": "stripe",
+                "dnsmanagement": 1,
+                "emailforwarding": 0,
+                "idprotection": 0,
+                "is_premium": 0,
+                "donotrenew": 0,
+                "reminders": "",
+                "synced": 1,
+                "created_at": "2026-01-10 12:00:00",
+                "updated_at": "2026-03-01 00:00:00"
+            },
+            {
+                "id": 2,
+                "userid": 2,
+                "orderid": 2,
+                "type": "Transfer",
+                "registrationdate": "2026-01-15",
+                "domain": "bob-example.com",
+                "firstpaymentamount": "12.00",
+                "recurringamount": "12.00",
+                "registrar": "exampleregistrar",
+                "registrationperiod": 1,
+                "expirydate": "0000-00-00",
+                "subscriptionid": "",
+                "promoid": 0,
+                "status": "Pending Transfer",
+                "nextduedate": "2027-01-15",
+                "nextinvoicedate": "2027-01-15",
+                "additionalnotes": "SENTINEL-DOMAIN-NOTE",
+                "paymentmethod": "stripe",
+                "dnsmanagement": 1,
+                "emailforwarding": 0,
+                "idprotection": 0,
+                "is_premium": 0,
+                "donotrenew": 0,
+                "reminders": "",
+                "synced": 1,
+                "created_at": "2026-01-15 12:00:00",
+                "updated_at": "2026-03-01 00:00:00"
+            },
+            {
+                "id": 3,
+                "userid": 3,
+                "orderid": 3,
+                "type": "Register",
+                "registrationdate": "2025-02-01",
+                "domain": "carol.be",
+                "firstpaymentamount": "8.50",
+                "recurringamount": "8.50",
+                "registrar": "exampleregistrar",
+                "registrationperiod": 1,
+                "expirydate": "2026-02-01",
+                "subscriptionid": "",
+                "promoid": 0,
+                "status": "Expired",
+                "nextduedate": "2026-02-01",
+                "nextinvoicedate": "2026-02-01",
+                "additionalnotes": "SENTINEL-DOMAIN-NOTE",
+                "paymentmethod": "stripe",
+                "dnsmanagement": 1,
+                "emailforwarding": 0,
+                "idprotection": 0,
+                "is_premium": 0,
+                "donotrenew": 1,
+                "reminders": "",
+                "synced": 1,
+                "created_at": "2025-02-01 12:00:00",
+                "updated_at": "2026-03-01 00:00:00"
+            },
+            {
+                "id": 4,
+                "userid": 1,
+                "orderid": 0,
+                "type": "Register",
+                "registrationdate": "2024-03-01",
+                "domain": "alice-old.com",
+                "firstpaymentamount": "10.00",
+                "recurringamount": "10.00",
+                "registrar": "exampleregistrar",
+                "registrationperiod": 2,
+                "expirydate": "2026-03-01",
+                "subscriptionid": "",
+                "promoid": 0,
+                "status": "Grace",
+                "nextduedate": "2026-03-01",
+                "nextinvoicedate": "2026-03-01",
+                "additionalnotes": "SENTINEL-DOMAIN-NOTE",
+                "paymentmethod": "stripe",
+                "dnsmanagement": 1,
+                "emailforwarding": 0,
+                "idprotection": 0,
+                "is_premium": 0,
+                "donotrenew": 0,
+                "reminders": "",
+                "synced": 1,
+                "created_at": "2024-03-01 12:00:00",
+                "updated_at": "2026-03-01 00:00:00"
+            },
+            {
+                "id": 5,
+                "userid": 5,
+                "orderid": 5,
+                "type": "Register",
+                "registrationdate": "2025-01-01",
+                "domain": "eve-example.org",
+                "firstpaymentamount": "11.00",
+                "recurringamount": "11.00",
+                "registrar": "exampleregistrar",
+                "registrationperiod": 1,
+                "expirydate": "2026-01-01",
+                "subscriptionid": "",
+                "promoid": 0,
+                "status": "Transferred Away",
+                "nextduedate": "2026-01-01",
+                "nextinvoicedate": "2026-01-01",
+                "additionalnotes": "SENTINEL-DOMAIN-NOTE",
+                "paymentmethod": "stripe",
+                "dnsmanagement": 1,
+                "emailforwarding": 0,
+                "idprotection": 0,
+                "is_premium": 0,
+                "donotrenew": 0,
+                "reminders": "",
+                "synced": 1,
+                "created_at": "2025-01-01 12:00:00",
+                "updated_at": "2026-03-01 00:00:00"
+            },
+            {
+                "id": 6,
+                "userid": 6,
+                "orderid": 6,
+                "type": "Register",
+                "registrationdate": "2026-02-20",
+                "domain": "secret-bv.nl",
+                "firstpaymentamount": "12.00",
+                "recurringamount": "12.00",
+                "registrar": "exampleregistrar",
+                "registrationperiod": 1,
+                "expirydate": "0000-00-00",
+                "subscriptionid": "",
+                "promoid": 0,
+                "status": "Cancelled",
+                "nextduedate": "2027-02-20",
+                "nextinvoicedate": "2027-02-20",
+                "additionalnotes": "SENTINEL-DOMAIN-NOTE",
+                "paymentmethod": "stripe",
+                "dnsmanagement": 1,
+                "emailforwarding": 0,
+                "idprotection": 0,
+                "is_premium": 0,
+                "donotrenew": 0,
+                "reminders": "",
+                "synced": 1,
+                "created_at": "2026-02-20 12:00:00",
+                "updated_at": "2026-03-01 00:00:00"
+            }
+        ],
+        "tblinvoices": [
+            {
+                "id": 1,
+                "userid": 1,
+                "invoicenum": "2026-0001",
+                "date": "2026-01-10",
+                "duedate": "2026-01-17",
+                "datepaid": "2026-01-10 12:00:00",
+                "last_capture_attempt": "0000-00-00 00:00:00",
+                "date_refunded": "0000-00-00 00:00:00",
+                "date_cancelled": "0000-00-00 00:00:00",
+                "subtotal": "66.44",
+                "credit": "0.00",
+                "tax": "13.95",
+                "tax2": "0.00",
+                "total": "80.39",
+                "taxrate": "21.000",
+                "taxrate2": "0.000",
+                "status": "Paid",
+                "paymentmethod": "stripe",
+                "paymethodid": 0,
+                "notes": "SENTINEL-INVOICE-NOTE",
+                "created_at": "2026-01-10 00:00:00",
+                "updated_at": "2026-01-10 00:00:00"
+            },
+            {
+                "id": 2,
+                "userid": 1,
+                "invoicenum": "2026-0002",
+                "date": "2026-02-10",
+                "duedate": "2026-02-17",
+                "datepaid": "2026-02-11 08:00:00",
+                "last_capture_attempt": "0000-00-00 00:00:00",
+                "date_refunded": "0000-00-00 00:00:00",
+                "date_cancelled": "0000-00-00 00:00:00",
+                "subtotal": "8.00",
+                "credit": "5.00",
+                "tax": "1.68",
+                "tax2": "0.00",
+                "total": "4.68",
+                "taxrate": "21.000",
+                "taxrate2": "0.000",
+                "status": "Paid",
+                "paymentmethod": "stripe",
+                "paymethodid": 0,
+                "notes": "SENTINEL-INVOICE-NOTE",
+                "created_at": "2026-02-10 00:00:00",
+                "updated_at": "2026-02-10 00:00:00"
+            },
+            {
+                "id": 3,
+                "userid": 2,
+                "invoicenum": "",
+                "date": "2026-01-15",
+                "duedate": "2026-01-22",
+                "datepaid": "2026-01-15 09:30:00",
+                "last_capture_attempt": "0000-00-00 00:00:00",
+                "date_refunded": "0000-00-00 00:00:00",
+                "date_cancelled": "0000-00-00 00:00:00",
+                "subtotal": "42.00",
+                "credit": "0.00",
+                "tax": "0.00",
+                "tax2": "0.00",
+                "total": "42.00",
+                "taxrate": "0.000",
+                "taxrate2": "0.000",
+                "status": "Paid",
+                "paymentmethod": "stripe",
+                "paymethodid": 0,
+                "notes": "SENTINEL-INVOICE-NOTE",
+                "created_at": "2026-01-15 00:00:00",
+                "updated_at": "2026-01-15 00:00:00"
+            },
+            {
+                "id": 4,
+                "userid": 3,
+                "invoicenum": "2026-0004",
+                "date": "2026-02-01",
+                "duedate": "2026-02-08",
+                "datepaid": "0000-00-00 00:00:00",
+                "last_capture_attempt": "0000-00-00 00:00:00",
+                "date_refunded": "0000-00-00 00:00:00",
+                "date_cancelled": "0000-00-00 00:00:00",
+                "subtotal": "58.50",
+                "credit": "0.00",
+                "tax": "12.29",
+                "tax2": "0.00",
+                "total": "70.79",
+                "taxrate": "21.000",
+                "taxrate2": "0.000",
+                "status": "Unpaid",
+                "paymentmethod": "stripe",
+                "paymethodid": 0,
+                "notes": "SENTINEL-INVOICE-NOTE",
+                "created_at": "2026-02-01 00:00:00",
+                "updated_at": "2026-02-01 00:00:00"
+            },
+            {
+                "id": 5,
+                "userid": 5,
+                "invoicenum": "2026-0005",
+                "date": "2026-01-01",
+                "duedate": "2026-01-08",
+                "datepaid": "0000-00-00 00:00:00",
+                "last_capture_attempt": "0000-00-00 00:00:00",
+                "date_refunded": "0000-00-00 00:00:00",
+                "date_cancelled": "0000-00-00 00:00:00",
+                "subtotal": "5.00",
+                "credit": "0.00",
+                "tax": "1.05",
+                "tax2": "0.00",
+                "total": "6.05",
+                "taxrate": "21.000",
+                "taxrate2": "0.000",
+                "status": "Cancelled",
+                "paymentmethod": "stripe",
+                "paymethodid": 0,
+                "notes": "SENTINEL-INVOICE-NOTE",
+                "created_at": "2026-01-01 00:00:00",
+                "updated_at": "2026-01-01 00:00:00"
+            },
+            {
+                "id": 6,
+                "userid": 2,
+                "invoicenum": "2026-0006",
+                "date": "2026-04-15",
+                "duedate": "2026-04-22",
+                "datepaid": "2026-04-15 10:00:00",
+                "last_capture_attempt": "0000-00-00 00:00:00",
+                "date_refunded": "0000-00-00 00:00:00",
+                "date_cancelled": "0000-00-00 00:00:00",
+                "subtotal": "30.00",
+                "credit": "0.00",
+                "tax": "0.00",
+                "tax2": "0.00",
+                "total": "30.00",
+                "taxrate": "0.000",
+                "taxrate2": "0.000",
+                "status": "Refunded",
+                "paymentmethod": "stripe",
+                "paymethodid": 0,
+                "notes": "SENTINEL-INVOICE-NOTE",
+                "created_at": "2026-04-15 00:00:00",
+                "updated_at": "2026-04-15 00:00:00"
+            },
+            {
+                "id": 7,
+                "userid": 1,
+                "invoicenum": "",
+                "date": "2026-03-10",
+                "duedate": "2026-03-17",
+                "datepaid": "0000-00-00 00:00:00",
+                "last_capture_attempt": "0000-00-00 00:00:00",
+                "date_refunded": "0000-00-00 00:00:00",
+                "date_cancelled": "0000-00-00 00:00:00",
+                "subtotal": "8.00",
+                "credit": "0.00",
+                "tax": "1.68",
+                "tax2": "0.00",
+                "total": "9.68",
+                "taxrate": "21.000",
+                "taxrate2": "0.000",
+                "status": "Draft",
+                "paymentmethod": "stripe",
+                "paymethodid": 0,
+                "notes": "SENTINEL-INVOICE-NOTE",
+                "created_at": "2026-03-10 00:00:00",
+                "updated_at": "2026-03-10 00:00:00"
+            },
+            {
+                "id": 8,
+                "userid": 6,
+                "invoicenum": "2026-0008",
+                "date": "2026-02-20",
+                "duedate": "2026-02-27",
+                "datepaid": "0000-00-00 00:00:00",
+                "last_capture_attempt": "0000-00-00 00:00:00",
+                "date_refunded": "0000-00-00 00:00:00",
+                "date_cancelled": "0000-00-00 00:00:00",
+                "subtotal": "21.99",
+                "credit": "0.00",
+                "tax": "4.62",
+                "tax2": "0.00",
+                "total": "26.61",
+                "taxrate": "21.000",
+                "taxrate2": "0.000",
+                "status": "Cancelled",
+                "paymentmethod": "stripe",
+                "paymethodid": 0,
+                "notes": "SENTINEL-INVOICE-NOTE",
+                "created_at": "2026-02-20 00:00:00",
+                "updated_at": "2026-02-20 00:00:00"
+            },
+            {
+                "id": 9,
+                "userid": 4,
+                "invoicenum": "2026-0009",
+                "date": "2026-03-01",
+                "duedate": "2026-03-08",
+                "datepaid": "2026-03-01 10:05:00",
+                "last_capture_attempt": "0000-00-00 00:00:00",
+                "date_refunded": "0000-00-00 00:00:00",
+                "date_cancelled": "0000-00-00 00:00:00",
+                "subtotal": "5.00",
+                "credit": "0.00",
+                "tax": "1.05",
+                "tax2": "0.00",
+                "total": "6.05",
+                "taxrate": "21.000",
+                "taxrate2": "0.000",
+                "status": "Paid",
+                "paymentmethod": "stripe",
+                "paymethodid": 0,
+                "notes": "SENTINEL-INVOICE-NOTE",
+                "created_at": "2026-03-01 00:00:00",
+                "updated_at": "2026-03-01 00:00:00"
+            },
+            {
+                "id": 10,
+                "userid": 1,
+                "invoicenum": "2026-0010",
+                "date": "2026-03-10",
+                "duedate": "2026-03-17",
+                "datepaid": "0000-00-00 00:00:00",
+                "last_capture_attempt": "0000-00-00 00:00:00",
+                "date_refunded": "0000-00-00 00:00:00",
+                "date_cancelled": "0000-00-00 00:00:00",
+                "subtotal": "8.00",
+                "credit": "0.00",
+                "tax": "1.68",
+                "tax2": "0.00",
+                "total": "9.68",
+                "taxrate": "21.000",
+                "taxrate2": "0.000",
+                "status": "Payment Pending",
+                "paymentmethod": "stripe",
+                "paymethodid": 0,
+                "notes": "SENTINEL-INVOICE-NOTE",
+                "created_at": "2026-03-10 00:00:00",
+                "updated_at": "2026-03-10 00:00:00"
+            },
+            {
+                "id": 11,
+                "userid": 3,
+                "invoicenum": "2026-0011",
+                "date": "2026-02-01",
+                "duedate": "2026-02-08",
+                "datepaid": "0000-00-00 00:00:00",
+                "last_capture_attempt": "0000-00-00 00:00:00",
+                "date_refunded": "0000-00-00 00:00:00",
+                "date_cancelled": "0000-00-00 00:00:00",
+                "subtotal": "50.00",
+                "credit": "0.00",
+                "tax": "10.50",
+                "tax2": "0.00",
+                "total": "60.50",
+                "taxrate": "21.000",
+                "taxrate2": "0.000",
+                "status": "Collections",
+                "paymentmethod": "stripe",
+                "paymethodid": 0,
+                "notes": "SENTINEL-INVOICE-NOTE",
+                "created_at": "2026-02-01 00:00:00",
+                "updated_at": "2026-02-01 00:00:00"
+            },
+            {
+                "id": 12,
+                "userid": 1,
+                "invoicenum": "2026-0012",
+                "date": "2026-03-12",
+                "duedate": "2026-03-19",
+                "datepaid": "2026-03-12 09:00:00",
+                "last_capture_attempt": "0000-00-00 00:00:00",
+                "date_refunded": "0000-00-00 00:00:00",
+                "date_cancelled": "0000-00-00 00:00:00",
+                "subtotal": "10.00",
+                "credit": "0.00",
+                "tax": "2.10",
+                "tax2": "0.00",
+                "total": "15.00",
+                "taxrate": "21.000",
+                "taxrate2": "0.000",
+                "status": "Paid",
+                "paymentmethod": "stripe",
+                "paymethodid": 0,
+                "notes": "SENTINEL-INVOICE-NOTE",
+                "created_at": "2026-03-12 00:00:00",
+                "updated_at": "2026-03-12 00:00:00"
+            },
+            {
+                "id": 13,
+                "userid": 1,
+                "invoicenum": "2026-0013",
+                "date": "2026-03-15",
+                "duedate": "2026-03-22",
+                "datepaid": "2026-03-15 11:00:00",
+                "last_capture_attempt": "0000-00-00 00:00:00",
+                "date_refunded": "0000-00-00 00:00:00",
+                "date_cancelled": "0000-00-00 00:00:00",
+                "subtotal": "10.00",
+                "credit": "0.00",
+                "tax": "1.00",
+                "tax2": "0.50",
+                "total": "11.50",
+                "taxrate": "10.000",
+                "taxrate2": "5.000",
+                "status": "Paid",
+                "paymentmethod": "stripe",
+                "paymethodid": 0,
+                "notes": "SENTINEL-INVOICE-NOTE",
+                "created_at": "2026-03-15 00:00:00",
+                "updated_at": "2026-03-15 00:00:00"
+            }
+        ],
+        "tblinvoiceitems": [
+            {
+                "id": 1,
+                "invoiceid": 1,
+                "userid": 1,
+                "type": "Hosting",
+                "relid": 1,
+                "description": "Starter Hosting - alice-site.nl (10/01/2026 - 09/02/2026)",
+                "amount": "5.00",
+                "taxed": 1,
+                "duedate": "2026-01-10",
+                "paymentmethod": "stripe",
+                "notes": ""
+            },
+            {
+                "id": 2,
+                "invoiceid": 1,
+                "userid": 1,
+                "type": "Setup",
+                "relid": 1,
+                "description": "Setup fee",
+                "amount": "2.00",
+                "taxed": 1,
+                "duedate": "2026-01-10",
+                "paymentmethod": "stripe",
+                "notes": ""
+            },
+            {
+                "id": 3,
+                "invoiceid": 1,
+                "userid": 1,
+                "type": "Hosting",
+                "relid": 4,
+                "description": "SSL Certificate - alice-site.nl",
+                "amount": "49.95",
+                "taxed": 1,
+                "duedate": "2026-01-10",
+                "paymentmethod": "stripe",
+                "notes": ""
+            },
+            {
+                "id": 4,
+                "invoiceid": 1,
+                "userid": 1,
+                "type": "DomainRegister",
+                "relid": 1,
+                "description": "Domain Registration - alice-site.nl - 1 Year/s",
+                "amount": "9.99",
+                "taxed": 1,
+                "duedate": "2026-01-10",
+                "paymentmethod": "stripe",
+                "notes": ""
+            },
+            {
+                "id": 5,
+                "invoiceid": 1,
+                "userid": 1,
+                "type": "PromoHosting",
+                "relid": 1,
+                "description": "Promotion code: SPRING10 - 10% off",
+                "amount": "-0.50",
+                "taxed": 1,
+                "duedate": "2026-01-10",
+                "paymentmethod": "stripe",
+                "notes": ""
+            },
+            {
+                "id": 6,
+                "invoiceid": 2,
+                "userid": 1,
+                "type": "Hosting",
+                "relid": 1,
+                "description": "Starter Hosting - alice-site.nl (10/02/2026 - 09/03/2026)\nDisk space: 20 GB",
+                "amount": "8.00",
+                "taxed": 1,
+                "duedate": "2026-01-10",
+                "paymentmethod": "stripe",
+                "notes": ""
+            },
+            {
+                "id": 7,
+                "invoiceid": 3,
+                "userid": 2,
+                "type": "Hosting",
+                "relid": 2,
+                "description": "VPS S (15/01/2026 - 14/04/2026)",
+                "amount": "30.00",
+                "taxed": 1,
+                "duedate": "2026-01-10",
+                "paymentmethod": "stripe",
+                "notes": ""
+            },
+            {
+                "id": 8,
+                "invoiceid": 3,
+                "userid": 2,
+                "type": "DomainTransfer",
+                "relid": 2,
+                "description": "Domain Transfer - bob-example.com - 1 Year/s",
+                "amount": "12.00",
+                "taxed": 1,
+                "duedate": "2026-01-10",
+                "paymentmethod": "stripe",
+                "notes": ""
+            },
+            {
+                "id": 9,
+                "invoiceid": 4,
+                "userid": 3,
+                "type": "Hosting",
+                "relid": 3,
+                "description": "Starter Hosting - carol.be (01/02/2026 - 31/01/2027)",
+                "amount": "50.00",
+                "taxed": 1,
+                "duedate": "2026-01-10",
+                "paymentmethod": "stripe",
+                "notes": ""
+            },
+            {
+                "id": 10,
+                "invoiceid": 4,
+                "userid": 3,
+                "type": "DomainRegister",
+                "relid": 3,
+                "description": "Domain Registration - carol.be - 1 Year/s",
+                "amount": "8.50",
+                "taxed": 1,
+                "duedate": "2026-01-10",
+                "paymentmethod": "stripe",
+                "notes": ""
+            },
+            {
+                "id": 11,
+                "invoiceid": 5,
+                "userid": 5,
+                "type": "Hosting",
+                "relid": 5,
+                "description": "Starter Hosting - eve-example.org",
+                "amount": "5.00",
+                "taxed": 1,
+                "duedate": "2026-01-10",
+                "paymentmethod": "stripe",
+                "notes": ""
+            },
+            {
+                "id": 12,
+                "invoiceid": 6,
+                "userid": 2,
+                "type": "Hosting",
+                "relid": 2,
+                "description": "VPS S (15/04/2026 - 14/07/2026)",
+                "amount": "30.00",
+                "taxed": 1,
+                "duedate": "2026-01-10",
+                "paymentmethod": "stripe",
+                "notes": ""
+            },
+            {
+                "id": 13,
+                "invoiceid": 7,
+                "userid": 1,
+                "type": "Hosting",
+                "relid": 1,
+                "description": "Starter Hosting - alice-site.nl (10/03/2026 - 09/04/2026)",
+                "amount": "8.00",
+                "taxed": 1,
+                "duedate": "2026-01-10",
+                "paymentmethod": "stripe",
+                "notes": ""
+            },
+            {
+                "id": 14,
+                "invoiceid": 8,
+                "userid": 6,
+                "type": "Hosting",
+                "relid": 6,
+                "description": "Legacy Plan - secret.example",
+                "amount": "9.99",
+                "taxed": 1,
+                "duedate": "2026-01-10",
+                "paymentmethod": "stripe",
+                "notes": ""
+            },
+            {
+                "id": 15,
+                "invoiceid": 8,
+                "userid": 6,
+                "type": "DomainRegister",
+                "relid": 6,
+                "description": "Domain Registration - secret-bv.nl - 1 Year/s",
+                "amount": "12.00",
+                "taxed": 1,
+                "duedate": "2026-01-10",
+                "paymentmethod": "stripe",
+                "notes": ""
+            },
+            {
+                "id": 16,
+                "invoiceid": 9,
+                "userid": 4,
+                "type": "Hosting",
+                "relid": 8,
+                "description": "Starter Hosting - dave.example",
+                "amount": "5.00",
+                "taxed": 1,
+                "duedate": "2026-01-10",
+                "paymentmethod": "stripe",
+                "notes": ""
+            },
+            {
+                "id": 17,
+                "invoiceid": 10,
+                "userid": 1,
+                "type": "Hosting",
+                "relid": 1,
+                "description": "Starter Hosting - alice-site.nl (10/03/2026 - 09/04/2026)",
+                "amount": "8.00",
+                "taxed": 1,
+                "duedate": "2026-01-10",
+                "paymentmethod": "stripe",
+                "notes": ""
+            },
+            {
+                "id": 18,
+                "invoiceid": 11,
+                "userid": 3,
+                "type": "Hosting",
+                "relid": 3,
+                "description": "Starter Hosting - carol.be (renewal)",
+                "amount": "50.00",
+                "taxed": 1,
+                "duedate": "2026-01-10",
+                "paymentmethod": "stripe",
+                "notes": ""
+            },
+            {
+                "id": 19,
+                "invoiceid": 12,
+                "userid": 1,
+                "type": "",
+                "relid": 0,
+                "description": "Consultancy (edited by hand)",
+                "amount": "10.00",
+                "taxed": 1,
+                "duedate": "2026-01-10",
+                "paymentmethod": "stripe",
+                "notes": ""
+            },
+            {
+                "id": 20,
+                "invoiceid": 13,
+                "userid": 1,
+                "type": "",
+                "relid": 0,
+                "description": "Migration service",
+                "amount": "10.00",
+                "taxed": 1,
+                "duedate": "2026-01-10",
+                "paymentmethod": "stripe",
+                "notes": ""
+            }
+        ],
+        "tblaccounts": [
+            {
+                "id": 1,
+                "userid": 1,
+                "currency": 0,
+                "gateway": "stripe",
+                "date": "2026-01-10 12:00:00",
+                "description": "Invoice Payment",
+                "amountin": "80.39",
+                "fees": "2.31",
+                "amountout": "0.00",
+                "rate": "1.00000",
+                "transid": "ch_1001",
+                "invoiceid": 1,
+                "refundid": 0
+            },
+            {
+                "id": 2,
+                "userid": 1,
+                "currency": 0,
+                "gateway": "paypal",
+                "date": "2026-02-11 08:00:00",
+                "description": "Invoice Payment",
+                "amountin": "4.68",
+                "fees": "0.44",
+                "amountout": "0.00",
+                "rate": "1.00000",
+                "transid": "PAY-2002",
+                "invoiceid": 2,
+                "refundid": 0
+            },
+            {
+                "id": 3,
+                "userid": 2,
+                "currency": 0,
+                "gateway": "paypal",
+                "date": "2026-01-15 09:30:00",
+                "description": "Invoice Payment",
+                "amountin": "42.00",
+                "fees": "1.52",
+                "amountout": "0.00",
+                "rate": "1.08000",
+                "transid": "PAY-3003",
+                "invoiceid": 3,
+                "refundid": 0
+            },
+            {
+                "id": 4,
+                "userid": 2,
+                "currency": 0,
+                "gateway": "paypal",
+                "date": "2026-02-01 10:00:00",
+                "description": "Refund of Transaction ID PAY-3003",
+                "amountin": "0.00",
+                "fees": "0.00",
+                "amountout": "10.00",
+                "rate": "1.08000",
+                "transid": "PAY-3003-R",
+                "invoiceid": 3,
+                "refundid": 3
+            },
+            {
+                "id": 5,
+                "userid": 3,
+                "currency": 0,
+                "gateway": "banktransfer",
+                "date": "2026-02-05 10:00:00",
+                "description": "Invoice Payment",
+                "amountin": "20.00",
+                "fees": "0.00",
+                "amountout": "0.00",
+                "rate": "1.00000",
+                "transid": "BT-5005",
+                "invoiceid": 4,
+                "refundid": 0
+            },
+            {
+                "id": 6,
+                "userid": 2,
+                "currency": 0,
+                "gateway": "paypal",
+                "date": "2026-04-15 10:00:00",
+                "description": "Invoice Payment",
+                "amountin": "30.00",
+                "fees": "1.17",
+                "amountout": "0.00",
+                "rate": "1.08000",
+                "transid": "PAY-6006",
+                "invoiceid": 6,
+                "refundid": 0
+            },
+            {
+                "id": 7,
+                "userid": 2,
+                "currency": 0,
+                "gateway": "paypal",
+                "date": "2026-04-20 10:00:00",
+                "description": "Refund of Transaction ID PAY-6006",
+                "amountin": "0.00",
+                "fees": "0.00",
+                "amountout": "30.00",
+                "rate": "1.08000",
+                "transid": "PAY-6006-R",
+                "invoiceid": 6,
+                "refundid": 6
+            },
+            {
+                "id": 8,
+                "userid": 4,
+                "currency": 0,
+                "gateway": "stripe",
+                "date": "2026-03-01 10:05:00",
+                "description": "Invoice Payment",
+                "amountin": "6.05",
+                "fees": "0.38",
+                "amountout": "0.00",
+                "rate": "1.00000",
+                "transid": "ch_9009",
+                "invoiceid": 9,
+                "refundid": 0
+            },
+            {
+                "id": 9,
+                "userid": 1,
+                "currency": 0,
+                "gateway": "stripe",
+                "date": "2026-03-12 09:00:00",
+                "description": "Invoice Payment",
+                "amountin": "15.00",
+                "fees": "0.73",
+                "amountout": "0.00",
+                "rate": "1.00000",
+                "transid": "ch_1212",
+                "invoiceid": 12,
+                "refundid": 0
+            },
+            {
+                "id": 10,
+                "userid": 1,
+                "currency": 0,
+                "gateway": "stripe",
+                "date": "2026-03-15 11:00:00",
+                "description": "Invoice Payment",
+                "amountin": "11.50",
+                "fees": "0.62",
+                "amountout": "0.00",
+                "rate": "1.00000",
+                "transid": "ch_1313",
+                "invoiceid": 13,
+                "refundid": 0
+            }
+        ],
+        "tblcredit": [
+            {
+                "id": 1,
+                "clientid": 1,
+                "admin_id": 1,
+                "date": "2026-01-20",
+                "description": "Goodwill credit",
+                "amount": "17.50",
+                "relid": 0
+            },
+            {
+                "id": 2,
+                "clientid": 1,
+                "admin_id": 0,
+                "date": "2026-02-11",
+                "description": "Credit Applied to Invoice #2",
+                "amount": "-5.00",
+                "relid": 2
+            },
+            {
+                "id": 3,
+                "clientid": 2,
+                "admin_id": 1,
+                "date": "2026-02-01",
+                "description": "Goodwill credit",
+                "amount": "5.00",
+                "relid": 0
+            },
+            {
+                "id": 4,
+                "clientid": 5,
+                "admin_id": 1,
+                "date": "2025-12-01",
+                "description": "Goodwill credit",
+                "amount": "2.00",
+                "relid": 0
+            }
+        ],
+        "tblpromotions": [
+            {
+                "id": 1,
+                "code": "SPRING10",
+                "type": "Percentage",
+                "recurring": 0,
+                "value": "10.00",
+                "cycles": "",
+                "appliesto": "",
+                "requires": "",
+                "requiresexisting": 0,
+                "startdate": "0000-00-00",
+                "expirationdate": "2026-12-31",
+                "maxuses": 100,
+                "uses": 3,
+                "lifetimepromo": 0,
+                "applyonce": 0,
+                "newsignups": 0,
+                "existingclient": 0,
+                "onceperclient": 1,
+                "recurfor": 0,
+                "upgrades": 0,
+                "upgradeconfig": "",
+                "notes": "SENTINEL-PROMO-NOTE"
+            },
+            {
+                "id": 2,
+                "code": "FIVEOFF",
+                "type": "Fixed Amount",
+                "recurring": 0,
+                "value": "5.00",
+                "cycles": "",
+                "appliesto": "1",
+                "requires": "",
+                "requiresexisting": 0,
+                "startdate": "0000-00-00",
+                "expirationdate": "0000-00-00",
+                "maxuses": 0,
+                "uses": 3,
+                "lifetimepromo": 0,
+                "applyonce": 0,
+                "newsignups": 0,
+                "existingclient": 0,
+                "onceperclient": 0,
+                "recurfor": 0,
+                "upgrades": 0,
+                "upgradeconfig": "",
+                "notes": "SENTINEL-PROMO-NOTE"
+            },
+            {
+                "id": 3,
+                "code": "HALFPCT",
+                "type": "Percentage",
+                "recurring": 0,
+                "value": "12.50",
+                "cycles": "",
+                "appliesto": "",
+                "requires": "",
+                "requiresexisting": 0,
+                "startdate": "0000-00-00",
+                "expirationdate": "0000-00-00",
+                "maxuses": 0,
+                "uses": 3,
+                "lifetimepromo": 0,
+                "applyonce": 0,
+                "newsignups": 0,
+                "existingclient": 0,
+                "onceperclient": 0,
+                "recurfor": 0,
+                "upgrades": 0,
+                "upgradeconfig": "",
+                "notes": "SENTINEL-PROMO-NOTE"
+            },
+            {
+                "id": 4,
+                "code": "OVERRIDE",
+                "type": "Price Override",
+                "recurring": 0,
+                "value": "3.00",
+                "cycles": "",
+                "appliesto": "",
+                "requires": "",
+                "requiresexisting": 0,
+                "startdate": "0000-00-00",
+                "expirationdate": "0000-00-00",
+                "maxuses": 0,
+                "uses": 3,
+                "lifetimepromo": 0,
+                "applyonce": 0,
+                "newsignups": 0,
+                "existingclient": 0,
+                "onceperclient": 0,
+                "recurfor": 0,
+                "upgrades": 0,
+                "upgradeconfig": "",
+                "notes": "SENTINEL-PROMO-NOTE"
+            },
+            {
+                "id": 5,
+                "code": "LOYAL",
+                "type": "Percentage",
+                "recurring": 1,
+                "value": "15.00",
+                "cycles": "",
+                "appliesto": "",
+                "requires": "",
+                "requiresexisting": 0,
+                "startdate": "0000-00-00",
+                "expirationdate": "0000-00-00",
+                "maxuses": 0,
+                "uses": 3,
+                "lifetimepromo": 0,
+                "applyonce": 0,
+                "newsignups": 0,
+                "existingclient": 0,
+                "onceperclient": 0,
+                "recurfor": 0,
+                "upgrades": 0,
+                "upgradeconfig": "",
+                "notes": "SENTINEL-PROMO-NOTE"
+            },
+            {
+                "id": 6,
+                "code": "NEWBIE",
+                "type": "Percentage",
+                "recurring": 0,
+                "value": "20.00",
+                "cycles": "",
+                "appliesto": "",
+                "requires": "",
+                "requiresexisting": 0,
+                "startdate": "0000-00-00",
+                "expirationdate": "0000-00-00",
+                "maxuses": 0,
+                "uses": 3,
+                "lifetimepromo": 0,
+                "applyonce": 0,
+                "newsignups": 1,
+                "existingclient": 0,
+                "onceperclient": 0,
+                "recurfor": 0,
+                "upgrades": 0,
+                "upgradeconfig": "",
+                "notes": "SENTINEL-PROMO-NOTE"
+            }
+        ],
+        "tblticketdepartments": [
+            {
+                "id": 1,
+                "name": "Support",
+                "description": "Technical support",
+                "email": "support@example.test",
+                "host": "mail.example.test",
+                "port": "995",
+                "login": "support",
+                "password": "SENTINEL-POP3-PASSWORD",
+                "order": 1,
+                "hidden": ""
+            },
+            {
+                "id": 2,
+                "name": "Sales",
+                "description": "Questions before you order",
+                "email": "sales@example.test",
+                "host": "",
+                "port": "",
+                "login": "",
+                "password": "",
+                "order": 2,
+                "hidden": ""
+            }
+        ],
+        "tbltickets": [
+            {
+                "id": 1,
+                "tid": "482913",
+                "did": 1,
+                "userid": 1,
+                "contactid": 0,
+                "requestor_id": 1,
+                "name": "",
+                "email": "",
+                "cc": "",
+                "c": "SENTINEL-TICKET-ACCESS-KEY",
+                "ipaddress": "203.0.113.10",
+                "date": "2026-03-01 10:00:00",
+                "title": "Website down",
+                "message": "My site alice-site.nl is not loading since this morning.",
+                "status": "Customer-Reply",
+                "urgency": "High",
+                "admin": "",
+                "attachment": "123456_screenshot.png",
+                "attachments_removed": 0,
+                "lastreply": "2026-03-01 10:00:00",
+                "flag": 0,
+                "clientunread": 0,
+                "adminunread": "",
+                "replyingadmin": 0,
+                "replyingtime": "0000-00-00 00:00:00",
+                "service": "S1",
+                "merged_ticket_id": 0,
+                "editor": "markdown",
+                "updated_at": "2026-03-01 10:00:00"
+            },
+            {
+                "id": 2,
+                "tid": "482914",
+                "did": 2,
+                "userid": 3,
+                "contactid": 0,
+                "requestor_id": 3,
+                "name": "",
+                "email": "",
+                "cc": "",
+                "c": "SENTINEL-TICKET-ACCESS-KEY",
+                "ipaddress": "203.0.113.10",
+                "date": "2026-02-02 09:00:00",
+                "title": "Transfer question",
+                "message": "Can I move carol.be to you?",
+                "status": "Closed",
+                "urgency": "Low",
+                "admin": "",
+                "attachment": "",
+                "attachments_removed": 0,
+                "lastreply": "2026-02-02 09:00:00",
+                "flag": 0,
+                "clientunread": 0,
+                "adminunread": "",
+                "replyingadmin": 0,
+                "replyingtime": "0000-00-00 00:00:00",
+                "service": "D3",
+                "merged_ticket_id": 0,
+                "editor": "markdown",
+                "updated_at": "2026-02-02 09:00:00"
+            },
+            {
+                "id": 3,
+                "tid": "482915",
+                "did": 2,
+                "userid": 0,
+                "contactid": 0,
+                "requestor_id": 0,
+                "name": "Visitor",
+                "email": "visitor@example.test",
+                "cc": "",
+                "c": "SENTINEL-TICKET-ACCESS-KEY",
+                "ipaddress": "203.0.113.10",
+                "date": "2026-02-10 12:00:00",
+                "title": "Pre-sales",
+                "message": "Do you offer Windows hosting?",
+                "status": "Answered",
+                "urgency": "Medium",
+                "admin": "",
+                "attachment": "",
+                "attachments_removed": 0,
+                "lastreply": "2026-02-10 12:00:00",
+                "flag": 0,
+                "clientunread": 0,
+                "adminunread": "",
+                "replyingadmin": 0,
+                "replyingtime": "0000-00-00 00:00:00",
+                "service": "",
+                "merged_ticket_id": 0,
+                "editor": "markdown",
+                "updated_at": "2026-02-10 12:00:00"
+            },
+            {
+                "id": 4,
+                "tid": "482916",
+                "did": 1,
+                "userid": 2,
+                "contactid": 0,
+                "requestor_id": 2,
+                "name": "",
+                "email": "",
+                "cc": "",
+                "c": "SENTINEL-TICKET-ACCESS-KEY",
+                "ipaddress": "203.0.113.10",
+                "date": "2026-04-21 15:00:00",
+                "title": "Refund question",
+                "message": "When will the refund arrive?",
+                "status": "On Hold",
+                "urgency": "Medium",
+                "admin": "",
+                "attachment": "",
+                "attachments_removed": 0,
+                "lastreply": "2026-04-21 15:00:00",
+                "flag": 0,
+                "clientunread": 0,
+                "adminunread": "",
+                "replyingadmin": 0,
+                "replyingtime": "0000-00-00 00:00:00",
+                "service": "",
+                "merged_ticket_id": 0,
+                "editor": "markdown",
+                "updated_at": "2026-04-21 15:00:00"
+            }
+        ],
+        "tblticketreplies": [
+            {
+                "id": 1,
+                "tid": 1,
+                "userid": 0,
+                "contactid": 0,
+                "requestor_id": 0,
+                "name": "",
+                "email": "",
+                "date": "2026-03-01 10:20:00",
+                "message": "We are looking into it.",
+                "admin": "Jane Admin",
+                "attachment": "",
+                "attachments_removed": 0,
+                "rating": 0,
+                "editor": "markdown"
+            },
+            {
+                "id": 2,
+                "tid": 1,
+                "userid": 1,
+                "contactid": 0,
+                "requestor_id": 1,
+                "name": "",
+                "email": "",
+                "date": "2026-03-01 11:00:00",
+                "message": "Thanks, it works again.",
+                "admin": "",
+                "attachment": "",
+                "attachments_removed": 0,
+                "rating": 0,
+                "editor": "markdown"
+            },
+            {
+                "id": 3,
+                "tid": 2,
+                "userid": 0,
+                "contactid": 0,
+                "requestor_id": 0,
+                "name": "",
+                "email": "",
+                "date": "2026-02-02 10:00:00",
+                "message": "Yes, start a transfer with the EPP code.",
+                "admin": "Jane Admin",
+                "attachment": "",
+                "attachments_removed": 0,
+                "rating": 5,
+                "editor": "markdown"
+            },
+            {
+                "id": 4,
+                "tid": 3,
+                "userid": 0,
+                "contactid": 0,
+                "requestor_id": 0,
+                "name": "",
+                "email": "",
+                "date": "2026-02-10 12:30:00",
+                "message": "Not at the moment.",
+                "admin": "Jane Admin",
+                "attachment": "",
+                "attachments_removed": 0,
+                "rating": 0,
+                "editor": "markdown"
+            }
+        ],
+        "tblpaymethods": [
+            {
+                "id": 1,
+                "userid": 6,
+                "description": "Business card",
+                "contact_id": 6,
+                "contact_type": "Client",
+                "payment_id": 1,
+                "payment_type": "RemoteCreditCard",
+                "gateway_name": "stripe",
+                "order_preference": 0,
+                "created_at": "2026-01-05 00:00:00",
+                "updated_at": "2026-01-05 00:00:00",
+                "deleted_at": null
+            }
+        ],
+        "tblcreditcards": [
+            {
+                "id": 1,
+                "pay_method_id": 1,
+                "card_type": "Visa",
+                "last_four": "4242",
+                "expiry_date": "SENTINEL-ENCRYPTED-EXPIRY-2",
+                "card_data": "SENTINEL-ENCRYPTED-CARD-DATA",
+                "created_at": "2026-01-05 00:00:00",
+                "updated_at": "2026-01-05 00:00:00"
+            }
+        ]
+    }
+}
