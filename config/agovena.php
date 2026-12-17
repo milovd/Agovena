@@ -130,6 +130,17 @@ return [
         // customers share one address (offices, schools, mobile carriers).
         'checkout_ip_limit_per_hour' => (int) env('AGOVENA_CHECKOUT_IP_LIMIT_PER_HOUR', 60),
         /*
+         * Limits per client address across all email addresses (after TRUSTED_PROXIES; an IPv6
+         * /64 counts as one address), next to the limits per email and address. They stop one
+         * address from trying many accounts or sending mail to many inboxes. 0 switches one off.
+         */
+        'auth_ip_limits' => [
+            // Failed sign-ins (storefront, Admin and the API password grant) per hour.
+            'login_failures_per_hour' => (int) env('AGOVENA_LOGIN_IP_LIMIT_PER_HOUR', 100),
+            'password_resets_per_hour' => (int) env('AGOVENA_PASSWORD_RESET_IP_LIMIT_PER_HOUR', 20),
+            'registrations_per_hour' => (int) env('AGOVENA_REGISTER_IP_LIMIT_PER_HOUR', 10),
+        ],
+        /*
          * Personal API tokens get an expiry: the default term unless the creator picks one, at
          * most max_days ahead. max_days 0 allows tokens without expiry. Upgrading to v0.1.0
          * gives existing tokens without expiry the default term from the upgrade date.

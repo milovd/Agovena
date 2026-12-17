@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Livewire\Customer\Auth;
 
+use App\Agovena\Security\ClientAddress;
 use App\Agovena\Theme\ThemeManager;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
@@ -31,14 +32,24 @@ final class ForgotPassword extends Component
             'email' => ['required', 'email'],
         ]);
 
-        // Per IP across addresses; the broker already limits one mail per address per minute.
-        $key = 'forgot-password:'.request()->ip();
-        if (RateLimiter::tooManyAttempts($key, 5)) {
-            throw ValidationException::withMessages([
-                'email' => __('customer.auth.throttle', ['seconds' => RateLimiter::availableIn($key)]),
-            ]);
+        // Per client address across email addresses: a short burst limit and an hourly one
+        // (AGOVENA_PASSWORD_RESET_IP_LIMIT_PER_HOUR). The broker already limits one mail per address per minute.
+        $address = ClientAddress::limiterKey(request()->ip());
+        $limits = ['forgot-password:'.$address => [5, 60]];
+        $hourly = (int) config('agovena.security.auth_ip_limits.password_resets_per_hour', 20);
+        if ($hourly > 0) {
+            $limits['forgot-password-hour:'.$address] = [$hourly, 3600];
         }
-        RateLimiter::hit($key, 60);
+        foreach ($limits as $key => [$max]) {
+            if (RateLimiter::tooManyAttempts($key, $max)) {
+                throw ValidationException::withMessages([
+                    'email' => __('customer.auth.throttle', ['seconds' => RateLimiter::availableIn($key)]),
+                ]);
+            }
+        }
+        foreach ($limits as $key => [, $decay]) {
+            RateLimiter::hit($key, $decay);
+        }
 
         Password::broker('users')->sendResetLink([
             'email' => $this->email,

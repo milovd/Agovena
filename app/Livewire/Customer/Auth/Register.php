@@ -7,6 +7,7 @@ namespace App\Livewire\Customer\Auth;
 use App\Agovena\Customer\CustomerRegistration;
 use App\Agovena\Customer\Properties\CustomerPropertyService;
 use App\Agovena\Customer\RegisterCustomer;
+use App\Agovena\Security\ClientAddress;
 use App\Agovena\Theme\ThemeManager;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
@@ -71,14 +72,18 @@ final class Register extends Component
             ...$properties->livewireRules($definitions),
         ]);
 
-        // Every registration sends a verification mail to an address of the visitor's choosing.
-        $key = 'register:'.request()->ip();
-        if (RateLimiter::tooManyAttempts($key, 10)) {
+        // Every registration sends a verification mail to an address of the visitor's choosing,
+        // so one client address gets AGOVENA_REGISTER_IP_LIMIT_PER_HOUR across all email addresses.
+        $key = 'register:'.ClientAddress::limiterKey(request()->ip());
+        $max = (int) config('agovena.security.auth_ip_limits.registrations_per_hour', 10);
+        if ($max > 0 && RateLimiter::tooManyAttempts($key, $max)) {
             throw ValidationException::withMessages([
                 'email' => __('customer.auth.throttle', ['seconds' => RateLimiter::availableIn($key)]),
             ]);
         }
-        RateLimiter::hit($key, 3600);
+        if ($max > 0) {
+            RateLimiter::hit($key, 3600);
+        }
 
         $user = $registerCustomer->handle([
             'name' => $data['name'],
