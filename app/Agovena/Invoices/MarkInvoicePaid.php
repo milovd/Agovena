@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Agovena\Invoices;
 
 use App\Enums\InvoiceStatus;
+use App\Events\InvoicePaid;
 use App\Models\Invoice;
 use App\Models\Order;
 use Illuminate\Support\Facades\DB;
@@ -31,6 +32,7 @@ final class MarkInvoicePaid
             $locked->status = InvoiceStatus::Paid;
             $locked->paid_at = $order->payment->paid_at ?? now();
             $locked->save();
+            InvoicePaid::dispatch($locked);
 
             return $locked->load('items');
         });

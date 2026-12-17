@@ -130,7 +130,9 @@ function adminActionAuthorizationAllowlist(): array
         'App\Livewire\Admin\Taxes\Index::cancel' => $cancel,
         'App\Livewire\Admin\Tickets\Index::updatedStatus' => $filter,
         'App\Livewire\Admin\Tickets\Show::removeAttachment' => $uiState,
+        'App\Livewire\Admin\Webhooks\Index::updatedDeliveryEndpoint' => $filter,
         'App\Livewire\Admin\Webhooks\Index::updatedDeliverySearch' => $filter,
+        'App\Livewire\Admin\Webhooks\Index::updatedDeliveryStatus' => $filter,
         'App\Livewire\Admin\Webhooks\Index::updatedEndpointSearch' => $filter,
     ];
 }

@@ -1,0 +1,25 @@
+{
+    "type": "order.paid",
+    "data": {
+        "order_id": 42,
+        "order_number": "ORD-2026-0042",
+        "status": "paid",
+        "payment_status": "paid",
+        "total": 4999,
+        "currency": "EUR",
+        "item_count": 3,
+        "customer_id": 7,
+        "customer_name": "Ada Lovelace",
+        "customer_email": "ada@example.com",
+        "card_number": "4111111111111111",
+        "password": "hunter2",
+        "api_token": "agv_secret",
+        "billing_line1": "Main Street 1",
+        "invoice_lines": [
+            {
+                "label": "Tee",
+                "amount": 2500
+            }
+        ]
+    }
+}

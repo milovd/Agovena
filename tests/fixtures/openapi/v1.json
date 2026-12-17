@@ -898,7 +898,11 @@
                         "type": "array",
                         "items": {
                             "type": "string"
-                        }
+                        },
+                        "description": "[\"*\"] means every event, including events added later."
+                    },
+                    "include_personal_data": {
+                        "type": "boolean"
                     },
                     "active": {
                         "type": "boolean"
@@ -915,6 +919,148 @@
                         "type": "string",
                         "format": "date-time",
                         "nullable": true
+                    },
+                    "rate_limited_until": {
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true,
+                        "description": "Set while the endpoint asked to slow down (HTTP 429)."
+                    },
+                    "last_delivery": {
+                        "nullable": true,
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/WebhookDelivery"
+                            }
+                        ],
+                        "description": "Only on the detail endpoint."
+                    }
+                }
+            },
+            "WebhookDelivery": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "delivery_id": {
+                        "type": "string",
+                        "format": "uuid",
+                        "description": "Sent as X-Agovena-Delivery."
+                    },
+                    "webhook_id": {
+                        "type": "integer"
+                    },
+                    "event": {
+                        "type": "string"
+                    },
+                    "event_version": {
+                        "type": "integer"
+                    },
+                    "status": {
+                        "type": "string",
+                        "enum": [
+                            "queued",
+                            "in_progress",
+                            "retrying",
+                            "delivered",
+                            "dead_letter",
+                            "skipped"
+                        ]
+                    },
+                    "attempt_count": {
+                        "type": "integer"
+                    },
+                    "response_status": {
+                        "type": "integer",
+                        "nullable": true
+                    },
+                    "failure_code": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "next_attempt_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true
+                    },
+                    "delivered_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true
+                    },
+                    "created_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true
+                    }
+                }
+            },
+            "WebhookEventDefinition": {
+                "type": "object",
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "example": "order.paid"
+                    },
+                    "version": {
+                        "type": "integer",
+                        "description": "Schema version, also sent as version in the payload."
+                    },
+                    "group": {
+                        "type": "string"
+                    },
+                    "label": {
+                        "type": "string"
+                    },
+                    "description": {
+                        "type": "string"
+                    },
+                    "source": {
+                        "type": "string",
+                        "description": "core, or the id of the Module that registered the event."
+                    },
+                    "subscribable": {
+                        "type": "boolean"
+                    },
+                    "fields": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "name": {
+                                    "type": "string"
+                                },
+                                "type": {
+                                    "type": "string",
+                                    "enum": [
+                                        "string",
+                                        "integer",
+                                        "boolean",
+                                        "money",
+                                        "currency",
+                                        "datetime",
+                                        "date",
+                                        "enum",
+                                        "email"
+                                    ]
+                                },
+                                "description": {
+                                    "type": "string"
+                                },
+                                "nullable": {
+                                    "type": "boolean"
+                                },
+                                "personal": {
+                                    "type": "boolean",
+                                    "description": "Only sent to webhooks with include_personal_data."
+                                },
+                                "currency_field": {
+                                    "type": "string",
+                                    "description": "For money fields: the field with the currency."
+                                }
+                            }
+                        }
                     }
                 }
             },
@@ -9355,19 +9501,23 @@
                                     "url": {
                                         "type": "string",
                                         "format": "uri",
-                                        "description": "Public HTTPS URL without credentials; private and loopback addresses are refused."
+                                        "description": "Public HTTPS URL without credentials; private and loopback addresses are refused. Discord needs a https://discord.com/api/webhooks/... URL."
                                     },
                                     "secret": {
                                         "type": "string",
                                         "maxLength": 500,
-                                        "description": "Used to sign deliveries. Write only."
+                                        "description": "Used to sign deliveries. Write only. Required for http; optional for discord (generated when left out)."
                                     },
                                     "events": {
                                         "type": "array",
                                         "items": {
                                             "type": "string"
                                         },
-                                        "description": "See GET /admin/webhooks/events."
+                                        "description": "Event names from GET /admin/webhooks/events, or [\"*\"] for every event including events added later."
+                                    },
+                                    "include_personal_data": {
+                                        "type": "boolean",
+                                        "description": "Send customer names, email addresses and ticket subjects. Defaults to false."
                                     },
                                     "active": {
                                         "type": "boolean"
@@ -9376,7 +9526,6 @@
                                 "required": [
                                     "name",
                                     "url",
-                                    "secret",
                                     "events"
                                 ]
                             }
@@ -9447,7 +9596,7 @@
                 "tags": [
                     "Admin: Webhooks"
                 ],
-                "summary": "Available webhook event names",
+                "summary": "Webhook events: names, documented schemas (Core and enabled Modules) and groups",
                 "security": [
                     {
                         "bearerAuth": []
@@ -9488,7 +9637,7 @@
                         }
                     },
                     {
-                        "description": "Event names",
+                        "description": "Event names in data, their schemas in definitions",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -9498,6 +9647,33 @@
                                             "type": "array",
                                             "items": {
                                                 "type": "string"
+                                            },
+                                            "description": "Names a webhook can subscribe to."
+                                        },
+                                        "definitions": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/WebhookEventDefinition"
+                                            }
+                                        },
+                                        "groups": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "key": {
+                                                        "type": "string"
+                                                    },
+                                                    "label": {
+                                                        "type": "string"
+                                                    },
+                                                    "events": {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "type": "string"
+                                                        }
+                                                    }
+                                                }
                                             }
                                         }
                                     }
@@ -9635,19 +9811,23 @@
                                     "url": {
                                         "type": "string",
                                         "format": "uri",
-                                        "description": "Public HTTPS URL without credentials; private and loopback addresses are refused."
+                                        "description": "Public HTTPS URL without credentials; private and loopback addresses are refused. Discord needs a https://discord.com/api/webhooks/... URL."
                                     },
                                     "secret": {
                                         "type": "string",
                                         "maxLength": 500,
-                                        "description": "Used to sign deliveries. Write only."
+                                        "description": "Used to sign deliveries. Write only. Required for http; optional for discord (generated when left out)."
                                     },
                                     "events": {
                                         "type": "array",
                                         "items": {
                                             "type": "string"
                                         },
-                                        "description": "See GET /admin/webhooks/events."
+                                        "description": "Event names from GET /admin/webhooks/events, or [\"*\"] for every event including events added later."
+                                    },
+                                    "include_personal_data": {
+                                        "type": "boolean",
+                                        "description": "Send customer names, email addresses and ticket subjects. Defaults to false."
                                     },
                                     "active": {
                                         "type": "boolean"
@@ -9788,6 +9968,236 @@
                                     "properties": {
                                         "ok": {
                                             "type": "boolean"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "description": "Not found",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                ]
+            }
+        },
+        "/admin/webhooks/{webhook}/deliveries": {
+            "get": {
+                "tags": [
+                    "Admin: Webhooks"
+                ],
+                "summary": "Recent deliveries of an endpoint with their status (no payloads)",
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ],
+                "x-required-ability": "webhooks.view",
+                "x-required-permission": "webhooks.view",
+                "x-audience": "staff",
+                "parameters": [
+                    {
+                        "name": "webhook",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "q",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "maxLength": 200
+                        },
+                        "description": "Searches delivery id and event name."
+                    },
+                    {
+                        "name": "status",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "queued",
+                                "in_progress",
+                                "retrying",
+                                "delivered",
+                                "dead_letter",
+                                "skipped"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "event",
+                        "in": "query",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "sort",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "id",
+                                "created_at",
+                                "status",
+                                "event_type",
+                                "-id",
+                                "-created_at",
+                                "-status",
+                                "-event_type"
+                            ]
+                        },
+                        "description": "Prefix with \"-\" for descending. Default: -id."
+                    },
+                    {
+                        "$ref": "#/components/parameters/page"
+                    },
+                    {
+                        "$ref": "#/components/parameters/perPage"
+                    }
+                ],
+                "responses": [
+                    {
+                        "description": "Unauthenticated or expired token",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "description": "Token lacks the ability (insufficient_scope), the staff user lacks the permission (insufficient_permission) or IP not allowed",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "description": "Rate limited (240 requests per minute per staff user)",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "description": "Paginated deliveries",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/WebhookDelivery"
+                                            }
+                                        },
+                                        "links": {
+                                            "type": "object"
+                                        },
+                                        "meta": {
+                                            "$ref": "#/components/schemas/PaginationMeta"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "description": "Not found",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                ]
+            }
+        },
+        "/admin/webhooks/{webhook}/test": {
+            "post": {
+                "tags": [
+                    "Admin: Webhooks"
+                ],
+                "summary": "Send a test message (webhook.test), also to a disabled endpoint",
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ],
+                "x-required-ability": "webhooks.manage",
+                "x-required-permission": "webhooks.manage",
+                "x-audience": "staff",
+                "parameters": [
+                    {
+                        "name": "webhook",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": [
+                    {
+                        "description": "Unauthenticated or expired token",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "description": "Token lacks the ability (insufficient_scope), the staff user lacks the permission (insufficient_permission) or IP not allowed",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "description": "Rate limited (240 requests per minute per staff user)",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "description": "The test delivery; on the sync queue it is already delivered or failed",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/WebhookDelivery"
                                         }
                                     }
                                 }

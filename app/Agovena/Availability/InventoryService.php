@@ -129,8 +129,10 @@ final class InventoryService
                 ]);
             }
 
+            $previousQuantity = $stock->quantity;
             $stock->quantity -= $quantity;
             $stock->save();
+            ProductStockChanged::dispatch($product, $previousQuantity, $stock->quantity);
 
             return InventoryReservation::query()->create([
                 'order_id' => $orderId,
@@ -221,8 +223,12 @@ final class InventoryService
                 ]);
             }
 
+            $previousQuantity = $stock->quantity;
             $stock->quantity = max(0, $stock->quantity - $quantity);
             $stock->save();
+            if ($previousQuantity !== $stock->quantity) {
+                ProductStockChanged::dispatch($product, $previousQuantity, $stock->quantity);
+            }
         });
     }
 

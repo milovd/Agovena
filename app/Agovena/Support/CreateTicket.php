@@ -6,6 +6,7 @@ namespace App\Agovena\Support;
 
 use App\Enums\TicketPriority;
 use App\Enums\TicketStatus;
+use App\Events\TicketOpened;
 use App\Models\Customer;
 use App\Models\Ticket;
 use App\Models\TicketMessage;
@@ -61,6 +62,7 @@ final class CreateTicket
             $ticket->messages()->save($message);
 
             $this->storeAttachments->handle($ticket, $message, $attachments);
+            TicketOpened::dispatch($ticket);
 
             return $ticket->load(['messages.attachments']);
         });

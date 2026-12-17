@@ -155,8 +155,11 @@
   color: var(--ag-color-text-muted);
   font-size: var(--ag-font-size-sm);
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
-.ag-role-group__head .ag-btn { margin-left: auto; }
+/* A long group title wraps on narrow screens; the count and the button keep one line. */
+.ag-role-group__title { min-width: 0; }
+.ag-role-group__head .ag-btn { margin-left: auto; flex-shrink: 0; white-space: nowrap; }
 .ag-role-permissions__item:has(.ag-checkbox__input:checked) {
   border-color: var(--ag-color-primary);
 }

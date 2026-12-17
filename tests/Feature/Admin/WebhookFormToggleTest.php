@@ -92,14 +92,17 @@ test('empty webhook lists use the page level empty box with a title and text', f
         ->toContain(__('admin.webhooks.no_deliveries_text'));
 })->with(['en', 'nl']);
 
-test('webhook event choices use the field checkbox grid', function (): void {
+test('webhook event choices are grouped like the role permissions', function (): void {
     $manager = $this->createStaff();
 
     $html = Livewire::actingAs($manager)->test(WebhooksIndex::class)->call('toggleForm')->html();
-    $css = file_get_contents(resource_path('css/admin/elements/_forms.css'));
 
-    expect($html)->toContain('ag-check-grid')
-        ->and($css)->toMatch('/\.ag-check-grid\s*\{[^}]*grid-template-columns:\s*repeat\(auto-fill,\s*minmax\(12rem,\s*1fr\)\)/s');
+    expect($html)->toContain('class="ag-fieldset ag-role-group"')
+        ->toContain('data-webhook-group="orders"')
+        ->toContain('data-webhook-group="support"')
+        ->toContain('x-data="agPermissionGroup"')
+        ->toContain('class="ag-role-permissions"')
+        ->toContain(__('admin.webhooks.catalog.order_paid'));
 });
 
 test('an unsafe endpoint keeps the form open with its error', function (): void {

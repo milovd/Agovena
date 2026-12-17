@@ -7,6 +7,7 @@ namespace App\Agovena\Auth\OAuth;
 use App\Agovena\Auth\ConfirmsRecentPassword;
 use App\Agovena\Auth\LoginAudit;
 use App\Agovena\Auth\TotpTwoFactor;
+use App\Events\CustomerRegistered;
 use App\Models\OAuthIdentity;
 use App\Models\User;
 use Illuminate\Support\Facades\Auth;
@@ -80,6 +81,7 @@ final class OAuthIdentityService
                     'password' => Str::random(64),
                     'email_verified_at' => now(),
                 ]);
+                CustomerRegistered::dispatch($user->ensureCustomer(), 'oauth');
             }
         }
 

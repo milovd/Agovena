@@ -6,6 +6,7 @@ namespace App\Agovena\Packages;
 
 use App\Enums\PackageKind;
 use App\Enums\PackageSourceType;
+use App\Events\PackageUpdateFound;
 use App\Models\AgovenaPackage;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Cache;
@@ -44,6 +45,7 @@ final class PackageUpdateChecker
                 updates: $this->pendingUpdates($current),
             );
             Cache::forever(self::CACHE_PREFIX.$current->value, $result->summary());
+            $this->announceUpdates($current, $result->updates);
 
             $checked = [...$checked, ...$result->checked];
             $failed = [...$failed, ...$result->failed];
@@ -51,6 +53,29 @@ final class PackageUpdateChecker
         }
 
         return new PackageUpdateCheckResult(CarbonImmutable::now(), $checked, $failed, $updates);
+    }
+
+    /**
+     * Tell listeners (webhooks) about every update found. Listeners dedupe per version, so a
+     * daily check does not repeat an update that was announced before.
+     *
+     * @param  array<string, string>  $updates
+     */
+    private function announceUpdates(PackageKind $kind, array $updates): void
+    {
+        if ($updates === []) {
+            return;
+        }
+
+        $installed = AgovenaPackage::query()
+            ->where('kind', $kind)
+            ->whereIn('agovena_id', array_keys($updates))
+            ->pluck('installed_version', 'agovena_id');
+
+        foreach ($updates as $id => $version) {
+            $current = $installed[$id] ?? null;
+            PackageUpdateFound::dispatch((string) $id, $kind->value, is_string($current) ? $current : null, $version);
+        }
     }
 
     /**

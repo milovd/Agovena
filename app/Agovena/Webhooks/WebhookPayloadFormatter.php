@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 namespace App\Agovena\Webhooks;
 
+/**
+ * The request body for a destination: the signed JSON envelope for generic HTTPS webhooks, a
+ * formatted message for Discord.
+ */
 final class WebhookPayloadFormatter
 {
     /**
@@ -16,15 +20,6 @@ final class WebhookPayloadFormatter
             return $payload;
         }
 
-        $type = (string) ($payload['type'] ?? 'event');
-        $data = $payload['data'] ?? [];
-        $description = json_encode($data, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
-
-        return [
-            'embeds' => [[
-                'title' => 'Agovena event: '.$type,
-                'description' => mb_substr($description, 0, 4000),
-            ]],
-        ];
+        return app(DiscordMessage::class)->build($payload);
     }
 }

@@ -195,11 +195,13 @@ Route::prefix('v1')->name('v1.')->group(function (): void {
             Route::get('/webhooks', [AdminWebhooksController::class, 'index'])->name('webhooks.index');
             Route::get('/webhooks/events', [AdminWebhooksController::class, 'events'])->name('webhooks.events');
             Route::get('/webhooks/{webhook}', [AdminWebhooksController::class, 'show'])->name('webhooks.show');
+            Route::get('/webhooks/{webhook}/deliveries', [AdminWebhooksController::class, 'deliveries'])->name('webhooks.deliveries');
         });
         Route::middleware('api.permission:webhooks.manage')->group(function (): void {
             Route::post('/webhooks', [AdminWebhooksController::class, 'store'])->name('webhooks.store');
             Route::patch('/webhooks/{webhook}', [AdminWebhooksController::class, 'update'])->name('webhooks.update');
             Route::delete('/webhooks/{webhook}', [AdminWebhooksController::class, 'destroy'])->name('webhooks.destroy');
+            Route::post('/webhooks/{webhook}/test', [AdminWebhooksController::class, 'test'])->name('webhooks.test');
         });
 
         Route::middleware('api.permission:settings.view')->group(function (): void {

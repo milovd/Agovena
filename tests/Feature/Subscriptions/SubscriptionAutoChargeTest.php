@@ -18,16 +18,20 @@ use App\Agovena\Recurring\Models\Subscription;
 use App\Agovena\Recurring\Models\SubscriptionRenewal;
 use App\Agovena\Recurring\SubscriptionService;
 use App\Agovena\Settings\SettingsRepository;
+use App\Agovena\Webhooks\DeliverWebhook;
 use App\Enums\OrderStatus;
 use App\Enums\PaymentAttemptStatus;
 use App\Enums\PaymentStatus;
 use App\Models\Customer;
 use App\Models\PaymentAttempt;
 use App\Models\Product;
+use App\Models\WebhookDelivery;
+use App\Models\WebhookEndpoint;
 use App\Notifications\CataloguedMailNotification;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Queue;
 use Tests\Support\FakeMollieApi;
 
 function enableAutoChargeModules(?FakeMollieApi $api = null): FakeMollieApi
@@ -290,6 +294,48 @@ test('exhausted renewal retries stay payable and may schedule cancel at period e
     app(SubscriptionService::class)->processDue($due->addHour());
     expect($renewal->fresh()->charge_attempts)->toBe(1)
         ->and($api->createCalls)->toBe($createsAfterExhaustion);
+});
+
+test('subscription webhooks follow the first payment, a failed renewal charge and the paid retry', function () {
+    Notification::fake();
+    Queue::fake([DeliverWebhook::class]);
+    WebhookEndpoint::query()->create([
+        'name' => 'Subscriptions', 'url' => 'https://example.com/hook', 'secret' => 's',
+        'events' => ['subscription.created', 'subscription.renewal_failed', 'subscription.renewed'], 'active' => true,
+    ]);
+    $api = enableAutoChargeModules();
+    $subscription = paidMollieSubscription($api);
+    $api->failCreate = true;
+
+    $due = CarbonImmutable::parse($subscription->next_billing_at);
+    $this->travelTo($due);
+    app(SubscriptionService::class)->processDue($due);
+    $renewal = SubscriptionRenewal::query()->firstOrFail();
+
+    $this->travelTo(CarbonImmutable::parse($renewal->fresh()->next_retry_at));
+    $api->failCreate = false;
+    $api->nextStatus = 'paid';
+    app(SubscriptionService::class)->processDue();
+
+    $deliveries = WebhookDelivery::query()->orderBy('id')->get();
+    expect($deliveries->pluck('event_type')->all())->toBe(['subscription.created', 'subscription.renewal_failed', 'subscription.renewed'])
+        ->and($deliveries[0]->payload['data'])->toMatchArray([
+            'subscription_id' => $subscription->id,
+            'subscription_number' => $subscription->number,
+            'status' => 'active',
+            'price' => 1999,
+            'interval' => 'month',
+        ])
+        ->and($deliveries[0]->payload['data'])->not->toHaveKey('customer_email')
+        ->and($deliveries[1]->payload['data'])->toMatchArray([
+            'attempt' => 1,
+            'will_retry' => true,
+            'order_id' => $renewal->order_id,
+        ])
+        ->and($deliveries[2]->payload['data'])->toMatchArray([
+            'status' => 'active',
+            'order_id' => $renewal->order_id,
+        ]);
 });
 
 test('Core recurring files do not import mollie types', function () {

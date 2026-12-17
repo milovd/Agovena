@@ -6,6 +6,7 @@ namespace App\Agovena\Maintenance;
 
 use App\Agovena\Audit\AuditLogger;
 use App\Agovena\Settings\SettingsRepository;
+use App\Events\MaintenanceModeChanged;
 use App\Models\Setting;
 use App\Models\User;
 use Carbon\CarbonImmutable;
@@ -99,6 +100,9 @@ final class MaintenanceMode
             severity: $before->enabled ? 'info' : 'warning',
             category: 'admin',
         );
+        if (! $before->enabled) {
+            MaintenanceModeChanged::dispatch(true, $after->endsAt);
+        }
 
         return $after;
     }
@@ -116,6 +120,7 @@ final class MaintenanceMode
                 after: $this->auditSnapshot($after),
                 category: 'admin',
             );
+            MaintenanceModeChanged::dispatch(false);
         }
 
         return $after;

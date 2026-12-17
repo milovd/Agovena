@@ -16,7 +16,7 @@ it('keeps system table facts and actions labelled on narrow screens', function (
     $entry = file_get_contents(resource_path('css/admin.css'));
 
     expect($webhooks)->toContain('class="ag-table ag-table--mobile-cards ag-table--webhooks c-system-table"')
-        ->toContain('data-label="{{ __(\'admin.webhooks.url\') }}"')
+        ->toContain('data-label="{{ __(\'admin.webhooks.last_delivery\') }}"')
         ->toContain('data-label="{{ __(\'admin.webhooks.attempts\') }}"')
         ->toContain('data-label="{{ __(\'common.actions\') }}"')
         ->and($jobs)->toContain('class="ag-table ag-table--mobile-cards c-system-table"')
@@ -40,7 +40,8 @@ it('renders populated system cards with Dutch labels for view-only staff', funct
     $this->actingAs($viewer)->get('/admin/webhooks')
         ->assertOk()
         ->assertSee('QA endpoint')
-        ->assertSee('data-label="'.__('admin.webhooks.url', [], 'nl').'"', false)
+        ->assertSee('data-label="'.__('admin.webhooks.last_delivery', [], 'nl').'"', false)
+        ->assertSee('example.test')
         ->assertSee('data-label="'.__('admin.webhooks.status', [], 'nl').'"', false)
         ->assertDontSee('wire:submit="save"', false);
 

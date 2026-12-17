@@ -9,6 +9,7 @@ use App\Enums\OrderStatus;
 use App\Enums\PaymentAttemptStatus;
 use App\Enums\PaymentStatus;
 use App\Events\OrderPaid;
+use App\Events\PaymentFailed;
 use App\Events\PaymentRecorded;
 use App\Models\Order;
 use App\Models\Payment;
@@ -115,6 +116,7 @@ final class ApplyNormalizedPaymentStatus
             }
 
             if ($this->isFailure($status)) {
+                $attemptWasFailed = $lockedAttempt->status === PaymentAttemptStatus::Failed;
                 if (! $this->isPaidLike($payment)) {
                     $payment->status = $status;
                     $payment->save();
@@ -127,6 +129,10 @@ final class ApplyNormalizedPaymentStatus
                 };
                 $lockedAttempt->completed_at = now();
                 $lockedAttempt->save();
+
+                if ($status === PaymentStatus::Failed && ! $attemptWasFailed) {
+                    event(new PaymentFailed($payment->fresh() ?? $payment, $lockedAttempt));
+                }
 
                 return new PaymentStatusApplyResult($lockedAttempt->fresh() ?? $lockedAttempt, applied: true);
             }

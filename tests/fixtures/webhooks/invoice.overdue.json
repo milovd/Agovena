@@ -1,0 +1,16 @@
+{
+    "type": "invoice.overdue",
+    "data": {
+        "invoice_id": 12,
+        "invoice_number": "INV-2026-0012",
+        "order_id": 42,
+        "status": "issued",
+        "total": 12100,
+        "currency": "USD",
+        "due_date": "2026-12-01",
+        "days_overdue": 16,
+        "customer_id": 7,
+        "customer_name": "Ada Lovelace",
+        "customer_email": "ada@example.com"
+    }
+}

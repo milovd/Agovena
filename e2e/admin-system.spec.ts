@@ -1,5 +1,5 @@
 import { expect } from '@playwright/test';
-import { answerConfirm, confirmPasswordIfAsked, guardedAdminTest, identity, livewireUpdate } from './admin';
+import { answerConfirm, confirmPasswordIfAsked, guardedAdminTest, identity, livewireUpdate, setSwitch } from './admin';
 
 const test = guardedAdminTest('owner-system');
 
@@ -14,15 +14,27 @@ test('an outbound webhook is added, switched off and on, and deleted without its
     const form = page.getByRole('form', { name: 'Add webhook' });
     await form.getByLabel('Name', { exact: true }).fill(name);
 
+    // A Discord webhook needs a Discord webhook URL and explains where to find it.
+    await form.getByLabel('Destination').selectOption('discord');
+    await expect(form.getByText('In Discord: Server settings, Integrations, Webhooks')).toBeVisible();
+    await form.getByLabel('HTTPS endpoint').fill('https://[2606:4700:4700::1111]/api/webhooks/1/abc');
+    await form.getByRole('button', { name: 'Save' }).click();
+    await expect(form.getByText('Use a Discord webhook URL')).toBeVisible();
+    await expect(page.getByRole('row', { name: new RegExp(name) })).toHaveCount(0);
+    await form.getByLabel('Destination').selectOption('http');
+
     // Plain HTTP and private addresses are refused before anything is saved. The endpoint is a public
     // address literal (no DNS lookup, no request is ever sent) and only listens for refunds, which no other spec records.
     await form.getByLabel('HTTPS endpoint').fill('http://127.0.0.1/hook');
     await form.getByLabel('Signing secret').fill(secret);
-    // Every event is selected by default. Only refunds stay on, which no other spec records.
-    for (const event of ['order.created', 'order.paid', 'order.cancelled', 'payment.recorded', 'credit_note.issued']) {
-        await form.getByRole('checkbox', { name: event }).uncheck();
-    }
-    await expect(form.getByRole('checkbox', { name: 'refund.recorded' })).toBeChecked();
+    // A new webhook starts with the order events only. Clear that group and keep refunds alone.
+    const orders = form.getByRole('group', { name: 'Orders', exact: true });
+    await expect(orders.getByRole('checkbox', { name: 'New order', exact: true })).toBeChecked();
+    await expect(form.getByRole('checkbox', { name: 'Payment failed', exact: true })).not.toBeChecked();
+    await orders.getByRole('button', { name: 'Clear Orders events' }).click();
+    await expect(orders.getByRole('checkbox', { name: 'Order paid', exact: true })).not.toBeChecked();
+    await setSwitch(form.getByRole('checkbox', { name: 'Refund completed', exact: true }), true);
+    await expect(form.getByRole('switch', { name: 'Include customer details' })).not.toBeChecked();
     await form.getByRole('button', { name: 'Save' }).click();
     await expect(form.getByRole('alert').first()).toBeVisible();
     await expect(page.getByRole('row', { name: new RegExp(name) })).toHaveCount(0);
@@ -33,8 +45,9 @@ test('an outbound webhook is added, switched off and on, and deleted without its
     const endpoints = page.getByRole('region', { name: 'Endpoints' });
     const row = endpoints.getByRole('row', { name: new RegExp(name) });
     await expect(row).toBeVisible();
-    await expect(row.getByText('https://[2606:4700:4700::1111]')).toBeVisible();
-    await expect(row.getByText('refund.recorded')).toBeVisible();
+    await expect(row.getByText('[2606:4700:4700::1111]', { exact: true })).toBeVisible();
+    await expect(row.getByText('1 event', { exact: true })).toBeVisible();
+    await expect(row.getByText('No deliveries yet')).toBeVisible();
     await expect(row.getByText('Active', { exact: true })).toBeVisible();
 
     // The list never shows the path of the URL or the secret.

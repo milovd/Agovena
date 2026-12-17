@@ -6,6 +6,7 @@ namespace App\Agovena\Support;
 
 use App\Agovena\Audit\AuditLogger;
 use App\Enums\TicketStatus;
+use App\Events\TicketCustomerReplied;
 use App\Models\Customer;
 use App\Models\Ticket;
 use App\Models\TicketMessage;
@@ -75,6 +76,9 @@ final class ReplyToTicket
                     : TicketStatus::Open;
             }
             $ticket->update($updates);
+            if ($authorType === 'customer' && ! $isInternal) {
+                TicketCustomerReplied::dispatch($ticket);
+            }
 
             return $message->load('attachments');
         });

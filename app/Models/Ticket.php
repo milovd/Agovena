@@ -6,6 +6,7 @@ namespace App\Models;
 
 use App\Enums\TicketPriority;
 use App\Enums\TicketStatus;
+use App\Events\TicketClosed;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -27,6 +28,16 @@ use Illuminate\Support\Carbon;
 ])]
 class Ticket extends Model
 {
+    protected static function booted(): void
+    {
+        // Every path that closes a ticket (Admin, the API) saves the model, so the event lives here.
+        static::updated(static function (Ticket $ticket): void {
+            if ($ticket->wasChanged('status') && $ticket->status === TicketStatus::Closed) {
+                TicketClosed::dispatch($ticket);
+            }
+        });
+    }
+
     protected function casts(): array
     {
         return [

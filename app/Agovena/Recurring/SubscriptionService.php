@@ -15,6 +15,7 @@ use App\Agovena\PlanChanges\ApplyPlanChange;
 use App\Agovena\Recurring\Contracts\ProcessesSubscriptionRenewals;
 use App\Agovena\Recurring\Enums\SubscriptionInterval;
 use App\Agovena\Recurring\Enums\SubscriptionStatus;
+use App\Agovena\Recurring\Events\SubscriptionCreated;
 use App\Agovena\Recurring\Models\Subscription;
 use App\Agovena\Recurring\Models\SubscriptionRenewal;
 use App\Agovena\Recurring\Subscriptions\DueRenewalProcessor;
@@ -166,6 +167,7 @@ final class SubscriptionService implements ProcessesSubscriptionRenewals
 
                 $subscription = Subscription::query()->create($attributes);
                 app(SubscriptionResources::class)->linkOrderItem((int) $subscription->id, $lockedItem->id);
+                SubscriptionCreated::dispatch($subscription);
             });
         }
     }

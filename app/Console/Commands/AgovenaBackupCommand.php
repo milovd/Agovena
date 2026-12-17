@@ -6,6 +6,7 @@ namespace App\Console\Commands;
 
 use App\Agovena\Backups\BackupManager;
 use App\Agovena\Operations\CronStatisticsRecorder;
+use App\Events\BackupFailed;
 use App\Notifications\BackupFailedNotification;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Log;
@@ -26,6 +27,7 @@ final class AgovenaBackupCommand extends Command
                 'error_code' => $result->errorCode ?? 'unknown',
             ]);
             $this->sendFailureAlert($result->errorCode ?? 'unknown');
+            BackupFailed::dispatch($result->errorCode ?? 'unknown');
             $this->error('Database backup failed. Check the operational logs for the error code.');
 
             return self::FAILURE;

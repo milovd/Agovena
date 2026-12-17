@@ -10,6 +10,8 @@ use App\Agovena\Settings\SettingsRepository;
 use App\Enums\InvoiceItemKind;
 use App\Enums\InvoiceStatus;
 use App\Enums\PaymentStatus;
+use App\Events\InvoiceIssued;
+use App\Events\InvoicePaid;
 use App\Models\Invoice;
 use App\Models\InvoiceItem;
 use App\Models\Order;
@@ -193,6 +195,11 @@ final class IssueInvoiceFromOrder
             'order_id' => $locked->id,
             'total_amount' => $invoice->total_amount,
         ]);
+
+        InvoiceIssued::dispatch($invoice);
+        if ($invoice->status === InvoiceStatus::Paid) {
+            InvoicePaid::dispatch($invoice);
+        }
 
         return $invoice;
     }

@@ -259,13 +259,21 @@ final class AdminResourcePaths implements PathGroup
                     'responses' => ['200' => $this->spec->paginated('Paginated endpoints', 'WebhookEndpoint')],
                 ]),
                 'post' => $this->spec->adminOp('Admin: Webhooks', 'Create an outbound webhook endpoint', 'webhooks.manage', [
-                    'requestBody' => $this->spec->jsonBody($this->webhookInputProperties(), ['name', 'url', 'secret', 'events']),
+                    'requestBody' => $this->spec->jsonBody($this->webhookInputProperties(), ['name', 'url', 'events']),
                     'responses' => ['201' => $this->spec->resource('Endpoint', 'WebhookEndpoint'), '422' => $this->spec->errorResponse('Validation error or disallowed URL')],
                 ]),
             ],
             '/admin/webhooks/events' => [
-                'get' => $this->spec->adminOp('Admin: Webhooks', 'Available webhook event names', 'webhooks.view', [
-                    'responses' => ['200' => ['description' => 'Event names', 'content' => ['application/json' => ['schema' => ['type' => 'object', 'properties' => ['data' => ['type' => 'array', 'items' => ['type' => 'string']]]]]]]],
+                'get' => $this->spec->adminOp('Admin: Webhooks', 'Webhook events: names, documented schemas (Core and enabled Modules) and groups', 'webhooks.view', [
+                    'responses' => ['200' => ['description' => 'Event names in data, their schemas in definitions', 'content' => ['application/json' => ['schema' => ['type' => 'object', 'properties' => [
+                        'data' => ['type' => 'array', 'items' => ['type' => 'string'], 'description' => 'Names a webhook can subscribe to.'],
+                        'definitions' => ['type' => 'array', 'items' => ['$ref' => '#/components/schemas/WebhookEventDefinition']],
+                        'groups' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => [
+                            'key' => ['type' => 'string'],
+                            'label' => ['type' => 'string'],
+                            'events' => ['type' => 'array', 'items' => ['type' => 'string']],
+                        ]]],
+                    ]]]]]],
                 ]),
             ],
             '/admin/webhooks/{webhook}' => [
@@ -281,6 +289,21 @@ final class AdminResourcePaths implements PathGroup
                 'delete' => $this->spec->adminOp('Admin: Webhooks', 'Delete an endpoint', 'webhooks.manage', [
                     'parameters' => [$this->spec->pathParam('webhook')],
                     'responses' => ['200' => $this->spec->ok(), '404' => $this->spec->errorResponse('Not found')],
+                ]),
+            ],
+            '/admin/webhooks/{webhook}/deliveries' => [
+                'get' => $this->spec->adminOp('Admin: Webhooks', 'Recent deliveries of an endpoint with their status (no payloads)', 'webhooks.view', [
+                    'parameters' => [$this->spec->pathParam('webhook'), ...$this->spec->listParameters([
+                        'status' => ['type' => 'string', 'enum' => ['queued', 'in_progress', 'retrying', 'delivered', 'dead_letter', 'skipped']],
+                        'event' => ['type' => 'string'],
+                    ], ['id', 'created_at', 'status', 'event_type'], 'Searches delivery id and event name.')],
+                    'responses' => ['200' => $this->spec->paginated('Paginated deliveries', 'WebhookDelivery'), '404' => $this->spec->errorResponse('Not found')],
+                ]),
+            ],
+            '/admin/webhooks/{webhook}/test' => [
+                'post' => $this->spec->adminOp('Admin: Webhooks', 'Send a test message (webhook.test), also to a disabled endpoint', 'webhooks.manage', [
+                    'parameters' => [$this->spec->pathParam('webhook')],
+                    'responses' => ['202' => $this->spec->resource('The test delivery; on the sync queue it is already delivered or failed', 'WebhookDelivery'), '404' => $this->spec->errorResponse('Not found')],
                 ]),
             ],
             '/admin/settings/store' => [
@@ -314,9 +337,10 @@ final class AdminResourcePaths implements PathGroup
         return [
             'name' => ['type' => 'string', 'maxLength' => 120],
             'destination' => ['type' => 'string', 'enum' => ['http', 'discord'], 'description' => 'Defaults to http.'],
-            'url' => ['type' => 'string', 'format' => 'uri', 'description' => 'Public HTTPS URL without credentials; private and loopback addresses are refused.'],
-            'secret' => ['type' => 'string', 'maxLength' => 500, 'description' => 'Used to sign deliveries. Write only.'],
-            'events' => ['type' => 'array', 'items' => ['type' => 'string'], 'description' => 'See GET /admin/webhooks/events.'],
+            'url' => ['type' => 'string', 'format' => 'uri', 'description' => 'Public HTTPS URL without credentials; private and loopback addresses are refused. Discord needs a https://discord.com/api/webhooks/... URL.'],
+            'secret' => ['type' => 'string', 'maxLength' => 500, 'description' => 'Used to sign deliveries. Write only. Required for http; optional for discord (generated when left out).'],
+            'events' => ['type' => 'array', 'items' => ['type' => 'string'], 'description' => 'Event names from GET /admin/webhooks/events, or ["*"] for every event including events added later.'],
+            'include_personal_data' => ['type' => 'boolean', 'description' => 'Send customer names, email addresses and ticket subjects. Defaults to false.'],
             'active' => ['type' => 'boolean'],
         ];
     }

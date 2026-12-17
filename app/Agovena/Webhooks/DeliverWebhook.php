@@ -5,14 +5,28 @@ declare(strict_types=1);
 namespace App\Agovena\Webhooks;
 
 use App\Models\WebhookDelivery;
+use App\Models\WebhookEndpoint;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Http\Client\Response;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Http;
 use Throwable;
 
+/**
+ * Sends one queued delivery. Failures are recorded on the delivery and picked up again by
+ * agovena:deliver-webhooks once next_attempt_at has passed (60 s, 5 min, 30 min, 2 h), up to
+ * five attempts.
+ *
+ * Rate limits are respected per webhook: a 429 pauses the webhook for the time the endpoint asks
+ * for (retry_after in the JSON body, as Discord sends it, or the Retry-After header) without
+ * using up an attempt, and an endpoint that reports an empty rate limit bucket
+ * (X-RateLimit-Remaining: 0) pauses the webhook until the bucket resets. Deliveries that come up
+ * during a pause wait until it ends. A delivery that is still rate limited a day after it was
+ * created stops with failure code rate_limited.
+ */
 final class DeliverWebhook implements ShouldQueue
 {
     use Dispatchable;
@@ -23,7 +37,11 @@ final class DeliverWebhook implements ShouldQueue
     /** @var list<int> */
     public array $backoff = [60, 300, 1800, 7200];
 
-    public function __construct(public int $deliveryId) {}
+    public const MAX_RATE_LIMIT_WAIT_SECONDS = 3600;
+
+    public const RATE_LIMIT_GIVE_UP_HOURS = 24;
+
+    public function __construct(public int $deliveryId, public bool $allowInactive = false) {}
 
     private string $leaseToken = '';
 
@@ -45,8 +63,14 @@ final class DeliverWebhook implements ShouldQueue
             return;
         }
 
-        if (! $endpoint->active) {
+        if (! $endpoint->active && ! ($this->allowInactive && $delivery->event_type === CoreWebhookEvents::TEST_EVENT)) {
             $this->ownedQuery()->update(['status' => 'skipped', 'lease_token' => null, 'lease_expires_at' => null]);
+
+            return;
+        }
+
+        if ($endpoint->rate_limited_until !== null && $endpoint->rate_limited_until->isFuture()) {
+            $this->waitForRateLimit($endpoint->rate_limited_until);
 
             return;
         }
@@ -63,6 +87,7 @@ final class DeliverWebhook implements ShouldQueue
 
         $body = json_encode(WebhookPayloadFormatter::format($endpoint->destination ?? 'http', $delivery->payload), JSON_THROW_ON_ERROR);
         $timestamp = now()->getTimestamp();
+        $payload = is_array($delivery->payload) ? $delivery->payload : [];
         try {
             $parts = parse_url($endpoint->url);
             $host = (string) ($parts['host'] ?? '');
@@ -82,7 +107,9 @@ final class DeliverWebhook implements ShouldQueue
                 ->acceptJson()
                 ->withHeaders([
                     'Content-Type' => 'application/json',
+                    'User-Agent' => 'Agovena-Webhooks/1',
                     'X-Agovena-Event' => $delivery->event_type,
+                    'X-Agovena-Event-Version' => (string) ($payload['version'] ?? 1),
                     'X-Agovena-Delivery' => $delivery->delivery_id,
                     'X-Agovena-Timestamp' => (string) $timestamp,
                     'X-Agovena-Signature' => WebhookSigner::sign($endpoint->secret, $timestamp, $body),
@@ -101,29 +128,34 @@ final class DeliverWebhook implements ShouldQueue
                 'response_status' => $response->status(),
                 'response_body' => null,
                 'last_error' => null,
+                'failure_code' => null,
                 'next_attempt_at' => null,
                 'delivered_at' => now(),
                 'lease_token' => null,
                 'lease_expires_at' => null,
             ]);
-            $endpoint->update(['failure_count' => 0, 'last_delivered_at' => now()]);
+            $endpoint->update([
+                'failure_count' => 0,
+                'last_delivered_at' => now(),
+                'rate_limited_until' => $this->emptyBucketResetsAt($response),
+            ]);
 
             return;
         }
 
-        $retryable = $response->status() === 429 || $response->serverError();
+        if ($response->status() === 429) {
+            $this->recordRateLimit($delivery, $endpoint, $response);
+
+            return;
+        }
+
         $this->recordFailure(
             $delivery,
             'Webhook endpoint returned HTTP '.$response->status().'.',
-            $retryable,
+            $response->serverError(),
             'http_'.$response->status(),
             $response,
         );
-
-        if ($retryable) {
-            return;
-        }
-
     }
 
     public function failed(Throwable $exception): void
@@ -137,6 +169,111 @@ final class DeliverWebhook implements ShouldQueue
             'lease_token' => null,
             'lease_expires_at' => null,
         ]);
+    }
+
+    /**
+     * Seconds the endpoint asks us to wait after a 429: retry_after from a JSON body (Discord,
+     * seconds as a float), or a Retry-After header in seconds. Null when it says nothing.
+     */
+    public static function retryAfterSeconds(Response $response): ?int
+    {
+        try {
+            $json = $response->json();
+        } catch (Throwable) {
+            $json = null;
+        }
+
+        $candidates = [
+            is_array($json) ? ($json['retry_after'] ?? null) : null,
+            $response->header('Retry-After'),
+            $response->header('X-RateLimit-Reset-After'),
+        ];
+
+        foreach ($candidates as $candidate) {
+            if (is_numeric($candidate) && (float) $candidate >= 0) {
+                return (int) min(self::MAX_RATE_LIMIT_WAIT_SECONDS, max(1, (int) ceil((float) $candidate)));
+            }
+        }
+
+        return null;
+    }
+
+    private function emptyBucketResetsAt(Response $response): ?Carbon
+    {
+        $remaining = $response->header('X-RateLimit-Remaining');
+        $resetAfter = $response->header('X-RateLimit-Reset-After');
+        if ($remaining !== '0' || ! is_numeric($resetAfter)) {
+            return null;
+        }
+
+        $seconds = (float) $resetAfter;
+        if ($seconds <= 0) {
+            return null;
+        }
+
+        // Timestamps are stored in whole seconds: round up so the pause never ends early.
+        return now()->addSeconds((int) ceil(min($seconds, self::MAX_RATE_LIMIT_WAIT_SECONDS)));
+    }
+
+    private function recordRateLimit(WebhookDelivery $delivery, WebhookEndpoint $endpoint, Response $response): void
+    {
+        $wait = self::retryAfterSeconds($response) ?? $this->backoff[0];
+        $until = now()->addSeconds($wait);
+        $endpoint->update(['rate_limited_until' => $until, 'last_failure_at' => now()]);
+
+        if ($delivery->created_at !== null && $delivery->created_at->lte(now()->subHours(self::RATE_LIMIT_GIVE_UP_HOURS))) {
+            $this->ownedQuery()->update([
+                'status' => 'dead_letter',
+                'response_status' => 429,
+                'failure_code' => 'rate_limited',
+                'last_error' => 'Webhook endpoint kept rate limiting this delivery.',
+                'failed_at' => now(),
+                'dead_lettered_at' => now(),
+                'next_attempt_at' => null,
+                'lease_token' => null,
+                'lease_expires_at' => null,
+            ]);
+
+            return;
+        }
+
+        // A rate limited request is not a failed attempt: it never reached the receiver.
+        $this->ownedQuery()->update([
+            'status' => 'retrying',
+            'attempt_count' => max(0, (int) $delivery->attempt_count - 1),
+            'response_status' => 429,
+            'failure_code' => 'http_429',
+            'last_error' => 'Webhook endpoint returned HTTP 429. Waiting '.$wait.' s as it asked.',
+            'next_attempt_at' => $until,
+            'lease_token' => null,
+            'lease_expires_at' => null,
+        ]);
+        $this->redispatchAt($until);
+    }
+
+    private function waitForRateLimit(Carbon $until): void
+    {
+        $this->ownedQuery()->update([
+            'status' => 'retrying',
+            'next_attempt_at' => $until,
+            'lease_token' => null,
+            'lease_expires_at' => null,
+        ]);
+        $this->redispatchAt($until);
+    }
+
+    /**
+     * On a real queue, try again when the wait ends instead of on the next scheduler run. The
+     * claim at the start of handle() keeps this and agovena:deliver-webhooks from sending twice.
+     * The sync queue runs jobs at once, so there agovena:deliver-webhooks picks it up.
+     */
+    private function redispatchAt(Carbon $until): void
+    {
+        if (config('queue.default') === 'sync') {
+            return;
+        }
+
+        self::dispatch($this->deliveryId, $this->allowInactive)->delay($until);
     }
 
     private function recordFailure(

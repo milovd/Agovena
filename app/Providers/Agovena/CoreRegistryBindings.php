@@ -17,11 +17,12 @@ use App\Agovena\Customer\CustomerAccountOverview;
 use App\Agovena\Imports\ImportTargets;
 use App\Agovena\Modules\Compatibility\LegacyModuleContributions;
 use App\Agovena\Recurring\SubscriptionResources;
+use App\Agovena\Webhooks\WebhookEventCatalog;
 use Illuminate\Contracts\Foundation\Application;
 
 /**
  * Binds the backup manager and the core registries packages extend: customer account, product capabilities, product providers, price resolvers,
- * dashboard service counts, getting started steps, subscription resources and import targets.
+ * dashboard service counts, getting started steps, subscription resources, import targets and webhook events.
  */
 final class CoreRegistryBindings
 {
@@ -60,5 +61,7 @@ final class CoreRegistryBindings
 
             return $registry;
         });
+        // Modules without a WebhookEventSource add no events; there is no legacy fallback to read.
+        $this->app->singleton(WebhookEventCatalog::class);
     }
 }

@@ -8,6 +8,7 @@ use App\Agovena\Admin\StaffAccountGuard;
 use App\Agovena\Api\AdminListQuery;
 use App\Agovena\Audit\AuditLogger;
 use App\Agovena\Customer\UpdateCustomerProfile;
+use App\Events\CustomerRegistered;
 use App\Http\Requests\Api\V1\Admin\StoreCustomerRequest;
 use App\Http\Requests\Api\V1\Admin\UpdateCustomerRequest;
 use App\Http\Resources\Api\V1\Admin\AdminCustomerResource;
@@ -71,6 +72,7 @@ final class CustomersController
         });
 
         $audit->log('customer.created', $customer, ['source' => 'api', 'email' => $customer->email]);
+        CustomerRegistered::dispatch($customer, 'api');
 
         return (new AdminCustomerResource($customer->load('user')->loadCount('orders')))->response()->setStatusCode(201);
     }

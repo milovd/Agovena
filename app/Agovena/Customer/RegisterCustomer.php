@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Agovena\Customer;
 
 use App\Agovena\Customer\Properties\CustomerPropertyService;
+use App\Events\CustomerRegistered;
 use App\Models\User;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Support\Facades\DB;
@@ -58,6 +59,7 @@ final class RegisterCustomer
         });
 
         event(new Registered($user));
+        CustomerRegistered::dispatch($user->ensureCustomer(), 'storefront');
 
         return $user;
     }

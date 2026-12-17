@@ -20,7 +20,7 @@ it('allows authorized staff to create and manage outbound webhook endpoints', fu
     Livewire::test(Index::class)
         ->set('name', 'Order listener')
         ->set('destination', 'discord')
-        ->set('url', 'https://example.com/orders')
+        ->set('url', 'https://discord.com/api/webhooks/123456/abc-DEF_1')
         ->set('secret', '[REDACTED]')
         ->set('events', ['order.created', 'order.paid'])
         ->call('save')

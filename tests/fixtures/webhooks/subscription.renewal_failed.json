@@ -1,0 +1,20 @@
+{
+    "type": "subscription.renewal_failed",
+    "data": {
+        "subscription_id": 3,
+        "subscription_number": "SUB-0003",
+        "status": "past_due",
+        "product_id": 2,
+        "product_name": "Game server",
+        "price": 1500,
+        "currency": "EUR",
+        "interval": "month",
+        "interval_count": 1,
+        "current_period_end": "2026-12-20T10:00:00+00:00",
+        "order_id": 50,
+        "attempt": 2,
+        "will_retry": true,
+        "next_retry_at": "2026-12-18T10:00:00+00:00",
+        "customer_id": 7
+    }
+}

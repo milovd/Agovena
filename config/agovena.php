@@ -211,6 +211,13 @@ return [
         'except' => [],
     ],
 
+    /*
+     * Tracked stock at or below this quantity counts as low stock (the product.low_stock webhook).
+     */
+    'inventory' => [
+        'low_stock_threshold' => max(0, (int) env('AGOVENA_LOW_STOCK_THRESHOLD', 5)),
+    ],
+
     'retention' => [
         'email_logs_days' => (int) env('AGOVENA_EMAIL_LOG_RETENTION', 90),
         'audit_logs_days' => (int) env('AGOVENA_AUDIT_LOG_RETENTION', 365),

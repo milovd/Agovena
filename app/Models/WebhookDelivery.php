@@ -6,7 +6,24 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
 
+/**
+ * @property int $id
+ * @property string $delivery_id
+ * @property int $webhook_endpoint_id
+ * @property string $event_type
+ * @property array<string, mixed>|null $payload
+ * @property string $status
+ * @property int $attempt_count
+ * @property int|null $response_status
+ * @property string|null $failure_code
+ * @property string|null $last_error
+ * @property Carbon|null $next_attempt_at
+ * @property Carbon|null $delivered_at
+ * @property Carbon|null $created_at
+ * @property-read WebhookEndpoint|null $endpoint
+ */
 class WebhookDelivery extends Model
 {
     protected $fillable = [

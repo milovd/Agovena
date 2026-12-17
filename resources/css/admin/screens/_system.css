@@ -5,10 +5,35 @@
   white-space: normal;
 }
 
+/* Webhooks: a cell with a main value and a muted detail line under it. */
+.ag-webhook-cell {
+  display: grid;
+  justify-items: start;
+  gap: 0.15rem;
+  min-width: 0;
+}
+.ag-webhook-meta {
+  color: var(--ag-color-text-muted);
+  font-size: var(--ag-font-size-xs);
+}
+.ag-webhook-meta code { font-size: inherit; }
+.ag-webhook-form__personal { margin-top: var(--ag-space-4); }
+.ag-webhook-form__personal .ag-field__help { margin-top: var(--ag-space-1); }
+.ag-webhook-events { display: grid; gap: var(--ag-space-3); margin-top: var(--ag-space-2); }
+.ag-webhook-events__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ag-space-2) var(--ag-space-4);
+}
+
 .ag-table--backups .ag-table__select-col { width: 2.25rem; }
 .ag-backups-bulk__result { margin: 0 var(--ag-space-4) var(--ag-space-3); }
 
 @media (max-width: 720px) {
+  /* A delivery without a retry action shows no empty "Actions" row in its card. */
+  .c-system-table tbody tr td.ag-webhook-delivery__no-actions { display: none; }
   /* Row checkbox sits in the card corner; the mobile selection bar replaces the clipped header controls. */
   .ag-table--backups thead .ag-bulk-selection__select,
   .ag-table--backups thead .ag-bulk-selection__actions { display: none; }

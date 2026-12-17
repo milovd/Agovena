@@ -12,6 +12,8 @@ use App\Agovena\Payments\RecurringChargeResult;
 use App\Agovena\Recurring\Enums\RenewalStatus;
 use App\Agovena\Recurring\Enums\SubscriptionStatus;
 use App\Agovena\Recurring\Events\SubscriptionCancelled;
+use App\Agovena\Recurring\Events\SubscriptionRenewalFailed;
+use App\Agovena\Recurring\Events\SubscriptionRenewed;
 use App\Agovena\Recurring\Models\Subscription;
 use App\Agovena\Recurring\Models\SubscriptionRenewal;
 use App\Enums\PaymentAttemptStatus;
@@ -182,6 +184,7 @@ final class RenewalChargeProcessor
                 $subscription->current_period_end = $renewal->period_end;
                 $subscription->next_billing_at = $renewal->period_end;
                 $subscription->save();
+                SubscriptionRenewed::dispatch($subscription, $order);
 
                 if ($autoCharged) {
                     $this->notifier->notifyRenewalPaid($subscription, $order);
@@ -313,6 +316,14 @@ final class RenewalChargeProcessor
                 $currentRenewal->save();
                 $this->applyRetriesExhaustedPolicy($currentSubscription);
             }
+
+            SubscriptionRenewalFailed::dispatch(
+                $currentSubscription,
+                $order,
+                (int) $currentRenewal->charge_attempts,
+                $currentRenewal->next_retry_at !== null,
+                $currentRenewal->next_retry_at,
+            );
 
             if ($currentRenewal->failure_notified_at === null) {
                 $this->notifier->notifyRenewalFailed($currentSubscription, $order);

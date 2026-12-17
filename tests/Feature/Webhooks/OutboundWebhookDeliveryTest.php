@@ -158,6 +158,7 @@ it('redacts sensitive outbound payload fields and does not persist receiver bodi
         'url' => 'https://example.com/sensitive',
         'secret' => '[REDACTED]',
         'events' => ['order.created'],
+        'include_personal_data' => true,
         'active' => true,
     ]);
 
@@ -167,9 +168,10 @@ it('redacts sensitive outbound payload fields and does not persist receiver bodi
         'access_token' => 'outbound-token',
     ]);
 
+    // Undeclared keys never leave the store; declared personal fields only with the opt-in.
     $delivery = WebhookDelivery::query()->firstOrFail();
     expect($delivery->payload['data']['customer_email'])->toBe('customer@example.com')
-        ->and($delivery->payload['data']['access_token'])->toBe('[REDACTED]');
+        ->and($delivery->payload['data'])->not->toHaveKey('access_token');
 
     (new DeliverWebhook($delivery->id))->handle();
 
