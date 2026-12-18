@@ -11,9 +11,9 @@ use Composer\Semver\Comparator;
  *
  * - Mollie 1.0.3 and older cast mollie-api-php 4 status enums to strings, so every payment
  *   ends with an unknown outcome. Mollie 1.0.4 runs on SDK 3 and 4.
- * - Stripe 1.0.2 and older let stripe-php 23 send API version 2026-11-18.endive, which removed
- *   payment_method_types from the Checkout Session parameters the Extension sends. Stripe 1.0.3
- *   pins 2025-03-31.basil itself.
+ * - Stripe 1.0.2 and older let stripe-php send its own API version (23: 2026-11-18.endive,
+ *   24: 2026-12-16.endive); endive removed payment_method_types from the Checkout Session
+ *   parameters the Extension sends. Stripe 1.0.3 pins 2025-03-31.basil itself.
  *
  * So the Core release that ships these SDKs must require the fixed versions in
  * agovena.packages.minimum_versions, and agovena:upgrade moves stores onto them. A minimum that
@@ -39,5 +39,5 @@ test('the release requires the payment Extension versions that run on its SDK ma
         );
 })->with([
     'Mollie on mollie-api-php 4' => ['mollie/mollie-api-php', 4, 'mollie', '1.0.4'],
-    'Stripe on stripe-php 23' => ['stripe/stripe-php', 23, 'stripe', '1.0.3'],
+    'Stripe on stripe-php 23 and newer' => ['stripe/stripe-php', 23, 'stripe', '1.0.3'],
 ]);
