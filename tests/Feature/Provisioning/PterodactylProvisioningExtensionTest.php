@@ -2460,3 +2460,36 @@ function officialPterodactylServerRow(array $overrides = []): array
         'variables' => [],
     ], $overrides);
 }
+
+test('a panel URL that is refused names the panel URL instead of the product mapping', function () {
+    enablePterodactyl();
+    skipWhenExtensionOlderThan('pterodactyl', '1.1.3', 'Pterodactyl connection errors that name the setting');
+    Http::fake();
+    $api = new HttpPterodactylApi(app(ExtensionSettingsRepository::class), [
+        'panel_url' => 'http://127.0.0.1:8341',
+        'application_api_key' => 'ptla_test_only',
+        'user_id' => '1',
+    ]);
+
+    try {
+        $api->getDeployableNodes(1, 1024, 1024);
+        $this->fail('A loopback panel URL must be refused.');
+    } catch (PterodactylProviderException $exception) {
+        expect($exception->errorKey)->toBe('pterodactyl::messages.errors.invalid_panel_url')
+            ->and(__($exception->errorKey))->not->toContain('location');
+    }
+    Http::assertNothingSent();
+});
+
+test('a server test without the required connection settings names those settings', function () {
+    enablePterodactyl();
+    skipWhenExtensionOlderThan('pterodactyl', '1.1.3', 'Pterodactyl connection errors that name the setting');
+    $provisioner = app(PterodactylProvisioner::class);
+
+    $missingKey = $provisioner->testServer(['panel_url' => 'https://panel.example.test', 'user_id' => '1']);
+    $badUser = $provisioner->testServer(['panel_url' => 'https://panel.example.test', 'application_api_key' => 'ptla_test_only', 'user_id' => 'x']);
+
+    expect($missingKey->message)->toBe('pterodactyl::messages.errors.incomplete_server')
+        ->and($badUser->message)->toBe('pterodactyl::messages.errors.incomplete_server')
+        ->and(__('pterodactyl::messages.errors.incomplete_server'))->toContain('API key');
+});
