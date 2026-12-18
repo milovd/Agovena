@@ -195,15 +195,20 @@ function adminTokenLightness(string $hex): float
     return 116 * ($y > 0.008856 ? $y ** (1 / 3) : 7.787 * $y + 16 / 116) - 16;
 }
 
-test('light mode cards stand clearly apart from the page background', function (): void {
+test('light mode cards sit on a quiet brand-tinted page and the container outline does the separating', function (): void {
     $css = (string) file_get_contents(base_path('themes/default/resources/css/admin/_tokens.css'));
     $light = substr($css, 0, (int) strpos($css, '[data-theme="dark"]'));
     preg_match('/--ag-color-bg:\s*(?:var\(--theme-custom-[a-z-]+,\s*)?(#[0-9a-fA-F]{6})\)?;/', $light, $bg);
     preg_match('/--ag-color-surface:\s*(?:var\(--theme-custom-[a-z-]+,\s*)?(#[0-9a-fA-F]{6})\)?;/', $light, $surface);
     preg_match('/--ag-color-bg:\s*(#[0-9a-fA-F]{6});/', (string) file_get_contents(resource_path('css/admin/settings/_tokens.css')), $coreBg);
 
-    // A bright screen flattens small lightness steps: white cards need roughly double the dark-mode step.
-    expect(adminTokenLightness($surface[1]) - adminTokenLightness($bg[1]))->toBeGreaterThan(6.0)
+    // Like dark mode (about 3 L between page and card) the page is a calm step below the card; the blue-leaning tint
+    // matches the storefront family and the container outline (see the next test) separates the cards.
+    $step = adminTokenLightness($surface[1]) - adminTokenLightness($bg[1]);
+    $blueLead = hexdec(substr($bg[1], 5, 2)) - hexdec(substr($bg[1], 1, 2));
+
+    expect($step)->toBeGreaterThan(2.0)->toBeLessThan(6.0)
+        ->and($blueLead)->toBeGreaterThanOrEqual(8)
         ->and($coreBg[1])->toBe($bg[1]);
 });
 

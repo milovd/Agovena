@@ -7,24 +7,24 @@
   --ag-color-primary-hover: var(--theme-custom-light-accent-hover, #1249c7);
   --ag-color-primary-soft: color-mix(in srgb, var(--ag-color-primary) 12%, transparent);
   --ag-package-hero-background: #edf4ff;
-  --ag-color-bg: var(--theme-custom-light-background, #d8dee7);
+  --ag-color-bg: var(--theme-custom-light-background, #f3f7fe);
   --ag-color-surface: var(--theme-custom-light-surface, #ffffff);
-  --ag-color-surface-muted: #eef2f7;
-  --ag-color-border: var(--theme-custom-light-border, #e2e8f0);
-  --ag-color-border-strong: var(--theme-custom-light-border-strong, #cbd5e1);
+  --ag-color-surface-muted: color-mix(in srgb, var(--ag-color-primary) 10%, var(--ag-color-surface));
+  --ag-color-border: var(--theme-custom-light-border, #dde6f4);
+  --ag-color-border-strong: var(--theme-custom-light-border-strong, #c5d3e8);
   /* Outline of containers on the page: white cards need a darker edge than the page to read as cards. */
-  --ag-color-border-container: #b8c2d0;
+  --ag-color-border-container: #cddaed;
   /* Form controls (shadcn input, checkbox, radio and switch). */
-  --ag-color-input: #d5dce6;
+  --ag-color-input: #cdd8ea;
   /* Empty checkbox and radio boxes: at least 3:1 against the surface (WCAG 1.4.11). Text fields keep the quieter input border. */
-  --ag-color-control-border: #8793a4;
+  --ag-color-control-border: #7b8798;
   --ag-color-control-bg: var(--ag-color-surface);
   --ag-color-primary-foreground: var(--theme-custom-light-accent-foreground, #ffffff);
   --ag-color-switch-thumb: #ffffff;
   --ag-color-switch-thumb-checked: #ffffff;
   /* Tabs track: in cards it is the muted surface; on the page it sits one step below the page. */
   --ag-color-tabs-track: var(--ag-color-surface-muted);
-  --ag-color-tabs-track-page: #c9d1dc;
+  --ag-color-tabs-track-page: color-mix(in srgb, var(--ag-color-primary) 12%, var(--ag-color-surface));
   --ag-color-tabs-active: var(--ag-color-surface);
   --ag-color-tabs-active-border: transparent;
   --ag-shadow-xs: 0 1px 2px rgb(15 23 42 / 0.05);
@@ -45,11 +45,11 @@
   --ag-color-danger-text: #b91c1c;
   --ag-color-success-text: #065f46;
   --ag-color-warning-text: #92400e;
-  --ag-color-info-text: #0369a1;
+  --ag-color-info-text: #02649d;
   --ag-color-support: #db2777;
   --ag-color-sidebar: var(--ag-color-surface);
   --ag-color-sidebar-muted: #64748b;
-  --ag-color-sidebar-hover: rgb(15 23 42 / 0.05);
+  --ag-color-sidebar-hover: color-mix(in srgb, var(--ag-color-primary) 6%, transparent);
   --ag-color-sidebar-active: color-mix(in srgb, var(--ag-color-primary) 10%, transparent);
   --ag-color-chart-1: #155eef;
   --ag-color-chart-2: #0ea5e9;

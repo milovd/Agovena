@@ -2,22 +2,22 @@
   --ag-color-primary: #155eef;
   --ag-color-primary-hover: #1249c7;
   --ag-color-primary-soft: rgb(21 94 239 / 0.12);
-  --ag-color-bg: #d8dee7;
+  --ag-color-bg: #f3f7fe;
   --ag-color-surface: #ffffff;
-  --ag-color-surface-muted: #eef2f7;
-  --ag-color-border: #e2e8f0;
-  --ag-color-border-strong: #cbd5e1;
-  --ag-color-border-container: #b8c2d0;
+  --ag-color-surface-muted: #e8effd;
+  --ag-color-border: #dde6f4;
+  --ag-color-border-strong: #c5d3e8;
+  --ag-color-border-container: #cddaed;
   /* Form controls (shadcn input, checkbox, radio and switch). */
-  --ag-color-input: #d5dce6;
-  --ag-color-control-border: #8793a4;
+  --ag-color-input: #cdd8ea;
+  --ag-color-control-border: #7b8798;
   --ag-color-control-bg: var(--ag-color-surface);
   --ag-color-primary-foreground: #ffffff;
   --ag-color-switch-thumb: #ffffff;
   --ag-color-switch-thumb-checked: #ffffff;
   /* Tabs track: in cards it is the muted surface; on the page it sits one step below the page. */
   --ag-color-tabs-track: var(--ag-color-surface-muted);
-  --ag-color-tabs-track-page: #c9d1dc;
+  --ag-color-tabs-track-page: #e3ecfd;
   --ag-color-tabs-active: var(--ag-color-surface);
   --ag-color-tabs-active-border: transparent;
   --ag-shadow-xs: 0 1px 2px rgb(15 23 42 / 0.05);
@@ -38,11 +38,11 @@
   --ag-color-danger-text: #b91c1c;
   --ag-color-success-text: #065f46;
   --ag-color-warning-text: #92400e;
-  --ag-color-info-text: #0369a1;
+  --ag-color-info-text: #02649d;
   --ag-color-support: #db2777;
   --ag-color-sidebar: var(--ag-color-surface);
   --ag-color-sidebar-muted: #64748b;
-  --ag-color-sidebar-hover: rgb(15 23 42 / 0.05);
+  --ag-color-sidebar-hover: rgb(21 94 239 / 0.06);
   --ag-color-sidebar-active: rgb(21 94 239 / 0.1);
   --ag-color-chart-1: #155eef;
   --ag-color-chart-2: #0ea5e9;

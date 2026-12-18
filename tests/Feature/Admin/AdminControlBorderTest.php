@@ -20,6 +20,25 @@ test('control borders have their own token that reaches 3:1 against the surface 
     expect($core)->toContain('--ag-color-control-border:');
 });
 
+test('the control border reaches 3:1 on every muted surface of the page in both colour modes', function (): void {
+    foreach (AdminColours::modeTokens() as $mode => $tokens) {
+        $border = AdminColours::resolve($tokens['--ag-color-control-border'], $tokens);
+
+        foreach (['--ag-color-bg', '--ag-color-surface', '--ag-color-surface-muted', '--ag-color-tabs-track-page'] as $surface) {
+            expect(AdminColours::contrast($border, AdminColours::resolve($tokens[$surface], $tokens)))
+                ->toBeGreaterThanOrEqual(3.0, "control border over {$surface} in {$mode} mode");
+        }
+    }
+});
+
+test('the light muted surfaces follow the Admin accent like the storefront family', function (): void {
+    $light = AdminColours::modeTokens()['light'];
+
+    expect($light['--ag-color-surface-muted'])->toContain('var(--ag-color-primary)')
+        ->and($light['--ag-color-tabs-track-page'])->toContain('var(--ag-color-primary)')
+        ->and($light['--ag-color-sidebar-hover'])->toContain('var(--ag-color-primary)');
+});
+
 test('checkboxes and radios draw their empty box with the control border token', function (): void {
     $controls = (string) file_get_contents(resource_path('css/admin/components/_controls.css'));
     $table = (string) file_get_contents(resource_path('css/admin/components/_table.css'));

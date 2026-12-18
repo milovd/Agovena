@@ -57,6 +57,19 @@ final class AdminColours
             return $colour;
         }
 
+        if (preg_match('/^color-mix\(in srgb,\s*(.+?)\s+(\d+)%,\s*(.+)\)$/', $value, $match) === 1) {
+            $over = self::resolve($match[1], $tokens);
+            $base = self::resolve($match[3], $tokens);
+            $share = ((int) $match[2]) / 100;
+
+            return [
+                $over[0] * $share + $base[0] * (1 - $share),
+                $over[1] * $share + $base[1] * (1 - $share),
+                $over[2] * $share + $base[2] * (1 - $share),
+                1.0,
+            ];
+        }
+
         throw new RuntimeException('Cannot resolve colour: '.$value);
     }
 
