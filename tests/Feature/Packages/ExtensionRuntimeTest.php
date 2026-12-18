@@ -163,7 +163,7 @@ test('extension manifest validation rejects unknown category', function () {
 
 test('extension enable fails when platform version is incompatible', function () {
     app(ExtensionManager::class)->install('mollie');
-    config(['agovena.version' => '0.1.0']);
+    config(['agovena.version' => '99.0.0']); // a Core release outside every package range
 
     expect(fn () => app(ExtensionManager::class)->enable('mollie'))
         ->toThrow(ValidationException::class);

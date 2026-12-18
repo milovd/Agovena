@@ -34,7 +34,7 @@ function localMonorepoWithTags(array $versionsByTag): string
             'id' => 'ref-sample',
             'name' => 'Ref sample',
             'version' => $version,
-            'agovena' => '>=0.0.1 <0.1.0',
+            'agovena' => '>=0.0.1 <0.2.0',
         ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES));
         $git(['add', '-A'], $work);
         $git(['commit', '--quiet', '-m', 'Release '.$version], $work);

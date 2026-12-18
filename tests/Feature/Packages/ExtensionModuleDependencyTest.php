@@ -180,7 +180,7 @@ foreach (moduleBoundExtensions() as $label => $case) {
         $registry = app($case['registry']);
         $coreVersion = config('agovena.version');
 
-        config(['agovena.version' => '0.1.0']);
+        config(['agovena.version' => '99.0.0']); // a Core release outside every package range
         $registry->clear();
         $extensions->refresh();
         $extensions->bootEnabled();

@@ -25,6 +25,11 @@ uses()->group('packages');
 
 const UPGRADE_REF_REPOSITORY = 'https://github.com/agovena/packages-fixture';
 
+// These scenarios are Core patch releases on the 0.0.x line, whatever version this Core has.
+beforeEach(function (): void {
+    config(['agovena.version' => '0.0.4']);
+});
+
 afterEach(function (): void {
     File::deleteDirectory(storage_path('app/packages'));
     File::deleteDirectory(storage_path('framework/testing/upgrade-ref'));
@@ -204,4 +209,28 @@ test('agovena:upgrade explains a v0.0.2 ref that the store still pins through it
         ->assertFailed();
 
     expect(AgovenaPackage::query()->where('agovena_id', 'sample')->value('version_constraint'))->toBe('v0.0.2');
+});
+
+test('agovena:upgrade moves a package written for Core 0.0.x to the release ref of the minor release', function () {
+    // A store on Core 0.0.4 with packages from optional-packages v0.0.4, which declare a 0.0.x range.
+    $fake = installSampleReleaseOnRef('v0.0.4', '>=0.0.1 <0.1.0');
+    $fake->mapRef(UPGRADE_REF_REPOSITORY, 'v0.1.0', upgradeRefRelease('minor', '1.1.0', '>=0.0.1 <0.2.0'));
+
+    // Core 0.1.0 installs from its own release tag and needs no minimum to move the package.
+    config([
+        'agovena.version' => '0.1.0',
+        'agovena.packages.minimum_versions' => [],
+        'agovena.packages.monorepo.default_ref' => 'v0.1.0',
+    ]);
+    expect(app(ModuleManager::class)->status('sample')['compatible'])->toBeFalse();
+
+    $this->artisan('agovena:upgrade')
+        ->expectsOutputToContain('Updated module sample to 1.1.0 (package ref v0.0.4 to v0.1.0).')
+        ->assertSuccessful();
+
+    $package = AgovenaPackage::query()->where('agovena_id', 'sample')->firstOrFail();
+    expect($package->installed_version)->toBe('1.1.0')
+        ->and($package->version_constraint)->toBe('v0.1.0')
+        ->and(app(ModuleManager::class)->isEnabled('sample'))->toBeTrue()
+        ->and(app(ModuleManager::class)->status('sample')['compatible'])->toBeTrue();
 });

@@ -98,7 +98,7 @@ function integrityGitRepository(): array
     $base = sys_get_temp_dir().'/agovena-integrity-'.bin2hex(random_bytes(6));
     $work = $base.'/work';
     File::ensureDirectoryExists($work.'/modules/ref-sample');
-    File::put($work.'/modules/ref-sample/module.json', '{"id":"ref-sample","name":"Ref sample","version":"1.0.0","agovena":">=0.0.1 <0.1.0"}');
+    File::put($work.'/modules/ref-sample/module.json', '{"id":"ref-sample","name":"Ref sample","version":"1.0.0","agovena":">=0.0.1 <0.2.0"}');
     integrityGit(['init', '--quiet'], $work);
     integrityGit(['add', '-A'], $work);
     integrityGit(['commit', '--quiet', '-m', 'Release 1.0.0'], $work);
