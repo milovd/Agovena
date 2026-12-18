@@ -88,6 +88,7 @@
         $darkTextMuted = $config?->string('colors.dark_text_muted', '#94a3b8') ?? '#94a3b8';
         $darkBorder = $config?->string('colors.dark_border', '#243044') ?? '#243044';
         $darkBorderStrong = $config?->string('colors.dark_border_strong', '#334155') ?? '#334155';
+        $darkSurfaceMuted = \App\Agovena\Theme\SurfaceColours::darkMuted($darkSurface, $darkBorderStrong);
         $perRow = $config?->string('catalog.products_per_row', '4') ?? '4';
         $ratio = $config?->string('catalog.image_ratio', '1/1') ?? '1/1';
     @endphp
@@ -104,8 +105,9 @@
             --theme-custom-dark-accent: {{ $darkAccent }};
             --theme-custom-dark-accent-hover: {{ $darkAccentHover }};
             @include('theme::partials.accent-fill-tokens', ['mode' => 'light', 'accent' => $accent, 'hover' => $accentHover, 'surface' => $surface, 'background' => $bg])
-            @include('theme::partials.accent-fill-tokens', ['mode' => 'dark', 'accent' => $darkAccent, 'hover' => $darkAccentHover, 'surface' => $darkSurface, 'background' => $darkBackground])
+            @include('theme::partials.accent-fill-tokens', ['mode' => 'dark', 'accent' => $darkAccent, 'hover' => $darkAccentHover, 'surface' => $darkSurface, 'background' => $darkBackground, 'muted' => $darkSurfaceMuted])
             --theme-custom-dark-surface: {{ $darkSurface }};
+            --theme-custom-dark-surface-muted: {{ $darkSurfaceMuted }};
             --theme-custom-dark-background: {{ $darkBackground }};
             --theme-custom-dark-text: {{ $darkText }};
             --theme-custom-dark-text-muted: {{ $darkTextMuted }};

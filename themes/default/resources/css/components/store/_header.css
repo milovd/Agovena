@@ -132,7 +132,9 @@
   text-overflow: ellipsis;
 }
 
-/* Search on same header line */
+/* Search on same header line. Every colour is a theme token, so the field follows the look in both modes:
+   muted surface at rest (light: a tint of the accent, dark: a step of the look's own surface), the surface
+   when focused, muted text for placeholder and icon, and the accent as text for keyboard focus. */
 
 .store-header__search-wrap {
   position: relative;
@@ -173,8 +175,8 @@
 
 /* The input itself has no outline; the whole field shows the keyboard focus (WCAG 2.4.7). */
 .store-header__search:has(.store-header__search-input:focus-visible) {
-  border-color: var(--theme-color-accent);
-  outline: 2px solid var(--theme-color-accent);
+  border-color: var(--theme-color-accent-text);
+  outline: 2px solid var(--theme-color-accent-text);
   outline-offset: 2px;
 }
 
@@ -214,15 +216,15 @@
   padding: 0;
   border: 0;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--theme-color-accent, #155eef) 14%, transparent);
-  color: var(--theme-color-accent-text, #155eef);
+  background: color-mix(in srgb, var(--theme-color-accent) 14%, transparent);
+  color: var(--theme-color-accent-text);
   cursor: pointer;
   transition: background var(--theme-ease), color var(--theme-ease);
 }
 
 .store-header__search-clear:hover {
-  background: var(--theme-color-accent-fill, #155eef);
-  color: var(--theme-color-on-accent, #fff);
+  background: var(--theme-color-accent-fill);
+  color: var(--theme-color-on-accent);
 }
 
 .store-header__search-input {
@@ -278,7 +280,7 @@
 
 .store-header__search--mobile:focus-within {
   background: var(--theme-color-surface);
-  border-color: var(--theme-color-accent);
+  border-color: var(--theme-color-accent-text);
   box-shadow: var(--theme-focus);
 }
 

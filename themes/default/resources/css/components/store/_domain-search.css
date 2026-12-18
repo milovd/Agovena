@@ -68,7 +68,7 @@
 }
 
 .store-domain-bar:focus-within {
-  border-color: var(--theme-color-accent);
+  border-color: var(--theme-color-accent-text);
   box-shadow: var(--theme-focus);
 }
 
@@ -507,7 +507,7 @@
   }
 
   .store-domain-bar:focus-within .store-domain-bar__field {
-    border-color: var(--theme-color-accent);
+    border-color: var(--theme-color-accent-text);
     box-shadow: var(--theme-focus);
   }
 
