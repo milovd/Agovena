@@ -119,6 +119,33 @@ return [
         'summary_theme' => 'Theme',
     ],
 
+    'setup_link' => [
+        'title' => 'Setup link needed',
+        'eyebrow' => 'Agovena installer',
+        'command_label' => 'Create a new link on the server, in the Agovena folder:',
+        'note' => 'A setup link works for 24 hours and in one browser. A new link replaces the previous one.',
+        'missing' => [
+            'heading' => 'Open your setup link',
+            'lede' => 'This store is being set up from the server. Open the setup link the installer showed at the end.',
+        ],
+        'invalid' => [
+            'heading' => 'This setup link does not work',
+            'lede' => 'Check that you opened the whole link from the installer.',
+        ],
+        'expired' => [
+            'heading' => 'This setup link has expired',
+            'lede' => 'Setup links stop working after 24 hours.',
+        ],
+        'claimed' => [
+            'heading' => 'This setup link is already in use',
+            'lede' => 'It was opened in another browser. Continue there, or create a new link: that closes the setup in the other browser.',
+        ],
+        'throttled' => [
+            'heading' => 'Too many attempts',
+            'lede' => 'Wait 15 minutes before you try another setup link.',
+        ],
+    ],
+
     'errors' => [
         'requirements' => 'Fix the failed required checks before continuing.',
         'unexpected' => 'The installation could not be completed. Check the application log and try again.',

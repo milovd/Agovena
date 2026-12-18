@@ -119,6 +119,33 @@ return [
         'summary_theme' => 'Thema',
     ],
 
+    'setup_link' => [
+        'title' => 'Setup-link nodig',
+        'eyebrow' => 'Agovena-installatie',
+        'command_label' => 'Maak een nieuwe link op de server, in de Agovena-map:',
+        'note' => 'Een setup-link werkt 24 uur en in één browser. Een nieuwe link vervangt de vorige.',
+        'missing' => [
+            'heading' => 'Open je setup-link',
+            'lede' => 'Deze winkel wordt vanaf de server ingesteld. Open de setup-link die de installer op het einde toonde.',
+        ],
+        'invalid' => [
+            'heading' => 'Deze setup-link werkt niet',
+            'lede' => 'Controleer of je de volledige link uit de installer hebt geopend.',
+        ],
+        'expired' => [
+            'heading' => 'Deze setup-link is verlopen',
+            'lede' => 'Een setup-link werkt na 24 uur niet meer.',
+        ],
+        'claimed' => [
+            'heading' => 'Deze setup-link is al in gebruik',
+            'lede' => 'Hij is in een andere browser geopend. Ga daar verder, of maak een nieuwe link: dan sluit de setup in de andere browser.',
+        ],
+        'throttled' => [
+            'heading' => 'Te veel pogingen',
+            'lede' => 'Wacht 15 minuten voor je een andere setup-link probeert.',
+        ],
+    ],
+
     'errors' => [
         'requirements' => 'Los de mislukte vereiste controles op voordat je verdergaat.',
         'unexpected' => 'De installatie kon niet worden voltooid. Controleer het applicatielogboek en probeer opnieuw.',

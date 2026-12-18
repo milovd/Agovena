@@ -26,6 +26,7 @@ final class InstallAgovena
         private readonly ThemeManager $themes,
         private readonly CurrencyCatalog $currencies,
         private readonly ApplyStorePresets $presets,
+        private readonly SetupToken $setupToken,
     ) {}
 
     public function __invoke(InstallRequest $request, bool $enforceRequirements = true): User
@@ -89,6 +90,9 @@ final class InstallAgovena
         } catch (Throwable $e) {
             throw $e;
         }
+
+        // The setup link has done its job: it never opens the installer again.
+        $this->setupToken->forget();
 
         return $owner;
     }

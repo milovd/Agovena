@@ -794,6 +794,60 @@
   outline-offset: 2px;
 }
 
+.install-setup-link__command {
+  width: 100%;
+  max-width: 34rem;
+  margin-top: var(--ag-space-5);
+}
+
+.install-setup-link__label {
+  margin: 0 0 var(--ag-space-2);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.install-setup-link__code {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ag-space-2);
+  min-height: 2.75rem;
+  padding: 0.35rem 0.4rem 0.35rem 0.9rem;
+  border: 1px solid var(--ag-color-border);
+  border-radius: var(--ag-radius-md);
+  background: var(--ag-color-surface);
+}
+
+.install-setup-link__code code {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: var(--ag-color-text);
+  font: 0.875rem/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+.install-setup-link__code .install-command__copy {
+  flex: none;
+  width: 2rem;
+  height: 2rem;
+}
+
+.install-setup-link__note {
+  width: calc(100% - 2 * var(--install-step-end-inset));
+  margin: var(--ag-space-4) auto 0;
+  color: var(--ag-color-text-muted);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+[data-theme="dark"] .install-setup-link__code {
+  border-color: #405675;
+  background: #0b1220;
+}
+
+[data-theme="dark"] .install-welcome__hero .install-setup-link__label {
+  color: #eef5ff;
+}
+
 .install-checks {
   grid-column: 1 / -1;
   width: calc(100% - 2 * var(--install-step-end-inset));
@@ -1087,6 +1141,20 @@
 
   .install-welcome > .install-warnings {
     margin-bottom: 0;
+  }
+
+  /* The command box is wider than the start button: keep the illustration below it. */
+  .install-setup-link .install-welcome__hero {
+    padding-bottom: 8.5rem;
+  }
+
+  .install-setup-link__note {
+    margin-top: 0;
+  }
+
+  [data-theme="dark"] .install-setup-link .install-welcome__hero {
+    background-position: 0 0, right bottom;
+    background-size: auto, 9rem auto;
   }
 
   .install-welcome__overview {

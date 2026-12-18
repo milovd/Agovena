@@ -9,6 +9,7 @@ use App\Agovena\Catalog\Capabilities\ProductCapabilityRegistry;
 use App\Agovena\Installation\InstallationRequirements;
 use App\Agovena\Installation\InstallationState;
 use App\Agovena\Installation\RequirementCheck;
+use App\Agovena\Installation\SetupToken;
 use App\Agovena\Operations\SchedulerHealth;
 use App\Agovena\Packages\Integrity\PackageIntegrity;
 use App\Agovena\Packages\Integrity\PackageIntegrityState;
@@ -27,7 +28,7 @@ final class AgovenaDoctorCommand extends Command
 
     protected $description = 'Check Agovena runtime requirements and installation readiness';
 
-    public function handle(InstallationRequirements $requirements, InstallationState $state, SchedulerHealth $scheduler): int
+    public function handle(InstallationRequirements $requirements, InstallationState $state, SchedulerHealth $scheduler, SetupToken $setupToken): int
     {
         $this->info('Agovena doctor');
         $this->newLine();
@@ -49,6 +50,16 @@ final class AgovenaDoctorCommand extends Command
         $this->line('Installation: '.($state->installed()
             ? '<info>installed</info> ('.$state->installedAt().')'
             : '<comment>not installed</comment>'));
+
+        if (! $state->installed() && $setupToken->active()) {
+            $expiresAt = $setupToken->expiresAt();
+            $this->line('Setup link: '.match (true) {
+                $setupToken->claimed() => 'opened in a browser; /install only works there',
+                $expiresAt === null => 'unreadable; create a new one with php artisan agovena:setup-link',
+                $expiresAt->isPast() => 'expired; create a new one with php artisan agovena:setup-link',
+                default => 'waiting to be opened, until '.$expiresAt->toIso8601String(),
+            });
+        }
 
         $this->newLine();
 

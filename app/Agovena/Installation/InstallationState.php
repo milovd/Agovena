@@ -123,7 +123,8 @@ final class InstallationState
     }
 
     /**
-     * Clear installation markers (tests / recovery tooling only).
+     * Clear installation markers (tests / recovery tooling only), including a setup link, so a
+     * reset installer starts as on a manual installation.
      */
     public function reset(): void
     {
@@ -143,6 +144,8 @@ final class InstallationState
         if (is_file($path)) {
             File::delete($path);
         }
+
+        (new SetupToken)->forget();
     }
 
     private function writeMarkerFile(string $installId, string $installedAt): void

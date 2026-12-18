@@ -9,6 +9,7 @@ use App\Agovena\Installation\InstallationException;
 use App\Agovena\Installation\InstallationRequirements;
 use App\Agovena\Installation\InstallationState;
 use App\Agovena\Installation\InstallRequest;
+use App\Agovena\Installation\SetupToken;
 use App\Agovena\Store\StorePresetCatalog;
 use App\Agovena\Theme\ThemeManager;
 use App\Models\Currency;
@@ -67,6 +68,15 @@ final class Wizard extends Component
     public $favicon = null;
 
     public string $installError = '';
+
+    /**
+     * Runs on every request of this component, also on the Livewire updates that never pass the
+     * /install route: while a setup link exists, only the session that opened it may continue.
+     */
+    public function boot(SetupToken $setupToken): void
+    {
+        abort_unless($setupToken->allows(session()->driver()), 403);
+    }
 
     public function mount(InstallationState $state, ThemeManager $themes): void
     {

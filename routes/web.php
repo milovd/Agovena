@@ -20,6 +20,7 @@ use App\Http\Controllers\Storefront\UnmatchedPathController;
 use App\Http\Controllers\Support\TicketAttachmentDownloadController;
 use App\Http\Controllers\Webhooks\PaymentWebhookController;
 use App\Http\Middleware\RedirectIfInstalled;
+use App\Http\Middleware\RequireSetupToken;
 use App\Http\Middleware\SyncStaffPermissions;
 use App\Livewire\Admin\Appearance\Customize as AppearanceCustomize;
 use App\Livewire\Admin\Appearance\ThemesIndex as AppearanceThemes;
@@ -106,7 +107,7 @@ use App\Livewire\Storefront\ProductConfigure;
 use App\Livewire\Storefront\ProductShow;
 use Illuminate\Support\Facades\Route;
 
-Route::middleware(RedirectIfInstalled::class)->group(function (): void {
+Route::middleware([RedirectIfInstalled::class, RequireSetupToken::class])->group(function (): void {
     Route::get('/install', InstallerWizard::class)->name('install');
 });
 
