@@ -261,9 +261,12 @@ final class DemoCatalogSeeder
     /** @param array<string, mixed> $definition */
     private function createProductOption(Product $product, array $definition, int $sort): void
     {
-        $option = ProductOption::query()->create([
+        // updateOrCreate: a Module may already have added its own option for a capability
+        // (Domains 1.5.0 keeps "domain_name" on every domain product).
+        $option = ProductOption::query()->updateOrCreate([
             'product_id' => $product->id,
             'key' => $definition['key'],
+        ], [
             'label' => $definition['label'],
             'type' => $definition['type'],
             'is_required' => (bool) ($definition['required'] ?? false),

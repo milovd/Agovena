@@ -42,9 +42,11 @@ function createDemoDomainProduct(): Product
         'mode' => 'demo',
         'calls_enabled' => false,
     ]);
-    ProductOption::query()->create([
+    // Domains 1.5.0 adds this option itself when the capability is saved.
+    ProductOption::query()->updateOrCreate([
         'product_id' => $product->id,
         'key' => 'domain_name',
+    ], [
         'label' => 'Domain name',
         'type' => ProductOptionType::Text,
         'is_required' => true,
