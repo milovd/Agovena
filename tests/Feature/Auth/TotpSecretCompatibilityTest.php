@@ -150,6 +150,18 @@ test('recovery codes stored by Core 0.0.4 still sign a customer in once', functi
         ->and(app(TotpTwoFactor::class)->consumeRecoveryCode($customer->fresh()?->two_factor_recovery_codes, 'K7QW-2MZX'))->toBeNull();
 });
 
+test('challenge mode switches are accessible text buttons in both modes', function () {
+    $customer = accountWithLegacyTotp(User::factory()->create());
+    $this->withSession([TotpTwoFactor::SESSION_PENDING_ID => $customer->id]);
+
+    Livewire::test(TwoFactorChallenge::class)
+        ->assertSeeHtml('class="store-auth__link store-auth__link-button"')
+        ->call('useRecovery')
+        ->assertSeeHtml('class="store-auth__link store-auth__link-button"')
+        ->call('useCode')
+        ->assertSeeHtml('class="store-auth__link store-auth__link-button"');
+});
+
 test('new secrets have 32 base32 characters and work with any RFC 6238 authenticator', function () {
     $totp = app(TotpTwoFactor::class);
     $secret = $totp->generateSecret();

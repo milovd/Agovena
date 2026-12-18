@@ -3,6 +3,7 @@
     <p class="store-auth__lede">{{ __('customer.auth.verify_text') }}</p>
 
     <form class="store-auth__form" wire:submit="resend">
+        @error('email') <p class="store-field__error" role="alert">{{ $message }}</p> @enderror
         <button class="store-btn store-btn--primary store-btn--block" type="submit">{{ __('customer.auth.resend_verification') }}</button>
     </form>
 

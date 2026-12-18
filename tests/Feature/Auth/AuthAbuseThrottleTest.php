@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Notifications\ResetCustomerPassword;
 use App\Notifications\VerifyCustomerEmail;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\RateLimiter;
 use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 
@@ -55,7 +56,11 @@ test('resending the verification email is throttled per account', function () {
     foreach (range(1, 3) as $attempt) {
         Livewire::actingAs($user)->test(VerifyEmail::class)->call('resend')->assertHasNoErrors();
     }
-    Livewire::actingAs($user)->test(VerifyEmail::class)->call('resend')->assertHasErrors('email');
+    Livewire::actingAs($user)->test(VerifyEmail::class)
+        ->call('resend')
+        ->assertHasErrors('email')
+        ->assertSee(__('customer.auth.throttle', ['seconds' => RateLimiter::availableIn('verify-email-resend:'.$user->id)]))
+        ->assertSeeHtml('role="alert"');
 
     Notification::assertSentToTimes($user, VerifyCustomerEmail::class, 3);
 });

@@ -40,9 +40,9 @@
 
     <p class="store-auth__meta">
         @if ($recovery)
-            <button type="button" class="store-auth__link" wire:click="useCode">{{ __('customer.auth.two_factor.use_code') }}</button>
+            <button type="button" class="store-auth__link store-auth__link-button" wire:click="useCode">{{ __('customer.auth.two_factor.use_code') }}</button>
         @else
-            <button type="button" class="store-auth__link" wire:click="useRecovery">{{ __('customer.auth.two_factor.use_recovery') }}</button>
+            <button type="button" class="store-auth__link store-auth__link-button" wire:click="useRecovery">{{ __('customer.auth.two_factor.use_recovery') }}</button>
         @endif
     </p>
 </section>
