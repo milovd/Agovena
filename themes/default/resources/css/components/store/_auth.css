@@ -718,15 +718,16 @@
     background: linear-gradient(
       to bottom,
       rgb(11 18 32 / 0) 28%,
-      rgb(11 18 32 / 0.6) 48%,
-      rgb(11 18 32 / 0.88) 62%,
-      rgb(11 18 32 / 0.96) 100%
+      rgb(11 18 32 / 0.6) 44%,
+      rgb(11 18 32 / 0.9) 56%,
+      rgb(11 18 32 / 0.97) 68%,
+      var(--store-auth-photo-ink) 100%
     );
   }
 
   /* Long forms (register): the panel is about one window high (its text visible on load, under the
-     header and the top of the card) and stays in view while the form scrolls. The cell below it shows
-     the ink the gradient ends in, so there is no seam. */
+     header and the top of the card) and stays in view while the form scrolls. The gradient ends fully
+     opaque in the panel ink, so the cell below it reads as one surface without a seam. */
   .store-auth-split--long .store-auth-panel__inner {
     position: sticky;
     top: 0;
