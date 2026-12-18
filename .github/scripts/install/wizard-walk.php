@@ -10,7 +10,8 @@ declare(strict_types=1);
  *   WALK_LINK=<setup link> WALK_EMAIL=<owner email> WALK_PASSWORD=<owner password> php wizard-walk.php
  *
  * Steps: the setup link opens step 1 of the wizard (and only through the redirect that drops the
- * token from the URL), the seven steps run with the "physical" preset, the installation finishes,
+ * token from the URL), the seven steps run with the "downloadable" preset (its Module is downloaded
+ * from the package repository by PHP-FPM, as for a merchant), the installation finishes,
  * the link and /install are gone (404), the owner signs in, sets up two-factor authentication as
  * Admin requires, and /admin answers 200 with the dashboard. Values come from the environment so
  * they never show up in the process list.
@@ -19,7 +20,7 @@ declare(strict_types=1);
 $link = (string) getenv('WALK_LINK');
 $email = (string) getenv('WALK_EMAIL');
 $password = (string) getenv('WALK_PASSWORD');
-$preset = (string) (getenv('WALK_PRESET') ?: 'physical');
+$preset = (string) (getenv('WALK_PRESET') ?: 'downloadable');
 
 if (! preg_match('#^(https?://[^/]+)/install\?token=[0-9a-f]+$#', $link, $m) || $email === '' || $password === '') {
     fwrite(STDERR, "WALK FAILED: set WALK_LINK (a setup link), WALK_EMAIL and WALK_PASSWORD\n");

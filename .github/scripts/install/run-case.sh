@@ -262,6 +262,13 @@ run_interactive() {
   set_target_env "WALK_LINK=$link_b" "WALK_EMAIL=owner@example.com" "WALK_PASSWORD=$OWNER_PASSWORD"
   in_target php /var/tmp/wizard-walk.php 2>&1 | tee "$OUT/wizard-walk.log"
   set_target_env
+  local packages
+  # shellcheck disable=SC2016 # expands on the test system
+  packages="$(in_target bash -c 'cd /var/www/agovena && runuser -u agovena -- php artisan agovena:packages:verify --no-interaction')"
+  printf '%s\n' "$packages"
+  grep -F 'module downloads' > /dev/null <<< "$packages" \
+    || { echo "the downloadable preset of the web installer did not download the downloads Module" >&2; exit 1; }
+  echo "ok: the web installer downloaded the Module of the chosen preset (downloads)"
 
   echo "==> installer in a terminal, third run on the installed store (keeps it, prints no link)"
   expect "$REPO/.github/scripts/install/interactive.exp" "${TTY_COMMAND[@]}" 2>&1 | tee "$OUT/install-run3.log"
