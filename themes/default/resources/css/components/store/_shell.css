@@ -126,9 +126,9 @@
   gap: 0.25rem;
   padding: 0.3rem 0.75rem;
   border-radius: 0.35rem;
-  /* Inverted pair: the button holds the same contrast against the bar as the bar text does. */
-  background: var(--theme-announce-text);
-  color: var(--theme-announce-bg);
+  /* A light tint of the bar text colour, so the label keeps the bar text colour in both colour modes. */
+  background: color-mix(in srgb, var(--theme-announce-text) 18%, transparent);
+  color: var(--theme-announce-text);
   font-weight: 600;
   text-decoration: none;
   transition: background var(--theme-ease);
@@ -136,8 +136,7 @@
 }
 
 .store-usp__cta:hover {
-  text-decoration: underline;
-  text-underline-offset: 2px;
+  background: color-mix(in srgb, var(--theme-announce-text) 28%, transparent);
 }
 
 .store-usp__cta:focus-visible {

@@ -30,15 +30,12 @@ function announceAccents(): array
     return [...$accents, '#155eef', '#60a5fa', '#fde047', '#3b82f6', '#0ea5e9', '#22c55e', '#ef4444', '#f97316', '#797979', '#777777', '#7e22ce', '#0f766e'];
 }
 
-test('bar text, button surface and button label reach WCAG AA for any accent', function () {
+test('bar text reaches WCAG AA for any accent', function () {
     foreach (announceAccents() as $accent) {
         $bar = AnnouncementBarColours::for($accent);
 
         expect(AnnouncementBarColours::ratio($bar['background'], $bar['text']))
             ->toBeGreaterThanOrEqual(AnnouncementBarColours::MIN_TEXT_RATIO, "text on bar for {$accent}");
-        // The button is the inverted pair: surface in the text colour, label in the bar colour.
-        expect(AnnouncementBarColours::ratio($bar['text'], $bar['background']))
-            ->toBeGreaterThanOrEqual(AnnouncementBarColours::MIN_SURFACE_RATIO, "button against bar for {$accent}");
     }
 });
 
@@ -70,7 +67,7 @@ test('every shipped look keeps the bar readable in light and dark', function () 
     }
 });
 
-test('the stylesheet defaults for the bar pass and the button uses the inverted pair', function () {
+test('the stylesheet defaults for the bar pass and the button is a tint of the bar text colour', function () {
     $css = announceCss();
 
     expect($css)
@@ -78,8 +75,12 @@ test('the stylesheet defaults for the bar pass and the button uses the inverted 
         ->toContain('--theme-announce-text: var(--theme-announce-light-text, #ffffff);')
         ->toContain('--theme-announce-bg: var(--theme-announce-dark-bg, #60a5fa);')
         ->toContain('--theme-announce-text: var(--theme-announce-dark-text, #0b1220);')
-        ->toContain('background: var(--theme-announce-text);')
-        ->toContain('color: var(--theme-announce-bg);');
+        ->toContain('background: color-mix(in srgb, var(--theme-announce-text) 18%, transparent);')
+        ->toContain('color: var(--theme-announce-text);');
+
+    // Hover deepens the tint, it does not underline the label.
+    preg_match('/\.store-usp__cta:hover \{.*?\n\}/s', $css, $hover);
+    expect($hover[0])->toContain('28%, transparent')->not->toContain('underline');
 
     // No hardcoded white or translucent white left in the bar rules.
     preg_match('/\.store-usp \{.*?\n\}/s', $css, $bar);
