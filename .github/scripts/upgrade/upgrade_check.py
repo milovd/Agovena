@@ -61,7 +61,7 @@ MODULE_PAGES = {
 ADMIN_PAGES = [
     "/admin", "/admin/orders", "/admin/invoices", "/admin/products", "/admin/customers", "/admin/modules",
     "/admin/extensions", "/admin/updates", "/admin/backups", "/admin/settings", "/admin/subscriptions",
-    "/admin/failed-jobs", "/account", "/account/orders",
+    "/admin/failed-jobs", "/admin/webhooks", "/account", "/account/orders",
 ]
 
 
@@ -292,6 +292,7 @@ def _lookup(one, con: sqlite3.Connection) -> dict:
         "customer": one("select id from customers where email = 'upgrade-customer@example.test'") or one("select max(id) from customers"),
         "modules": [r[0] for r in con.execute("select module_id from agovena_modules where enabled = 1 order by module_id")],
         "capability_products": _capability_products(con),
+        "imports": one("select count(*) from sqlite_master where type = 'table' and name = 'source_imports'") == 1,
     }
 
 
@@ -359,6 +360,8 @@ def probe(base: str, email: str, password: str, db_path: str, expect_srcset: boo
               f"/admin/products/{ids['product']}/edit", f"/admin/customers/{ids['customer']}"]
     for module in ids["modules"]:
         pages += MODULE_PAGES.get(module, [])
+    if ids.get("imports"):  # Admin > Imports, from v0.1.0
+        pages.append("/admin/imports")
     for path in pages:
         status, body, location = staff.get(path)
         lines.append(f"staff {path} {status} {location or ''}")

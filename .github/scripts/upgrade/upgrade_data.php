@@ -17,6 +17,12 @@ declare(strict_types=1);
  *   php upgrade_data.php totp-check <file>
  *                                 this release accepts that secret (code computed independently, RFC
  *                                 6238) and the recovery code; changes no rows
+ *   php upgrade_data.php webhooks <file>
+ *                                 an HTTPS and a Discord webhook, each with a delivered delivery; their
+ *                                 ids, URLs, events and secrets go to <file> (mode 600)
+ *   php upgrade_data.php webhooks-check <file>
+ *                                 the webhooks kept destination, URL, events, secret and delivery, personal
+ *                                 data is off, and the v0.1.0 import and webhook tables exist; changes no rows
  */
 
 use App\Agovena\Auth\TotpTwoFactor;
@@ -27,8 +33,11 @@ use App\Models\OrderItem;
 use App\Models\Product;
 use App\Models\ProductImage;
 use App\Models\User;
+use App\Models\WebhookDelivery;
+use App\Models\WebhookEndpoint;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
@@ -172,5 +181,59 @@ if ($mode === 'totp' || $mode === 'totp-check') {
     exit(in_array(false, $checks, true) ? 1 : 0);
 }
 
-fwrite(STDERR, "Usage: php upgrade_data.php seed|mutate|tokens|totp|totp-check <file>\n");
+if ($mode === 'webhooks' || $mode === 'webhooks-check') {
+    $file = $argv[2] ?? '';
+    if ($file === '') {
+        fwrite(STDERR, "Usage: php upgrade_data.php {$mode} <file>\n");
+        exit(2);
+    }
+
+    if ($mode === 'webhooks') {
+        // Specific events only: a "*" webhook would also get the maintenance events of the update itself.
+        $endpoints = [
+            'http' => ['name' => 'Upgrade HTTPS webhook', 'destination' => 'http', 'url' => 'https://hooks.example.test/agovena', 'events' => ['order.paid', 'invoice.paid']],
+            'discord' => ['name' => 'Upgrade Discord webhook', 'destination' => 'discord', 'url' => 'https://discord.com/api/webhooks/1/upgrade-test', 'events' => ['order.created']],
+        ];
+        $saved = [];
+        foreach ($endpoints as $key => $values) {
+            $secret = Str::random(40);
+            $endpoint = WebhookEndpoint::query()->create($values + ['secret' => $secret, 'active' => true]);
+            WebhookDelivery::query()->create([
+                'delivery_id' => (string) Str::uuid(), 'webhook_endpoint_id' => $endpoint->id, 'event_type' => $values['events'][0],
+                'payload' => ['upgrade' => true], 'status' => 'delivered', 'attempt_count' => 1, 'response_status' => 204,
+                'delivered_at' => now(),
+            ]);
+            $saved[$key] = ['id' => $endpoint->id, 'secret' => $secret] + $values;
+        }
+
+        touch($file);
+        chmod($file, 0600);
+        file_put_contents($file, json_encode($saved));
+        echo json_encode(['webhooks' => array_column($saved, 'id')]), PHP_EOL;
+
+        exit(0);
+    }
+
+    // After the upgrade (v0.1.0): the endpoints keep their destination, URL, events and secret, personal
+    // data stays off (existing webhooks never sent it), and the new import tables start empty.
+    $saved = json_decode((string) file_get_contents($file), true, flags: JSON_THROW_ON_ERROR);
+    $checks = [];
+    foreach ($saved as $key => $values) {
+        $endpoint = WebhookEndpoint::query()->find($values['id']);
+        $checks["{$key}_kept"] = $endpoint !== null
+            && $endpoint->destination === $values['destination'] && $endpoint->url === $values['url']
+            && $endpoint->events === $values['events'] && $endpoint->active
+            && hash_equals($values['secret'], (string) $endpoint->secret);
+        $checks["{$key}_personal_data_off"] = $endpoint !== null && $endpoint->getAttribute('include_personal_data') === false;
+        $checks["{$key}_not_rate_limited"] = $endpoint !== null && $endpoint->getAttribute('rate_limited_until') === null;
+        $checks["{$key}_delivery_kept"] = WebhookDelivery::query()->where('webhook_endpoint_id', $values['id'])->where('status', 'delivered')->count() === 1;
+    }
+    $checks['webhook_event_markers_table'] = Schema::hasTable('webhook_event_markers');
+    $checks['source_imports_empty'] = Schema::hasTable('source_imports') && DB::table('source_imports')->count() === 0;
+    echo json_encode($checks), PHP_EOL;
+
+    exit(in_array(false, $checks, true) ? 1 : 0);
+}
+
+fwrite(STDERR, "Usage: php upgrade_data.php seed|mutate|tokens|totp|totp-check|webhooks|webhooks-check <file>\n");
 exit(2);

@@ -42,6 +42,7 @@ OWNER_EMAIL="admin@agovena.com"
 PW_FILE="$WORK/secrets/demo-password"
 TOKENS_FILE="$WORK/secrets/api-tokens.json"
 TOTP_FILE="$WORK/secrets/totp.json"
+WEBHOOKS_FILE="$WORK/secrets/webhooks.json"
 SERVER_PID=""
 # Tables whose row count may change: the migration log, the database cache store and the queue.
 # A package update records itself in the audit log; only package actions may appear (checked below).
@@ -170,6 +171,8 @@ grep -vi password "$REPORT_DIR/03-seed-demo.log" | tail -20
 # An account with TOTP set up by the previous release's own code: its secret and recovery codes must
 # keep working after the upgrade, also when the TOTP library changed major version.
 (cd "$SHOP" && php "$HERE/upgrade_data.php" totp "$TOTP_FILE") | tee "$REPORT_DIR/04-seed-totp.log"
+# Webhooks of the previous release: v0.1.0 adds personal data as an opt-in per webhook (off for existing ones).
+(cd "$SHOP" && php "$HERE/upgrade_data.php" webhooks "$WEBHOOKS_FILE") | tee "$REPORT_DIR/04-seed-webhooks.log"
 [[ -e "$SHOP/public/storage" ]] || artisan storage:link
 artisan queue:work --stop-when-empty --tries=1 > "$REPORT_DIR/05-queue-before.log" 2>&1 || true
 endgroup
@@ -266,6 +269,8 @@ $CHECK probe --base "$BASE" --email "$OWNER_EMAIL" --password-file "$PW_FILE" --
 $CHECK tokens --base "$BASE" --db "$DB" --tokens-file "$TOKENS_FILE" --phase after | tee "$REPORT_DIR/tokens-2-after-upgrade.txt"
 (cd "$SHOP" && php "$HERE/upgrade_data.php" totp-check "$TOTP_FILE") | tee "$REPORT_DIR/totp-after-upgrade.txt" \
   || die "a TOTP secret or recovery code from ${FROM_TAG} no longer works after the upgrade"
+(cd "$SHOP" && php "$HERE/upgrade_data.php" webhooks-check "$WEBHOOKS_FILE") | tee "$REPORT_DIR/webhooks-after-upgrade.txt" \
+  || die "a webhook from ${FROM_TAG} changed in the upgrade, or the import and webhook tables are missing"
 if [[ "$WEBP" == "yes" ]]; then
   log_artisan 16-image-variants agovena:image-variants
   grep -qE 'for 0 images' "$REPORT_DIR/16-image-variants.log" || die "agovena:image-variants is not idempotent after the upgrade"
@@ -295,13 +300,15 @@ echo "audit: backup.restored recorded"
 $CHECK probe --base "$BASE" --email "$OWNER_EMAIL" --password-file "$PW_FILE" --db "$DB" "${PROBE_AFTER[@]}" --out "$REPORT_DIR/probe-3-after-restore.json"
 $CHECK locks --db "$DB" | tee "$REPORT_DIR/locks-after-restore.txt" || die "a package lock does not match its files after the restore"
 $CHECK tokens --base "$BASE" --db "$DB" --tokens-file "$TOKENS_FILE" --phase after | tee "$REPORT_DIR/tokens-3-after-restore.txt"
+(cd "$SHOP" && php "$HERE/upgrade_data.php" webhooks-check "$WEBHOOKS_FILE") | tee "$REPORT_DIR/webhooks-after-restore.txt" \
+  || die "a webhook from ${FROM_TAG} changed in the restore"
 stop_server
 endgroup
 
 note() { sed -n "s/^  $1: //p" "$2" | head -n1; }
 packages="$(python3 -c 'import json,sys; print(", ".join("%s %s (%s)" % (p["id"], p["installed_version"], p["ref"]) for p in json.load(open(sys.argv[1]))["packages"]))' "$REPORT_DIR/snapshot-2-after-upgrade.json")"
 capability_pages="$(python3 -c 'import json,sys; print(next((l for l in json.load(open(sys.argv[1]))["lines"] if l.startswith("capability products checked")), "capability products checked: 0"))' "$REPORT_DIR/probe-2-after-upgrade.json")"
-summary="${FROM_TAG} to $(basename "$NEW_ARCHIVE"): row counts $(note 'identical row counts' "$REPORT_DIR/compare-upgrade.txt"), column checksums $(note 'equal column checksums' "$REPORT_DIR/compare-upgrade.txt") equal, migrations added $(note 'migrations added' "$REPORT_DIR/compare-upgrade.txt"), packages ${packages}, package locks $(sed -n 's/^package locks: //p' "$REPORT_DIR/locks-after-upgrade.txt"), srcset and image variants checked: ${WEBP}, ${capability_pages}, dashboard KPI row checked, TOTP secret and recovery code from ${FROM_TAG} accepted. Restore: row counts $(note 'identical row counts' "$REPORT_DIR/compare-restore.txt"), checksums $(note 'equal column checksums' "$REPORT_DIR/compare-restore.txt") equal to the backup."
+summary="${FROM_TAG} to $(basename "$NEW_ARCHIVE"): row counts $(note 'identical row counts' "$REPORT_DIR/compare-upgrade.txt"), column checksums $(note 'equal column checksums' "$REPORT_DIR/compare-upgrade.txt") equal, migrations added $(note 'migrations added' "$REPORT_DIR/compare-upgrade.txt"), packages ${packages}, package locks $(sed -n 's/^package locks: //p' "$REPORT_DIR/locks-after-upgrade.txt"), srcset and image variants checked: ${WEBP}, ${capability_pages}, dashboard KPI row checked, TOTP secret and recovery code from ${FROM_TAG} accepted, webhooks kept with personal data off. Restore: row counts $(note 'identical row counts' "$REPORT_DIR/compare-restore.txt"), checksums $(note 'equal column checksums' "$REPORT_DIR/compare-restore.txt") equal to the backup."
 echo "::notice title=Upgrade and restore test::${summary}"
 [[ -n "${GITHUB_STEP_SUMMARY:-}" ]] && printf '### Upgrade and restore test\n\n%s\n' "$summary" >> "$GITHUB_STEP_SUMMARY"
 echo "Upgrade ${FROM_TAG} -> $(basename "$NEW_ARCHIVE"), backup and restore: OK"

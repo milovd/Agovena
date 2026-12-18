@@ -192,6 +192,30 @@ class CapabilityProductsTest(unittest.TestCase):
         self.assertEqual(check._capability_products(self.con), [])
 
 
+class ImportsPageTest(unittest.TestCase):
+    """The probe opens Admin > Imports only on a store that has the v0.1.0 import tables."""
+
+    def lookup(self, con: sqlite3.Connection) -> dict:
+        def one(sql: str):
+            row = con.execute(sql).fetchone()
+            return int(row[0]) if row and row[0] is not None else None
+        return check._lookup(one, con)
+
+    def test_imports_follow_the_source_imports_table(self) -> None:
+        con = sqlite3.connect(":memory:")
+        con.executescript("""
+            create table orders (id integer primary key, number text);
+            create table invoices (id integer primary key, number text);
+            create table products (id integer primary key, slug text, status text);
+            create table customers (id integer primary key, email text);
+            create table agovena_modules (module_id text, enabled integer);
+        """)
+        self.assertFalse(self.lookup(con)["imports"])
+        con.execute("create table source_imports (id integer primary key)")
+        self.assertTrue(self.lookup(con)["imports"])
+        con.close()
+
+
 class TokenExpiryTest(unittest.TestCase):
     NOW = check.datetime(2026, 12, 17, 10, 0, tzinfo=check.timezone.utc)
     TOKENS = {"open": {"id": 7, "token": "7|x"}, "dated": {"id": 8, "token": "8|y", "expires_at": "2027-01-16 10:00:00"}}
