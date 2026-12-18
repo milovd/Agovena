@@ -17,7 +17,7 @@
 }
 
 .store-breadcrumbs a:hover {
-  color: var(--theme-color-accent);
+  color: var(--theme-color-accent-text);
 }
 
 .store-toolbar {

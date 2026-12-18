@@ -216,7 +216,7 @@
 
 a.store-order-card__item-title:hover,
 a.store-order-card__item-title:focus-visible {
-  color: var(--theme-color-accent);
+  color: var(--theme-color-accent-text);
   outline: none;
 }
 
@@ -244,11 +244,11 @@ a.store-order-card__item-title:focus-visible {
 }
 
 .store-order-card__status.is-success {
-  color: var(--theme-color-success);
+  color: var(--theme-color-success-text);
 }
 
 .store-order-card__status.is-warning {
-  color: var(--theme-color-warning);
+  color: var(--theme-color-warning-text);
 }
 
 .store-order-card__status.is-muted {
@@ -260,7 +260,7 @@ a.store-order-card__item-title:focus-visible {
   align-items: center;
   gap: 0.35rem;
   width: fit-content;
-  color: var(--theme-color-accent);
+  color: var(--theme-color-accent-text);
   font-size: 0.875rem;
   font-weight: 650;
   text-decoration: none;
@@ -336,7 +336,7 @@ a.store-order-card__item-title:focus-visible {
 
 .store-account-dashboard__more:hover,
 .store-account-dashboard__more:focus-visible {
-  color: var(--theme-color-accent);
+  color: var(--theme-color-accent-text);
 }
 
 .store-account-dashboard__more:focus-visible {
@@ -355,17 +355,17 @@ a.store-order-card__item-title:focus-visible {
 
 .store-account .ag-badge--success {
   background: rgb(5 150 105 / 0.12);
-  color: #047857;
+  color: var(--theme-color-success-text);
 }
 
 .store-account .ag-badge--info {
   background: rgb(2 132 199 / 0.12);
-  color: #0369a1;
+  color: var(--theme-color-info-text);
 }
 
 .store-account .ag-badge--warning {
   background: rgb(217 119 6 / 0.14);
-  color: #b45309;
+  color: var(--theme-color-warning-text);
 }
 
 .store-account .ag-badge--muted {
@@ -375,7 +375,7 @@ a.store-order-card__item-title:focus-visible {
 
 .store-account .ag-badge--danger {
   background: rgb(220 38 38 / 0.12);
-  color: #b91c1c;
+  color: var(--theme-color-danger-text);
 }
 
 /* Shared .ag-card lives in resources/css/admin/components/_card.css (imported by theme.css). */
@@ -391,7 +391,7 @@ a.store-order-card__item-title:focus-visible {
 
 .store-account .ag-row-list__title:hover,
 .store-account .ag-row-list__title:focus-visible {
-  color: var(--theme-color-accent);
+  color: var(--theme-color-accent-text);
 }
 
 .store-account-form-stack {

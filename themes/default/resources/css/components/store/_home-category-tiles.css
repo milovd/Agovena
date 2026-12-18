@@ -1,6 +1,6 @@
 /* Homepage category promo tiles */
 .store-section__link {
-  color: var(--theme-color-accent);
+  color: var(--theme-color-accent-text);
   font-weight: 650;
   text-decoration: none;
   font-size: 0.9375rem;

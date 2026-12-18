@@ -28,7 +28,7 @@
 }
 
 .store-footer__brand-link:hover .store-footer__name {
-  color: var(--theme-color-accent);
+  color: var(--theme-color-accent-text);
 }
 
 .store-footer__logo {
@@ -85,7 +85,7 @@
 
 .store-footer__list a:hover,
 .store-footer__list a:focus-visible {
-  color: var(--theme-color-accent);
+  color: var(--theme-color-accent-text);
 }
 
 .store-footer__list a:focus-visible {
@@ -133,7 +133,7 @@
 
 .store-footer__legal-inline a:hover,
 .store-footer__legal-inline a:focus-visible {
-  color: var(--theme-color-accent);
+  color: var(--theme-color-accent-text);
 }
 
 .store-footer__contact {
@@ -159,7 +159,7 @@
 
 .store-footer__contact a:hover,
 .store-footer__contact a:focus-visible {
-  color: var(--theme-color-accent);
+  color: var(--theme-color-accent-text);
 }
 
 .store-footer__contact-meta {

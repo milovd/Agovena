@@ -101,7 +101,7 @@
 }
 
 a.store-cart-line__name:hover {
-  color: var(--theme-color-accent);
+  color: var(--theme-color-accent-text);
 }
 
 .store-cart-line__options {

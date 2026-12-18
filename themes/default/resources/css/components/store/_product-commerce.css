@@ -83,7 +83,7 @@
 }
 
 .store-product__rating-link:hover {
-  color: var(--theme-color-accent);
+  color: var(--theme-color-accent-text);
 }
 
 .store-product__reviews {
@@ -206,7 +206,7 @@
 
 .store-product__perk-icon {
   display: inline-flex;
-  color: var(--theme-color-accent);
+  color: var(--theme-color-accent-text);
   margin-top: 0.1rem;
 }
 
@@ -277,7 +277,7 @@
 }
 
 .store-category-card__children a:hover {
-  color: var(--theme-color-accent);
+  color: var(--theme-color-accent-text);
 }
 
 .store-catalog__lede {

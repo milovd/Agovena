@@ -89,7 +89,7 @@
 
 .store-product__thumbs-arrow:hover {
   border-color: var(--theme-color-accent);
-  color: var(--theme-color-accent);
+  color: var(--theme-color-accent-text);
   background: var(--theme-color-accent-soft);
 }
 
@@ -161,7 +161,7 @@
 .store-product__eyebrow a {
   text-decoration: none;
   font-weight: 600;
-  color: var(--theme-color-accent);
+  color: var(--theme-color-accent-text);
 }
 
 .store-product__price {
@@ -273,7 +273,7 @@
 
 .store-product__trust-icon {
   display: inline-flex;
-  color: var(--theme-color-accent);
+  color: var(--theme-color-accent-text);
   margin-top: 0.1rem;
 }
 

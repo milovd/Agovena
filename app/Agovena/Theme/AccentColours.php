@@ -66,6 +66,70 @@ final class AccentColours
         return ['fill' => $pair['background'], 'hover' => $hoverFill, 'text' => $text];
     }
 
+    /**
+     * The accent as a text colour on the page: links, outline buttons, eyebrows and icons.
+     *
+     * Surfaces keep the real brand colour; text uses this variant instead. The accent is moved
+     * towards black (light mode) or white (dark mode) in the smallest step that reaches 4.5:1 on the
+     * surface, the page background and the tints the Theme lays over them (muted surface, soft accent
+     * fills), so any brand colour is readable as text. An accent that already reads is returned as it is.
+     *
+     * @param  string  $accent  Brand colour (or its hover colour) for this mode.
+     * @param  string  $surface  Card and field background for this mode.
+     * @param  string  $background  Page background for this mode.
+     * @param  bool  $dark  True for the dark mode: lighten instead of darken.
+     * @param  list<string>  $also  More backgrounds text sits on, such as the muted surface of the dark mode.
+     */
+    public static function text(string $accent, string $surface, string $background, bool $dark, array $also = []): string
+    {
+        $accent = self::normalise($accent) ?? '#155eef';
+        $surface = self::normalise($surface) ?? ($dark ? '#111827' : '#ffffff');
+        $background = self::normalise($background) ?? $surface;
+
+        $backgrounds = [$surface, $background];
+        foreach ($also as $extra) {
+            $backgrounds[] = self::normalise($extra) ?? $surface;
+        }
+        // The Theme tints surfaces with the accent itself: 8% muted surface and page tint, 10% soft fill (16% in dark).
+        foreach ($dark ? [0.16] : [0.08, 0.10] as $share) {
+            foreach ([$surface, $background] as $base) {
+                $backgrounds[] = self::mix($accent, self::normalise($base) ?? $surface, $share);
+            }
+        }
+
+        $reads = static fn (string $colour): bool => min(array_map(
+            static fn (string $backdrop): float => self::ratio($colour, $backdrop),
+            $backgrounds,
+        )) >= self::MIN_TEXT_RATIO;
+
+        if ($reads($accent)) {
+            return $accent;
+        }
+
+        $target = $dark ? '#ffffff' : '#000000';
+        for ($step = 1; $step <= 100; $step++) {
+            $candidate = self::mix($target, $accent, $step / 100);
+            if ($reads($candidate)) {
+                return $candidate;
+            }
+        }
+
+        return $target;
+    }
+
+    /** Mix `$share` of `$colour` over `$base` (sRGB, like CSS color-mix). */
+    public static function mix(string $colour, string $base, float $share): string
+    {
+        [$r, $g, $b] = self::channels(self::normalise($colour) ?? '#000000');
+        [$br, $bg, $bb] = self::channels(self::normalise($base) ?? '#000000');
+
+        return self::hex(
+            round($r * $share + $br * (1 - $share)),
+            round($g * $share + $bg * (1 - $share)),
+            round($b * $share + $bb * (1 - $share)),
+        );
+    }
+
     /** WCAG contrast ratio between two hex colours. */
     public static function ratio(string $a, string $b): float
     {

@@ -19,10 +19,18 @@
   --theme-color-accent-fill: var(--theme-custom-light-accent-fill, var(--theme-color-accent));
   --theme-color-accent-fill-hover: var(--theme-custom-light-accent-fill-hover, var(--theme-color-accent-hover));
   --theme-color-on-accent: var(--theme-custom-light-on-accent, #ffffff);
+  /* Accent as text on the page (links, outline buttons, eyebrows): the layout derives it per mode so any brand colour reads at 4.5:1. */
+  --theme-color-accent-text: var(--theme-custom-light-accent-text, var(--theme-color-accent));
+  --theme-color-accent-text-hover: var(--theme-custom-light-accent-text-hover, var(--theme-color-accent-hover));
   --theme-color-success: #059669;
   --theme-color-danger: #dc2626;
   --theme-color-danger-soft: rgb(220 38 38 / 0.1);
   --theme-color-warning: #d97706;
+  /* Status colours as text (4.5:1 on the surface, page and tinted fills); the plain tokens above stay for borders, fills and icons. */
+  --theme-color-success-text: #066b4b;
+  --theme-color-warning-text: #a04a07;
+  --theme-color-danger-text: #b91c1c;
+  --theme-color-info-text: #02649d;
   --theme-color-announce: #0b1220;
 
   --theme-font-sans: "DM Sans", "Segoe UI", system-ui, sans-serif;
@@ -77,6 +85,12 @@
   --theme-color-accent-fill: var(--theme-custom-dark-accent-fill, var(--theme-color-accent));
   --theme-color-accent-fill-hover: var(--theme-custom-dark-accent-fill-hover, var(--theme-color-accent-hover));
   --theme-color-on-accent: var(--theme-custom-dark-on-accent, #0b1220);
+  --theme-color-accent-text: var(--theme-custom-dark-accent-text, var(--theme-color-accent));
+  --theme-color-accent-text-hover: var(--theme-custom-dark-accent-text-hover, var(--theme-color-accent-hover));
+  --theme-color-success-text: #34d399;
+  --theme-color-warning-text: #fbbf24;
+  --theme-color-danger-text: #f87171;
+  --theme-color-info-text: #38bdf8;
   --theme-color-danger-soft: rgb(248 113 113 / 0.14);
   --theme-color-announce: #020617;
   --theme-shadow-sm: 0 1px 2px rgb(0 0 0 / 0.35);

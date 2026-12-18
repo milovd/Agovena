@@ -44,14 +44,14 @@
 }
 
 .store-auth__link {
-  color: var(--theme-color-accent);
+  color: var(--theme-color-accent-text);
   font-weight: 600;
   text-decoration: none;
 }
 
 .store-auth__link:hover,
 .store-auth__link:focus-visible {
-  color: var(--theme-color-accent-hover);
+  color: var(--theme-color-accent-text-hover);
   text-decoration: underline;
   text-underline-offset: 0.15em;
 }
@@ -175,7 +175,7 @@
 }
 
 .store-account__group-toggle.is-active .store-account__link-icon {
-  color: var(--theme-color-accent);
+  color: var(--theme-color-accent-text);
 }
 
 .store-account__link--child {
@@ -355,7 +355,7 @@ button.store-account__link:focus-visible {
   width: 2rem;
   height: 2rem;
   border-radius: var(--theme-radius-sm);
-  color: var(--theme-color-accent);
+  color: var(--theme-color-accent-text);
   text-decoration: none;
 }
 

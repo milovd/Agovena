@@ -83,7 +83,7 @@
 .store-configure__alert-icon {
   flex: 0 0 auto;
   margin-top: 0.1rem;
-  color: var(--theme-color-danger);
+  color: var(--theme-color-danger-text);
 }
 
 /* Option cards */
@@ -116,7 +116,7 @@
 
 .store-option__req {
   margin-left: 0.25rem;
-  color: var(--theme-color-danger);
+  color: var(--theme-color-danger-text);
 }
 
 .store-option__hint {
@@ -227,7 +227,7 @@
 }
 
 .store-option__tile:has(input:checked) .store-option__tile-price:not(.store-option__tile-price--included) {
-  color: var(--theme-color-accent);
+  color: var(--theme-color-accent-text);
 }
 
 /* Provider answers: loading placeholders and the failed state */
@@ -274,7 +274,7 @@
 
 .store-option__failed-icon {
   flex: 0 0 auto;
-  color: var(--theme-color-warning);
+  color: var(--theme-color-warning-text);
 }
 
 .store-option__retry {

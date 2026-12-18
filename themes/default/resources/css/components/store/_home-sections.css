@@ -383,7 +383,7 @@ a.store-hero__tile--spotlight:hover .store-hero__cover {
 
 .store-hero__account-list a:hover svg,
 .store-hero__account-list a:focus-visible svg {
-  color: var(--theme-color-accent);
+  color: var(--theme-color-accent-text);
   transform: translateX(3px);
 }
 
@@ -661,7 +661,7 @@ a.store-hero__tile--spotlight:hover .store-hero__cover {
   font-family: var(--theme-font-display);
   font-size: 1.75rem;
   font-weight: 700;
-  color: var(--theme-color-accent);
+  color: var(--theme-color-accent-text);
   background: var(--theme-color-accent-soft);
   text-transform: uppercase;
 }
@@ -753,7 +753,7 @@ a.store-hero__tile--spotlight:hover .store-hero__cover {
   font-weight: 800;
   line-height: 0.95;
   letter-spacing: -0.05em;
-  color: var(--theme-color-accent);
+  color: var(--theme-color-accent-text);
   background: linear-gradient(120deg, var(--theme-color-accent) 0%, color-mix(in srgb, var(--theme-color-accent) 55%, var(--theme-color-ink)) 100%);
   -webkit-background-clip: text;
   background-clip: text;

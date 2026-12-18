@@ -21,7 +21,7 @@
 
 .store-field:has(:is(input, select, textarea)[required]) > :is(.store-field__label, .store-label)::after,
 .store-field__required {
-  color: var(--theme-color-danger);
+  color: var(--theme-color-danger-text);
   font-weight: 700;
 }
 
@@ -32,7 +32,7 @@
 .store-check:has(input[required]) > span::after,
 .ag-check:has(input[required]) > span::after {
   content: ' *';
-  color: var(--theme-color-danger, var(--ag-color-danger));
+  color: var(--theme-color-danger-text, var(--ag-color-danger));
   font-weight: 700;
 }
 
@@ -99,13 +99,13 @@
   padding: 0.1rem 0.4rem;
   border-radius: 999px;
   background: color-mix(in srgb, var(--theme-color-accent, #2563eb) 14%, transparent);
-  color: var(--theme-color-accent, #2563eb);
+  color: var(--theme-color-accent-text, #2563eb);
   font-size: 0.7rem;
   font-weight: 600;
 }
 
 .store-field__error {
-  color: var(--theme-color-danger);
+  color: var(--theme-color-danger-text);
   margin: 0;
   font-size: 0.8125rem;
   line-height: 1.4;
@@ -253,7 +253,7 @@ textarea.store-input {
 
 .store-btn--outline {
   background: var(--theme-color-surface);
-  color: var(--theme-color-accent);
+  color: var(--theme-color-accent-text);
   border-color: var(--theme-color-accent);
 }
 
@@ -268,7 +268,7 @@ textarea.store-input {
 
 .store-btn--ghost:hover:not(:disabled) {
   background: var(--theme-color-accent-soft);
-  color: var(--theme-color-accent);
+  color: var(--theme-color-accent-text);
   border-color: transparent;
 }
 
@@ -392,7 +392,7 @@ textarea.store-input {
 }
 
 .store-slider__value {
-  color: var(--theme-color-accent);
+  color: var(--theme-color-accent-text);
   font-size: 0.875rem;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
@@ -550,7 +550,7 @@ textarea.store-input {
 }
 
 .store-slider__tick.is-active .store-slider__tick-label {
-  color: var(--theme-color-accent);
+  color: var(--theme-color-accent-text);
   font-weight: 600;
 }
 

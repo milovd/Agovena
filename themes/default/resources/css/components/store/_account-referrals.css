@@ -25,7 +25,7 @@
   margin-bottom: 0.45rem;
   border-radius: var(--theme-radius);
   background: var(--theme-color-accent-soft);
-  color: var(--theme-color-accent);
+  color: var(--theme-color-accent-text);
 }
 
 .store-referral-stat__value {

@@ -36,7 +36,7 @@ img {
 }
 
 a {
-  color: var(--theme-color-accent);
+  color: var(--theme-color-accent-text);
 }
 
 a:focus-visible,

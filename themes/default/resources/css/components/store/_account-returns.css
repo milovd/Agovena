@@ -189,7 +189,7 @@
   padding: 0.3rem 0.7rem;
   border-radius: 999px;
   background: color-mix(in srgb, var(--theme-color-accent) 12%, transparent);
-  color: var(--theme-color-accent);
+  color: var(--theme-color-accent-text);
   font-size: 0.75rem;
   font-weight: 700;
   white-space: nowrap;
@@ -253,7 +253,7 @@
   display: inline-flex;
   align-items: center;
   gap: 0.3rem;
-  color: var(--theme-color-success);
+  color: var(--theme-color-success-text);
   font-size: 0.8125rem;
   font-weight: 650;
   white-space: nowrap;

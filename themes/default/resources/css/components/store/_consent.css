@@ -69,7 +69,7 @@ html.is-cookie-locked {
 
 .store-cookie-consent__eyebrow {
     margin: 0 0 0.4rem;
-    color: var(--theme-color-accent);
+    color: var(--theme-color-accent-text);
     font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     font-size: 0.72rem;
     letter-spacing: 0.08em;
@@ -112,7 +112,7 @@ html.is-cookie-locked {
 }
 
 .store-cookie-consent__policy:hover {
-    color: var(--theme-color-accent-hover);
+    color: var(--theme-color-accent-text-hover);
 }
 
 .store-cookie-consent__actions,
@@ -362,7 +362,7 @@ html.is-cookie-locked {
 }
 
 .store-footer__inline-btn:hover {
-    color: var(--theme-color-accent-hover);
+    color: var(--theme-color-accent-text-hover);
 }
 
 @keyframes store-cookie-overlay-in {

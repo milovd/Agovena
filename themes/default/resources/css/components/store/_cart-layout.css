@@ -31,7 +31,7 @@
 }
 
 .store-summary__back:hover {
-  color: var(--theme-color-accent);
+  color: var(--theme-color-accent-text);
 }
 
 .store-panel {

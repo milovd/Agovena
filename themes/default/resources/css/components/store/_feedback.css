@@ -22,7 +22,7 @@
 }
 
 .store-empty__text a {
-  color: var(--theme-color-accent);
+  color: var(--theme-color-accent-text);
   font-weight: 600;
 }
 
@@ -83,7 +83,7 @@
 
 .store-flash--error {
   background: var(--theme-color-danger-soft);
-  color: var(--theme-color-danger);
+  color: var(--theme-color-danger-text);
 }
 
 .store-note {

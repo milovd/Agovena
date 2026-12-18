@@ -56,7 +56,7 @@
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  color: var(--theme-color-accent);
+  color: var(--theme-color-accent-text);
   text-decoration: none;
   font-size: 0.875rem;
   font-weight: 500;
@@ -237,7 +237,7 @@
   height: 2.75rem;
   border-radius: var(--theme-radius);
   background: var(--theme-color-surface);
-  color: var(--theme-color-accent);
+  color: var(--theme-color-accent-text);
   border: 1px solid color-mix(in srgb, var(--theme-color-accent) 20%, var(--theme-color-border));
   flex-shrink: 0;
 }
@@ -270,17 +270,17 @@
 
 .store-support-card__status.is-open {
   background: color-mix(in srgb, var(--theme-color-accent) 14%, transparent);
-  color: var(--theme-color-accent);
+  color: var(--theme-color-accent-text);
 }
 
 .store-support-card__status.is-success {
   background: color-mix(in srgb, var(--theme-color-success) 14%, transparent);
-  color: var(--theme-color-success);
+  color: var(--theme-color-success-text);
 }
 
 .store-support-card__status.is-warning {
   background: color-mix(in srgb, var(--theme-color-warning) 16%, transparent);
-  color: var(--theme-color-warning);
+  color: var(--theme-color-warning-text);
 }
 
 .store-support-card__status.is-muted {

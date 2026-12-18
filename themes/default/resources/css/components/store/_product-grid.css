@@ -128,7 +128,7 @@
   height: 2rem;
   border-radius: 999px;
   background: var(--theme-color-accent-soft, color-mix(in srgb, var(--theme-color-accent, #155eef) 14%, #fff));
-  color: var(--theme-color-accent, #155eef);
+  color: var(--theme-color-accent-text, #155eef);
   transition: background var(--theme-ease), color var(--theme-ease), transform var(--theme-ease);
 }
 

@@ -5,7 +5,7 @@
 }
 
 .store-notification-state--offline {
-  color: var(--theme-color-danger, #b42318);
+  color: var(--theme-color-danger-text, #b42318);
 }
 
 .store-header__notification-desktop {
@@ -47,7 +47,7 @@
 .store-notification-bell__trigger--mobile[aria-expanded="true"] {
   border-color: var(--theme-color-accent);
   background: var(--theme-color-accent-soft);
-  color: var(--theme-color-accent);
+  color: var(--theme-color-accent-text);
 }
 
 .store-notification-bell__trigger--mobile:focus-visible {
@@ -167,7 +167,7 @@
   padding: 0;
   border: 0;
   background: transparent;
-  color: var(--theme-color-accent);
+  color: var(--theme-color-accent-text);
   cursor: pointer;
   font: inherit;
   font-size: 0.8rem;
@@ -273,7 +273,7 @@
   justify-content: center;
   min-height: 2.5rem;
   padding: 0.65rem 0.5rem;
-  color: var(--theme-color-accent);
+  color: var(--theme-color-accent-text);
   font-size: 0.85rem;
   font-weight: 700;
   text-align: center;
@@ -288,7 +288,7 @@
 
 .store-account-panel__eyebrow {
   margin: 0 0 0.35rem;
-  color: var(--theme-color-accent);
+  color: var(--theme-color-accent-text);
   font-size: 0.75rem;
   font-weight: 750;
   letter-spacing: 0.08em;
@@ -390,7 +390,7 @@
   justify-content: center;
   border-radius: 0.75rem;
   background: var(--theme-color-accent-soft);
-  color: var(--theme-color-accent);
+  color: var(--theme-color-accent-text);
 }
 
 .store-notification-push h2,

@@ -438,7 +438,7 @@
   padding: 0;
   border: 0;
   background: none;
-  color: var(--theme-color-accent);
+  color: var(--theme-color-accent-text);
   font: inherit;
   font-weight: 650;
   cursor: pointer;
