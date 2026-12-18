@@ -9,7 +9,7 @@ Statuses:
 
 ## Supported operating systems
 
-A system is supported when the install matrix (`.github/workflows/install-matrix.yml`, see `RELEASING.md`) is green for it: `scripts/install/install.sh` (run twice) and every command of the manual guide `scripts/install/installation.md`, each with Nginx and with Apache, on x86_64. After each installation the matrix checks HTTP 200 on the storefront and `/admin/login`, `agovena:doctor` without a failure, a job processed by the running queue worker, the scheduler timer, that `.env` and Composer files are not served, the file ownership, and that no password reaches the install log or the process list. The installer refuses every system that is not in this table.
+A system is supported when the install matrix (`.github/workflows/install-matrix.yml`, see `RELEASING.md`) is green for it: `scripts/install/install.sh` (non-interactively twice, and once per system in a terminal through the setup link and the web installer up to `/admin`) and every command of the manual guide `scripts/install/installation.md`, each with Nginx and with Apache, on x86_64. After each installation the matrix checks HTTP 200 on the storefront and `/admin/login`, `agovena:doctor` without a failure, a job processed by the running queue worker, the scheduler timer, that `.env` and Composer files are not served, the file ownership, and that no password reaches the install log or the process list. The installer refuses every system that is not in this table.
 
 | System | PHP | MariaDB | How the matrix runs it | Status |
 |--------|-----|---------|------------------------|--------|

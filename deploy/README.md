@@ -44,8 +44,8 @@ PHP `upload_max_filesize` / `post_max_size` and Nginx `client_max_body_size` / A
 5. `composer install --no-dev --optimize-autoloader`
 6. If this tree has no `public/build` (source checkout, not a release), run `npm ci && npm run build` once. **Releases should ship prebuilt assets** (see `scripts/build-release.sh`).
 7. Make `storage` and `bootstrap/cache` writable by the FPM/queue user.
-8. Point Nginx/Apache at `public/` (see `nginx.conf` / `apache.conf`). Use `nginx-https.conf` for TLS. Match FPM with `php-fpm-pool.conf`.
-9. Open `/install` or run `php artisan agovena:install`.
+8. Run `php artisan migrate --force` and `php artisan agovena:setup-link` before the web server serves the site, so `/install` only opens with that one-time link. Then point Nginx/Apache at `public/` (see `nginx.conf` / `apache.conf`). Use `nginx-https.conf` for TLS. Match FPM with `php-fpm-pool.conf`.
+9. Open the setup link, or run `php artisan agovena:install` instead.
 10. Enable `deploy/systemd/agovena-queue.service`.
 11. Enable `deploy/systemd/agovena-scheduler.timer` (or install `deploy/cron`) for `schedule:run`.
 12. Terminate TLS at Nginx/Apache. Set `APP_URL=https://…`. When another reverse proxy or load balancer sits in front of Agovena, set `TRUSTED_PROXIES` in `.env` to its address or range (comma-separated). Without it, every visitor shares the proxy address, so the per-IP limits (login, registration, password reset, checkout) apply shop-wide and `https` is not detected. Never use `*`: a list with `*` trusts no proxy at all.

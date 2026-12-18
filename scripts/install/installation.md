@@ -11,7 +11,7 @@ From v0.1.0 an installer sets up the whole server for you. The manual steps belo
 Check the [supported systems on the Server requirements page](/docs/requirements) first. Both paths below need a fresh server with one of these systems, root access through `sudo`, and a domain name whose DNS record points to the server when you want HTTPS.
 
 :::paths Choose an installation path
-Installer | One command asks a few questions and sets up PHP-FPM, MariaDB, Nginx or Apache, the queue worker, the scheduler, HTTPS and the firewall. | #install-with-the-installer
+Installer | One command asks a few server questions, sets up PHP-FPM, MariaDB, Nginx or Apache, the queue worker, the scheduler, HTTPS and the firewall, and ends with a setup link for the web installer. | #install-with-the-installer
 Manual installation | The same setup step by step, with the exact commands for each system. | #manual-installation
 Docker Compose | Agovena, MariaDB, Redis, worker and scheduler in one stack. Not verified by the project. | /docs/docker
 :::
@@ -30,23 +30,44 @@ sudo bash install.sh
 
 `sha256sum` must print `install.sh: OK`. Do not run the installer when it prints anything else.
 
-The installer first checks that the server runs a supported system and refuses others. Then it asks:
+The installer first checks that the server runs a supported system and refuses others. Then it asks only about the server:
 
 1. The domain name of the store.
 2. The web server: Nginx or Apache.
-3. The database: a new local MariaDB database with a generated password, or an existing database (host, port, name, user and password).
-4. The store name, the owner name, email address and password, the language, the base currency and the timezone. Password prompts are hidden, and the owner password must follow the same rules as in Agovena: at least 10 characters with upper and lower case letters, a number and a symbol.
-5. The store presets (what you sell) and any extra packages, such as `mollie` or `stripe`.
-6. Whether to request a Let's Encrypt certificate now, with the email address for its notices.
-7. Whether to turn on the firewall and allow only SSH, HTTP and HTTPS.
+3. The database: a new local MariaDB database with a generated password, or an existing database (host, port, name, user and password). The database password prompt is hidden.
+4. Whether to request a Let's Encrypt certificate now, with the email address for its notices.
+5. Whether to turn on the firewall and allow only SSH, HTTP and HTTPS.
+6. The release to install: `latest`, or a version such as `v0.1.0`.
 
-It shows a summary and changes nothing until you confirm. It then installs the packages, downloads the newest published release, checks the archive and its SBOM against `checksum.txt`, and sets up everything the manual steps below describe. It finishes with `agovena:doctor` and prints the store and Admin addresses.
+It shows a summary and changes nothing until you confirm. It then installs the packages, downloads the release, checks the archive and its SBOM against `checksum.txt`, and sets up everything the manual steps below describe, except the store itself. It checks the result with `agovena:doctor` and ends with a one-time setup link:
 
-- The full output is in `/var/log/agovena-install.log` (readable by root only). Passwords never appear in it, on the command line or in the process list.
-- When a step fails, the installer names the step and stops. Fix the cause and run it again: the database, `.env`, `APP_KEY`, the owner account and the store data are kept, and finished steps are repeated safely.
-- Running it again on an installed store only repeats the server setup, for example to add HTTPS later with `--ssl yes`. It does not update the store; follow [updates](/docs/updates) for a newer release.
+```text
+Open this one-time setup link:
 
-For automation, every question has an option or environment variable. Passwords are only accepted from the environment or from a file, never as an option:
+  https://store.example/install?token=3f9c0d...
+```
+
+Open the link in your browser. It starts the web installer, the same seven steps as after a manual installation: Getting started, Account, Store, Selling, Locale, Branding and Theme. There you create the owner account and choose the store name, what you sell, the language, currency and timezone, your logo and the Theme.
+
+The setup link keeps the store yours until you have set it up:
+
+- Until the setup is finished, `/install` refuses every visitor without the link, so nobody who finds the server first can create the owner account.
+- The link works for 24 hours and in one browser: the first browser that opens it keeps it. Another browser sees "This setup link is already in use".
+- Agovena stores only a hash of it on the server, never the link itself. It is not in `.env` or in the installer log; the installer shows it on the terminal only.
+- Finishing the web installer deletes it, and `/install` then returns a 404 page.
+- The access log of the web server records the link once, when you open it. That copy is of no use to anyone else: the link then only works in your browser, and only until the setup is finished.
+
+Lost the link, or did it expire? Create a new one on the server. It replaces the previous link, also when that one was already opened:
+
+```bash ci=skip
+sudo -u agovena php /var/www/agovena/artisan agovena:setup-link
+```
+
+- The full output is in `/var/log/agovena-install.log` (readable by root only). Passwords and the setup link never appear in it, on the command line or in the process list.
+- When a step fails, the installer names the step and stops. Fix the cause and run it again: the database, `.env`, `APP_KEY` and any data are kept, and finished steps are repeated safely. When the store was not set up yet, it ends with a new setup link.
+- Running it again on an installed store only repeats the server setup, for example to add HTTPS later with `--ssl yes`. It keeps the owner account and the store data and prints no setup link. It does not update the store; follow [updates](/docs/updates) for a newer release.
+
+For automation, `--non-interactive` asks nothing and also sets up the store on the command line (`--store-setup cli`), so there is no setup link and no web installer. Every question has an option or environment variable. Passwords are only accepted from the environment or from a file, never as an option:
 
 ```bash ci=skip
 export AGOVENA_ADMIN_PASSWORD='use-a-password-manager'
@@ -55,7 +76,7 @@ sudo --preserve-env=AGOVENA_ADMIN_PASSWORD bash install.sh --non-interactive \
   --timezone Europe/Brussels --ssl yes --firewall yes
 ```
 
-Run `bash install.sh --help` for all options.
+To script the server setup but still set up the store in the browser, add `--store-setup web` to `--non-interactive` and leave out the owner and store options; the installer then ends with the setup link. Run `bash install.sh --help` for all options.
 
 ## Manual installation
 
@@ -245,7 +266,15 @@ unset OWNER_PASSWORD
 
 The presets are `physical`, `digital`, `downloadable`, `hosting`, `subscriptions`, `events` and `custom`. `agovena:package-install` downloads the Modules that `digital`, `downloadable`, `hosting` and `events` need from the [Agovena package repository](/docs/packages); the other presets need none. Add extra packages by id, for example `sudo -u agovena php artisan agovena:package-install mollie`, and list them with `--list`. The owner password needs at least 10 characters with upper and lower case letters, a number and a symbol.
 
-You can also skip `agovena:install` here and finish in the browser: after step 7, open `http://store.example/install`. The web installer has seven steps: Getting started, Account, Store, Selling, Locale, Branding and Theme. An installed store refuses a second installation: `agovena:install` stops with `Agovena is already installed.` and `/install` returns a 404 page.
+You can also skip `agovena:install` here and finish in the browser, in the web installer with seven steps: Getting started, Account, Store, Selling, Locale, Branding and Theme. Until it is finished, anyone who reaches `http://store.example/install` could create the owner account. So create a setup link before you configure the web server in step 7:
+
+```bash ci=skip
+cd /var/www/agovena
+sudo -u agovena php artisan migrate --force
+sudo -u agovena php artisan agovena:setup-link
+```
+
+After step 7, open the link it prints instead of `/install`. Without a setup link, for example on shared hosting without SSH, `/install` stays open to every visitor until the setup is finished: finish it right after uploading, and keep the site offline or behind a password until then. An installed store refuses a second installation: `agovena:install` stops with `Agovena is already installed.` and `/install` returns a 404 page.
 
 `agovena:install` prints an `Admin:` address that ends in `/admin/login`; it redirects to `/login`, the sign-in page for the owner. To create an Owner account later, run `sudo -u agovena php artisan agovena:create-owner owner@example.com --name="Store owner"` on the server. It asks for the password. If a user with that email address exists, the command resets its name and password and replaces its roles with Owner, so run it only for a person you trust.
 
