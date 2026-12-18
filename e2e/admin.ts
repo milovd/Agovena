@@ -45,7 +45,9 @@ export type IdentityKey =
     | 'staff-manager'
     | 'member'
     | 'account'
-    | 'account-empty';
+    | 'account-empty'
+    | 'customer-login'
+    | 'customer-2fa';
 
 export interface Identity {
     email: string;
@@ -98,6 +100,16 @@ export function totpCode(secret: string, stepOffset = 0): string {
 }
 
 /**
+ * Types a code into the six boxes of the two-factor challenge (x-ag.otp-input). The form is sent
+ * automatically after the sixth digit, so there is no button to click.
+ */
+export async function typeOneTimeCode(page: Page, code: string): Promise<void> {
+    const first = page.getByRole('group', { name: 'Authentication code' }).getByRole('textbox', { name: 'Digit 1 of 6' });
+    await first.click();
+    await page.keyboard.type(code);
+}
+
+/**
  * Sign in through the real form. Staff land on the two-factor challenge, which is completed with
  * a computed code. The server accepts each code once, so after a refusal (a rerun against the same
  * database within the replay window) the whole sign in restarts with the neighbouring 30 second
@@ -125,12 +137,12 @@ export async function signIn(page: Page, who: Identity): Promise<void> {
         await page.goto('/login');
         await chooseEssentialCookies(page);
         await page.getByLabel('Email').fill(who.email);
-        await page.getByLabel('Password').fill(who.password);
+        await page.getByLabel('Password', { exact: true }).fill(who.password);
         await page.getByRole('button', { name: 'Sign in' }).click();
 
         if (who.secret !== null) {
-            await page.getByLabel('Authentication code').fill(totpCode(who.secret, nextWindow ? 0 : step));
-            await page.getByRole('button', { name: 'Continue' }).click();
+            // Six boxes that send the code by themselves once the sixth digit is in.
+            await typeOneTimeCode(page, totpCode(who.secret, nextWindow ? 0 : step));
         }
 
         const outcome = await Promise.race([

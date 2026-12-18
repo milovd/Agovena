@@ -1,6 +1,6 @@
 import { expect } from '@playwright/test';
 import { test } from './csp-guard';
-import { adminTest, identity, signIn, totpCode } from './admin';
+import { adminTest, identity, signIn, totpCode, typeOneTimeCode } from './admin';
 import { chooseEssentialCookies } from './helpers';
 
 test('an owner signs in with password and two-factor code and signs out again', async ({ page }) => {
@@ -24,12 +24,11 @@ test('a wrong two-factor code is refused and keeps the Admin closed', async ({ p
     await page.goto('/login');
     await chooseEssentialCookies(page);
     await page.getByLabel('Email').fill(who.email);
-    await page.getByLabel('Password').fill(who.password);
+    await page.getByLabel('Password', { exact: true }).fill(who.password);
     await page.getByRole('button', { name: 'Sign in' }).click();
 
     // A code from a step the server does not accept (more than one step away) is never valid.
-    await page.getByLabel('Authentication code').fill(totpCode(who.secret ?? '', 5));
-    await page.getByRole('button', { name: 'Continue' }).click();
+    await typeOneTimeCode(page, totpCode(who.secret ?? '', 5));
     await expect(page.getByText('That code is invalid.')).toBeVisible();
 
     await page.goto('/admin');

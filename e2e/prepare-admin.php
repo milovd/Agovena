@@ -123,6 +123,9 @@ $makeIdentity('member', 'E2E Member', null, twoFactor: false);
 $makeIdentity('account', 'E2E Account Holder', null, twoFactor: false);
 // A customer with nothing yet, so the empty states of every account page render.
 $makeIdentity('account-empty', 'E2E Empty Account', null, twoFactor: false);
+// Customers for the sign-in page spec: one signs in with a password only, one also with a two-factor code.
+$makeIdentity('customer-login', 'E2E Customer Login', null, twoFactor: false);
+$makeIdentity('customer-2fa', 'E2E Customer Two Factor', null);
 
 file_put_contents(
     $identitiesPath,
