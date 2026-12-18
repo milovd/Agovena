@@ -182,3 +182,15 @@ it('does not use the removed search panel markup', function (): void {
     expect($view)->not->toContain('store-domain-search__hero')
         ->and($view)->not->toContain('store-domain-search__control');
 });
+
+it('does not tell customers on a real store that they pay a demo payment', function (): void {
+    skipWhenModuleOlderThan('domains', '1.4.1', 'the checkout note without the word demo');
+    domainProductWithTlds(['com']);
+
+    foreach (['en', 'nl'] as $locale) {
+        app()->setLocale($locale);
+        $html = Livewire::test(DomainSearch::class)->html();
+
+        expect(mb_strtolower(strip_tags($html)))->not->toContain('demo');
+    }
+});
