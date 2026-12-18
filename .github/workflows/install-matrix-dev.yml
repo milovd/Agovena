@@ -20,6 +20,11 @@ on:
       - "app/Console/Commands/Agovena/PackageInstallCommand.php"
       - "app/Console/Commands/AgovenaDoctorCommand.php"
       - ".env.example"
+      # Dependency updates change what the release archive installs.
+      - "composer.json"
+      - "composer.lock"
+      - "package.json"
+      - "package-lock.json"
 
 concurrency:
   group: install-matrix-dev
