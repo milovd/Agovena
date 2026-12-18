@@ -268,8 +268,7 @@ a.store-order-card__item-title:focus-visible {
 
 .store-order-card__action:hover,
 .store-order-card__action:focus-visible {
-  text-decoration: underline;
-  text-underline-offset: 0.15em;
+  color: var(--theme-color-accent-text-hover);
   outline: none;
 }
 

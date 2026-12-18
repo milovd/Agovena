@@ -1036,5 +1036,5 @@ a.ag-table__name:focus-visible {
 }
 
 .admin-page__crumb-link:hover {
-  text-decoration: underline;
+  color: var(--ag-color-primary-hover);
 }

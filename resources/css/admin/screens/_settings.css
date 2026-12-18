@@ -37,7 +37,7 @@
 
 .ag-settings-form__link:hover,
 .ag-settings-form__link:focus-visible {
-  text-decoration: underline;
+  color: var(--ag-color-primary-hover);
 }
 
 .ag-settings-form > .ag-card__footer {

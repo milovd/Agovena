@@ -7,8 +7,7 @@
 }
 
 .store-section__link:hover {
-  text-decoration: underline;
-  text-underline-offset: 0.15em;
+  color: var(--theme-color-accent-text-hover);
 }
 
 .store-promo-tiles {

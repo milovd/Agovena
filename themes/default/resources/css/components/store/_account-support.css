@@ -63,7 +63,7 @@
 }
 
 .store-ticket-attachments__link:hover {
-  text-decoration: underline;
+  color: var(--theme-color-accent-text-hover);
 }
 
 .store-ticket-attachments--pending .store-ticket-attachments__item {

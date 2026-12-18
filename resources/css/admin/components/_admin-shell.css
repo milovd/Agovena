@@ -439,7 +439,6 @@ body {
 
 .admin-topbar__breadcrumb a:hover {
   color: var(--ag-color-primary);
-  text-decoration: underline;
 }
 
 .admin-topbar__breadcrumb a:focus-visible {
@@ -672,7 +671,7 @@ body {
 }
 
 .admin-page__crumb a:hover {
-  text-decoration: underline;
+  color: var(--ag-color-primary-hover);
 }
 
 .admin-dashboard {

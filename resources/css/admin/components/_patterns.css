@@ -110,7 +110,6 @@
   font-size: 1.35rem;
 }
 
-
 /* Tabs (.ag-tabs, .ag-product-tabs) live in the Theme: themes/default/resources/css/admin/_tabs.css. */
 
 .ag-chart-card {
@@ -356,7 +355,6 @@
 
 .ag-identity__name a:hover {
   color: var(--ag-color-primary);
-  text-decoration: underline;
 }
 
 .ag-identity__meta {

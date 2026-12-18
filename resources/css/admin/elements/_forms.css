@@ -56,7 +56,7 @@
 }
 
 .ag-attachment-list a:hover {
-  text-decoration: underline;
+  color: var(--ag-color-primary-hover);
 }
 
 .ag-check {

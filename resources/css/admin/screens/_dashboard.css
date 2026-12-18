@@ -214,11 +214,6 @@
   background: var(--ag-color-surface-muted);
 }
 
-.ag-checklist__item:hover .ag-checklist__item-title {
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
-}
-
 .ag-checklist__go {
   display: grid;
   place-items: center;
@@ -291,7 +286,7 @@
 
 .ag-dashboard-widget__link:hover,
 .ag-dashboard-widget__link:focus-visible {
-  text-decoration: underline;
+  color: var(--ag-color-primary-hover);
 }
 
 .ag-dashboard-widget__link:focus-visible {
@@ -346,7 +341,6 @@ a.ag-dashboard-list__title {
 a.ag-dashboard-list__title:hover,
 a.ag-dashboard-list__title:focus-visible {
   color: var(--ag-color-primary);
-  text-decoration: underline;
 }
 
 .ag-dashboard-list__meta,

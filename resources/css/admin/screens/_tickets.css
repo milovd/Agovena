@@ -45,7 +45,7 @@
 }
 
 .c-ticket-list__number:hover {
-  text-decoration: underline;
+  color: var(--ag-color-primary);
 }
 
 .c-ticket-list__number:focus-visible,

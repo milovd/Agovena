@@ -52,8 +52,6 @@
 .store-auth__link:hover,
 .store-auth__link:focus-visible {
   color: var(--theme-color-accent-text-hover);
-  text-decoration: underline;
-  text-underline-offset: 0.15em;
 }
 
 .store-auth__link-button {

@@ -112,8 +112,7 @@
 }
 
 .store-usp__link:hover {
-  text-decoration: underline;
-  text-underline-offset: 2px;
+  opacity: 0.85;
 }
 
 .store-usp__label-short {

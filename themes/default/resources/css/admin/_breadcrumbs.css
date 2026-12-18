@@ -27,5 +27,5 @@
 }
 
 .admin-breadcrumbs__link:hover {
-  text-decoration: underline;
+  color: var(--ag-color-primary);
 }
