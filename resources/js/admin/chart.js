@@ -276,6 +276,16 @@ export function parseIsoDate(value) {
 
 /** Chart.js wrapper used by Admin dashboards and reports (x-data="agChart"). */
 export function registerChartComponents(Alpine) {
+    // Chart.js tracks its charts by object identity (the animation loop among others). The chart
+    // lives in Alpine's reactive data, so this.chart is a proxy: always destroy the raw instance,
+    // or the destroyed chart stays in the loop and the next frame draws it without a context.
+    const raw = (value) => (typeof Alpine.raw === 'function' ? Alpine.raw(value) : value);
+    const destroyChart = (component) => {
+        const chart = component.chart ? raw(component.chart) : null;
+        component.chart = null;
+        chart?.destroy();
+    };
+
     Alpine.data('agChart', (config) => ({
         chart: null,
         themeObserver: null,
@@ -320,7 +330,7 @@ export function registerChartComponents(Alpine) {
             });
         },
         renderChart() {
-            this.chart?.destroy();
+            destroyChart(this);
 
             const canvas = this.$refs.canvas;
             const muted = cssToken('--ag-color-text-muted', '#64748b');
@@ -547,8 +557,7 @@ export function registerChartComponents(Alpine) {
                 this.themeFrame = null;
             }
 
-            this.chart?.destroy();
-            this.chart = null;
+            destroyChart(this);
         },
     }));
 }

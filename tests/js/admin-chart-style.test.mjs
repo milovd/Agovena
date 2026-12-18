@@ -141,3 +141,29 @@ test('the area hover dot is not clipped at the top of the plot', () => {
 
     assert.ok(dataset.clip >= dataset.pointHoverRadius + dataset.pointHoverBorderWidth);
 });
+
+test('destroy reaches the raw Chart.js instance, not the Alpine proxy around it', () => {
+    // Chart.js removes the chart from its animation loop by object identity. Destroying through
+    // Alpine's reactive proxy left the raw chart in that loop with a null context, so a range
+    // change during the first animation threw "Cannot read properties of null (reading 'save')".
+    const rawChart = { destroyedAs: null, destroy() { this.destroyedAs = this; } };
+    const proxy = new Proxy(rawChart, {});
+    const factories = new Map();
+    registerChartComponents({
+        data(name, factory) { factories.set(name, factory); },
+        raw(value) { return value === proxy ? rawChart : value; },
+    });
+    const component = factories.get('agChart')({});
+    const previousWindow = globalThis.window;
+    globalThis.window = { cancelAnimationFrame() {} };
+
+    try {
+        component.chart = proxy;
+        component.destroy();
+    } finally {
+        globalThis.window = previousWindow;
+    }
+
+    assert.equal(rawChart.destroyedAs, rawChart);
+    assert.equal(component.chart, null);
+});
