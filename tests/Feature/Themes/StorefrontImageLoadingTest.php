@@ -97,8 +97,17 @@ test('the only eager image on a page without a hero is the brand logo', function
         fn (array $img): bool => ($img['loading'] ?? 'eager') !== 'lazy',
     ));
 
-    expect($eager)->toHaveCount(1)
-        ->and($eager[0]['class'] ?? '')->toContain('store-brand__logo');
+    // The sign-in panel photo is in view at once, so it is not lazy, but it waits for the form:
+    // low fetch priority and no preload. Everything else that loads eagerly is the logo.
+    [$panel, $other] = collect($eager)->partition(
+        fn (array $img): bool => str_contains($img['class'] ?? '', 'store-auth-panel__img'),
+    );
+
+    expect($other->values()->all())->toHaveCount(1)
+        ->and($other->first()['class'] ?? '')->toContain('store-brand__logo')
+        ->and($panel)->toHaveCount(1)
+        ->and($panel->first()['fetchpriority'] ?? '')->toBe('low')
+        ->and($html)->not->toContain('rel="preload" as="image"');
 });
 
 test('footer logo loads lazily and reserves its size', function (): void {
