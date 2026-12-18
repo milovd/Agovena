@@ -71,7 +71,8 @@
 
 .store-account-dashboard__kicker {
   margin: 0;
-  color: var(--theme-color-text-muted);
+  /* Muted text a step closer to the text colour: the welcome card is a 14% accent tint, where the plain muted text of some looks stays under 4.5:1. */
+  color: color-mix(in srgb, var(--theme-color-text-muted) 70%, var(--theme-color-text));
   font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.06em;
@@ -97,7 +98,7 @@
 
 .store-account-dashboard__customer-no {
   margin: 0;
-  color: var(--theme-color-text-muted);
+  color: color-mix(in srgb, var(--theme-color-text-muted) 70%, var(--theme-color-text));
   font-size: 0.8125rem;
   font-weight: 600;
   white-space: nowrap;

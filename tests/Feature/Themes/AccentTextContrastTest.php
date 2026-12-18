@@ -189,3 +189,22 @@ test('every theme layout prints the accent text tokens through the shared partia
             ->toContain("'surface' => \$darkSurface, 'background' => \$darkBackground");
     }
 });
+
+test('the muted labels on the account welcome card read in every shipped look', function () {
+    $css = (string) file_get_contents(base_path('themes/default/resources/css/components/store/_account-overview.css'));
+    foreach (['kicker', 'customer-no'] as $label) {
+        expect($css)->toMatch('/\.store-account-dashboard__'.$label.' \{[^}]*color: color-mix\(in srgb, var\(--theme-color-text-muted\) 70%, var\(--theme-color-text\)\);/s');
+    }
+    expect($css)->toContain('background: color-mix(in srgb, var(--theme-color-accent) 14%, var(--theme-color-surface));');
+
+    $schema = require base_path('themes/default/settings.schema.php');
+    foreach ($schema->looks() as $look) {
+        $c = $look['colors'];
+        foreach ([['colors.accent', 'colors.surface', 'colors.text_muted', 'colors.text'], ['colors.dark_accent', 'colors.dark_surface', 'colors.dark_text_muted', 'colors.dark_text']] as [$accent, $surface, $muted, $text]) {
+            $card = AccentColours::mix($c[$accent], $c[$surface], 0.14);
+            $label = AccentColours::mix($c[$muted], $c[$text], 0.7);
+
+            expect(AccentColours::ratio($label, $card))->toBeGreaterThanOrEqual(4.5, "{$look['key']} {$muted}");
+        }
+    }
+});
