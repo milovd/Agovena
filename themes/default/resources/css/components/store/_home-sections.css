@@ -107,7 +107,7 @@
 }
 
 .store-btn--hero:hover:not(:disabled) {
-  color: #fff;
+  color: var(--theme-color-on-accent);
 }
 
 .store-hero .store-btn--hero-secondary {

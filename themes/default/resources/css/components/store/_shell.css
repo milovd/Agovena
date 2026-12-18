@@ -59,8 +59,8 @@
 }
 
 [data-theme="dark"] .store-usp {
-  --theme-announce-bg: var(--theme-announce-dark-bg, #60a5fa);
-  --theme-announce-text: var(--theme-announce-dark-text, #0b1220);
+  --theme-announce-bg: var(--theme-announce-dark-bg, #1676dc);
+  --theme-announce-text: var(--theme-announce-dark-text, #ffffff);
 }
 
 .store-usp__inner {

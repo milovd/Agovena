@@ -2,13 +2,14 @@
 
 declare(strict_types=1);
 
+use App\Agovena\Theme\AccentColours;
 use App\Agovena\Theme\AnnouncementBarColours;
 use App\Agovena\Theme\ThemeManager;
 
 /**
- * The announcement bar and its button must read at WCAG AA for the shipped colours and for any
- * accent a merchant picks: text 4.5:1 on the bar, button surface 3:1 against the bar, button
- * label 4.5:1 on the button. The bar colours are derived from the accent per colour mode.
+ * The announcement bar must read at WCAG AA for the shipped colours and for any accent a merchant
+ * picks: text 4.5:1 on the bar. The text is white (the bar is deepened when white does not read),
+ * dark only on a very light accent. The button is a light tint of the text colour, as on the demo.
  */
 function announceCss(): string
 {
@@ -39,15 +40,25 @@ test('bar text reaches WCAG AA for any accent', function () {
     }
 });
 
-test('an accent that already reads keeps its colour, a mid-tone one is darkened', function () {
+test('the bar text is white and the bar is deepened when white does not read, except on a very light accent', function () {
     expect(AnnouncementBarColours::for('#155EEF'))->toBe(['background' => '#155eef', 'text' => '#ffffff'])
-        ->and(AnnouncementBarColours::for('#60a5fa'))->toBe(['background' => '#60a5fa', 'text' => '#0b1220'])
-        ->and(AnnouncementBarColours::for('#FDE047')['text'])->toBe('#0b1220');
+        // The default dark accent: white on a deeper blue, like the bar of the light mode.
+        ->and(AnnouncementBarColours::for('#60a5fa'))->toBe(['background' => '#1676dc', 'text' => '#ffffff'])
+        // Yellow would turn olive brown when deepened, so it keeps its colour with dark text.
+        ->and(AnnouncementBarColours::for('#FDE047'))->toBe(['background' => '#fde047', 'text' => '#0b1220']);
 
     $mid = AnnouncementBarColours::for('#797979');
     expect($mid['text'])->toBe('#ffffff')
         ->and($mid['background'])->not->toBe('#797979')
         ->and(AnnouncementBarColours::ratio($mid['background'], $mid['text']))->toBeGreaterThanOrEqual(4.5);
+
+    foreach (announceAccents() as $accent) {
+        $bar = AnnouncementBarColours::for($accent);
+        if ($bar['text'] !== AnnouncementBarColours::LIGHT_TEXT) {
+            expect(AccentColours::isVeryLight($accent))->toBeTrue("dark text only on a very light accent, not {$accent}")
+                ->and($bar['background'])->toBe($accent, "a very light accent keeps its colour: {$accent}");
+        }
+    }
 });
 
 test('invalid colours fall back to the default accent', function () {
@@ -73,8 +84,8 @@ test('the stylesheet defaults for the bar pass and the button is a tint of the b
     expect($css)
         ->toContain('--theme-announce-bg: var(--theme-announce-light-bg, #155eef);')
         ->toContain('--theme-announce-text: var(--theme-announce-light-text, #ffffff);')
-        ->toContain('--theme-announce-bg: var(--theme-announce-dark-bg, #60a5fa);')
-        ->toContain('--theme-announce-text: var(--theme-announce-dark-text, #0b1220);')
+        ->toContain('--theme-announce-bg: var(--theme-announce-dark-bg, #1676dc);')
+        ->toContain('--theme-announce-text: var(--theme-announce-dark-text, #ffffff);')
         ->toContain('background: color-mix(in srgb, var(--theme-announce-text) 18%, transparent);')
         ->toContain('color: var(--theme-announce-text);');
 
@@ -87,7 +98,7 @@ test('the stylesheet defaults for the bar pass and the button is a tint of the b
     preg_match('/\.store-usp__cta \{.*?\n\}/s', $css, $cta);
     expect($bar[0].$cta[0])->not->toContain('#fff;')->not->toContain('#fff ');
 
-    foreach ([['#155eef', '#ffffff'], ['#60a5fa', '#0b1220']] as [$bg, $text]) {
+    foreach ([['#155eef', '#ffffff'], ['#1676dc', '#ffffff']] as [$bg, $text]) {
         expect(AnnouncementBarColours::ratio($bg, $text))->toBeGreaterThanOrEqual(4.5);
     }
 });

@@ -15,7 +15,8 @@
   --theme-color-accent: var(--theme-custom-light-accent, #155eef);
   --theme-color-accent-hover: var(--theme-custom-light-accent-hover, #1249c7);
   --theme-color-accent-soft: color-mix(in srgb, var(--theme-color-accent) 10%, transparent);
-  /* Surfaces filled with the accent (primary buttons, active navigation): the layout derives fill, hover fill and a readable text colour per mode. */
+  /* Surfaces filled with the accent (primary buttons, active navigation): the layout derives fill, hover fill and a readable text colour per mode.
+     The text is white; when white does not read on the accent the fill is deepened (same hue, lower lightness). Only a very light brand colour keeps dark text. */
   --theme-color-accent-fill: var(--theme-custom-light-accent-fill, var(--theme-color-accent));
   --theme-color-accent-fill-hover: var(--theme-custom-light-accent-fill-hover, var(--theme-color-accent-hover));
   --theme-color-on-accent: var(--theme-custom-light-on-accent, #ffffff);
@@ -82,9 +83,10 @@
   --theme-color-accent: var(--theme-custom-dark-accent, #60a5fa);
   --theme-color-accent-hover: var(--theme-custom-dark-accent-hover, #93c5fd);
   --theme-color-accent-soft: color-mix(in srgb, var(--theme-color-accent) 16%, transparent);
-  --theme-color-accent-fill: var(--theme-custom-dark-accent-fill, var(--theme-color-accent));
-  --theme-color-accent-fill-hover: var(--theme-custom-dark-accent-fill-hover, var(--theme-color-accent-hover));
-  --theme-color-on-accent: var(--theme-custom-dark-on-accent, #0b1220);
+  /* White does not read on #60a5fa, so the default fill is that blue deepened until it does. */
+  --theme-color-accent-fill: var(--theme-custom-dark-accent-fill, #1676dc);
+  --theme-color-accent-fill-hover: var(--theme-custom-dark-accent-fill-hover, #1266c0);
+  --theme-color-on-accent: var(--theme-custom-dark-on-accent, #ffffff);
   --theme-color-accent-text: var(--theme-custom-dark-accent-text, var(--theme-color-accent));
   --theme-color-accent-text-hover: var(--theme-custom-dark-accent-text-hover, var(--theme-color-accent-hover));
   --theme-color-success-text: #34d399;
