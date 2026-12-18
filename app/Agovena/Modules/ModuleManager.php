@@ -16,6 +16,7 @@ use App\Agovena\Packages\PackageAutoload;
 use App\Agovena\Packages\PackageCompatibility;
 use App\Agovena\Packages\PackageMigrationRunner;
 use App\Agovena\Packages\PackageStates;
+use App\Agovena\Packages\QueueWorkerRestart;
 use App\Models\AgovenaModule;
 use App\Support\RequestMemo;
 use Illuminate\Contracts\Events\Dispatcher;
@@ -212,6 +213,7 @@ final class ModuleManager
         $row->save();
 
         $this->bootManifest($manifest);
+        $this->app->make(QueueWorkerRestart::class)->afterPackageChange();
 
         return $row->fresh() ?? $row;
     }
@@ -244,6 +246,7 @@ final class ModuleManager
         } finally {
             $this->forgetEnabled();
         }
+        $this->app->make(QueueWorkerRestart::class)->afterPackageChange();
 
         return $row->fresh() ?? $row;
     }

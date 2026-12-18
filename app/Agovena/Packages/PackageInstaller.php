@@ -386,6 +386,7 @@ final class PackageInstaller
             $properties['replaced_modified_files'] = true;
         }
         $this->audit->record('package.updated', $kind, $agovenaId, $updated, $properties, $updated->installed_version);
+        app(QueueWorkerRestart::class)->afterPackageChange();
 
         return $updated;
     }

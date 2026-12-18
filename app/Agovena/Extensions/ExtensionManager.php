@@ -14,6 +14,7 @@ use App\Agovena\Packages\PackageAutoload;
 use App\Agovena\Packages\PackageCompatibility;
 use App\Agovena\Packages\PackageMigrationRunner;
 use App\Agovena\Packages\PackageStates;
+use App\Agovena\Packages\QueueWorkerRestart;
 use App\Agovena\Payments\PaymentGatewayRegistry;
 use App\Agovena\Provisioning\ProvisionerRegistry;
 use App\Agovena\Shipping\ShippingCarrierRegistry;
@@ -221,6 +222,7 @@ final class ExtensionManager
         $row->save();
 
         $this->bootManifest($manifest);
+        $this->app->make(QueueWorkerRestart::class)->afterPackageChange();
 
         return $row->fresh() ?? $row;
     }
@@ -245,6 +247,7 @@ final class ExtensionManager
         $this->forgetEnabled();
 
         $this->rebuildRuntime();
+        $this->app->make(QueueWorkerRestart::class)->afterPackageChange();
 
         return $row->fresh() ?? $row;
     }
