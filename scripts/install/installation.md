@@ -47,7 +47,7 @@ Open this one-time setup link:
   https://store.example/install?token=3f9c0d...
 ```
 
-Open the link in your browser. It starts the web installer, the same seven steps as after a manual installation: Getting started, Account, Store, Selling, Locale, Branding and Theme. There you create the owner account and choose the store name, what you sell, the language, currency and timezone, your logo and the Theme.
+Open the link in your browser. It starts the web installer, the same seven steps as after a manual installation: Getting started, Account, Store, Selling, Locale, Branding and Theme. There you create the owner account and choose the store name, what you sell, the language, currency and timezone, your logo and the Theme. When you finish, it downloads the Modules for what you sell from the [package repository](/docs/packages).
 
 The setup link keeps the store yours until you have set it up:
 
