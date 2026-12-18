@@ -245,6 +245,10 @@ final class BackupManager implements DatabaseBackupManager
     {
         $temporaryDirectory = storage_path('framework/private');
         $credentialsPath = $temporaryDirectory.'/restore-'.Str::lower(Str::random(24)).'.cnf';
+        $client = (string) config('agovena.backups.mysql_restore_binary', 'mysql');
+        if (! DatabaseClients::available($client)) {
+            return new BackupActionResult(false, 'restore_client_missing');
+        }
 
         try {
             if (! $this->ensurePrivateDirectory($temporaryDirectory) || ! $this->writeMysqlCredentialsFile($credentialsPath, $connection)) {
@@ -252,7 +256,7 @@ final class BackupManager implements DatabaseBackupManager
             }
 
             $process = new Process([
-                (string) config('agovena.backups.mysql_restore_binary', 'mysql'),
+                $client,
                 '--defaults-extra-file='.$credentialsPath,
                 (string) ($connection['database'] ?? ''),
             ], base_path(), [], $payload, 300);
@@ -286,6 +290,10 @@ final class BackupManager implements DatabaseBackupManager
             '--triggers',
             (string) ($connection['database'] ?? ''),
         ];
+        if (! DatabaseClients::available($arguments[0])) {
+            return new BackupRunResult(false, null, errorCode: 'dump_client_missing');
+        }
+
         $result = new BackupRunResult(false, null, errorCode: 'temporary_storage_failed');
 
         try {

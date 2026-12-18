@@ -154,6 +154,7 @@ return [
         'production_debug' => 'Productie-debug uitgeschakeld',
         'queue_connection' => 'Wachtrijverbinding',
         'mail_default' => 'E-mailtransport',
+        'backup_clients' => 'Back-upclients voor MariaDB/MySQL',
         'scheduler' => 'Scheduler-heartbeat',
         'https' => 'HTTPS in productie',
         'install_restore' => 'Installatielock komt overeen met opslagmarker',

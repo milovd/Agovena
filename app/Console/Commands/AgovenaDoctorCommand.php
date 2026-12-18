@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Console\Commands;
 
+use App\Agovena\Backups\DatabaseClients;
 use App\Agovena\Catalog\Capabilities\ProductCapabilityRegistry;
 use App\Agovena\Installation\InstallationRequirements;
 use App\Agovena\Installation\InstallationState;
@@ -148,6 +149,7 @@ final class AgovenaDoctorCommand extends Command
                 detail: $this->restoreDetail($markerOnly, $dbWithoutMarker, $idMismatch),
             ),
             ...$this->runtimeHealthChecks($env),
+            ...array_filter([app(DatabaseClients::class)->check()]),
             $this->themeViewsCheck(),
             ...$this->packageChecks(),
         ];

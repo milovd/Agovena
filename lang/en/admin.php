@@ -2753,6 +2753,8 @@ return [
         'create' => 'Create backup now',
         'created' => 'Encrypted database backup created.',
         'failed' => 'The backup could not be created (:code).',
+        'dump_client_missing' => 'The backup could not be created: the database client :client was not found on this server. Install the MariaDB or MySQL client, or point AGOVENA_MYSQLDUMP_BINARY at it.',
+        'restore_client_missing' => 'The backup could not be restored: the database client :client was not found on this server. Install the MariaDB or MySQL client, or point AGOVENA_MYSQL_BINARY at it.',
         'schedule_title' => 'Automatic backup schedule',
         'schedule_description' => 'How often the database is backed up automatically.',
         'interval_label' => 'Backup interval',

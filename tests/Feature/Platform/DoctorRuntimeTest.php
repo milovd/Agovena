@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Agovena\Backups\DatabaseClients;
 use App\Agovena\Installation\InstallationRequirements;
 use App\Agovena\Operations\SchedulerHealth;
 use Illuminate\Support\Facades\Cache;
@@ -102,3 +103,21 @@ test('doctor requires the PHP extensions that Core code calls directly', functio
         ->expectsOutputToContain(__($requirement->label))
         ->assertSuccessful();
 })->with(['ext_intl', 'ext_zip', 'ext_bcmath', 'ext_xmlwriter']);
+
+test('doctor warns when the MariaDB or MySQL backup clients are missing', function () {
+    config()->set('database.connections.backup_client_probe', ['driver' => 'mariadb', 'database' => 'probe']);
+    config()->set('agovena.backups.mysql_dump_binary', 'agovena-missing-dump-client');
+    config()->set('agovena.backups.mysql_restore_binary', 'php');
+    $clients = app(DatabaseClients::class);
+
+    $check = $clients->check('backup_client_probe');
+    expect($check)->not->toBeNull()
+        ->and($check?->id)->toBe('backup_clients')
+        ->and($check?->passed)->toBeFalse()
+        ->and($check?->required)->toBeFalse()
+        ->and($check?->detail)->toBe('agovena-missing-dump-client: missing, php: found')
+        ->and($clients->check('sqlite'))->toBeNull();
+
+    config()->set('agovena.backups.mysql_dump_binary', 'php');
+    expect($clients->check('backup_client_probe')?->passed)->toBeTrue();
+});

@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Agovena\Backups\BackupManager;
+use App\Agovena\Backups\DatabaseClients;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -140,4 +141,25 @@ it('restores a verified sqlite backup over the configured database', function ()
         @unlink((string) $source);
         @unlink((string) $target);
     }
+});
+
+it('names a missing MariaDB or MySQL dump client instead of a generic dump failure', function (): void {
+    config()->set('database.connections.backup_client_probe', [
+        'driver' => 'mariadb', 'host' => '127.0.0.1', 'port' => 1, 'database' => 'probe', 'username' => 'probe', 'password' => '',
+    ]);
+    config()->set('agovena.backups.mysql_dump_binary', 'agovena-missing-dump-client-'.bin2hex(random_bytes(4)));
+    $previous = config('database.default');
+    config()->set('database.default', 'backup_client_probe');
+
+    try {
+        $result = app(BackupManager::class)->backupConfiguredDatabase();
+    } finally {
+        config()->set('database.default', $previous);
+    }
+
+    expect($result->success)->toBeFalse()
+        ->and($result->errorCode)->toBe('dump_client_missing')
+        ->and(DatabaseClients::available('php'))->toBeTrue()
+        ->and(DatabaseClients::available(PHP_BINARY))->toBeTrue()
+        ->and(DatabaseClients::available('/nonexistent/agovena/mysqldump'))->toBeFalse();
 });

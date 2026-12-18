@@ -154,6 +154,7 @@ return [
         'production_debug' => 'Production debug disabled',
         'queue_connection' => 'Queue connection',
         'mail_default' => 'Mail transport',
+        'backup_clients' => 'MariaDB/MySQL backup clients',
         'scheduler' => 'Scheduler heartbeat',
         'https' => 'HTTPS in production',
         'install_restore' => 'Install lock matches storage marker',

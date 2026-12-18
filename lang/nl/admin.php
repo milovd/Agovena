@@ -2753,6 +2753,8 @@ return [
         'create' => 'Nu back-up maken',
         'created' => 'Versleutelde databaseback-up gemaakt.',
         'failed' => 'De back-up kon niet worden gemaakt (:code).',
+        'dump_client_missing' => 'De back-up kon niet worden gemaakt: de databaseclient :client staat niet op deze server. Installeer de MariaDB- of MySQL-client, of laat AGOVENA_MYSQLDUMP_BINARY ernaar wijzen.',
+        'restore_client_missing' => 'De back-up kon niet worden teruggezet: de databaseclient :client staat niet op deze server. Installeer de MariaDB- of MySQL-client, of laat AGOVENA_MYSQL_BINARY ernaar wijzen.',
         'schedule_title' => 'Automatische back-upplanning',
         'schedule_description' => 'Hoe vaak de database automatisch wordt geback-upt.',
         'interval_label' => 'Back-upinterval',

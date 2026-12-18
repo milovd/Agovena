@@ -63,9 +63,9 @@ final class Backups extends Component
         }
 
         $this->lastResult = 'error';
-        session()->flash('error', __('admin.backups.failed', [
-            'code' => $result->errorCode ?? 'unknown',
-        ]));
+        session()->flash('error', $result->errorCode === 'dump_client_missing'
+            ? __('admin.backups.dump_client_missing', ['client' => (string) config('agovena.backups.mysql_dump_binary', 'mysqldump')])
+            : __('admin.backups.failed', ['code' => $result->errorCode ?? 'unknown']));
     }
 
     public function saveSchedule(SettingsRepository $settings): void
@@ -196,9 +196,13 @@ final class Backups extends Component
         $this->lastResult = $result->success ? 'success' : 'error';
         session()->flash(
             $result->success ? 'status' : 'error',
-            $result->success
-                ? $successMessage
-                : __('admin.backups.action_failed', ['code' => $result->errorCode ?? 'unknown']),
+            match (true) {
+                $result->success => $successMessage,
+                $result->errorCode === 'restore_client_missing' => __('admin.backups.restore_client_missing', [
+                    'client' => (string) config('agovena.backups.mysql_restore_binary', 'mysql'),
+                ]),
+                default => __('admin.backups.action_failed', ['code' => $result->errorCode ?? 'unknown']),
+            },
         );
     }
 
