@@ -5,19 +5,20 @@
 # Nginx or Apache, the application, a queue worker, the scheduler, optional HTTPS and firewall
 # rules. It asks its questions first, shows a summary, and only then changes the server.
 #
-#   sudo bash install.sh                 interactive
+#   sudo bash install.sh                 interactive: server questions only, ends with a one-time
+#                                        setup link that opens the web installer for the store
 #   sudo bash install.sh --help          all options, including the non-interactive mode
 #
 # Safe to run again: existing data, .env values, the database password and APP_KEY are kept.
 # Passwords are read from hidden prompts, environment variables or files, never from options,
-# and are never written to the log (/var/log/agovena-install.log).
+# and are never written to the log (/var/log/agovena-install.log). Neither is the setup link.
 
 set -Eeuo pipefail
 umask 022
 
-readonly INSTALLER_VERSION="1.0.0"
-# The installer passes the owner password through standard input (agovena:install --password-file=-),
-# which Core supports from this version.
+readonly INSTALLER_VERSION="1.1.0"
+# From this Core version the installer can pass the owner password through standard input
+# (agovena:install --password-file=-) and create the setup link (agovena:setup-link).
 readonly MIN_CORE_VERSION="0.1.0"
 readonly DEFAULT_RELEASE_BASE="https://github.com/milovd/Agovena/releases"
 readonly LOG_FILE_DEFAULT="/var/log/agovena-install.log"
@@ -47,6 +48,7 @@ CURRENCY="${AGOVENA_CURRENCY:-}"
 TIMEZONE="${AGOVENA_TIMEZONE:-}"
 PRESETS="${AGOVENA_PRESETS-}"
 PACKAGES="${AGOVENA_PACKAGES-}"
+STORE_SETUP="${AGOVENA_STORE_SETUP:-}"
 SSL="${AGOVENA_SSL:-}"
 SSL_EMAIL="${AGOVENA_SSL_EMAIL:-}"
 FIREWALL="${AGOVENA_FIREWALL:-}"
@@ -57,6 +59,9 @@ CHECKSUM_FILE="${AGOVENA_CHECKSUMS:-}"
 LOG_FILE="${AGOVENA_INSTALL_LOG:-$LOG_FILE_DEFAULT}"
 INTERACTIVE=1
 ASSUME_YES=0
+# The one-time setup link (web store setup). Shown on the terminal only, never logged.
+SETUP_LINK=""
+TEE_PID=""
 
 # Detected later.
 OS_KEY=""
@@ -132,11 +137,19 @@ Agovena installer
 
 Usage: sudo bash install.sh [options]
 
-Without options the installer asks every question in the terminal. With --non-interactive it
-uses the options and environment variables below and the defaults for everything else.
+Without options the installer asks the server questions in the terminal, installs everything and
+ends with a one-time setup link. Open that link in your browser to set up the store in the web
+installer: owner account, store name, what you sell, region, branding and Theme.
 
-Store
-  --domain NAME             Domain name of the store, for example store.example.com
+With --non-interactive it uses the options and environment variables below and the defaults for
+everything else, and also sets up the store on the command line (--store-setup cli).
+
+Store setup
+  --store-setup web|cli     web: end with a setup link for the web installer (default when
+                            interactive). cli: create the owner and the store here with the
+                            options below (default with --non-interactive).
+
+Store (only with --store-setup cli)
   --store-name NAME         Store name (default: the domain)
   --admin-name NAME         Name of the owner account (default: Store owner)
   --admin-email EMAIL       Email address of the owner account
@@ -146,10 +159,9 @@ Store
   --timezone ZONE           Store timezone, for example Europe/Brussels (default: UTC)
   --presets LIST            Store presets, comma-separated: physical, digital, downloadable,
                             hosting, subscriptions, events, custom (default: physical)
-  --packages LIST           Extra Modules or Extensions to install, comma-separated package ids,
-                            for example mollie,stripe (default: none)
 
 Server
+  --domain NAME             Domain name of the store, for example store.example.com
   --webserver nginx|apache  Web server (default: nginx)
   --database local|existing New local MariaDB database, or an existing one (default: local)
   --db-host HOST            Existing database host (default: 127.0.0.1)
@@ -158,9 +170,12 @@ Server
   --db-user USER            Database user (default: agovena)
   --db-password-file F      Existing database password from file F (or AGOVENA_DB_PASSWORD)
   --ssl yes|no              Request a Let's Encrypt certificate with Certbot (default: no)
-  --ssl-email EMAIL         Email address for Let's Encrypt (default: the owner email)
+  --ssl-email EMAIL         Email address for Let's Encrypt (default with --store-setup cli:
+                            the owner email)
   --firewall yes|no         Allow SSH, HTTP and HTTPS and turn on the firewall (default: no
                             with --non-interactive)
+  --packages LIST           Extra Modules or Extensions to install, comma-separated package ids,
+                            for example mollie,stripe (default: none)
 
 Release
   --release vX.Y.Z          Install this release instead of the latest one
@@ -173,14 +188,17 @@ Other
   --yes, -y                 Do not ask for confirmation before changing the server
   --help, -h                Show this help
 
-Every option also has an environment variable: AGOVENA_DOMAIN, AGOVENA_WEBSERVER, AGOVENA_DATABASE,
+Every option also has an environment variable: AGOVENA_STORE_SETUP, AGOVENA_DOMAIN, AGOVENA_WEBSERVER, AGOVENA_DATABASE,
 AGOVENA_DB_HOST, AGOVENA_DB_PORT, AGOVENA_DB_NAME, AGOVENA_DB_USER, AGOVENA_DB_PASSWORD,
 AGOVENA_ADMIN_NAME, AGOVENA_ADMIN_EMAIL, AGOVENA_ADMIN_PASSWORD, AGOVENA_STORE_NAME, AGOVENA_LOCALE,
 AGOVENA_CURRENCY, AGOVENA_TIMEZONE, AGOVENA_PRESETS, AGOVENA_PACKAGES, AGOVENA_SSL, AGOVENA_SSL_EMAIL,
 AGOVENA_FIREWALL, AGOVENA_RELEASE, AGOVENA_ARCHIVE, AGOVENA_CHECKSUMS.
 
+A lost or expired setup link can be replaced on the server:
+  sudo -u agovena php /var/www/agovena/artisan agovena:setup-link
+
 Supported systems: Ubuntu 22.04 and 24.04, Debian 12 and 13, Rocky Linux 9 and AlmaLinux 9.
-Log file: /var/log/agovena-install.log (no passwords).
+Log file: /var/log/agovena-install.log (no passwords, no setup link).
 USAGE
 }
 
@@ -201,6 +219,7 @@ parse_args() {
       --timezone) need_value "$@"; TIMEZONE="$2"; shift 2 ;;
       --presets) [[ $# -ge 2 ]] || die "Option $1 needs a value."; PRESETS="$2"; shift 2 ;;
       --packages) [[ $# -ge 2 ]] || die "Option $1 needs a value."; PACKAGES="$2"; shift 2 ;;
+      --store-setup) need_value "$@"; STORE_SETUP="$2"; shift 2 ;;
       --webserver) need_value "$@"; WEBSERVER="$2"; shift 2 ;;
       --database) need_value "$@"; DB_MODE="$2"; shift 2 ;;
       --db-host) need_value "$@"; DB_HOST="$2"; shift 2 ;;
@@ -510,8 +529,46 @@ load_existing_defaults() {
   fi
 }
 
+# --store-setup: web (setup link, default when interactive) or cli (default with --non-interactive).
+# The store options belong to cli; with web they are chosen in the web installer, so refuse them
+# instead of silently ignoring them.
+resolve_store_setup() {
+  if [[ -z "$STORE_SETUP" ]]; then
+    if (( INTERACTIVE == 1 )); then STORE_SETUP="web"; else STORE_SETUP="cli"; fi
+  fi
+  STORE_SETUP="$(lower "$STORE_SETUP")"
+  [[ "$STORE_SETUP" == "web" || "$STORE_SETUP" == "cli" ]] || die "--store-setup must be web or cli."
+  [[ "$STORE_SETUP" == "web" ]] || return 0
+
+  local pair name option
+  for pair in STORE_NAME:--store-name ADMIN_NAME:--admin-name ADMIN_EMAIL:--admin-email \
+    ADMIN_PASSWORD:AGOVENA_ADMIN_PASSWORD ADMIN_PASSWORD_FILE:--admin-password-file LOCALE:--locale \
+    CURRENCY:--currency TIMEZONE:--timezone PRESETS:--presets; do
+    name="${pair%%:*}"
+    option="${pair#*:}"
+    if [[ -n "${!name}" ]]; then
+      die "$option is for --store-setup cli. With the setup link (--store-setup web) you choose the owner account and the store in the web installer."
+    fi
+  done
+}
+
+# Interactive default for the release: the version that is already installed, so a second run
+# repeats the server setup instead of stopping at a version difference.
+default_release() {
+  local current
+  if [[ "$RELEASE" == "latest" && $ALREADY_INSTALLED -eq 1 && -f "$APP_DIR/artisan" ]]; then
+    current="$(installed_version)"
+    if [[ -n "$current" ]]; then
+      printf 'v%s' "$current"
+      return 0
+    fi
+  fi
+  printf '%s' "$RELEASE"
+}
+
 collect_answers() {
   load_existing_defaults
+  resolve_store_setup
 
   if [[ -n "$ADMIN_PASSWORD_FILE" ]]; then
     read_secret_file "$ADMIN_PASSWORD_FILE" ADMIN_PASSWORD
@@ -524,6 +581,8 @@ collect_answers() {
     printf '%sAgovena installer %s%s on %s\n' "$C_BOLD" "$INSTALLER_VERSION" "$C_RESET" "$OS_NAME"
     if (( ALREADY_INSTALLED == 1 )); then
       printf 'An installed store was found in %s. The installer keeps its data and only repeats the server setup.\n' "$APP_DIR"
+    elif [[ "$STORE_SETUP" == "web" ]]; then
+      printf 'These questions are about the server. You set up the store itself afterwards in your browser, with the setup link the installer shows at the end.\n'
     fi
     printf 'Press Enter to accept the value in brackets.\n\n'
 
@@ -547,7 +606,7 @@ collect_answers() {
       fi
     fi
 
-    if (( ALREADY_INSTALLED == 0 )); then
+    if [[ "$STORE_SETUP" == "cli" ]] && (( ALREADY_INSTALLED == 0 )); then
       STORE_NAME="$(ask 'Store name' "${STORE_NAME:-$DOMAIN}")"
       ADMIN_NAME="$(ask 'Owner name' "${ADMIN_NAME:-Store owner}")"
       while true; do
@@ -590,13 +649,15 @@ collect_answers() {
       done
     fi
 
-    printf '\nOptional packages are extra Modules and Extensions, for example mollie, stripe or paypal (see https://agovena.com/docs/packages).\n'
-    while true; do
-      PACKAGES="$(ask 'Extra packages to install, comma-separated (empty for none)' "$PACKAGES")"
-      PACKAGES="${PACKAGES// /}"
-      valid_list "$PACKAGES" && break
-      printf 'Use package ids such as mollie,stripe.\n' >&2
-    done
+    if [[ "$STORE_SETUP" == "cli" ]]; then
+      printf '\nOptional packages are extra Modules and Extensions, for example mollie, stripe or paypal (see https://agovena.com/docs/packages).\n'
+      while true; do
+        PACKAGES="$(ask 'Extra packages to install, comma-separated (empty for none)' "$PACKAGES")"
+        PACKAGES="${PACKAGES// /}"
+        valid_list "$PACKAGES" && break
+        printf 'Use package ids such as mollie,stripe.\n' >&2
+      done
+    fi
 
     SSL="$(ask_yes_no "Request a free Let's Encrypt HTTPS certificate now? The domain must already point to this server" "${SSL:-yes}")"
     if [[ "$SSL" == "yes" ]]; then
@@ -607,6 +668,14 @@ collect_answers() {
       done
     fi
     FIREWALL="$(ask_yes_no "Turn on the firewall and allow only SSH ($(ssh_ports_label)), HTTP and HTTPS" "${FIREWALL:-yes}")"
+    if [[ -z "$ARCHIVE_FILE" ]]; then
+      while true; do
+        RELEASE="$(ask 'Agovena release to install: latest, or a version such as v0.1.0' "$(default_release)")"
+        RELEASE="$(lower "$RELEASE")"
+        [[ "$RELEASE" == "latest" || "$RELEASE" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] && break
+        printf 'Enter latest or a version such as v0.1.0.\n' >&2
+      done
+    fi
   fi
 
   # Defaults for everything that was not answered.
@@ -648,7 +717,7 @@ validate_answers() {
   [[ -n "$FIREWALL" ]] || die "--firewall must be yes or no."
   valid_list "$PACKAGES" || die "--packages must be comma-separated package ids, for example mollie,stripe."
 
-  if (( ALREADY_INSTALLED == 0 )); then
+  if [[ "$STORE_SETUP" == "cli" ]] && (( ALREADY_INSTALLED == 0 )); then
     valid_email "$ADMIN_EMAIL" || die "Invalid or missing owner email address. Use --admin-email."
     [[ -n "$ADMIN_PASSWORD" ]] || die "The owner password is missing: set AGOVENA_ADMIN_PASSWORD or --admin-password-file."
     local problem
@@ -696,14 +765,18 @@ confirm_summary() {
   else
     printf '  Database:        existing %s@%s:%s/%s\n' "$DB_USER" "$DB_HOST" "$DB_PORT" "$DB_NAME"
   fi
-  if (( ALREADY_INSTALLED == 0 )); then
+  if (( ALREADY_INSTALLED == 1 )); then
+    printf '  Store:           already installed, data and owner are kept\n'
+  elif [[ "$STORE_SETUP" == "web" ]]; then
+    printf '  Store:           set up in your browser afterwards, with a one-time setup link\n'
+  else
     printf '  Store:           %s, %s, %s, %s\n' "$STORE_NAME" "$LOCALE" "$CURRENCY" "$TIMEZONE"
     printf '  Owner:           %s <%s>, password hidden\n' "$ADMIN_NAME" "$ADMIN_EMAIL"
     printf '  Store presets:   %s\n' "${PRESETS:-none}"
-  else
-    printf '  Store:           already installed, data and owner are kept\n'
   fi
-  printf '  Extra packages:  %s\n' "${PACKAGES:-none}"
+  if [[ "$STORE_SETUP" == "cli" || -n "$PACKAGES" ]]; then
+    printf '  Extra packages:  %s\n' "${PACKAGES:-none}"
+  fi
   printf '  HTTPS:           %s\n' "$([[ "$SSL" == "yes" ]] && printf "Let's Encrypt for %s (%s)" "$DOMAIN" "$SSL_EMAIL" || printf 'no')"
   printf '  Firewall:        %s\n' "$([[ "$FIREWALL" == "yes" ]] && printf 'on, allow SSH (%s), HTTP and HTTPS' "$(ssh_ports_label)" || printf 'unchanged')"
   printf '  Release:         %s\n' "$([[ -n "$ARCHIVE_FILE" ]] && printf 'local archive %s' "$ARCHIVE_FILE" || printf '%s' "$RELEASE")"
@@ -952,6 +1025,10 @@ download_release() {
   # The owner password goes to agovena:install through standard input (--password-file=-).
   grep -q -- "--password-file" "$WORK_DIR/agovena-$RELEASE_VERSION/app/Console/Commands/Agovena/InstallCommand.php" 2> /dev/null \
     || die "Agovena $RELEASE_VERSION cannot take the owner password safely from this installer; it needs Agovena $MIN_CORE_VERSION or newer. Follow the manual installation guide for older releases."
+  if [[ "$STORE_SETUP" == "web" ]] && (( ALREADY_INSTALLED == 0 )); then
+    [[ -f "$WORK_DIR/agovena-$RELEASE_VERSION/app/Console/Commands/Agovena/SetupLinkCommand.php" ]] \
+      || die "Agovena $RELEASE_VERSION has no setup link for the web installer. Run the installer with --store-setup cli, or install a newer release."
+  fi
 }
 
 installed_version() {
@@ -1066,7 +1143,11 @@ selinux_enabled() {
 }
 
 install_store() {
-  step "Prepare the database and install the store"
+  if [[ "$STORE_SETUP" == "web" ]] && (( ALREADY_INSTALLED == 0 )); then
+    step "Prepare the database for the web installer"
+  else
+    step "Prepare the database and install the store"
+  fi
   artisan migrate --force
 
   if [[ -n "$PRESETS" || -n "$PACKAGES" ]]; then
@@ -1084,6 +1165,8 @@ install_store() {
 
   if (( ALREADY_INSTALLED == 1 )); then
     info "The store is already installed; the owner account and settings are unchanged."
+  elif [[ "$STORE_SETUP" == "web" ]]; then
+    create_setup_link
   else
     # The password goes through standard input; printf is a shell builtin, so it never shows up
     # in the process list.
@@ -1096,6 +1179,18 @@ install_store() {
     ALREADY_INSTALLED=1
   fi
   unset ADMIN_PASSWORD
+}
+
+# Creates the one-time setup link before the web server answers on the domain, so /install is never
+# open to whoever finds the server first. A new link replaces the one of an earlier run. The link
+# only lives in this variable and on the terminal at the end, never in the log.
+create_setup_link() {
+  local link
+  link="$(as_app php artisan agovena:setup-link --url-only --no-interaction)" \
+    || die "Could not create the setup link (php artisan agovena:setup-link). Its output is above and in $LOG_FILE."
+  [[ "$link" =~ ^https?://[^[:space:]]+/install\?token=[0-9a-f]+$ ]] || die "agovena:setup-link did not print a setup link."
+  SETUP_LINK="$link"
+  info "Setup link created (shown at the end, valid for 24 hours). /install now only opens with it."
 }
 
 # ---------------------------------------------------------------------------------------------
@@ -1237,9 +1332,18 @@ configure_webserver() {
   run systemctl restart "$WEB_SERVICE"
 
   local code
-  code="$(curl -s -o /dev/null -w '%{http_code}' -H "Host: $DOMAIN" http://127.0.0.1/ || true)"
-  [[ "$code" == "200" ]] || die "The store did not answer with HTTP 200 through ${WEBSERVER} (got $code). Check: journalctl -u $WEB_SERVICE and $APP_DIR/storage/logs."
-  info "The store answers on http://$DOMAIN/ (tested on this server)."
+  if (( ALREADY_INSTALLED == 1 )); then
+    code="$(curl -s -o /dev/null -w '%{http_code}' -H "Host: $DOMAIN" http://127.0.0.1/ || true)"
+    [[ "$code" == "200" ]] || die "The store did not answer with HTTP 200 through ${WEBSERVER} (got $code). Check: journalctl -u $WEB_SERVICE and $APP_DIR/storage/logs."
+    info "The store answers on http://$DOMAIN/ (tested on this server)."
+    return 0
+  fi
+  # Not set up yet: the application answers, and the web installer stays closed without the link.
+  code="$(curl -s -o /dev/null -w '%{http_code}' -H "Host: $DOMAIN" http://127.0.0.1/up || true)"
+  [[ "$code" == "200" ]] || die "Agovena did not answer with HTTP 200 on /up through ${WEBSERVER} (got $code). Check: journalctl -u $WEB_SERVICE and $APP_DIR/storage/logs."
+  code="$(curl -s -o /dev/null -w '%{http_code}' -H "Host: $DOMAIN" http://127.0.0.1/install || true)"
+  [[ "$code" == "403" ]] || die "/install answered HTTP $code without the setup link through ${WEBSERVER}; expected 403. The web installer must stay closed until the setup link is opened."
+  info "Agovena answers on http://$DOMAIN/; /install stays closed without the setup link (tested on this server)."
 }
 
 configure_services() {
@@ -1356,7 +1460,46 @@ run_doctor() {
   (( status == 0 )) || die "agovena:doctor reports failed checks (above). Fix them and run the installer again."
 }
 
+# Stops copying the output to the log: what follows (the setup link) goes to the terminal only.
+stop_logging() {
+  printf '\n===== Agovena installer finished %s; the closing summary is shown on the terminal only =====\n' \
+    "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+  exec 1>&3 2>&4
+  # Let tee write its last lines before the summary, but never wait for long.
+  local _
+  for _ in $(seq 1 50); do
+    if [[ -z "$TEE_PID" ]] || ! kill -0 "$TEE_PID" 2> /dev/null; then break; fi
+    sleep 0.1
+  done
+}
+
+finish_web_setup() {
+  printf '\n%sAgovena %s is installed on the server.%s Now set up your store in the browser.\n\n' "$C_GREEN" "$RELEASE_VERSION" "$C_RESET"
+  printf 'Open this one-time setup link:\n\n'
+  printf '  %s%s%s\n\n' "$C_BOLD" "$SETUP_LINK" "$C_RESET"
+  printf 'It works for 24 hours, in one browser, until the store is set up. It is not saved in the log.\n'
+  printf 'The web installer asks for the owner account, store name, what you sell, region, branding and Theme.\n'
+  printf 'Lost the link or it expired? Make a new one:\n'
+  printf '  sudo -u %s php %s/artisan agovena:setup-link\n\n' "$APP_USER" "$APP_DIR"
+  if [[ "$SSL" != "yes" ]]; then
+    printf '%sWarning:%s the link uses http://, so it travels unencrypted. On a public server, turn on HTTPS first:\n' "$C_YELLOW" "$C_RESET"
+    printf '  run the installer again with --ssl yes once the domain points here; it prints a new link.\n\n'
+  fi
+  printf '  Files:      %s (settings in %s/.env)\n' "$APP_DIR" "$APP_DIR"
+  printf '  Services:   %s, %s, agovena-queue.service, agovena-scheduler.timer\n' "$WEB_SERVICE" "$FPM_SERVICE"
+  printf '  Log:        %s\n\n' "$LOG_FILE"
+  printf 'After the setup:\n'
+  printf '  1. Set up email delivery (MAIL_* in .env, then: sudo -u %s php %s/artisan config:clear).\n' "$APP_USER" "$APP_DIR"
+  printf '  2. Sign in to Admin, turn on two-factor authentication and configure payments.\n'
+  printf '  3. Set up backups: https://agovena.com/docs/backups-restore\n'
+  printf '  4. Read the update guide before you install a newer release: https://agovena.com/docs/updates\n'
+}
+
 finish() {
+  if [[ -n "$SETUP_LINK" ]]; then
+    finish_web_setup
+    return 0
+  fi
   local url="$SCHEME://$DOMAIN"
   printf '\n%sAgovena %s is installed.%s\n\n' "$C_GREEN" "$RELEASE_VERSION" "$C_RESET"
   printf '  Store:      %s/\n' "$url"
@@ -1390,11 +1533,14 @@ main() {
   chmod 0600 "$LOG_FILE"
   {
     printf '\n===== Agovena installer %s started %s on %s =====\n' "$INSTALLER_VERSION" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$OS_NAME"
-    printf 'domain=%s webserver=%s database=%s ssl=%s firewall=%s presets=%s packages=%s release=%s\n' \
-      "$DOMAIN" "$WEBSERVER" "$DB_MODE" "$SSL" "$FIREWALL" "$PRESETS" "$PACKAGES" "$RELEASE"
+    printf 'domain=%s webserver=%s database=%s ssl=%s firewall=%s store_setup=%s presets=%s packages=%s release=%s\n' \
+      "$DOMAIN" "$WEBSERVER" "$DB_MODE" "$SSL" "$FIREWALL" "$STORE_SETUP" "$PRESETS" "$PACKAGES" "$RELEASE"
   } >> "$LOG_FILE"
-  # From here on everything printed also goes to the log. Secrets are never printed.
+  # From here on everything printed also goes to the log, until stop_logging. Secrets are never
+  # printed; the terminal stays reachable on 3 and 4 for the setup link at the end.
+  exec 3>&1 4>&2
   exec > >(tee -a "$LOG_FILE") 2>&1
+  TEE_PID=$!
 
   install_system_packages
   setup_database
@@ -1410,6 +1556,7 @@ main() {
   configure_firewall
   configure_ssl
   run_doctor
+  stop_logging
   finish
 }
 

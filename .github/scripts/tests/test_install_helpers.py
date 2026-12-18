@@ -78,6 +78,37 @@ class InstallerHelpersTest(unittest.TestCase):
                 self.assertIn("not accepted as options", result.stderr)
                 self.assertNotIn("secret", result.stderr)
 
+    def test_store_setup_defaults_to_web_when_interactive_and_cli_without_questions(self) -> None:
+        self.assertEqual(bash('INTERACTIVE=1; resolve_store_setup; printf %s "$STORE_SETUP"').stdout, "web")
+        self.assertEqual(bash('INTERACTIVE=0; resolve_store_setup; printf %s "$STORE_SETUP"').stdout, "cli")
+        self.assertEqual(
+            bash('INTERACTIVE=0; resolve_store_setup; printf %s "$STORE_SETUP"', AGOVENA_STORE_SETUP="WEB").stdout, "web"
+        )
+        self.assertEqual(
+            bash('INTERACTIVE=1; resolve_store_setup; printf %s "$STORE_SETUP"', AGOVENA_STORE_SETUP="cli").stdout, "cli"
+        )
+        result = bash("INTERACTIVE=1; resolve_store_setup", AGOVENA_STORE_SETUP="browser")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("--store-setup must be web or cli", result.stderr)
+
+    def test_store_options_are_refused_with_the_setup_link(self) -> None:
+        cases = {
+            "AGOVENA_ADMIN_EMAIL": "--admin-email",
+            "AGOVENA_ADMIN_PASSWORD": "AGOVENA_ADMIN_PASSWORD",
+            "AGOVENA_STORE_NAME": "--store-name",
+            "AGOVENA_PRESETS": "--presets",
+            "AGOVENA_TIMEZONE": "--timezone",
+        }
+        for variable, option in cases.items():
+            with self.subTest(variable=variable):
+                result = bash("INTERACTIVE=0; resolve_store_setup", AGOVENA_STORE_SETUP="web", **{variable: "x-Secret-1!"})
+                self.assertEqual(result.returncode, 1)
+                self.assertIn(f"{option} is for --store-setup cli", result.stderr)
+                self.assertNotIn("x-Secret-1!", result.stderr)
+        # The same options are fine for the command line setup.
+        result = bash("INTERACTIVE=0; resolve_store_setup", AGOVENA_STORE_SETUP="cli", AGOVENA_ADMIN_EMAIL="o@example.com")
+        self.assertEqual(result.returncode, 0, result.stderr)
+
     def test_help_and_unknown_option(self) -> None:
         self.assertEqual(subprocess.run(["bash", str(INSTALLER), "--help"], capture_output=True).returncode, 0)
         result = subprocess.run(["bash", str(INSTALLER), "--colour"], text=True, capture_output=True)
