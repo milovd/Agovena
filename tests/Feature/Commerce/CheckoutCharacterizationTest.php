@@ -11,6 +11,7 @@ declare(strict_types=1);
 
 use App\Agovena\Cart\CartService;
 use App\Agovena\Catalog\Capabilities\ProductCapabilityManager;
+use App\Agovena\Checkout\CheckoutPaymentChoice;
 use App\Agovena\Checkout\CheckoutStep;
 use App\Agovena\Credits\CustomerCreditLedger;
 use App\Agovena\Payments\Contracts\PaymentGateway;
@@ -312,31 +313,42 @@ test('checkout totals follow the billing country tax rate and the prices include
 test('a provisioned subscription asks for a renewal mode the payment method can honour', function () {
     characterisedSubscriptionProduct();
 
+    // The default payment method here cannot charge again, so automatic renewal is offered as
+    // unavailable and the choice starts on manual; the order goes through without an error.
     $checkout = characterisedDetails(Livewire::test(CheckoutPage::class))
-        ->assertSet('renewal_mode', 'automatic')
         ->assertViewHas('requiresRenewalMode', true)
+        ->assertViewHas('automaticRenewalAvailable', false)
+        ->assertSet('renewal_mode', 'manual')
         ->call('continueStep')
+        ->assertSee(__('storefront.checkout.renewal_automatic_unavailable'))
+        ->assertDontSee('Mollie')
         ->call('placeOrder')
-        ->assertHasErrors(['renewal_mode' => __('storefront.errors.automatic_renewal_unavailable')]);
-    expect(Order::query()->count())->toBe(0);
-
-    $checkout->set('renewal_mode', 'manual')->call('placeOrder');
+        ->assertHasNoErrors();
 
     $order = Order::query()->sole();
     expect(collect($order->custom_properties_snapshot)->firstWhere('key', '_agovena_renewal_mode')['value'] ?? null)->toBe('manual');
 });
 
-test('automatic renewal cannot be paid from the account balance', function () {
+test('automatic renewal is never accepted for a method that cannot charge again or for the account balance', function () {
+    $payments = app(CheckoutPaymentChoice::class);
+
+    expect($payments->refusesAutomaticRenewal('automatic', true, CheckoutPaymentChoice::ACCOUNT_BALANCE))->toBeTrue()
+        ->and($payments->refusesAutomaticRenewal('automatic', false, 'no-such-gateway'))->toBeTrue()
+        ->and($payments->refusesAutomaticRenewal('manual', true, CheckoutPaymentChoice::ACCOUNT_BALANCE))->toBeFalse()
+        ->and(__('storefront.errors.automatic_renewal_unavailable'))->not->toContain('Mollie')
+        ->and(__('storefront.checkout.renewal_automatic_help'))->not->toContain('Mollie');
+});
+
+test('the account balance renews manually', function () {
     $user = characterisedCustomer(credit: 9000);
     characterisedSubscriptionProduct();
 
     characterisedDetails(Livewire::actingAs($user)->test(CheckoutPage::class))
         ->assertSet('payment_method', 'account_balance')
+        ->assertSet('renewal_mode', 'manual')
         ->set('step', CheckoutStep::Payment->value)
         ->call('placeOrder')
-        ->assertHasErrors(['renewal_mode' => __('storefront.errors.automatic_renewal_unavailable')]);
-
-    expect(Order::query()->count())->toBe(0);
+        ->assertHasNoErrors(['renewal_mode']);
 });
 
 test('a shipping method id without a quote key selects that method, and a new shipping country resets it to the first quote', function () {

@@ -49,10 +49,10 @@
                 </span>
             </label>
             <label class="store-choice store-choice--row">
-                <input type="radio" wire:model.live="renewal_mode" value="automatic">
+                <input type="radio" wire:model.live="renewal_mode" value="automatic" @disabled(! ($automaticRenewalAvailable ?? true))>
                 <span class="store-choice__copy">
                     <strong>{{ __('storefront.checkout.renewal_automatic') }}</strong>
-                    <span class="store-choice__meta">{{ __('storefront.checkout.renewal_automatic_help') }}</span>
+                    <span class="store-choice__meta">{{ ($automaticRenewalAvailable ?? true) ? __('storefront.checkout.renewal_automatic_help') : __('storefront.checkout.renewal_automatic_unavailable') }}</span>
                 </span>
             </label>
             @error('renewal_mode') <p class="store-field__error" role="alert">{{ $message }}</p> @enderror

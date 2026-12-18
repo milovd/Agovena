@@ -495,6 +495,7 @@ final class CheckoutPage extends Component
     ): View {
         $theme = $themes->active();
         $lines = $cart->pricedLines();
+        $automaticRenewalAvailable = $this->automaticRenewalAvailable($payments);
         $subtotal = $cart->subtotalOf($lines);
         $requirements = $composer->compose($cart);
         $requiresShipping = $requirements->requiresShipping();
@@ -552,6 +553,7 @@ final class CheckoutPage extends Component
             'registrationEnabled' => $registration->allowsRegistration(),
             'requiresShipping' => $requiresShipping,
             'requiresRenewalMode' => $payments->requiresRenewalMode($cart),
+            'automaticRenewalAvailable' => $automaticRenewalAvailable,
             'requiresCustomProperties' => $requirements->has(CartRequirement::CustomProperties),
             'propertyDefinitions' => $properties->nonAddressDefinitionsFor('checkout'),
             'actor' => 'customer',
@@ -569,6 +571,22 @@ final class CheckoutPage extends Component
             'title' => __('storefront.checkout.title'),
             'theme' => $theme,
         ]);
+    }
+
+    /**
+     * Automatic renewal is only offered while the chosen payment method can charge again (or
+     * manages the subscription itself). Otherwise the choice falls back to manual, so a store
+     * whose methods cannot recur never shows an option the customer has to undo.
+     */
+    private function automaticRenewalAvailable(CheckoutPaymentChoice $payments): bool
+    {
+        $usingBalance = $this->payment_method === CheckoutPaymentChoice::ACCOUNT_BALANCE;
+        $available = ! $payments->refusesAutomaticRenewal('automatic', $usingBalance, $this->payment_method);
+        if (! $available && $this->renewal_mode === 'automatic') {
+            $this->renewal_mode = 'manual';
+        }
+
+        return $available;
     }
 
     /**
