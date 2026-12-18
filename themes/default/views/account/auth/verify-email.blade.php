@@ -5,6 +5,10 @@
             <h1 id="auth-heading" class="store-auth__title">{{ __('customer.auth.verify_heading') }}</h1>
             <p class="store-auth__lede">{{ __('customer.auth.verify_text') }}</p>
 
+            @if ($status ?? null)
+                @include('theme::account.auth.partials.alert', ['message' => $status, 'tone' => 'success'])
+            @endif
+
             <form class="store-auth__form" wire:submit="resend">
                 {{-- The resend limit is reported on "email" (VerifyEmail::resend). --}}
                 @error('email')

@@ -9,7 +9,9 @@ use App\Livewire\Admin\Appearance\Customize;
 use App\Livewire\Auth\TwoFactorChallenge;
 use App\Livewire\Customer\Account\Security;
 use App\Livewire\Customer\Auth\Login;
+use App\Livewire\Customer\Auth\VerifyEmail;
 use App\Models\User;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use PragmaRX\Google2FA\Google2FA;
@@ -116,6 +118,18 @@ test('every sign-in screen renders its own panel text', function (): void {
     $unverified = User::factory()->unverified()->create();
     $this->actingAs($unverified)->get('/account/verify-email')->assertOk()
         ->assertSeeText(__('storefront.auth_panel.verify.title'));
+});
+
+test('resending the verification email answers on the page', function (): void {
+    Notification::fake();
+    $user = User::factory()->unverified()->create();
+
+    Livewire::actingAs($user)->test(VerifyEmail::class)
+        ->call('resend')
+        ->assertHasNoErrors()
+        ->assertSet('status', __('customer.auth.verification_sent'))
+        ->assertSeeHtml('role="status"')
+        ->assertSee(__('customer.auth.verification_sent'));
 });
 
 test('the panel title is a Customizer text: the merchant line replaces the default', function (): void {
