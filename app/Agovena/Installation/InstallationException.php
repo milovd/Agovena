@@ -37,4 +37,11 @@ final class InstallationException extends RuntimeException
     {
         return new self("Locale [{$locale}] is not configured.");
     }
+
+    public static function presetModuleUnavailable(string $moduleId, string $detail): self
+    {
+        $detail = rtrim(trim($detail), '.');
+
+        return new self("The {$moduleId} Module for what you sell could not be downloaded from the Agovena package repository: {$detail}. Check that the server can reach GitHub and try again, or go back and skip this choice; you can add Modules later in Admin > Modules.");
+    }
 }

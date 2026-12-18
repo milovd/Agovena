@@ -27,6 +27,7 @@ final class InstallAgovena
         private readonly CurrencyCatalog $currencies,
         private readonly ApplyStorePresets $presets,
         private readonly SetupToken $setupToken,
+        private readonly InstallPresetModules $presetModules,
     ) {}
 
     public function __invoke(InstallRequest $request, bool $enforceRequirements = true): User
@@ -48,6 +49,9 @@ final class InstallAgovena
         // transaction would end it early and the final commit would fail after the store was
         // already written. The install lock is still published last, inside the transaction,
         // so a failed Module leaves the installation unlocked and the command can be rerun.
+        // A new server has none of the optional Modules yet: download the ones these presets need,
+        // as the command line setup does with agovena:package-install --presets.
+        $this->presetModules->handle($request->presetIds);
         $this->presets->handle($request->presetIds);
 
         try {
