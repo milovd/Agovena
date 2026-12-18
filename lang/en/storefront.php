@@ -478,4 +478,49 @@ return [
             ['question' => 'Why create an account?', 'answer' => 'Your account keeps orders, invoices, downloads and services together in one place.'],
         ],
     ],
+
+    // The panel beside the sign-in, register, password and two-factor forms (Default Theme). The eyebrow
+    // and title of each screen are editable in the Customizer (EditableTexts group "auth"); keep the
+    // titles short, they are shown on one line on desktop.
+    'auth_panel' => [
+        'aria' => 'About your account',
+        'step_current' => 'Current step',
+        'step_done' => 'Done',
+        'login' => [
+            'eyebrow' => 'Your account',
+            'title' => 'Everything in one place.',
+            'items' => [
+                ['title' => 'Orders and invoices', 'text' => 'Follow every order and download invoices as PDF.'],
+                ['title' => 'Downloads and keys', 'text' => 'Files and license keys stay ready in your account.'],
+                ['title' => 'Services and subscriptions', 'text' => 'See renewals and manage your services.'],
+            ],
+        ],
+        'register' => [
+            'eyebrow' => 'New account',
+            'title' => 'Ready in a minute.',
+            'items' => [
+                ['title' => 'Faster checkout', 'text' => 'Your details are ready for your next order.'],
+                ['title' => 'Every order in one place', 'text' => 'Status, invoices and returns on one page.'],
+                ['title' => 'Downloads and keys', 'text' => 'Digital purchases stay available after checkout.'],
+            ],
+        ],
+        'recovery' => [
+            'eyebrow' => 'Account recovery',
+            'title' => 'Back in three steps.',
+            'steps' => ['Enter your email address', 'Open the link in the email', 'Choose a new password'],
+        ],
+        'verify' => [
+            'eyebrow' => 'Almost done',
+            'title' => 'One last check.',
+            'steps' => ['Create your account', 'Open the link in the email', 'Your account is ready'],
+        ],
+        'two_factor' => [
+            'eyebrow' => 'Two-step sign-in',
+            'title' => 'One more step.',
+            'items' => [
+                ['title' => 'Why this step', 'text' => 'A stolen password alone is not enough to get into your account.'],
+                ['title' => 'No phone at hand?', 'text' => 'A recovery code works once instead of an app code.'],
+            ],
+        ],
+    ],
 ];

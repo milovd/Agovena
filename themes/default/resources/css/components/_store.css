@@ -36,6 +36,7 @@
 
 /* Customer account */
 @import './store/_account.css';
+@import './store/_auth.css';
 @import './store/_account-support.css';
 @import './store/_account-returns.css';
 @import './store/_account-overview.css';

@@ -3,6 +3,7 @@
  * live per domain under ./storefront/; this file only wires them up.
  */
 import { registerAccountComponents } from './storefront/account.js';
+import { initAuthHelpers } from './storefront/auth.js';
 import { registerCartComponents } from './storefront/cart.js';
 import { registerCheckoutComponents } from './storefront/checkout.js';
 import { registerChromeComponents } from './storefront/chrome.js';
@@ -14,6 +15,7 @@ import { registerOptionSliderComponents } from './storefront/option-slider.js';
 import { registerProductComponents } from './storefront/product.js';
 import { initThemePreview } from './storefront/theme-preview.js';
 import { initPageActions } from './shared/page-actions.js';
+import { initOtpInputs } from './shared/otp-input.js';
 import { initPasswordChecklists } from './shared/password-checklist.js';
 
 document.addEventListener('alpine:init', () => {
@@ -32,6 +34,8 @@ document.addEventListener('alpine:init', () => {
 initCookieConsent();
 initMediaSkeletons();
 initPasswordChecklists();
+initOtpInputs();
+initAuthHelpers();
 initPageActions();
 
 if (document.readyState === 'loading') {

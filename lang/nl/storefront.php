@@ -477,4 +477,49 @@ return [
             ['question' => 'Waarom een account aanmaken?', 'answer' => 'In je account staan bestellingen, facturen, downloads en diensten samen op één plek.'],
         ],
     ],
+
+    // Het paneel naast de formulieren voor inloggen, registreren, wachtwoord en tweestapsverificatie
+    // (Default Theme). Eyebrow en titel per scherm zijn aan te passen in de Customizer; houd de titels
+    // kort, op desktop staan ze op één regel.
+    'auth_panel' => [
+        'aria' => 'Over je account',
+        'step_current' => 'Huidige stap',
+        'step_done' => 'Gedaan',
+        'login' => [
+            'eyebrow' => 'Je account',
+            'title' => 'Alles op één plek.',
+            'items' => [
+                ['title' => 'Bestellingen en facturen', 'text' => 'Volg elke bestelling en download facturen als pdf.'],
+                ['title' => 'Downloads en sleutels', 'text' => 'Bestanden en licentiesleutels staan klaar in je account.'],
+                ['title' => 'Diensten en abonnementen', 'text' => 'Bekijk verlengingen en beheer je diensten.'],
+            ],
+        ],
+        'register' => [
+            'eyebrow' => 'Nieuw account',
+            'title' => 'Klaar in een minuut.',
+            'items' => [
+                ['title' => 'Sneller afrekenen', 'text' => 'Je gegevens staan klaar voor je volgende bestelling.'],
+                ['title' => 'Elke bestelling op één plek', 'text' => 'Status, facturen en retouren op één pagina.'],
+                ['title' => 'Downloads en sleutels', 'text' => 'Digitale aankopen blijven beschikbaar na het afrekenen.'],
+            ],
+        ],
+        'recovery' => [
+            'eyebrow' => 'Account herstellen',
+            'title' => 'Terug in drie stappen.',
+            'steps' => ['Vul je e-mailadres in', 'Open de link in de e-mail', 'Kies een nieuw wachtwoord'],
+        ],
+        'verify' => [
+            'eyebrow' => 'Bijna klaar',
+            'title' => 'Nog één controle.',
+            'steps' => ['Maak je account aan', 'Open de link in de e-mail', 'Je account is klaar'],
+        ],
+        'two_factor' => [
+            'eyebrow' => 'Inloggen in twee stappen',
+            'title' => 'Nog één stap.',
+            'items' => [
+                ['title' => 'Waarom deze stap', 'text' => 'Met alleen een gestolen wachtwoord kom je niet in je account.'],
+                ['title' => 'Geen telefoon bij de hand?', 'text' => 'Een herstelcode werkt één keer in plaats van een code uit de app.'],
+            ],
+        ],
+    ],
 ];

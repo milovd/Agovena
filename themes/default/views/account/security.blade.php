@@ -43,30 +43,63 @@
                             </button>
                         </div>
                     @elseif ($setupSecret !== '')
-                        <p class="store-note">{{ __('customer.security.setup_text') }}</p>
-                        @if ($qrSvg)
-                            <div class="store-security-qr" aria-hidden="true">{!! $qrSvg !!}</div>
-                        @endif
-                        <p class="store-field__hint">{{ __('customer.security.manual_secret') }}</p>
-                        <p><code class="store-security-secret">{{ $setupSecret }}</code></p>
-                        <form class="store-auth__form" wire:submit="confirmSetup">
-                            <div class="store-field">
-                                <label class="store-label" for="totp-code">{{ __('customer.security.code') }}</label>
-                                <input
-                                    id="totp-code"
-                                    class="store-input"
-                                    type="text"
-                                    inputmode="numeric"
-                                    wire:model.live="code"
-                                    autocomplete="one-time-code"
-                                    required
-                                >
-                                @error('code') <p class="store-field__error" role="alert">{{ $message }}</p> @enderror
-                            </div>
-                            <div class="store-form-actions">
-                                <button type="submit" class="store-btn store-btn--primary">{{ __('customer.security.confirm') }}</button>
-                            </div>
-                        </form>
+                        <ol class="store-security-steps">
+                            <li class="store-security-step">
+                                <span class="store-security-step__mark" aria-hidden="true">1</span>
+                                <div class="store-security-step__body">
+                                    <h3 class="store-security-step__title">{{ __('customer.security.step_scan') }}</h3>
+                                    <div class="store-security-scan">
+                                        @if ($qrSvg)
+                                            <div class="store-security-qr" aria-hidden="true">{!! $qrSvg !!}</div>
+                                        @endif
+                                        <div class="store-security-scan__text">
+                                            <p class="store-field__hint">{{ __('customer.security.setup_text') }}</p>
+                                            <p class="store-label" id="totp-secret-label">{{ __('customer.security.manual_secret') }}</p>
+                                            <div class="store-security-key">
+                                                {{-- Groups of four are easier to type; authenticator apps ignore the spaces. --}}
+                                                <code class="store-security-secret" aria-labelledby="totp-secret-label">{{ trim(chunk_split($setupSecret, 4, ' ')) }}</code>
+                                                <button type="button" class="store-btn store-btn--outline store-security-copy" data-copy-text="{{ $setupSecret }}" data-copied-label="{{ __('customer.security.copied') }}">
+                                                    <x-ag.icon name="copy" :size="16" />
+                                                    <span data-copy-label>{{ __('customer.security.copy') }}</span>
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </li>
+                            <li class="store-security-step">
+                                <span class="store-security-step__mark" aria-hidden="true">2</span>
+                                <div class="store-security-step__body">
+                                    <h3 class="store-security-step__title">{{ __('customer.security.step_code') }}</h3>
+                                    <p class="store-field__hint">{{ __('customer.security.step_code_text') }}</p>
+                                    {{-- No automatic submit here: enabling two-factor is a deliberate confirmation. --}}
+                                    <form class="store-security-confirm" wire:submit="confirmSetup">
+                                        <div class="store-field">
+                                            <x-ag.otp-input
+                                                id="totp-code"
+                                                :label="__('customer.security.code')"
+                                                wire:model="code"
+                                                error="totp-code-error"
+                                                class="store-otp store-otp--setup"
+                                            />
+                                            @error('code')
+                                                <p id="totp-code-error" class="store-field__error" role="alert"><x-ag.icon name="circle-alert" :size="14" /><span>{{ $message }}</span></p>
+                                            @enderror
+                                        </div>
+                                        <div class="store-form-actions">
+                                            <button type="submit" class="store-btn store-btn--primary" wire:loading.attr="disabled" wire:target="confirmSetup">{{ __('customer.security.confirm') }}</button>
+                                        </div>
+                                    </form>
+                                </div>
+                            </li>
+                            <li class="store-security-step store-security-step--next">
+                                <span class="store-security-step__mark" aria-hidden="true">3</span>
+                                <div class="store-security-step__body">
+                                    <h3 class="store-security-step__title">{{ __('customer.security.step_codes') }}</h3>
+                                    <p class="store-field__hint">{{ __('customer.security.step_codes_text') }}</p>
+                                </div>
+                            </li>
+                        </ol>
                     @else
                         <div class="store-form-actions">
                             <button type="button" class="store-btn store-btn--primary" wire:click="startSetup">
@@ -84,13 +117,21 @@
                         <x-ag.card.description>{{ __('customer.security.recovery_text') }}</x-ag.card.description>
                     </x-ag.card.header>
                     <x-ag.card.content>
-                        <ul class="store-security-recovery">
+                        <ul class="store-security-recovery" aria-label="{{ __('customer.security.recovery_heading') }}">
                             @foreach ($recoveryCodes as $recoveryCode)
                                 <li><code>{{ $recoveryCode }}</code></li>
                             @endforeach
                         </ul>
                         <div class="store-form-actions">
-                            <button type="button" class="store-btn store-btn--outline" wire:click="hideRecoveryCodes">
+                            <button type="button" class="store-btn store-btn--outline store-security-copy" data-copy-text="{{ implode("\n", $recoveryCodes) }}" data-copied-label="{{ __('customer.security.copied') }}">
+                                <x-ag.icon name="copy" :size="16" />
+                                <span data-copy-label>{{ __('customer.security.copy_all') }}</span>
+                            </button>
+                            <button type="button" class="store-btn store-btn--outline" data-download-text="{{ implode("\n", $recoveryCodes) }}" data-download-name="{{ \Illuminate\Support\Str::slug(config('app.name', 'store')) }}-recovery-codes.txt">
+                                <x-ag.icon name="download" :size="16" />
+                                <span>{{ __('customer.security.download') }}</span>
+                            </button>
+                            <button type="button" class="store-btn store-btn--primary" wire:click="hideRecoveryCodes">
                                 {{ __('customer.security.recovery_done') }}
                             </button>
                         </div>
