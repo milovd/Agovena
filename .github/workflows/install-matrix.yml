@@ -4,6 +4,11 @@ name: Install matrix
 # guide (scripts/install/installation.md, the source of agovena.com/docs/installation) on each
 # supported system, with Nginx and with Apache, from the release archive of this commit.
 #
+# Three modes: installer (non-interactive, store set up on the command line), interactive (the
+# installer in a terminal driven by expect: server questions only, it ends with a one-time setup
+# link; /install refuses visitors without the link, the link opens step 1, and wizard-walk.php
+# completes the web installer and signs in to /admin) and manual (the guide).
+#
 # Each case boots a systemd container of the system on a GitHub Ubuntu runner (real systemd,
 # real services, firewall rules in the container's own network namespace), installs Agovena and
 # runs .github/scripts/install/verify.sh: HTTP 200 on the storefront and /admin/login, no FAIL in
@@ -98,13 +103,22 @@ jobs:
   container:
     needs: build
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: 50
     strategy:
       fail-fast: false
       matrix:
         os: [ubuntu-22.04, ubuntu-24.04, debian-12, debian-13, rocky-9, almalinux-9]
         mode: [installer, manual]
         webserver: [nginx, apache]
+        # The interactive path (setup link and web installer) once per system, alternating the web
+        # server; the server setup itself is the same code as in the installer cases above.
+        include:
+          - { os: ubuntu-22.04, mode: interactive, webserver: nginx }
+          - { os: ubuntu-24.04, mode: interactive, webserver: apache }
+          - { os: debian-12, mode: interactive, webserver: apache }
+          - { os: debian-13, mode: interactive, webserver: nginx }
+          - { os: rocky-9, mode: interactive, webserver: nginx }
+          - { os: almalinux-9, mode: interactive, webserver: apache }
     name: ${{ matrix.os }} ${{ matrix.mode }} ${{ matrix.webserver }}
     steps:
       - uses: actions/checkout@v7
@@ -147,7 +161,7 @@ jobs:
   selinux-vm:
     needs: build
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 55
     strategy:
       fail-fast: false
       matrix:
@@ -164,6 +178,10 @@ jobs:
           - os: almalinux-9
             mode: manual
             webserver: apache
+          # The web installer installs the preset Modules from PHP-FPM: prove that under SELinux.
+          - os: rocky-9
+            mode: interactive
+            webserver: nginx
     name: ${{ matrix.os }} VM SELinux ${{ matrix.mode }} ${{ matrix.webserver }}
     steps:
       - uses: actions/checkout@v7

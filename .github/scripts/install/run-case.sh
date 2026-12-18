@@ -7,15 +7,19 @@
 #   run-case.sh vm OS MODE WEBSERVER          in the QEMU VM that boot-vm.sh started (SELinux on)
 #
 # OS: ubuntu-22.04 ubuntu-24.04 debian-12 debian-13 rocky-9 almalinux-9
-# MODE: installer (scripts/install/install.sh, run twice to prove it is repeatable) or manual
-#       (the code blocks of scripts/install/installation.md for OS and WEBSERVER)
+# MODE: installer (scripts/install/install.sh --non-interactive, store set up on the command line,
+#       run twice to prove it is repeatable), interactive (install.sh in a terminal driven by
+#       interactive.exp: server questions only, ends with a setup link; then /install without the
+#       link is refused, the link opens step 1, wizard-walk.php completes the web installer and
+#       signs in to /admin; run three times: new install, unfinished install, installed store) or
+#       manual (the code blocks of scripts/install/installation.md for OS and WEBSERVER)
 # DIST: directory with the release archive, its SBOM and checksum.txt (default ./dist)
 
 set -Eeuo pipefail
 
 TARGET="${1:?container|host}"
 OS="${2:?os}"
-MODE="${3:?installer|manual}"
+MODE="${3:?installer|interactive|manual}"
 WEBSERVER="${4:?nginx|apache}"
 REPO="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../.." && pwd)"
 DIST="$(cd -- "${DIST:-$REPO/dist}" && pwd)"
@@ -68,6 +72,8 @@ if [[ "$TARGET" == "container" ]]; then
     docker exec "${env_args[@]}" "$CONTAINER" "$@"
   }
   copy_to_target() { docker cp "$1" "$CONTAINER:$2"; }
+  # tty_command CMD...: the command that runs CMD on the system under test in a terminal (expect).
+  tty_command() { TTY_COMMAND=(docker exec -it -e TERM=dumb "$CONTAINER" "$@"); }
 elif [[ "$TARGET" == "vm" ]]; then
   CI_ROOT="/ci"
   VM_DIR="${VM_DIR:-$REPO/vm}"
@@ -85,6 +91,10 @@ elif [[ "$TARGET" == "vm" ]]; then
     ssh_vm ". /var/tmp/ci-env; rm -f /var/tmp/ci-env; cd /root && $command"
   }
   copy_to_target() { ssh_vm "cat > $(printf '%q' "$2")" < "$1"; }
+  tty_command() {
+    TTY_COMMAND=(ssh -q -tt -i "$VM_DIR/id_ed25519" -p "${VM_SSH_PORT:-2222}" -o StrictHostKeyChecking=no
+      -o UserKnownHostsFile=/dev/null -o BatchMode=yes root@127.0.0.1 "cd /root && TERM=dumb $(printf '%q ' "$@")")
+  }
 else
   CI_ROOT="$REPO"
   in_target() {
@@ -97,6 +107,7 @@ else
     fi
   }
   copy_to_target() { sudo cp "$1" "$2"; }
+  tty_command() { TTY_COMMAND=(sudo env TERM=dumb "$@"); }
 fi
 
 start_container() {
@@ -180,6 +191,95 @@ run_installer() {
   copy_to_target "$OUT/install-output.log" /var/tmp/install-output.log
 }
 
+# The setup link printed by an interactive run (exactly one per run).
+setup_link_from() {
+  local links
+  links="$(grep -aoE 'http://store\.example/install\?token=[0-9a-f]{48}' "$1" | sort -u)"
+  if [[ -z "$links" || "$(wc -l <<< "$links")" -ne 1 ]]; then
+    echo "expected exactly one setup link in $1, found: ${links:-none}" >&2
+    return 1
+  fi
+  printf '%s' "$links"
+}
+
+# check_install_page EXPECTED_STATUS [LINK]: GET /install (or the link, without following the
+# redirect) on the system under test. The link travels in a curl config file, never as an argument.
+check_install_page() {
+  local expected="$1" link="${2:-}"
+  set_target_env "CHECK_LINK=$link" "CHECK_EXPECTED=$expected"
+  # shellcheck disable=SC2016 # expands on the test system
+  in_target bash -c '
+    set -euo pipefail
+    url="${CHECK_LINK:-http://store.example/install}"
+    code="$(curl -s -o /var/tmp/install-page.html -w "%{http_code} %{redirect_url}" --config <(printf "url = \"%s\"\n" "$url"))"
+    if [[ "$code" != "$CHECK_EXPECTED"* ]]; then
+      head -c 1500 /var/tmp/install-page.html >&2 || true
+      echo "GET /install${CHECK_LINK:+ with the setup link} answered \"$code\", expected $CHECK_EXPECTED" >&2
+      exit 1
+    fi
+    printf "%s\n" "$code" | sed -E "s/token=[0-9a-f]+/token=<hidden>/"
+  '
+  set_target_env
+}
+
+run_interactive() {
+  local archive
+  archive="$(basename -- "$(find "$DIST" -maxdepth 1 -name 'agovena-*.tar.gz' -print -quit)")"
+  if ! command -v expect > /dev/null 2>&1; then
+    sudo apt-get update -q > /dev/null
+    sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -q --no-install-recommends expect > /dev/null
+  fi
+  local -a args=(--archive "/ci/dist/$archive" --checksums /ci/dist/checksum.txt)
+  tty_command bash "$CI_ROOT/scripts/install/install.sh" "${args[@]}"
+  export ANSWER_DOMAIN=store.example ANSWER_WEBSERVER="$WEBSERVER" ANSWER_FIREWALL=yes
+
+  echo "==> installer in a terminal, first run (server questions only, ends with a setup link)"
+  expect "$REPO/.github/scripts/install/interactive.exp" "${TTY_COMMAND[@]}" 2>&1 | tee "$OUT/install-run1.log"
+  local link_a link_b
+  link_a="$(setup_link_from "$OUT/install-run1.log")"
+  echo "setup link printed: http://store.example/install?token=<hidden>"
+  check_install_page 403
+  # shellcheck disable=SC2016 # expands on the test system
+  in_target bash -c 'grep -q "Open your setup link" /var/tmp/install-page.html && grep -q "php artisan agovena:setup-link" /var/tmp/install-page.html' \
+    || { echo "/install without the link does not show the setup link page" >&2; exit 1; }
+  echo "ok: /install without the setup link answers 403 with the setup link page"
+  # shellcheck disable=SC2016 # expands on the test system
+  in_target bash -c 'f=/var/www/agovena/storage/app/agovena/setup-token.json; [[ "$(stat -c "%U %a" "$f")" == "agovena 600" ]] || { stat -c "%U %a" "$f" >&2; exit 1; }' \
+    || { echo "setup-token.json is not agovena 600" >&2; exit 1; }
+  echo "ok: the token file belongs to agovena, mode 600"
+  check_install_page "302 http://store.example/install" "$link_a"
+  echo "ok: the setup link opens the installer (302 to /install, token dropped from the URL)"
+
+  echo "==> installer in a terminal, second run on the unfinished installation (prints a new link)"
+  expect "$REPO/.github/scripts/install/interactive.exp" "${TTY_COMMAND[@]}" 2>&1 | tee "$OUT/install-run2.log"
+  link_b="$(setup_link_from "$OUT/install-run2.log")"
+  [[ "$link_b" != "$link_a" ]] || { echo "the second run printed the same setup link" >&2; exit 1; }
+  check_install_page 403 "$link_a"
+  echo "ok: the first link no longer works after the second run"
+
+  echo "==> web installer through the new setup link, then sign in to /admin"
+  copy_to_target "$REPO/.github/scripts/install/wizard-walk.php" /var/tmp/wizard-walk.php
+  set_target_env "WALK_LINK=$link_b" "WALK_EMAIL=owner@example.com" "WALK_PASSWORD=$OWNER_PASSWORD"
+  in_target php /var/tmp/wizard-walk.php 2>&1 | tee "$OUT/wizard-walk.log"
+  set_target_env
+
+  echo "==> installer in a terminal, third run on the installed store (keeps it, prints no link)"
+  expect "$REPO/.github/scripts/install/interactive.exp" "${TTY_COMMAND[@]}" 2>&1 | tee "$OUT/install-run3.log"
+  grep -q 'already installed' "$OUT/install-run3.log" || { echo "third run did not detect the installed store" >&2; exit 1; }
+  if grep -aqE 'install\?token=' "$OUT/install-run3.log"; then
+    echo "third run printed a setup link for an installed store" >&2
+    exit 1
+  fi
+  # shellcheck disable=SC2016 # expands on the test system
+  in_target bash -c '[[ ! -e /var/www/agovena/storage/app/agovena/setup-token.json ]]' \
+    || { echo "a setup-token.json remains after the installation" >&2; exit 1; }
+  echo "ok: the installed store keeps its data, no new setup link, no token file"
+
+  cat "$OUT/install-run1.log" "$OUT/install-run2.log" "$OUT/install-run3.log" > "$OUT/install-output.log"
+  # The terminal output holds the links by design; verify.sh checks they never reach the log file.
+  printf '%s\n%s\n' "${link_a##*=}" "${link_b##*=}" > "$OUT/terminal-secrets.txt"
+}
+
 run_manual() {
   echo "==> manual guide for $OS with $WEBSERVER"
   # shellcheck disable=SC2016 # $CI_OWNER_PASSWORD expands on the test system
@@ -200,7 +300,13 @@ verify() {
   db_password="$(in_target sed -n 's/^DB_PASSWORD=//p' /var/www/agovena/.env | tr -d "'\"")"
   printf '%s\n%s\n' "$OWNER_PASSWORD" "$db_password" > "$OUT/secrets.txt"
   copy_to_target "$OUT/secrets.txt" /var/tmp/secrets.txt
-  in_target bash "$CI_ROOT/.github/scripts/install/verify.sh" "$WEBSERVER" /var/tmp/secrets.txt 2>&1 | tee "$OUT/verify-output.log"
+  local -a extra=()
+  if [[ -f "$OUT/terminal-secrets.txt" ]]; then
+    copy_to_target "$OUT/install-output.log" /var/tmp/install-output.log
+    copy_to_target "$OUT/terminal-secrets.txt" /var/tmp/terminal-secrets.txt
+    extra=(/var/tmp/terminal-secrets.txt)
+  fi
+  in_target bash "$CI_ROOT/.github/scripts/install/verify.sh" "$WEBSERVER" /var/tmp/secrets.txt "${extra[@]}" 2>&1 | tee "$OUT/verify-output.log"
 }
 
 diagnose() {
@@ -217,7 +323,7 @@ diagnose() {
     in_target bash -c 'tail -n 30 /var/log/nginx/error.log /var/log/apache2/error.log /var/log/httpd/error_log /var/log/php*-fpm.log /var/log/php-fpm/error.log 2>/dev/null'
   } > "$OUT/diagnostics.log" 2>&1
   python3 "$REPO/.github/scripts/install/annotate.py" "$OS $MODE $WEBSERVER" \
-    "$OUT"/install-output.log "$OUT"/manual-output.log "$OUT"/verify-output.log "$OUT"/diagnostics.log
+    "$OUT"/install-output.log "$OUT"/install-run*.log "$OUT"/wizard-walk.log "$OUT"/manual-output.log "$OUT"/verify-output.log "$OUT"/diagnostics.log
 }
 
 on_exit() {
@@ -236,10 +342,11 @@ case "$TARGET" in
   *) echo "unknown target $TARGET" >&2; exit 2 ;;
 esac
 start_ps_sampler
-if [[ "$MODE" == "installer" ]]; then
-  run_installer
-else
-  run_manual
-fi
+case "$MODE" in
+  installer) run_installer ;;
+  interactive) run_interactive ;;
+  manual) run_manual ;;
+  *) echo "unknown mode $MODE" >&2; exit 2 ;;
+esac
 verify
 echo "PASS: $OS $MODE $WEBSERVER ($TARGET)"

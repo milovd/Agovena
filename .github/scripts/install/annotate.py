@@ -9,6 +9,7 @@ log is published as annotations (at most 10 per step, each a few thousand charac
 
 from __future__ import annotations
 
+import re
 import sys
 from pathlib import Path
 
@@ -36,7 +37,8 @@ def main(argv: list[str]) -> int:
         if not path.is_file() or path.stat().st_size == 0:
             continue
         lines = path.read_text(encoding="utf-8", errors="replace").splitlines()[-MAX_LINES:]
-        text = "\n".join(lines)[-MAX_CHARS:]
+        # Setup links of the throwaway test systems still do not belong in public annotations.
+        text = re.sub(r"token=[0-9a-f]{16,}", "token=<hidden>", "\n".join(lines))[-MAX_CHARS:]
         print(f"::error title={escape_property(title + ' / ' + path.name)}::{escape(text)}")
         emitted += 1
         if emitted >= MAX_ANNOTATIONS:

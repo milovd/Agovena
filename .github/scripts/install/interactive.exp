@@ -1,0 +1,47 @@
+#!/usr/bin/expect -f
+# Answers the questions of scripts/install/install.sh the way an operator does at the terminal
+# (install-matrix workflow, interactive case). The installer runs in a real terminal (expect gives
+# it a pseudo-terminal), with the default store setup: the setup link for the web installer.
+#
+#   ANSWER_DOMAIN=store.example ANSWER_WEBSERVER=nginx ANSWER_FIREWALL=yes \
+#     expect interactive.exp <command that starts install.sh>
+#
+# It fails when the installer asks a store question (store name, owner, language, currency,
+# timezone, presets or packages): those belong to the web installer now.
+
+set timeout 2400
+log_user 1
+set domain $env(ANSWER_DOMAIN)
+set webserver $env(ANSWER_WEBSERVER)
+set firewall $env(ANSWER_FIREWALL)
+set asked 0
+
+spawn -noecho {*}$argv
+
+expect {
+    -re {(Store name|Owner name|Owner email address|Owner password|Default language|Base currency|Timezone|Store presets, comma-separated|Extra packages to install)[^\n]*: $} {
+        puts stderr "\nINTERACTIVE FAILED: the installer asked a store question: $expect_out(1,string)"
+        exit 3
+    }
+    -re {Domain name of the store[^\n]*: $} { send -- "$domain\r"; incr asked; exp_continue }
+    -re {Web server \(nginx apache\)[^\n]*: $} { send -- "$webserver\r"; incr asked; exp_continue }
+    -re {Database: a new local MariaDB database[^\n]*: $} { send -- "local\r"; incr asked; exp_continue }
+    -re {Let's Encrypt HTTPS certificate now[^\n]*: $} { send -- "no\r"; incr asked; exp_continue }
+    -re {Turn on the firewall[^\n]*: $} { send -- "$firewall\r"; incr asked; exp_continue }
+    -re {Agovena release to install[^\n]*: $} { send -- "\r"; incr asked; exp_continue }
+    -re {Install now \(yes/no\)[^\n]*: $} { send -- "yes\r"; incr asked; exp_continue }
+    timeout {
+        puts stderr "\nINTERACTIVE FAILED: the installer gave no new question or output for $timeout seconds"
+        exit 4
+    }
+    eof
+}
+
+set result [wait]
+set status [lindex $result 3]
+if {$asked < 4} {
+    puts stderr "\nINTERACTIVE FAILED: only $asked questions were answered"
+    exit 5
+}
+puts "\n(interactive: answered $asked questions, installer exit code $status)"
+exit $status

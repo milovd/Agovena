@@ -1,14 +1,17 @@
 #!/usr/bin/env bash
 # Checks a finished Agovena installation from inside the test system (install-matrix workflow).
 # Run as root after the installer or the manual guide:
-#   verify.sh WEBSERVER [SECRET_FILE]
-# SECRET_FILE lists values (one per line) that must never appear in the installer log or in the
-# process list samples.
+#   verify.sh WEBSERVER [SECRET_FILE [LOG_SECRET_FILE]]
+# SECRET_FILE lists values (one per line) that must never appear in the installer log, its
+# terminal output or the process list samples. LOG_SECRET_FILE lists values the installer shows on
+# the terminal by design (setup link tokens) and that must never reach the installer log or the
+# process list.
 
 set -Eeuo pipefail
 
 WEBSERVER="${1:?webserver}"
 SECRETS="${2:-}"
+LOG_SECRETS="${3:-}"
 DOMAIN="${DOMAIN:-store.example}"
 APP_DIR="${AGOVENA_APP_DIR:-/var/www/agovena}"
 # The probe runs as the agovena user, which cannot read the checkout (for example /home/runner).
@@ -110,6 +113,21 @@ if [[ -n "$SECRETS" && -f "$SECRETS" ]]; then
     done
   done < "$SECRETS"
   ok "no password in the installer log, its output or $(wc -l < /var/tmp/ps-samples.log 2> /dev/null || echo 0) sampled process list lines ($checked secrets checked)"
+fi
+
+if [[ -n "$LOG_SECRETS" && -f "$LOG_SECRETS" ]]; then
+  checked=0
+  while IFS= read -r secret; do
+    [[ -n "$secret" ]] || continue
+    checked=$((checked + 1))
+    for file in /var/log/agovena-install.log /var/tmp/ps-samples.log; do
+      [[ -f "$file" ]] || continue
+      if grep -qF -- "$secret" "$file"; then
+        fail "a setup link token appears in $file"
+      fi
+    done
+  done < "$LOG_SECRETS"
+  ok "no setup link token in the installer log or the process list samples ($checked tokens checked)"
 fi
 
 if [[ -f /var/log/agovena-install.log ]]; then
