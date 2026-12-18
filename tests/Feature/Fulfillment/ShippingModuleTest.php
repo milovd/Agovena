@@ -12,6 +12,7 @@ use App\Agovena\Fulfillment\OrderFulfillmentPresenter;
 use App\Agovena\Modules\ModuleManager;
 use App\Agovena\Permissions\SyncRegisteredPermissions;
 use App\Agovena\Physical\Enums\ShipmentStatus;
+use App\Agovena\Physical\Http\Livewire\Admin\OrderFulfillment;
 use App\Agovena\Physical\Enums\ShippingMethodType;
 use App\Agovena\Physical\Models\Shipment;
 use App\Agovena\Physical\Models\ShippingMethod;
@@ -293,4 +294,32 @@ test('requiresShipping recognizes core shippable capability', function () {
     app(CartRepository::class)->add($product->id, 1);
 
     expect(app(CartService::class)->requiresShipping())->toBeTrue();
+});
+
+test('the Admin shipment fields are labelled, so the tracking inputs have an accessible name', function () {
+    enablePhysicalCapability();
+    $method = seedFlatMethod();
+    $product = makeShippableProduct();
+    $customer = Customer::factory()->create();
+
+    app(CartService::class)->add($product->id, 1);
+    $order = app(PlaceOrder::class)->handle([
+        'customer_name' => $customer->name,
+        'customer_email' => $customer->email,
+        'customer_id' => $customer->id,
+        'billing' => billingAddress(),
+        'shipping_same_as_billing' => true,
+        'shipping_method_id' => $method->id,
+    ]);
+    $shipment = Shipment::query()->where('order_id', $order->id)->firstOrFail();
+
+    $html = Livewire::actingAs($this->createStaff())
+        ->test(OrderFulfillment::class, ['order' => $order])
+        ->html();
+
+    foreach (['carrier', 'tracking-number', 'tracking-url'] as $field) {
+        $id = "shipment-{$shipment->id}-{$field}";
+        expect($html)->toContain('for="'.$id.'"')
+            ->and($html)->toContain('id="'.$id.'"');
+    }
 });

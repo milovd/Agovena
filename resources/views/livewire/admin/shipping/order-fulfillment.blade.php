@@ -33,24 +33,24 @@
                     @can('shipping.manage')
                         <div class="ag-grid ag-grid--2">
                             <div class="ag-field">
-                                <label class="ag-field__label">{{ __('shipping::admin.carrier') }}</label>
-                                <input class="ag-input" type="text" wire:model="carrier_name">
+                                <label class="ag-field__label" for="shipment-{{ $shipment->id }}-carrier">{{ __('shipping::admin.carrier') }}</label>
+                                <input id="shipment-{{ $shipment->id }}-carrier" class="ag-input" type="text" wire:model="carrier_name">
                             </div>
                             <div class="ag-field">
-                                <label class="ag-field__label">{{ __('shipping::admin.tracking_number') }}</label>
-                                <input class="ag-input" type="text" wire:model="tracking_number">
+                                <label class="ag-field__label" for="shipment-{{ $shipment->id }}-tracking-number">{{ __('shipping::admin.tracking_number') }}</label>
+                                <input id="shipment-{{ $shipment->id }}-tracking-number" class="ag-input" type="text" wire:model="tracking_number">
                             </div>
                             <div class="ag-field ag-grid__span-2">
-                                <label class="ag-field__label">{{ __('shipping::admin.tracking_url') }}</label>
-                                <input class="ag-input" type="url" wire:model="tracking_url">
+                                <label class="ag-field__label" for="shipment-{{ $shipment->id }}-tracking-url">{{ __('shipping::admin.tracking_url') }}</label>
+                                <input id="shipment-{{ $shipment->id }}-tracking-url" class="ag-input" type="url" wire:model="tracking_url">
                             </div>
                         </div>
                         <div class="ag-toolbar">
                             <button type="button" class="ag-btn ag-btn--ghost" wire:click="saveTracking({{ $shipment->id }})">{{ __('shipping::admin.save') }}</button>
                             @if ($shipment->status->value === 'pending' && $carriers !== [])
                                 <div class="ag-field">
-                                    <label class="ag-field__label">{{ __('shipping::admin.carrier_provider') }}</label>
-                                    <select class="ag-input" wire:model="carrier_id">
+                                    <label class="ag-field__label" for="shipment-{{ $shipment->id }}-carrier-provider">{{ __('shipping::admin.carrier_provider') }}</label>
+                                    <select id="shipment-{{ $shipment->id }}-carrier-provider" class="ag-input" wire:model="carrier_id">
                                         @foreach ($carriers as $carrier)
                                             <option value="{{ $carrier['id'] }}">{{ $carrier['configured'] ? $carrier['label'] : __('admin.provider_status.option_not_configured', ['label' => $carrier['label']]) }}</option>
                                         @endforeach
