@@ -249,7 +249,7 @@ final class Schemas
                     'id' => ['type' => 'integer'],
                     'name' => ['type' => 'string'],
                     'destination' => ['type' => 'string', 'enum' => ['http', 'discord']],
-                    'url' => ['type' => 'string', 'format' => 'uri'],
+                    'url_masked' => ['type' => 'string', 'example' => 'https://discord.com/…AbCd', 'description' => 'Scheme, host and the last four characters. The full URL is write-only: it is stored encrypted and never returned.'],
                     'events' => ['type' => 'array', 'items' => ['type' => 'string'], 'description' => '["*"] means every event, including events added later.'],
                     'include_personal_data' => ['type' => 'boolean'],
                     'active' => ['type' => 'boolean'],

@@ -285,7 +285,7 @@ it('keeps webhook destination paths out of viewer markup and new audit records',
     Livewire::actingAs($manager)->test(Index::class)
         ->call('edit', $endpoint->id)
         ->assertSet('editingId', $endpoint->id)
-        ->assertSet('url', $url);
+        ->assertSet('url', '');
 
     $viewer = $this->createStaff([], ['webhooks.view']);
     Livewire::actingAs($viewer)->test(Index::class)

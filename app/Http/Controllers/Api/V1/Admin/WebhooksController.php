@@ -37,7 +37,7 @@ final class WebhooksController
         return WebhookEndpointResource::collection(AdminListQuery::paginate(
             $request,
             $query,
-            ['name', 'url'],
+            ['name'],
             ['id', 'name', 'active', 'failure_count', 'last_delivered_at', 'created_at'],
         ));
     }
@@ -181,7 +181,7 @@ final class WebhooksController
         return [
             'name' => $webhook->name,
             'destination' => $webhook->destination,
-            'url' => $webhook->url,
+            'url_masked' => $webhook->maskedUrl(),
             'events' => $webhook->events,
             'include_personal_data' => (bool) $webhook->include_personal_data,
             'active' => $webhook->active,

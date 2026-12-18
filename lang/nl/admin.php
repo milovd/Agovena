@@ -2831,6 +2831,7 @@ return [
         'url_help' => 'HTTP, localhost en private netwerkadressen worden geblokkeerd om SSRF te voorkomen.',
         'secret' => 'Signing secret',
         'secret_help' => 'Dit secret wordt gebruikt voor X-Agovena-Signature. Bewaar het ook bij de ontvangende applicatie.',
+        'url_edit_help' => 'Opgeslagen als :url. Laat leeg om het te houden; het volledige adres staat versleuteld opgeslagen en wordt niet meer getoond.',
         'secret_edit_help' => 'Laat leeg om het bestaande secret te behouden.',
         'events' => 'Events',
         'status' => 'Status',

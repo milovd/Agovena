@@ -227,6 +227,11 @@ if ($mode === 'webhooks' || $mode === 'webhooks-check') {
         $checks["{$key}_personal_data_off"] = $endpoint !== null && $endpoint->getAttribute('include_personal_data') === false;
         $checks["{$key}_not_rate_limited"] = $endpoint !== null && $endpoint->getAttribute('rate_limited_until') === null;
         $checks["{$key}_delivery_kept"] = WebhookDelivery::query()->where('webhook_endpoint_id', $values['id'])->where('status', 'delivered')->count() === 1;
+        // From v0.1.0 the URL is encrypted at rest; older releases have no such migration.
+        if (Schema::hasTable('migrations') && DB::table('migrations')->where('migration', '2026_12_18_100000_encrypt_webhook_endpoint_urls')->exists()) {
+            $raw = (string) DB::table('webhook_endpoints')->where('id', $values['id'])->value('url');
+            $checks["{$key}_url_encrypted"] = $raw !== '' && ! str_contains($raw, parse_url($values['url'], PHP_URL_HOST) ?: $values['url']);
+        }
     }
     $checks['webhook_event_markers_table'] = Schema::hasTable('webhook_event_markers');
     $checks['source_imports_empty'] = Schema::hasTable('source_imports') && DB::table('source_imports')->count() === 0;

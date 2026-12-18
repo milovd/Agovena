@@ -29,7 +29,8 @@ final class WebhookEndpointRules
         return [
             'name' => ['required', 'string', 'max:120'],
             'destination' => ['required', 'string', Rule::in(WebhookEndpoint::DESTINATIONS)],
-            'url' => ['required', 'url:https', 'max:2000', $this->discordUrlRule($destination)],
+            // Editing never loads the stored URL into the form; an empty field keeps it.
+            'url' => [$endpoint === null ? 'required' : 'nullable', 'url:https', 'max:2000', $this->discordUrlRule($destination)],
             'secret' => [$endpoint === null && $destination !== 'discord' ? 'required' : 'nullable', 'string', 'max:500'],
             'events' => $allEvents ? ['array'] : ['required', 'array', 'min:1'],
             'events.*' => ['string', Rule::in($this->allowedEvents($endpoint))],

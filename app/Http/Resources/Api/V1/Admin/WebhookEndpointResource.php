@@ -25,7 +25,9 @@ final class WebhookEndpointResource extends JsonResource
             'id' => $endpoint->id,
             'name' => $endpoint->name,
             'destination' => $endpoint->destination ?? 'http',
-            'url' => $endpoint->url,
+            // The full URL is a credential (a Discord webhook URL lets anyone post) and is stored
+            // encrypted; clients see scheme, host and the last four characters only.
+            'url_masked' => $endpoint->maskedUrl(),
             'events' => $endpoint->events ?? [],
             'include_personal_data' => (bool) $endpoint->include_personal_data,
             'active' => (bool) $endpoint->active,

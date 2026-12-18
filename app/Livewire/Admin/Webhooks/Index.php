@@ -93,7 +93,18 @@ final class Index extends Component
             $rules->attributes(),
         );
 
-        if (! WebhookUrlValidator::isAllowed($data['url'])) {
+        // The stored URL never reaches the browser: an empty field while editing keeps it.
+        $url = (string) ($data['url'] ?? '');
+        if ($url === '' && $endpoint !== null) {
+            $url = $endpoint->url;
+            if ($data['destination'] === 'discord' && ! WebhookEndpointRules::isDiscordWebhookUrl($url)) {
+                $this->addError('url', __('admin.webhooks.validation_discord_url'));
+
+                return;
+            }
+        }
+
+        if (! WebhookUrlValidator::isAllowed($url)) {
             $this->addError('url', __('admin.webhooks.validation_url'));
 
             return;
@@ -106,7 +117,7 @@ final class Index extends Component
             $before = $this->auditState($endpoint);
             $endpoint->name = $data['name'];
             $endpoint->destination = $data['destination'];
-            $endpoint->url = $data['url'];
+            $endpoint->url = $url;
             $endpoint->events = $events;
             $endpoint->include_personal_data = $this->includePersonalData;
             if ($secret !== '') {
@@ -119,7 +130,7 @@ final class Index extends Component
             $endpoint = WebhookEndpoint::query()->create([
                 'name' => $data['name'],
                 'destination' => $data['destination'],
-                'url' => $data['url'],
+                'url' => $url,
                 // Discord does not check signatures, so its secret may be left blank.
                 'secret' => $secret !== '' ? $secret : Str::random(48),
                 'events' => $events,
@@ -157,7 +168,7 @@ final class Index extends Component
         $this->editingId = $endpoint->id;
         $this->name = $endpoint->name;
         $this->destination = $endpoint->destination ?? 'http';
-        $this->url = $endpoint->url;
+        $this->url = '';
         $this->secret = '';
         $stored = $endpoint->events ?? [];
         $this->allEvents = in_array(WebhookEventCatalog::ALL, $stored, true);
@@ -291,6 +302,7 @@ final class Index extends Component
             'endpointOptions' => WebhookEndpoint::query()->orderBy('name')->pluck('name', 'id'),
             'deliveryStatuses' => self::DELIVERY_STATUSES,
             'deliveryFiltering' => trim($this->deliverySearch) !== '' || $this->deliveryEndpoint !== '' || $this->deliveryStatus !== '',
+            'editingUrl' => $this->editingId !== null ? WebhookEndpoint::query()->find($this->editingId)?->maskedUrl() : null,
         ])->layout('layouts.admin', [
             'title' => __('admin.webhooks.title'),
             'navigation' => $admin->navigationItems(),

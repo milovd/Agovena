@@ -44,6 +44,7 @@ class WebhookEndpoint extends Model
     protected function casts(): array
     {
         return [
+            'url' => 'encrypted',
             'secret' => 'encrypted',
             'events' => 'array',
             'active' => 'boolean',
@@ -69,5 +70,23 @@ class WebhookEndpoint extends Model
     public function isDiscord(): bool
     {
         return $this->destination === 'discord';
+    }
+
+    /**
+     * The URL as staff and API clients see it: scheme and host, then only the last four characters
+     * of the rest, so two endpoints on one host stay apart without showing the token in the path.
+     */
+    public function maskedUrl(): string
+    {
+        $parts = parse_url((string) $this->url);
+        $host = is_array($parts) ? (string) ($parts['host'] ?? '') : '';
+        if ($host === '') {
+            return '…';
+        }
+
+        $rest = (string) ($parts['path'] ?? '').(isset($parts['query']) ? '?'.$parts['query'] : '');
+        $tail = mb_strlen($rest) > 8 ? mb_substr($rest, -4) : '';
+
+        return ($parts['scheme'] ?? 'https').'://'.$host.(isset($parts['port']) ? ':'.$parts['port'] : '').'/…'.$tail;
     }
 }

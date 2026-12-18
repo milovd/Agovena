@@ -39,7 +39,10 @@
                         </div>
                         <div class="ag-field">
                             <label class="ag-field__label" for="webhook-url">{{ __('admin.webhooks.url') }}</label>
-                            <input id="webhook-url" class="ag-input" type="url" wire:model="url" placeholder="{{ $destination === 'discord' ? 'https://discord.com/api/webhooks/...' : 'https://example.com/webhooks/agovena' }}" autocomplete="url">
+                            <input id="webhook-url" class="ag-input" type="url" wire:model="url" placeholder="{{ $editingUrl ?? ($destination === 'discord' ? 'https://discord.com/api/webhooks/...' : 'https://example.com/webhooks/agovena') }}" autocomplete="url">
+                            @if ($editingUrl)
+                                <p class="ag-field__help">{{ __('admin.webhooks.url_edit_help', ['url' => $editingUrl]) }}</p>
+                            @endif
                             <p class="ag-field__help">{{ $destination === 'discord' ? __('admin.webhooks.url_help_discord') : __('admin.webhooks.url_help') }}</p>
                             @error('url') <p class="ag-field__error" role="alert">{{ $message }}</p> @enderror
                         </div>
