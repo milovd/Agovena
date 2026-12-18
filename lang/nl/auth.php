@@ -22,4 +22,9 @@ return [
         'met' => 'Voldaan',
         'not_met' => 'Nog niet voldaan',
     ],
+
+    'otp' => [
+        'digit' => 'Cijfer :number van :total',
+        'entered' => 'Ingevulde code: :code',
+    ],
 ];

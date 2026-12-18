@@ -22,4 +22,9 @@ return [
         'met' => 'Met',
         'not_met' => 'Not met',
     ],
+
+    'otp' => [
+        'digit' => 'Digit :number of :total',
+        'entered' => 'Code entered: :code',
+    ],
 ];
