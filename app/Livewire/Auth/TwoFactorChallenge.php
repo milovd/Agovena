@@ -89,6 +89,18 @@ final class TwoFactorChallenge extends Component
         $this->resetValidation();
     }
 
+    /** "Not you?": drops the pending sign-in so another account can sign in. */
+    public function cancel(): void
+    {
+        session()->forget([
+            TotpTwoFactor::SESSION_PENDING_ID,
+            TotpTwoFactor::SESSION_PENDING_REMEMBER,
+            TotpTwoFactor::SESSION_PENDING_INTENDED,
+        ]);
+
+        $this->redirect(route('login'), navigate: true);
+    }
+
     public function render(ThemeManager $themes): View
     {
         $theme = $themes->active();
