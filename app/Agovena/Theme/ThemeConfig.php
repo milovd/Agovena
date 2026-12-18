@@ -704,6 +704,12 @@ final class ThemeConfig
         return '';
     }
 
+    /** A relative path on the public disk (no traversal, no URL), or '' when the value is not one. */
+    public function mediaPath(mixed $value): string
+    {
+        return $this->safeMediaPath($value);
+    }
+
     private function safeMediaPath(mixed $value): string
     {
         $path = trim((string) $value);

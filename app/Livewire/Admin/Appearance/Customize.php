@@ -222,7 +222,7 @@ final class Customize extends Component
             'menu' => ctype_digit($parts[1] ?? '') ? $this->menuPlace((int) $parts[1]) : null,
             default => null,
         };
-        if (is_string($place) && ! in_array($place, ['header', 'footer'], true)) {
+        if (is_string($place) && ! in_array($place, ['header', 'footer', 'auth'], true)) {
             $index = array_search($place, array_column($this->sections, 'type'), true);
             $place = is_int($index) ? $index : null;
         }
@@ -565,6 +565,10 @@ final class Customize extends Component
             }
             if ($field->type === 'boolean') {
                 $flat[$field->key] = filter_var($flat[$field->key] ?? false, FILTER_VALIDATE_BOOLEAN);
+            }
+            if ($field->type === 'image') {
+                // A path on the public disk, like a section image; anything else is dropped.
+                $flat[$field->key] = $themes->config()->mediaPath($flat[$field->key] ?? '');
             }
         }
 

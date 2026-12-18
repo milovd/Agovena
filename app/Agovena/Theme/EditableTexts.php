@@ -17,7 +17,7 @@ final class EditableTexts
 {
     public const MAX_LENGTH = 200;
 
-    /** Keys per panel place: a homepage section type, "header" or "footer". Counters have an _one and _other key. */
+    /** Keys per panel place: a homepage section type, "header", "footer" or "auth" (sign-in pages). Counters have an _one and _other key. */
     public const GROUPS = [
         'hero' => [
             'storefront.nav.browse_categories',
@@ -58,6 +58,19 @@ final class EditableTexts
             'storefront.cookie_consent.settings_link',
             'storefront.footer.rights',
         ],
+        // The short line and the label above it on the panel beside the sign-in, register, password and two-factor forms.
+        'auth' => [
+            'storefront.auth_panel.login.eyebrow',
+            'storefront.auth_panel.login.title',
+            'storefront.auth_panel.register.eyebrow',
+            'storefront.auth_panel.register.title',
+            'storefront.auth_panel.recovery.eyebrow',
+            'storefront.auth_panel.recovery.title',
+            'storefront.auth_panel.verify.eyebrow',
+            'storefront.auth_panel.verify.title',
+            'storefront.auth_panel.two_factor.eyebrow',
+            'storefront.auth_panel.two_factor.title',
+        ],
     ];
 
     /** @return list<string> */
@@ -71,7 +84,7 @@ final class EditableTexts
         return self::owner($key) !== null;
     }
 
-    /** The panel place of a key: a section type, "header" or "footer". */
+    /** The panel place of a key: a section type, "header", "footer" or "auth". */
     public static function owner(string $key): ?string
     {
         foreach (self::GROUPS as $owner => $keys) {

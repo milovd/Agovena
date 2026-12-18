@@ -692,8 +692,8 @@ return [
             'tab_help_design' => 'Colors for light and dark mode.',
             'tab_heading_header' => 'Header',
             'tab_help_header' => 'Logo bar, navigation and the benefits strip.',
-            'tab_heading_storefront' => 'Footer and catalog',
-            'tab_help_storefront' => 'Footer text and how products are shown.',
+            'tab_heading_storefront' => 'Footer, catalog and sign-in',
+            'tab_help_storefront' => 'Footer text, how products are shown and the panel beside the sign-in forms.',
             'tab_heading_homepage' => 'Homepage',
             'tab_help_homepage' => 'Drag sections to reorder and edit their texts. Store benefits are under Header.',
             'active_theme' => 'Active storefront theme',
@@ -738,6 +738,7 @@ return [
                 'footer' => 'Footer',
                 'catalog' => 'Catalog',
                 'homepage' => 'Homepage',
+                'auth' => 'Sign-in pages',
             ],
 
             'usp' => [
@@ -824,6 +825,7 @@ return [
             'copy' => [
                 'header_heading' => 'Header texts',
                 'footer_heading' => 'Footer texts',
+                'auth_heading' => 'Sign-in page texts',
                 'count_hint' => ':count is replaced by the number.',
                 'name_hint' => ':name is replaced by the category name.',
                 'nav_browse_categories' => 'Categories link',
@@ -855,6 +857,16 @@ return [
                 'footer_legal' => 'Legal heading',
                 'cookie_consent_settings_link' => 'Cookie settings link',
                 'footer_rights' => 'Copyright line',
+                'auth_panel_login_eyebrow' => 'Sign in: label',
+                'auth_panel_login_title' => 'Sign in: line',
+                'auth_panel_register_eyebrow' => 'Register: label',
+                'auth_panel_register_title' => 'Register: line',
+                'auth_panel_recovery_eyebrow' => 'Password reset: label',
+                'auth_panel_recovery_title' => 'Password reset: line',
+                'auth_panel_verify_eyebrow' => 'Email check: label',
+                'auth_panel_verify_title' => 'Email check: line',
+                'auth_panel_two_factor_eyebrow' => 'Two-factor: label',
+                'auth_panel_two_factor_title' => 'Two-factor: line',
             ],
         ],
 
@@ -920,6 +932,27 @@ return [
             'homepage' => [
                 'sections' => 'Homepage sections',
             ],
+            'auth' => [
+                'panel_style' => 'Panel beside the form',
+                'photo' => 'Photo',
+                'photo_position' => 'Keep in view',
+            ],
+        ],
+
+        'theme_options' => [
+            'auth' => [
+                'panel_style' => [
+                    'photo' => 'Photo',
+                    'ink' => 'Dark panel',
+                ],
+                'photo_position' => [
+                    'center' => 'Center',
+                    'top' => 'Top',
+                    'bottom' => 'Bottom',
+                    'left' => 'Left',
+                    'right' => 'Right',
+                ],
+            ],
         ],
 
         'theme_field_help' => [
@@ -929,6 +962,11 @@ return [
             ],
             'appearance' => [
                 'default_color_mode' => 'Choose whether the storefront follows the visitor preference or stays in one color mode.',
+            ],
+            'auth' => [
+                'panel_style' => 'Shown on sign in, register, password reset, email check and two-factor. Dark panel shows the texts without a photo.',
+                'photo' => 'Path on the public disk, like a section image. Leave empty for the photo the theme ships. A missing file shows the dark panel.',
+                'photo_position' => 'The part of your photo that stays visible when the panel crops it (tall on desktop, wide on phones).',
             ],
             'header' => [
                 'announcement_enabled' => 'Top strip with shipping, returns, and other store benefits.',

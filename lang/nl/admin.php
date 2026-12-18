@@ -692,8 +692,8 @@ return [
             'tab_help_design' => 'Kleuren voor lichte en donkere modus.',
             'tab_heading_header' => 'Koptekst',
             'tab_help_header' => 'Logobalk, navigatie en de balk met voordelen.',
-            'tab_heading_storefront' => 'Voettekst en catalogus',
-            'tab_help_storefront' => 'Teksten en menu’s onderaan en hoe producten getoond worden.',
+            'tab_heading_storefront' => 'Voettekst, catalogus en inloggen',
+            'tab_help_storefront' => 'Teksten en menu’s onderaan, hoe producten getoond worden en het paneel naast de inlogformulieren.',
             'tab_heading_homepage' => 'Startpagina',
             'tab_help_homepage' => 'Sleep secties om de volgorde te wijzigen en bewerk hun teksten. Webshopvoordelen staan onder Koptekst.',
             'active_theme' => 'Actief webshopthema',
@@ -738,6 +738,7 @@ return [
                 'footer' => 'Voettekst',
                 'catalog' => 'Catalogus',
                 'homepage' => 'Startpagina',
+                'auth' => 'Inlogpagina’s',
             ],
 
             'usp' => [
@@ -824,6 +825,7 @@ return [
             'copy' => [
                 'header_heading' => 'Teksten in de koptekst',
                 'footer_heading' => 'Teksten in de voettekst',
+                'auth_heading' => 'Teksten op de inlogpagina’s',
                 'count_hint' => ':count wordt vervangen door het aantal.',
                 'name_hint' => ':name wordt vervangen door de naam van de categorie.',
                 'nav_browse_categories' => 'Link naar categorieën',
@@ -855,6 +857,16 @@ return [
                 'footer_legal' => 'Kop juridisch',
                 'cookie_consent_settings_link' => 'Link cookie-instellingen',
                 'footer_rights' => 'Copyrightregel',
+                'auth_panel_login_eyebrow' => 'Inloggen: label',
+                'auth_panel_login_title' => 'Inloggen: zin',
+                'auth_panel_register_eyebrow' => 'Registreren: label',
+                'auth_panel_register_title' => 'Registreren: zin',
+                'auth_panel_recovery_eyebrow' => 'Wachtwoord herstellen: label',
+                'auth_panel_recovery_title' => 'Wachtwoord herstellen: zin',
+                'auth_panel_verify_eyebrow' => 'E-mail bevestigen: label',
+                'auth_panel_verify_title' => 'E-mail bevestigen: zin',
+                'auth_panel_two_factor_eyebrow' => 'Tweestapsverificatie: label',
+                'auth_panel_two_factor_title' => 'Tweestapsverificatie: zin',
             ],
         ],
 
@@ -920,6 +932,27 @@ return [
             'homepage' => [
                 'sections' => 'Secties op de homepage',
             ],
+            'auth' => [
+                'panel_style' => 'Paneel naast het formulier',
+                'photo' => 'Foto',
+                'photo_position' => 'In beeld houden',
+            ],
+        ],
+
+        'theme_options' => [
+            'auth' => [
+                'panel_style' => [
+                    'photo' => 'Foto',
+                    'ink' => 'Donker paneel',
+                ],
+                'photo_position' => [
+                    'center' => 'Midden',
+                    'top' => 'Boven',
+                    'bottom' => 'Onder',
+                    'left' => 'Links',
+                    'right' => 'Rechts',
+                ],
+            ],
         ],
 
         'theme_field_help' => [
@@ -929,6 +962,11 @@ return [
             ],
             'appearance' => [
                 'default_color_mode' => 'Kies of de webshop de voorkeur van de bezoeker volgt of in één kleurmodus blijft.',
+            ],
+            'auth' => [
+                'panel_style' => 'Te zien bij inloggen, registreren, wachtwoord herstellen, e-mail bevestigen en tweestapsverificatie. Donker paneel toont de teksten zonder foto.',
+                'photo' => 'Pad op de publieke schijf, zoals bij een sectiebeeld. Leeg laten voor de foto van het thema. Bestaat het bestand niet, dan verschijnt het donkere paneel.',
+                'photo_position' => 'Het deel van je foto dat zichtbaar blijft als het paneel bijsnijdt (staand op desktop, breed op telefoons).',
             ],
             'header' => [
                 'announcement_enabled' => 'Balk bovenaan met verzending, retourneren en andere winkelvoordelen.',
