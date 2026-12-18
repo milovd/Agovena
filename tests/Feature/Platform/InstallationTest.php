@@ -15,8 +15,10 @@ use App\Agovena\Theme\ThemeManager;
 use App\Livewire\Installer\Wizard;
 use App\Models\Product;
 use App\Models\User;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Livewire\Livewire;
 use Spatie\Permission\Models\Role;
@@ -188,6 +190,37 @@ test('cli installation can enable store presets', function () {
     ])->assertSuccessful();
 
     expect(app(ModuleManager::class)->isEnabled('events'))->toBeTrue();
+});
+
+test('preset Modules are migrated outside the installation transaction', function () {
+    // MySQL and MariaDB commit implicitly on every CREATE TABLE. A Module migration inside the
+    // installation transaction ended that transaction early, so agovena:install stopped with
+    // "There is no active transaction" after it had already written the store.
+    $baseLevel = DB::transactionLevel();
+    $levels = [];
+    DB::listen(function (QueryExecuted $query) use (&$levels): void {
+        if (preg_match('/^\s*create table/i', $query->sql) === 1) {
+            $levels[] = DB::transactionLevel();
+        }
+    });
+
+    $this->artisan('agovena:install', [
+        '--name' => 'Ddl Owner',
+        '--email' => 'ddl@example.com',
+        '--password' => 'Secret-Pass-123',
+        '--site-name' => 'DDL Shop',
+        '--locale' => 'en',
+        '--timezone' => 'UTC',
+        '--currency' => 'EUR',
+        '--theme' => 'default',
+        '--presets' => 'events',
+        '--no-interaction' => true,
+    ])->assertSuccessful();
+
+    expect(app(ModuleManager::class)->isEnabled('events'))->toBeTrue()
+        ->and($levels)->not->toBeEmpty()
+        ->and(array_unique($levels))->toBe([$baseLevel])
+        ->and(app(InstallationState::class)->installed())->toBeTrue();
 });
 
 test('doctor warns when install lock and storage marker disagree', function () {

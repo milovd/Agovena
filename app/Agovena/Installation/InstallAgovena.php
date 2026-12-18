@@ -42,6 +42,13 @@ final class InstallAgovena
 
         $this->validateRequest($request);
 
+        // Preset Modules run their migrations here, before the transaction below. MySQL and
+        // MariaDB commit implicitly on every CREATE TABLE, so a Module migration inside the
+        // transaction would end it early and the final commit would fail after the store was
+        // already written. The install lock is still published last, inside the transaction,
+        // so a failed Module leaves the installation unlocked and the command can be rerun.
+        $this->presets->handle($request->presetIds);
+
         try {
             $owner = DB::transaction(function () use ($request): User {
                 $this->state->assertNotInstalled();
@@ -73,10 +80,6 @@ final class InstallAgovena
                 }
 
                 $this->themes->activate($request->themeId);
-
-                // Presets are part of installation. Do not publish the install lock
-                // before their module lifecycle work has completed successfully.
-                $this->presets->handle($request->presetIds);
                 $this->state->markInstalled();
 
                 return $owner;
