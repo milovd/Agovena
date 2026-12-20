@@ -70,7 +70,7 @@
     linear-gradient(rgb(14 43 82 / 0.56), rgb(14 43 82 / 0.56)),
     url('/vendor/agovena/installer-illustration.png');
   background-position: 0 0, right center;
-  background-size: auto, auto 100%;
+  background-size: auto, auto min(100%, var(--install-hero-art));
   background-repeat: no-repeat, no-repeat;
 }
 
@@ -461,6 +461,8 @@
 }
 
 .install-welcome__hero {
+  /* The square illustration follows the hero height up to this size; the text keeps clear of it. */
+  --install-hero-art: 15.625rem;
   position: relative;
   isolation: isolate;
   max-width: none;
@@ -472,7 +474,7 @@
   border: 0;
   border-radius: var(--ag-radius-lg);
   background:
-    url('/vendor/agovena/installer-illustration.png') right center / auto 100% no-repeat,
+    url('/vendor/agovena/installer-illustration.png') right center / auto min(100%, var(--install-hero-art)) no-repeat,
     rgb(205 223 252);
 }
 
@@ -491,7 +493,7 @@
 .install-welcome__hero > .install-panel__title,
 .install-welcome__hero > .install-panel__lede {
   width: 100%;
-  max-width: 46rem;
+  max-width: min(46rem, calc(100% - var(--install-hero-art) + 0.625rem));
 }
 
 .install-eyebrow {
@@ -796,7 +798,7 @@
 
 .install-setup-link__command {
   width: 100%;
-  max-width: 34rem;
+  max-width: min(34rem, calc(100% - var(--install-hero-art) + 0.625rem));
   margin-top: var(--ag-space-5);
 }
 
@@ -1087,6 +1089,38 @@
 }
 
 
+/* Below 900px the hero is too narrow for text beside the illustration: the illustration moves to
+   the bottom right corner at 9rem, and the bottom padding keeps the text above it (the start button
+   sits beside it; the setup link command box is wider, so the illustration goes below that). */
+@media (max-width: 899px) {
+  .install-welcome__hero {
+    padding-bottom: 6rem;
+    background-image: url('/vendor/agovena/installer-illustration.png');
+    background-position: right bottom;
+    background-size: 9rem auto;
+    background-repeat: no-repeat;
+  }
+
+  [data-theme="dark"] .install-welcome__hero {
+    background-image:
+      linear-gradient(rgb(14 43 82 / 0.56), rgb(14 43 82 / 0.56)),
+      url('/vendor/agovena/installer-illustration.png');
+    background-position: 0 0, right bottom;
+    background-size: auto, 9rem auto;
+  }
+
+  .install-welcome__hero > .install-eyebrow,
+  .install-welcome__hero > .install-panel__title,
+  .install-welcome__hero > .install-panel__lede,
+  .install-setup-link__command {
+    max-width: 46rem;
+  }
+
+  .install-setup-link .install-welcome__hero {
+    padding-bottom: 9.5rem;
+  }
+}
+
 @media (max-width: 639px) {
   .install-shell {
     width: min(100% - 2rem, 52rem);
@@ -1130,31 +1164,17 @@
   }
 
   .install-welcome__hero {
-    padding: var(--ag-space-6) var(--ag-space-5);
+    padding-top: var(--ag-space-6);
+    padding-right: var(--ag-space-5);
     padding-left: var(--ag-space-4);
-    background-image:
-      url('/vendor/agovena/installer-illustration.png');
-    background-position: right bottom;
-    background-size: 9rem auto;
-    background-repeat: no-repeat;
   }
 
   .install-welcome > .install-warnings {
     margin-bottom: 0;
   }
 
-  /* The command box is wider than the start button: keep the illustration below it. */
-  .install-setup-link .install-welcome__hero {
-    padding-bottom: 8.5rem;
-  }
-
   .install-setup-link__note {
     margin-top: 0;
-  }
-
-  [data-theme="dark"] .install-setup-link .install-welcome__hero {
-    background-position: 0 0, right bottom;
-    background-size: auto, 9rem auto;
   }
 
   .install-welcome__overview {
