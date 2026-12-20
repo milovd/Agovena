@@ -1123,6 +1123,11 @@ set_permissions() {
   chmod 0640 "$APP_DIR/.env"
   chown -R "$APP_USER":"$APP_USER" "$APP_DIR/storage" "$APP_DIR/bootstrap/cache"
   chmod -R u+rwX,g+rwX "$APP_DIR/storage" "$APP_DIR/bootstrap/cache"
+  # The setup link's hash stays readable by the application user only (the group may include the
+  # web server).
+  if [[ -f "$APP_DIR/storage/app/agovena/setup-token.json" ]]; then
+    chmod 0600 "$APP_DIR/storage/app/agovena/setup-token.json"
+  fi
   ln -sfn "$APP_DIR/storage/app/public" "$APP_DIR/public/storage"
 
   if selinux_enabled; then
