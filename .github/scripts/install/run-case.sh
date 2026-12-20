@@ -222,6 +222,17 @@ check_install_page() {
   set_target_env
 }
 
+# Failed checks of the interactive case land in a log that annotate.py publishes: job logs need a
+# signed-in user, annotations do not.
+CHECKS_LOG="$OUT/interactive-checks.log"
+check_failed() {
+  printf 'INTERACTIVE CHECK FAILED: %s\n' "$*" | tee -a "$CHECKS_LOG" >&2
+  exit 1
+}
+check_ok() {
+  printf 'ok: %s\n' "$*" | tee -a "$CHECKS_LOG"
+}
+
 run_interactive() {
   local archive
   archive="$(basename -- "$(find "$DIST" -maxdepth 1 -name 'agovena-*.tar.gz' -print -quit)")"
@@ -236,26 +247,27 @@ run_interactive() {
   echo "==> installer in a terminal, first run (server questions only, ends with a setup link)"
   expect "$REPO/.github/scripts/install/interactive.exp" "${TTY_COMMAND[@]}" 2>&1 | tee "$OUT/install-run1.log"
   local link_a link_b
-  link_a="$(setup_link_from "$OUT/install-run1.log")"
+  link_a="$(setup_link_from "$OUT/install-run1.log" 2>> "$CHECKS_LOG")" || check_failed "the first run did not print exactly one setup link"
   echo "setup link printed: http://store.example/install?token=<hidden>"
-  check_install_page 403
+  check_install_page 403 >> "$CHECKS_LOG" 2>&1 || check_failed "/install without the setup link did not answer 403"
   # shellcheck disable=SC2016 # expands on the test system
   in_target bash -c 'grep -q "Open your setup link" /var/tmp/install-page.html && grep -q "php artisan agovena:setup-link" /var/tmp/install-page.html' \
-    || { echo "/install without the link does not show the setup link page" >&2; exit 1; }
-  echo "ok: /install without the setup link answers 403 with the setup link page"
+    || check_failed "/install without the link does not show the setup link page"
+  check_ok "/install without the setup link answers 403 with the setup link page"
   # shellcheck disable=SC2016 # expands on the test system
   in_target bash -c 'f=/var/www/agovena/storage/app/agovena/setup-token.json; [[ "$(stat -c "%U %a" "$f")" == "agovena 600" ]] || { stat -c "%U %a" "$f" >&2; exit 1; }' \
-    || { echo "setup-token.json is not agovena 600" >&2; exit 1; }
-  echo "ok: the token file belongs to agovena, mode 600"
-  check_install_page "302 http://store.example/install" "$link_a"
-  echo "ok: the setup link opens the installer (302 to /install, token dropped from the URL)"
+    >> "$CHECKS_LOG" 2>&1 || check_failed "setup-token.json is not agovena 600 (owner and mode above)"
+  check_ok "the token file belongs to agovena, mode 600"
+  check_install_page "302 http://store.example/install" "$link_a" >> "$CHECKS_LOG" 2>&1 \
+    || check_failed "the setup link did not answer 302 to /install"
+  check_ok "the setup link opens the installer (302 to /install, token dropped from the URL)"
 
   echo "==> installer in a terminal, second run on the unfinished installation (prints a new link)"
   expect "$REPO/.github/scripts/install/interactive.exp" "${TTY_COMMAND[@]}" 2>&1 | tee "$OUT/install-run2.log"
-  link_b="$(setup_link_from "$OUT/install-run2.log")"
-  [[ "$link_b" != "$link_a" ]] || { echo "the second run printed the same setup link" >&2; exit 1; }
-  check_install_page 403 "$link_a"
-  echo "ok: the first link no longer works after the second run"
+  link_b="$(setup_link_from "$OUT/install-run2.log" 2>> "$CHECKS_LOG")" || check_failed "the second run did not print exactly one setup link"
+  [[ "$link_b" != "$link_a" ]] || check_failed "the second run printed the same setup link"
+  check_install_page 403 "$link_a" >> "$CHECKS_LOG" 2>&1 || check_failed "the first link still answers after the second run"
+  check_ok "the first link no longer works after the second run"
 
   echo "==> web installer through the new setup link, then sign in to /admin"
   copy_to_target "$REPO/.github/scripts/install/wizard-walk.php" /var/tmp/wizard-walk.php
@@ -267,20 +279,19 @@ run_interactive() {
   packages="$(in_target bash -c 'cd /var/www/agovena && runuser -u agovena -- php artisan agovena:packages:verify --no-interaction')"
   printf '%s\n' "$packages"
   grep -F 'module downloads' > /dev/null <<< "$packages" \
-    || { echo "the downloadable preset of the web installer did not download the downloads Module" >&2; exit 1; }
-  echo "ok: the web installer downloaded the Module of the chosen preset (downloads)"
+    || check_failed "the downloadable preset of the web installer did not download the downloads Module"
+  check_ok "the web installer downloaded the Module of the chosen preset (downloads)"
 
   echo "==> installer in a terminal, third run on the installed store (keeps it, prints no link)"
   expect "$REPO/.github/scripts/install/interactive.exp" "${TTY_COMMAND[@]}" 2>&1 | tee "$OUT/install-run3.log"
-  grep -q 'already installed' "$OUT/install-run3.log" || { echo "third run did not detect the installed store" >&2; exit 1; }
+  grep -q 'already installed' "$OUT/install-run3.log" || check_failed "third run did not detect the installed store"
   if grep -aqE 'install\?token=' "$OUT/install-run3.log"; then
-    echo "third run printed a setup link for an installed store" >&2
-    exit 1
+    check_failed "third run printed a setup link for an installed store"
   fi
   # shellcheck disable=SC2016 # expands on the test system
   in_target bash -c '[[ ! -e /var/www/agovena/storage/app/agovena/setup-token.json ]]' \
-    || { echo "a setup-token.json remains after the installation" >&2; exit 1; }
-  echo "ok: the installed store keeps its data, no new setup link, no token file"
+    || check_failed "a setup-token.json remains after the installation"
+  check_ok "the installed store keeps its data, no new setup link, no token file"
 
   cat "$OUT/install-run1.log" "$OUT/install-run2.log" "$OUT/install-run3.log" > "$OUT/install-output.log"
   # The terminal output holds the links by design; verify.sh checks they never reach the log file.
@@ -330,7 +341,8 @@ diagnose() {
     in_target bash -c 'tail -n 30 /var/log/nginx/error.log /var/log/apache2/error.log /var/log/httpd/error_log /var/log/php*-fpm.log /var/log/php-fpm/error.log 2>/dev/null'
   } > "$OUT/diagnostics.log" 2>&1
   python3 "$REPO/.github/scripts/install/annotate.py" "$OS $MODE $WEBSERVER" \
-    "$OUT"/install-output.log "$OUT"/install-run*.log "$OUT"/wizard-walk.log "$OUT"/manual-output.log "$OUT"/verify-output.log "$OUT"/diagnostics.log
+    "$OUT"/interactive-checks.log "$OUT"/install-output.log "$OUT"/install-run*.log "$OUT"/wizard-walk.log \
+    "$OUT"/manual-output.log "$OUT"/verify-output.log "$OUT"/diagnostics.log
 }
 
 on_exit() {
