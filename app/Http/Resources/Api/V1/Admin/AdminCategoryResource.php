@@ -24,6 +24,7 @@ final class AdminCategoryResource extends JsonResource
             'id' => $category->id,
             'name' => $category->name,
             'slug' => $category->slug,
+            'path' => $category->canonicalPath(),
             'description' => $category->description,
             'parent_id' => $category->parent_id,
             'is_active' => $category->is_active,

@@ -53,6 +53,7 @@ final class AdminProductResource extends JsonResource
                 'id' => $product->category->id,
                 'name' => $product->category->name,
                 'slug' => $product->category->slug,
+                'path' => $product->category->canonicalPath(),
             ],
             'images' => $product->images
                 ->map(static fn ($image): ?string => PublicMedia::url($image->path))

@@ -24,6 +24,7 @@ final class CategoryResource extends JsonResource
             'id' => $category->id,
             'name' => $category->name,
             'slug' => $category->slug,
+            'path' => $category->canonicalPath(),
             'image' => PublicMedia::url($category->image_path),
             'products_count' => (int) ($category->products_count ?? 0),
             'children' => $category->relationLoaded('children')
@@ -31,6 +32,7 @@ final class CategoryResource extends JsonResource
                     'id' => $child->id,
                     'name' => $child->name,
                     'slug' => $child->slug,
+                    'path' => $child->canonicalPath(),
                     'products_count' => (int) ($child->products_count ?? 0),
                 ])->values()->all()
                 : [],

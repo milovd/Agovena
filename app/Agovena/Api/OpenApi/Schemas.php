@@ -80,7 +80,12 @@ final class Schemas
                     'specifications' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['label' => ['type' => 'string'], 'value' => ['type' => 'string']]]],
                     'price' => ['$ref' => '#/components/schemas/Money'],
                     'currency_prices' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['currency' => ['type' => 'string'], 'amount' => ['type' => 'integer']]]],
-                    'category' => ['type' => 'object', 'nullable' => true],
+                    'category' => ['type' => 'object', 'nullable' => true, 'properties' => [
+                        'id' => ['type' => 'integer'],
+                        'name' => ['type' => 'string'],
+                        'slug' => ['type' => 'string'],
+                        'path' => ['type' => 'string', 'example' => 'clothing/shirts'],
+                    ]],
                     'images' => ['type' => 'array', 'items' => ['type' => 'string', 'format' => 'uri']],
                     'gallery' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => [
                         'id' => ['type' => 'integer'],
@@ -125,6 +130,7 @@ final class Schemas
                     'id' => ['type' => 'integer'],
                     'name' => ['type' => 'string'],
                     'slug' => ['type' => 'string'],
+                    'path' => ['type' => 'string', 'example' => 'clothing/shirts', 'description' => 'Full storefront path: the parent slugs and the slug, joined by a slash. The category page is /categories/{path}.'],
                     'description' => ['type' => 'string', 'nullable' => true],
                     'parent_id' => ['type' => 'integer', 'nullable' => true],
                     'is_active' => ['type' => 'boolean'],
@@ -137,9 +143,9 @@ final class Schemas
                 'required' => ['name'],
                 'properties' => [
                     'name' => ['type' => 'string'],
-                    'slug' => ['type' => 'string', 'nullable' => true],
+                    'slug' => ['type' => 'string', 'nullable' => true, 'description' => 'Unique across the store. Changing it or the parent keeps the old storefront URL working with a 301.'],
                     'description' => ['type' => 'string', 'nullable' => true],
-                    'parent_id' => ['type' => 'integer', 'nullable' => true, 'description' => 'Only one level of nesting is supported.'],
+                    'parent_id' => ['type' => 'integer', 'nullable' => true, 'description' => 'Only one level of nesting is supported; a category under itself or one of its subcategories is refused.'],
                     'is_active' => ['type' => 'boolean'],
                 ],
             ],

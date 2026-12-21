@@ -48,6 +48,7 @@ final class ProductResource extends JsonResource
                 'id' => $product->category->id,
                 'name' => $product->category->name,
                 'slug' => $product->category->slug,
+                'path' => $product->category->canonicalPath(),
             ],
             'images' => $images->all(),
             'capabilities' => $product->capabilities->pluck('capability')->values()->all(),
