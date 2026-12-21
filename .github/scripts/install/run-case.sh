@@ -198,6 +198,7 @@ stop_ps_sampler() {
 # runner VM gets it from apt; the SELinux VMs keep their cloud image as it is and use strace only
 # when the image has it (otherwise the sampler alone checks them).
 TRACE=()
+TRACE_STATE="off"
 enable_exec_trace() {
   if [[ "$TARGET" == "host" ]] && ! command -v strace > /dev/null 2>&1; then
     { sudo apt-get update -q && sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -q --no-install-recommends strace; } > /dev/null || true
@@ -205,6 +206,7 @@ enable_exec_trace() {
   if in_target bash -c 'command -v strace' > /dev/null 2>&1; then
     in_target rm -f /var/tmp/exec-trace.log
     TRACE=(strace -f -qq -A --seccomp-bpf -e trace=execve -s 4096 -o /var/tmp/exec-trace.log)
+    TRACE_STATE="on"
     echo "exec trace: on (/var/tmp/exec-trace.log)"
   else
     echo "exec trace: off (no strace on this system)"
@@ -411,3 +413,12 @@ esac
 stop_ps_sampler
 verify
 echo "PASS: $OS $MODE $WEBSERVER ($TARGET)"
+# One public line per passed case (annotations need no sign-in, job logs do): what the password
+# check covered.
+if [[ -n "${GITHUB_ACTIONS:-}" ]]; then
+  covered="exec trace $TRACE_STATE"
+  while IFS= read -r line; do
+    [[ "$line" == "ok: no password"* || "$line" == "ok: no setup link token"* ]] && covered+="; ${line#ok: }"
+  done < "$OUT/verify-output.log"
+  echo "::notice title=$OS $MODE $WEBSERVER ($TARGET)::$covered"
+fi
