@@ -51,15 +51,21 @@ test('forgot password is throttled per IP across addresses', function () {
 });
 
 test('resending the verification email is throttled per account', function () {
+    // The message carries the remaining seconds: with a running clock the render and the expected
+    // text below can fall on either side of a second boundary (600 vs 599), so the clock stands still.
+    $this->freezeSecond();
     $user = User::factory()->unverified()->create();
 
     foreach (range(1, 3) as $attempt) {
         Livewire::actingAs($user)->test(VerifyEmail::class)->call('resend')->assertHasNoErrors();
     }
+    $seconds = RateLimiter::availableIn('verify-email-resend:'.$user->id);
+    expect($seconds)->toBe(600);
+
     Livewire::actingAs($user)->test(VerifyEmail::class)
         ->call('resend')
         ->assertHasErrors('email')
-        ->assertSee(__('customer.auth.throttle', ['seconds' => RateLimiter::availableIn('verify-email-resend:'.$user->id)]))
+        ->assertSee(__('customer.auth.throttle', ['seconds' => $seconds]))
         ->assertSeeHtml('role="alert"');
 
     Notification::assertSentToTimes($user, VerifyCustomerEmail::class, 3);
