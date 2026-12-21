@@ -3,9 +3,9 @@
 # Run as root after the installer or the manual guide:
 #   verify.sh WEBSERVER [SECRET_FILE [LOG_SECRET_FILE]]
 # SECRET_FILE lists values (one per line) that must never appear in the installer log, its
-# terminal output or the process list samples. LOG_SECRET_FILE lists values the installer shows on
-# the terminal by design (setup link tokens) and that must never reach the installer log or the
-# process list.
+# terminal output, the process list samples or the exec trace. LOG_SECRET_FILE lists values the
+# installer shows on the terminal by design (setup link tokens) and that must never reach the
+# installer log, the process list samples or the exec trace.
 
 set -Eeuo pipefail
 
@@ -15,8 +15,9 @@ LOG_SECRETS="${3:-}"
 DOMAIN="${DOMAIN:-store.example}"
 APP_DIR="${AGOVENA_APP_DIR:-/var/www/agovena}"
 # The probe runs as the agovena user, which cannot read the checkout (for example /home/runner).
+SCRIPT_DIR="$(dirname -- "$(readlink -f -- "$0")")"
 PROBE=/var/tmp/agovena-app-probe.php
-install -m 0644 "$(dirname -- "$(readlink -f -- "$0")")/app-probe.php" "$PROBE"
+install -m 0644 "$SCRIPT_DIR/app-probe.php" "$PROBE"
 
 fail() {
   printf 'VERIFY FAILED: %s\n' "$*" >&2
@@ -100,34 +101,39 @@ if command -v getenforce > /dev/null 2>&1; then
   fi
 fi
 
+# count_lines PATTERN FILE: the number of lines of FILE that match PATTERN (basic regex), 0 when
+# FILE is missing.
+count_lines() {
+  local count
+  count="$(grep -c -- "$1" "$2" 2> /dev/null)" || true
+  printf '%s' "${count:-0}"
+}
+
+# scan_secrets WHAT SECRET_FILE FILE...: fails when a value of SECRET_FILE appears in a FILE, and
+# shows each matching line with the value replaced by *** (secret-scan.sh).
+scan_secrets() {
+  local what="$1" secrets="$2" report status=0 line files=""
+  shift 2
+  report="$(bash "$SCRIPT_DIR/secret-scan.sh" "$secrets" "$@")" || status=$?
+  (( status == 0 )) && return 0
+  printf '%s\n' "$report" >&2
+  (( status == 1 )) || fail "could not scan for ${what}s (secret-scan.sh exit $status)"
+  while IFS= read -r line; do
+    [[ "$line" == /*: ]] && files+="${files:+, }${line%:}"
+  done <<< "$report"
+  fail "a $what appears in $files (matching lines above, the $what replaced by ***)"
+}
+
+# The exec trace (run-case.sh, containers) has the arguments of every command the installer or the
+# guide started; the samples also cover services and processes started outside it.
 if [[ -n "$SECRETS" && -f "$SECRETS" ]]; then
-  checked=0
-  while IFS= read -r secret; do
-    [[ -n "$secret" ]] || continue
-    checked=$((checked + 1))
-    for file in /var/log/agovena-install.log /var/tmp/ps-samples.log /var/tmp/install-output.log; do
-      [[ -f "$file" ]] || continue
-      if grep -qF -- "$secret" "$file"; then
-        fail "a password appears in $file"
-      fi
-    done
-  done < "$SECRETS"
-  ok "no password in the installer log, its output or $(wc -l < /var/tmp/ps-samples.log 2> /dev/null || echo 0) sampled process list lines ($checked secrets checked)"
+  scan_secrets password "$SECRETS" /var/log/agovena-install.log /var/tmp/ps-samples.log /var/tmp/exec-trace.log /var/tmp/install-output.log
+  ok "no password in the installer log, its output, $(count_lines . /var/tmp/ps-samples.log) sampled process list lines or $(count_lines 'execve(' /var/tmp/exec-trace.log) traced commands ($(count_lines . "$SECRETS") secrets checked)"
 fi
 
 if [[ -n "$LOG_SECRETS" && -f "$LOG_SECRETS" ]]; then
-  checked=0
-  while IFS= read -r secret; do
-    [[ -n "$secret" ]] || continue
-    checked=$((checked + 1))
-    for file in /var/log/agovena-install.log /var/tmp/ps-samples.log; do
-      [[ -f "$file" ]] || continue
-      if grep -qF -- "$secret" "$file"; then
-        fail "a setup link token appears in $file"
-      fi
-    done
-  done < "$LOG_SECRETS"
-  ok "no setup link token in the installer log or the process list samples ($checked tokens checked)"
+  scan_secrets "setup link token" "$LOG_SECRETS" /var/log/agovena-install.log /var/tmp/ps-samples.log /var/tmp/exec-trace.log
+  ok "no setup link token in the installer log, the process list samples or the exec trace ($(count_lines . "$LOG_SECRETS") tokens checked)"
 fi
 
 if [[ -f /var/log/agovena-install.log ]]; then

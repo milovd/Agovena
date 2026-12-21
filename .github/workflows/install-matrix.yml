@@ -13,7 +13,8 @@ name: Install matrix
 # real services, firewall rules in the container's own network namespace), installs Agovena and
 # runs .github/scripts/install/verify.sh: HTTP 200 on the storefront and /admin/login, no FAIL in
 # agovena:doctor, the running queue worker processes a job, the scheduler timer writes a heartbeat,
-# file ownership, and no password in the installer log or the sampled process list. The installer
+# file ownership, and no password in the installer log, the sampled process list or (containers)
+# the exec trace of every command the installer or the guide starts. The installer
 # runs twice per case to prove it is repeatable. Ubuntu 24.04 also runs on the runner VM itself,
 # and Rocky Linux 9 and AlmaLinux 9 also run in a QEMU VM of their cloud image with SELinux
 # enforcing (containers run without SELinux).

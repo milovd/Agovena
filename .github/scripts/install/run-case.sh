@@ -14,6 +14,7 @@
 #       signs in to /admin; run three times: new install, unfinished install, installed store) or
 #       manual (the code blocks of scripts/install/installation.md for OS and WEBSERVER)
 # DIST: directory with the release archive, its SBOM and checksum.txt (default ./dist)
+# PS_SAMPLE_INTERVAL: seconds between two process list samples (default 0.05)
 
 set -Eeuo pipefail
 
@@ -32,8 +33,12 @@ mkdir -p "$OUT"
 # A step that waits for input (a package asking a question) is stopped after STEP_LIMIT, so the job
 # still collects diagnostics instead of running into the job timeout. timeout exits with 124.
 STEP_LIMIT="${STEP_LIMIT:-25m}"
-# Throwaway credentials for this test system only.
+# Throwaway credentials for this test system only. They are listed in secrets.txt from the start,
+# so annotate.py masks them in published log lines even when the case fails before verify.
 OWNER_PASSWORD="Ci-$(od -An -tx1 -N12 /dev/urandom | tr -d ' \n')!x"
+(umask 077 && printf '%s\n' "$OWNER_PASSWORD" > "$OUT/secrets.txt")
+PS_SAMPLE_INTERVAL="${PS_SAMPLE_INTERVAL:-0.05}"
+[[ "$PS_SAMPLE_INTERVAL" =~ ^[0-9]+(\.[0-9]+)?$ ]] || { echo "PS_SAMPLE_INTERVAL must be a number of seconds" >&2; exit 2; }
 
 case "$OS" in
   ubuntu-22.04) IMAGE="ubuntu:22.04"; FAMILY="debian" ;;
@@ -117,12 +122,13 @@ start_container() {
     # pam_rootok: in these containers PAM cannot read the root account (pam_unix fails with
     # "could not obtain user info (root)"), so sudo refuses even root. On a real server root may
     # always use sudo; the SELinux VM cases prove that path with the unchanged PAM setup.
-    packages="RUN dnf -y install systemd sudo procps-ng findutils util-linux hostname && dnf clean all && pwconv && sed -i '1a account sufficient pam_rootok.so' /etc/pam.d/sudo"
+    packages="RUN dnf -y install systemd sudo procps-ng findutils util-linux hostname strace && dnf clean all && pwconv && sed -i '1a account sufficient pam_rootok.so' /etc/pam.d/sudo"
   else
     # tzdata: a real server has it; installed later it would stop apt with a timezone question.
-    packages="RUN apt-get update && apt-get install -y --no-install-recommends systemd systemd-sysv dbus sudo procps tzdata && apt-get clean && rm -rf /var/lib/apt/lists/*"
+    packages="RUN apt-get update && apt-get install -y --no-install-recommends systemd systemd-sysv dbus sudo procps tzdata strace && apt-get clean && rm -rf /var/lib/apt/lists/*"
   fi
-  # A minimal system with systemd as PID 1. Everything else comes from the steps under test.
+  # A minimal system with systemd as PID 1 (plus strace for the exec trace). Everything else comes
+  # from the steps under test.
   docker build -q -t "agovena-os-$OS" - > /dev/null <<EOF
 FROM $IMAGE
 ENV container=docker DEBIAN_FRONTEND=noninteractive
@@ -160,14 +166,48 @@ prepare_host() {
   sudo ln -sfn "$DIST" /ci/dist
 }
 
+# The process list sampler runs from the start of the installation until verify, on the whole
+# system (services and processes started outside the installer too). Its loop writes its PID, so
+# stop_ps_sampler can end it before verify.sh runs its own checks.
+SAMPLER_LOOP="echo \$\$ > /var/tmp/ps-sampler.pid; while :; do ps -eo args >> /var/tmp/ps-samples.log; sleep $PS_SAMPLE_INTERVAL; done"
 start_ps_sampler() {
-  # Samples the process list during the installation; verify.sh checks no password shows up.
   if [[ "$TARGET" == "container" ]]; then
-    docker exec -d "$CONTAINER" bash -c 'while :; do ps -eo args >> /var/tmp/ps-samples.log; sleep 0.2; done'
+    docker exec -d "$CONTAINER" bash -c "$SAMPLER_LOOP"
   elif [[ "$TARGET" == "vm" ]]; then
-    ssh_vm 'nohup bash -c "while :; do ps -eo args >> /var/tmp/ps-samples.log; sleep 0.2; done" > /dev/null 2>&1 &'
+    ssh_vm "nohup bash -c '$SAMPLER_LOOP' > /dev/null 2>&1 &"
   else
-    sudo bash -c 'nohup bash -c "while :; do ps -eo args >> /var/tmp/ps-samples.log; sleep 0.2; done" > /dev/null 2>&1 &'
+    sudo bash -c "nohup bash -c '$SAMPLER_LOOP' > /dev/null 2>&1 &"
+  fi
+  echo "process list sampler: every ${PS_SAMPLE_INTERVAL}s"
+}
+
+stop_ps_sampler() {
+  # shellcheck disable=SC2016 # expands on the test system
+  in_target bash -c '
+    pid="$(cat /var/tmp/ps-sampler.pid 2> /dev/null || true)"
+    [[ -n "$pid" ]] || exit 0
+    kill "$pid" 2> /dev/null || exit 0
+    while kill -0 "$pid" 2> /dev/null; do sleep 0.05; done
+    echo "process list sampler stopped after $(wc -l < /var/tmp/ps-samples.log) lines"
+  '
+}
+
+# Exec trace: the installer and the guide run under strace, which records the arguments of every
+# command they start (no sampling gaps; environment values are not recorded). verify.sh fails when
+# a password or setup link token is among them. Containers have strace in their image and the
+# runner VM gets it from apt; the SELinux VMs keep their cloud image as it is and use strace only
+# when the image has it (otherwise the sampler alone checks them).
+TRACE=()
+enable_exec_trace() {
+  if [[ "$TARGET" == "host" ]] && ! command -v strace > /dev/null 2>&1; then
+    { sudo apt-get update -q && sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -q --no-install-recommends strace; } > /dev/null || true
+  fi
+  if in_target bash -c 'command -v strace' > /dev/null 2>&1; then
+    in_target rm -f /var/tmp/exec-trace.log
+    TRACE=(strace -f -qq -A --seccomp-bpf -e trace=execve -s 4096 -o /var/tmp/exec-trace.log)
+    echo "exec trace: on (/var/tmp/exec-trace.log)"
+  else
+    echo "exec trace: off (no strace on this system)"
   fi
 }
 
@@ -182,11 +222,11 @@ run_installer() {
 
   echo "==> installer, first run"
   set_target_env "AGOVENA_ADMIN_PASSWORD=$OWNER_PASSWORD"
-  in_target timeout "$STEP_LIMIT" bash "$CI_ROOT/scripts/install/install.sh" "${args[@]}" 2>&1 | tee "$OUT/install-output.log"
+  in_target timeout "$STEP_LIMIT" "${TRACE[@]}" bash "$CI_ROOT/scripts/install/install.sh" "${args[@]}" 2>&1 | tee "$OUT/install-output.log"
 
   echo "==> installer, second run on the installed store (must change nothing and pass)"
   set_target_env
-  in_target timeout "$STEP_LIMIT" bash "$CI_ROOT/scripts/install/install.sh" "${args[@]}" 2>&1 | tee -a "$OUT/install-output.log"
+  in_target timeout "$STEP_LIMIT" "${TRACE[@]}" bash "$CI_ROOT/scripts/install/install.sh" "${args[@]}" 2>&1 | tee -a "$OUT/install-output.log"
   grep -q 'already installed' "$OUT/install-output.log" || { echo "second run did not detect the installed store" >&2; exit 1; }
   copy_to_target "$OUT/install-output.log" /var/tmp/install-output.log
 }
@@ -241,7 +281,7 @@ run_interactive() {
     sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -q --no-install-recommends expect > /dev/null
   fi
   local -a args=(--archive "/ci/dist/$archive" --checksums /ci/dist/checksum.txt)
-  tty_command bash "$CI_ROOT/scripts/install/install.sh" "${args[@]}"
+  tty_command "${TRACE[@]}" bash "$CI_ROOT/scripts/install/install.sh" "${args[@]}"
   export ANSWER_DOMAIN=store.example ANSWER_WEBSERVER="$WEBSERVER" ANSWER_FIREWALL=yes
 
   echo "==> installer in a terminal, first run (server questions only, ends with a setup link)"
@@ -308,7 +348,7 @@ run_manual() {
     > "$OUT/manual.sh"
   copy_to_target "$OUT/manual.sh" /var/tmp/manual.sh
   set_target_env "CI_OWNER_PASSWORD=$OWNER_PASSWORD"
-  in_target timeout "$STEP_LIMIT" bash /var/tmp/manual.sh 2>&1 | tee "$OUT/manual-output.log"
+  in_target timeout "$STEP_LIMIT" "${TRACE[@]}" bash /var/tmp/manual.sh 2>&1 | tee "$OUT/manual-output.log"
 }
 
 verify() {
@@ -316,7 +356,7 @@ verify() {
   set_target_env
   local db_password
   db_password="$(in_target sed -n 's/^DB_PASSWORD=//p' /var/www/agovena/.env | tr -d "'\"")"
-  printf '%s\n%s\n' "$OWNER_PASSWORD" "$db_password" > "$OUT/secrets.txt"
+  (umask 077 && printf '%s\n%s\n' "$OWNER_PASSWORD" "$db_password" > "$OUT/secrets.txt")
   copy_to_target "$OUT/secrets.txt" /var/tmp/secrets.txt
   local -a extra=()
   if [[ -f "$OUT/terminal-secrets.txt" ]]; then
@@ -340,7 +380,7 @@ diagnose() {
     echo "### web server error logs"
     in_target bash -c 'tail -n 30 /var/log/nginx/error.log /var/log/apache2/error.log /var/log/httpd/error_log /var/log/php*-fpm.log /var/log/php-fpm/error.log 2>/dev/null'
   } > "$OUT/diagnostics.log" 2>&1
-  python3 "$REPO/.github/scripts/install/annotate.py" "$OS $MODE $WEBSERVER" \
+  python3 "$REPO/.github/scripts/install/annotate.py" --mask "$OUT/secrets.txt" --mask "$OUT/terminal-secrets.txt" "$OS $MODE $WEBSERVER" \
     "$OUT"/interactive-checks.log "$OUT"/install-output.log "$OUT"/install-run*.log "$OUT"/wizard-walk.log \
     "$OUT"/manual-output.log "$OUT"/verify-output.log "$OUT"/diagnostics.log
 }
@@ -361,11 +401,13 @@ case "$TARGET" in
   *) echo "unknown target $TARGET" >&2; exit 2 ;;
 esac
 start_ps_sampler
+enable_exec_trace
 case "$MODE" in
   installer) run_installer ;;
   interactive) run_interactive ;;
   manual) run_manual ;;
   *) echo "unknown mode $MODE" >&2; exit 2 ;;
 esac
+stop_ps_sampler
 verify
 echo "PASS: $OS $MODE $WEBSERVER ($TARGET)"
