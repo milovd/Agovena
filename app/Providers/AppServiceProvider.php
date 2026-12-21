@@ -109,7 +109,8 @@ class AppServiceProvider extends ServiceProvider
         });
 
         RateLimiter::for('checkout', function (Request $request) {
-            return Limit::perMinute(10)->by((string) ($request->user()?->id ?: $request->ip()));
+            return Limit::perMinute(max(1, (int) config('agovena.security.checkout_page_limit_per_minute', 10)))
+                ->by((string) ($request->user()?->id ?: $request->ip()));
         });
 
         RateLimiter::for('oauth', function (Request $request) {

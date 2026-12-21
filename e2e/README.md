@@ -15,7 +15,7 @@ The Admin specs change shared state (settings, orders), so CI runs them in their
 
 ## Running the Admin specs locally
 
-Use an install that is not your working database, because `e2e/prepare.php` creates fixtures and rotates the E2E credentials.
+Use an install that is not your working database, because `e2e/prepare.php` creates fixtures and rotates the E2E credentials. Playwright's own web server sets `AGOVENA_CHECKOUT_PAGE_LIMIT_PER_MINUTE=120` so sequential tests from localhost do not exhaust the normal 10-page/minute guest limit. The order-attempt limit is unchanged. With `E2E_NO_SERVER=1`, set the page limit on the external server yourself before starting it (or in that test install's `.env`).
 
 ```bash
 php e2e/prepare.php                         # fixtures and credentials (run again before every rerun)

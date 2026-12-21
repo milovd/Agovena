@@ -147,6 +147,7 @@ return [
         // Order attempts per IP address per hour at checkout, across sessions. Raise it when many
         // customers share one address (offices, schools, mobile carriers).
         'checkout_ip_limit_per_hour' => (int) env('AGOVENA_CHECKOUT_IP_LIMIT_PER_HOUR', 60),
+        'checkout_page_limit_per_minute' => (int) env('AGOVENA_CHECKOUT_PAGE_LIMIT_PER_MINUTE', 10),
         /*
          * Limits per client address across all email addresses (after TRUSTED_PROXIES; an IPv6
          * /64 counts as one address), next to the limits per email and address. They stop one
