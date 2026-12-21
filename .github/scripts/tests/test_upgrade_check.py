@@ -239,6 +239,41 @@ class TokenExpiryTest(unittest.TestCase):
         self.assertIn("changed its date", self.problems({7: "2027-03-17 23:59:59", 8: "2027-03-17 23:59:59"}, "after")[0])
 
 
+
+class CategoryPagesTest(unittest.TestCase):
+    """The probe opens category pages: flat URLs before v0.1.1, full paths plus a 301 from the flat URL after."""
+
+    def setUp(self) -> None:
+        self.con = sqlite3.connect(":memory:")
+
+    def tearDown(self) -> None:
+        self.con.close()
+
+    def test_a_store_before_nested_urls_probes_flat_urls(self) -> None:
+        self.con.executescript("""
+            create table categories (id integer primary key, parent_id integer, slug text, is_active integer);
+            insert into categories values (1, null, 'hosting', 1), (2, 1, 'games', 1), (3, null, 'hidden', 0);
+        """)
+        self.assertEqual(check._category_pages(self.con), [
+            ("/categories/hosting", 200, None),
+            ("/categories/games", 200, None),
+        ])
+
+    def test_a_store_with_nested_urls_probes_paths_and_the_301(self) -> None:
+        self.con.executescript("""
+            create table categories (id integer primary key, parent_id integer, slug text, path text, is_active integer);
+            insert into categories values (1, null, 'hosting', 'hosting', 1), (2, 1, 'games', 'hosting/games', 1);
+        """)
+        self.assertEqual(check._category_pages(self.con), [
+            ("/categories/hosting", 200, None),
+            ("/categories/hosting/games", 200, None),
+            ("/categories/games", 301, "/categories/hosting/games"),
+        ])
+
+    def test_a_store_without_categories_has_none(self) -> None:
+        self.assertEqual(check._category_pages(self.con), [])
+
+
 if __name__ == "__main__":
     unittest.main()
 

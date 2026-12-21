@@ -292,6 +292,7 @@ def _lookup(one, con: sqlite3.Connection) -> dict:
         "customer": one("select id from customers where email = 'upgrade-customer@example.test'") or one("select max(id) from customers"),
         "modules": [r[0] for r in con.execute("select module_id from agovena_modules where enabled = 1 order by module_id")],
         "capability_products": _capability_products(con),
+        "category_pages": _category_pages(con),
         "imports": one("select count(*) from sqlite_master where type = 'table' and name = 'source_imports'") == 1,
     }
 
@@ -314,6 +315,34 @@ def _capability_products(con: sqlite3.Connection, limit: int = 12) -> list[str]:
         return [r[0] for r in con.execute(CAPABILITY_PRODUCTS_SQL, (limit,))]
     except sqlite3.OperationalError:
         return []
+
+
+def _category_pages(con: sqlite3.Connection, limit: int = 12) -> list[tuple[str, int, str | None]]:
+    """Category pages to probe as (path, status, expected redirect target).
+
+    Up to v0.1.0 every category lived at /categories/{slug}. From v0.1.1 a category stores its full
+    path (categories.path): the page lives at /categories/{path}, and the flat URL of a subcategory
+    answers with a 301 to it, so links from before the upgrade keep working.
+    """
+    try:
+        names = [r[1] for r in con.execute('pragma table_info("categories")')]
+        if not names:
+            return []
+        has_path = "path" in names
+        rows = con.execute(
+            f"select slug, parent_id, {'path' if has_path else 'null'} from categories"
+            " where is_active = 1 and slug is not null order by parent_id is null desc, id limit ?", (limit,)).fetchall()
+    except sqlite3.OperationalError:
+        return []
+    pages: list[tuple[str, int, str | None]] = []
+    for slug, parent_id, path in rows:
+        if not has_path:
+            pages.append((f"/categories/{slug}", 200, None))
+            continue
+        pages.append((f"/categories/{path or slug}", 200, None))
+        if parent_id is not None and path:
+            pages.append((f"/categories/{slug}", 301, f"/categories/{path}"))
+    return pages
 
 
 def probe(base: str, email: str, password: str, db_path: str, expect_srcset: bool,
@@ -346,6 +375,17 @@ def probe(base: str, email: str, password: str, db_path: str, expect_srcset: boo
         elif ERROR_MARKERS.search(body):
             problems.append(f"anonymous {path}: error page markers")
     lines.append(f"capability products checked: {len(ids['capability_products'])}")
+
+    for path, expected, target in ids["category_pages"]:
+        status, body, location = anon.get(path)
+        lines.append(f"anonymous {path} {status} {location or ''}")
+        if status != expected:
+            problems.append(f"anonymous {path}: HTTP {status}, expected {expected}")
+        elif target is not None and not (location or "").endswith(target):
+            problems.append(f"anonymous {path}: redirects to {location}, expected {target}")
+        elif expected == 200 and ERROR_MARKERS.search(body):
+            problems.append(f"anonymous {path}: error page markers")
+    lines.append(f"category pages checked: {len(ids['category_pages'])}")
 
     staff = Browser(base)
     try:
