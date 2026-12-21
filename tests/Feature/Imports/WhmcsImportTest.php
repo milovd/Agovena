@@ -290,7 +290,7 @@ test('the import keeps history and amounts exact and starts nothing', function (
     expect($usd->currency)->toBe('USD')
         ->and($usd->total_amount)->toBe(4200)
         ->and($usdPayment->status)->toBe(PaymentStatus::PartiallyRefunded)
-        ->and(Refund::query()->where('payment_id', $usdPayment->id)->sum('amount'))->toBe(1000);
+        ->and((int) Refund::query()->where('payment_id', $usdPayment->id)->sum('amount'))->toBe(1000);
     $refunded = Invoice::query()->where('number', '2026-0006')->firstOrFail();
     expect(Payment::query()->where('order_id', $refunded->order_id)->value('status'))->toBe(PaymentStatus::Refunded)
         ->and(Invoice::query()->where('number', '2026-0004')->value('status'))->toBe(InvoiceStatus::Issued)

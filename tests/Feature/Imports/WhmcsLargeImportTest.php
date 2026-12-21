@@ -84,7 +84,7 @@ test('a large WHMCS database imports within time and memory', function () {
             ->and($import->result['entities']['domain']['imported'])->toBe(1000)
             ->and($import->result['entities']['service']['imported'])->toBe(1000)
             ->and($import->result['totals']['failed'])->toBe(0)
-            ->and(Invoice::query()->where('number', 'like', 'L-%')->sum('total_amount'))->toBe(5000 * 605)
+            ->and((int) Invoice::query()->where('number', 'like', 'L-%')->sum('total_amount'))->toBe(5000 * 605)
             ->and(DB::table('payments')->count())->toBeGreaterThanOrEqual(5000)
             ->and($seconds)->toBeLessThan(300.0)
             ->and($memoryGrowth)->toBeLessThan(256.0);

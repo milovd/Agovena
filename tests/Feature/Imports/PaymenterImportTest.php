@@ -242,7 +242,7 @@ test('the import keeps history exact and starts nothing', function () {
     // Tickets with customer and staff messages; balance in the base currency only.
     $ticket = Ticket::query()->where('number', 'PM-T-1')->firstOrFail();
     expect($ticket->messages()->pluck('author_type')->all())->toBe(['customer', 'staff'])
-        ->and(DB::table('customer_credit_entries')->where('reason', 'Imported balance')->sum('amount'))->toBe(1500);
+        ->and((int) DB::table('customer_credit_entries')->where('reason', 'Imported balance')->sum('amount'))->toBe(1500);
 
     // Restricted coupons are switched off.
     expect(DiscountCode::query()->where('code', 'WELCOME10')->value('is_active'))->toBeTruthy()
