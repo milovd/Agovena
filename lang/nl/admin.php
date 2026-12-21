@@ -1427,7 +1427,7 @@ return [
         'parent' => 'Hoofdcategorie',
         'parent_column' => 'Hoofdcategorie',
         'parent_none' => 'Geen (hoogste niveau)',
-        'parent_hint' => 'Optioneel. Slechts één subcategorieniveau. Het adres van een subcategorie bevat de bovenliggende categorie, bijvoorbeeld /categories/kleding/shirts.',
+        'parent_hint' => 'Optioneel. Slechts één subcategorieniveau. Het adres van een subcategorie bevat de hoofdcategorie, bijvoorbeeld /categories/kleding/shirts.',
         'slug_hint' => 'Wijzigen houdt oude links werkend: ze sturen door naar het nieuwe adres.',
         'image_hint' => 'JPEG, PNG, WebP of GIF. Max. 4 MB.',
         'translations' => 'Naam in andere talen',
