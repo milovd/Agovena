@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Api\V1\Admin;
 
 use App\Agovena\Api\AdminListQuery;
 use App\Agovena\Audit\AuditLogger;
+use App\Agovena\Catalog\CategoryHierarchy;
 use App\Agovena\Catalog\DeleteCategory;
 use App\Http\Requests\Api\V1\Admin\CategoryRequest;
 use App\Http\Resources\Api\V1\Admin\AdminCategoryResource;
@@ -14,7 +15,6 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Str;
-use Illuminate\Validation\ValidationException;
 
 final class CategoriesController
 {
@@ -47,10 +47,10 @@ final class CategoriesController
         return new AdminCategoryResource($category->loadCount('products'));
     }
 
-    public function store(CategoryRequest $request, AuditLogger $audit): JsonResponse
+    public function store(CategoryRequest $request, AuditLogger $audit, CategoryHierarchy $hierarchy): JsonResponse
     {
         $data = $request->validated();
-        $this->assertParentIsTopLevel($data['parent_id'] ?? null);
+        $hierarchy->assertParentAllowed(null, isset($data['parent_id']) ? (int) $data['parent_id'] : null);
 
         $category = Category::query()->create([
             'name' => $data['name'],
@@ -65,16 +65,13 @@ final class CategoriesController
         return (new AdminCategoryResource($category->loadCount('products')))->response()->setStatusCode(201);
     }
 
-    public function update(CategoryRequest $request, Category $category, AuditLogger $audit): AdminCategoryResource
+    public function update(CategoryRequest $request, Category $category, AuditLogger $audit, CategoryHierarchy $hierarchy): AdminCategoryResource
     {
         $data = $request->validated();
-        if (array_key_exists('parent_id', $data)) {
-            $this->assertParentIsTopLevel($data['parent_id']);
-            if ($data['parent_id'] !== null && $category->children()->exists()) {
-                throw ValidationException::withMessages([
-                    'parent_id' => [__('admin.categories.validation.one_level')],
-                ]);
-            }
+        $parentId = isset($data['parent_id']) ? (int) $data['parent_id'] : null;
+        // Older data deeper than the limit stays editable as long as its parent does not change.
+        if (array_key_exists('parent_id', $data) && $parentId !== $category->parent_id) {
+            $hierarchy->assertParentAllowed($category, $parentId);
         }
 
         $before = $category->only(['name', 'slug', 'description', 'parent_id', 'is_active']);
@@ -95,19 +92,5 @@ final class CategoriesController
         $audit->log('category.deleted', null, array_merge($snapshot, ['source' => 'api']));
 
         return response()->json(['ok' => true]);
-    }
-
-    private function assertParentIsTopLevel(mixed $parentId): void
-    {
-        if ($parentId === null) {
-            return;
-        }
-
-        $parent = Category::query()->find((int) $parentId);
-        if ($parent?->parent_id !== null) {
-            throw ValidationException::withMessages([
-                'parent_id' => [__('admin.categories.validation.one_level')],
-            ]);
-        }
     }
 }

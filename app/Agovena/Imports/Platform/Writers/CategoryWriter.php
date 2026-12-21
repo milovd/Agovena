@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Agovena\Imports\Platform\Writers;
 
+use App\Agovena\Catalog\CategoryHierarchy;
 use App\Agovena\Imports\Platform\WriteContext;
 use App\Agovena\Imports\Platform\WrittenRecord;
 use App\Agovena\Imports\Sources\SourceRecord;
@@ -16,6 +17,8 @@ use InvalidArgumentException;
 
 /**
  * Categories arrive inactive: the merchant reviews the imported catalog before it is shown.
+ * A source tree deeper than Category::MAX_DEPTH is folded: such a category goes under its
+ * nearest ancestor that leaves room, with a warning in the report.
  */
 final class CategoryWriter implements RecordWriter
 {
@@ -28,8 +31,14 @@ final class CategoryWriter implements RecordWriter
     {
         $name = RecordValues::string($record->data, 'name', 'Category name');
         $parentId = null;
+        $warnings = [];
         if ($context->references->filled($record->data['parent'] ?? null)) {
             [, $parentId] = $context->references->require('category', $record->data['parent']);
+            $allowed = app(CategoryHierarchy::class)->nearestAllowedParent((int) $parentId);
+            if ($allowed !== (int) $parentId) {
+                $parentId = $allowed;
+                $warnings[] = 'category_too_deep';
+            }
         }
 
         $category = Category::query()->create([
@@ -40,7 +49,7 @@ final class CategoryWriter implements RecordWriter
             'is_active' => false,
         ]);
 
-        return new WrittenRecord(Category::class, (int) $category->id);
+        return new WrittenRecord(Category::class, (int) $category->id, warnings: $warnings);
     }
 
     public function rollback(string $modelType, int $modelId, DateTimeInterface $importedAt): void

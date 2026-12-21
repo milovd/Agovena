@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Livewire\Admin\Categories;
 
 use App\Agovena\Admin\AdminRegistrar;
+use App\Agovena\Catalog\CategoryHierarchy;
 use App\Agovena\Catalog\DeleteCategory;
 use App\Agovena\Catalog\DeleteSelectedCategories;
 use App\Agovena\Catalog\SetSelectedCategoryStatus;
@@ -137,7 +138,7 @@ final class Index extends Component
         $this->showForm = true;
     }
 
-    public function save(): void
+    public function save(CategoryHierarchy $hierarchy): void
     {
         if ($this->editingId === null) {
             $this->authorize('categories.create');
@@ -145,8 +146,12 @@ final class Index extends Component
             $this->authorize('categories.update');
         }
 
+        $editing = $this->editingId === null ? null : Category::query()->findOrFail($this->editingId);
         if ($this->slug === '' && $this->name !== '') {
             $this->slug = Str::slug($this->name);
+        } elseif ($this->slug !== $editing?->slug) {
+            // A slug is one segment of the category's address: no slashes, spaces or capitals.
+            $this->slug = Str::slug($this->slug);
         }
 
         $data = $this->validate([
@@ -170,10 +175,12 @@ final class Index extends Component
             'translations.*.name' => ['nullable', 'string', 'max:'.Category::NAME_MAX_LENGTH],
         ]);
 
-        if ($data['parent_id'] !== null) {
-            $parent = Category::query()->find((int) $data['parent_id']);
-            if ($parent?->parent_id !== null) {
-                $this->addError('parent_id', __('admin.categories.validation.one_level'));
+        $parentId = $data['parent_id'] === null ? null : (int) $data['parent_id'];
+        // Older data deeper than the limit stays editable as long as its parent does not change.
+        if ($editing === null || $parentId !== $editing->parent_id) {
+            $parentError = $hierarchy->parentError($editing, $parentId);
+            if ($parentError !== null) {
+                $this->addError('parent_id', $parentError);
 
                 return;
             }
@@ -208,11 +215,12 @@ final class Index extends Component
             'image_path' => $imagePath,
         ];
 
-        if ($this->editingId === null) {
+        if ($editing === null) {
             Category::query()->create($payload);
             session()->flash('status', __('admin.categories.flash.created'));
         } else {
-            Category::query()->whereKey($this->editingId)->update($payload);
+            // Through the model, so the address of the category and its subcategories follows.
+            $editing->fill($payload)->save();
             session()->flash('status', __('admin.categories.flash.updated'));
         }
 
@@ -263,17 +271,15 @@ final class Index extends Component
         $this->resetForm();
     }
 
-    public function render(AdminRegistrar $admin): View
+    public function render(AdminRegistrar $admin, CategoryHierarchy $hierarchy): View
     {
         $this->authorize('categories.view');
+        $editing = $this->showForm && $this->editingId !== null ? Category::query()->find($this->editingId) : null;
 
         return view('livewire.admin.categories.index', [
             'categories' => $this->visibleCategories(),
-            'parentOptions' => Category::query()
-                ->whereNull('parent_id')
-                ->when($this->editingId, fn ($q) => $q->whereKeyNot($this->editingId))
-                ->orderBy('name')
-                ->get(['id', 'name']),
+            'parentOptions' => $this->showForm ? $this->parentOptions($hierarchy, $editing) : [],
+            'previewUrl' => $editing?->is_active ? $editing->url() : null,
             'translationLocales' => $this->translationLocales(),
             'confirmingCategory' => $this->confirmingDeleteId
                 ? Category::query()->withCount(['products', 'children'])->find($this->confirmingDeleteId)
@@ -322,6 +328,25 @@ final class Index extends Component
         }
 
         return $query->orderBy('name')->paginate(20);
+    }
+
+    /**
+     * Allowed parents, plus the current parent of older, deeper data so the form keeps showing it.
+     *
+     * @return list<array{id: int, label: string}>
+     */
+    private function parentOptions(CategoryHierarchy $hierarchy, ?Category $editing): array
+    {
+        $options = $hierarchy->parentOptions($editing);
+        $currentParent = $editing?->parent_id;
+        if ($currentParent !== null && ! in_array($currentParent, array_column($options, 'id'), true)) {
+            $parent = Category::query()->find($currentParent, ['id', 'name']);
+            if ($parent !== null) {
+                $options[] = ['id' => (int) $parent->id, 'label' => (string) $parent->name];
+            }
+        }
+
+        return $options;
     }
 
     /** @return array<string, string> Code => label of every store language except the base one. */

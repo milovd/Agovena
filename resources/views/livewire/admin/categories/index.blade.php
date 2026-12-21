@@ -26,8 +26,8 @@
                     <h2 class="ag-section__title">{{ $editingId ? __('admin.categories.edit') : __('admin.categories.new') }}</h2>
                 </div>
                 @if ($editingId)
-                    @if ($is_active && filled($slug))
-                        <a class="ag-btn ag-btn--secondary ag-btn--sm" href="{{ route('storefront.category', $slug) }}" target="_blank" rel="noopener">
+                    @if ($previewUrl !== null)
+                        <a class="ag-btn ag-btn--secondary ag-btn--sm" href="{{ $previewUrl }}" target="_blank" rel="noopener">
                             <x-ag.icon name="eye" :size="16" />
                             {{ __('admin.categories.preview') }}
                         </a>
@@ -48,7 +48,10 @@
                     </div>
                     <div class="ag-field">
                         <label class="ag-field__label" for="category-slug">{{ __('common.slug') }}</label>
-                        <input id="category-slug" class="ag-input" type="text" wire:model="slug">
+                        <input id="category-slug" class="ag-input" type="text" wire:model="slug"@if ($editingId) aria-describedby="category-slug-hint"@endif>
+                        @if ($editingId)
+                            <p id="category-slug-hint" class="ag-field__hint">{{ __('admin.categories.slug_hint') }}</p>
+                        @endif
                         @error('slug') <p class="ag-field__error" role="alert">{{ $message }}</p> @enderror
                     </div>
                     <div class="ag-field ag-grid__span-2">
@@ -79,7 +82,7 @@
                         <select id="category-parent" class="ag-select" wire:model="parent_id">
                             <option value="">{{ __('admin.categories.parent_none') }}</option>
                             @foreach ($parentOptions as $parent)
-                                <option value="{{ $parent->id }}">{{ $parent->name }}</option>
+                                <option value="{{ $parent['id'] }}">{{ $parent['label'] }}</option>
                             @endforeach
                         </select>
                         <p class="ag-field__hint">{{ __('admin.categories.parent_hint') }}</p>

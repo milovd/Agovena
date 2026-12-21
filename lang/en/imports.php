@@ -158,6 +158,7 @@ return [
         'partial_payment_not_imported' => 'The invoice is partly paid; the partial payment is not imported.',
         'adjustment_notes_not_imported' => 'The source corrected this invoice with a credit or debit note; the note is not imported.',
         'attachments_not_imported' => 'Ticket attachments are not imported.',
+        'category_too_deep' => 'The category was nested deeper than this store allows (one subcategory level) and was placed under the nearest category that fits.',
         'draft_invoice_skipped' => 'Draft invoices were never issued and are not imported.',
         'service_module_unavailable' => 'Services need the Provisioning Module; enable it and import again.',
         'service_unmanaged' => 'The service keeps its reference to the server at the provider. This store does not manage imported servers yet; they keep running where they are.',

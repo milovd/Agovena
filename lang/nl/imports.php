@@ -158,6 +158,7 @@ return [
         'partial_payment_not_imported' => 'De factuur is deels betaald; de deelbetaling is niet geïmporteerd.',
         'adjustment_notes_not_imported' => 'De bron corrigeerde deze factuur met een credit- of debetnota; die nota is niet geïmporteerd.',
         'attachments_not_imported' => 'Bijlagen van tickets worden niet geïmporteerd.',
+        'category_too_deep' => 'De categorie zat dieper genest dan deze winkel toelaat (één subcategorieniveau) en is onder de dichtstbijzijnde passende categorie geplaatst.',
         'draft_invoice_skipped' => 'Conceptfacturen zijn nooit uitgegeven en worden niet geïmporteerd.',
         'service_module_unavailable' => 'Services hebben de Provisioning-Module nodig; schakel die in en importeer opnieuw.',
         'service_unmanaged' => 'De service houdt zijn verwijzing naar de server bij de provider. Deze winkel beheert geïmporteerde servers nog niet; ze blijven draaien waar ze staan.',
