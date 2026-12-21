@@ -151,7 +151,8 @@ test('demo seeder populates catalog and refuses production', function () {
 
     $this->get('/')->assertOk()->assertSee($featured->first()->name, false);
     $this->get('/categories/provisioning')->assertOk();
-    $this->get('/categories/game-hosting')->assertOk();
+    $this->get('/categories/provisioning/game-hosting')->assertOk();
+    $this->get('/categories/game-hosting')->assertStatus(301)->assertRedirect(url('/categories/provisioning/game-hosting'));
     $this->get('/about')->assertOk()->assertSee('About', false);
 });
 

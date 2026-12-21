@@ -7,6 +7,7 @@ use App\Agovena\Payments\Gateways\ManualPaymentGateway;
 use App\Agovena\Payments\PaymentGatewayRegistry;
 use App\Agovena\Permissions\SyncRegisteredPermissions;
 use App\Agovena\Settings\SettingsRepository;
+use App\Models\Category;
 use Tests\MultiProcessTestCase;
 use Tests\TestCase;
 use Tests\UpgradeTestCase;
@@ -100,3 +101,19 @@ pest()->beforeEach(function (): void {
 pest()->beforeEach(function (): void {
     registerTestPendingPaymentGateway();
 })->in('Feature', 'Concurrency', 'MultiProcess', 'Upgrade', 'Performance');
+
+/**
+ * A category for the nested-path tests: name from the slug, active, optionally under $parent.
+ *
+ * @param  array<string, mixed>  $attributes
+ */
+function nestedCategory(string $slug, ?Category $parent = null, array $attributes = []): Category
+{
+    return Category::query()->create([
+        'name' => ucfirst(str_replace('-', ' ', $slug)),
+        'slug' => $slug,
+        'parent_id' => $parent?->id,
+        'is_active' => true,
+        ...$attributes,
+    ]);
+}

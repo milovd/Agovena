@@ -37,7 +37,7 @@
             'title' => $spotlightCategory->localizedName(),
             'category' => $spotlightCategory->id,
             'image' => $categoryImage($spotlightCategory),
-            'href' => route('storefront.category', $spotlightCategory->slug),
+            'href' => $spotlightCategory->url(),
         ];
     } else {
         $fallbackItem = $withImage->first(static fn (array $item): bool => $item['image'] !== ($featured['image'] ?? null));

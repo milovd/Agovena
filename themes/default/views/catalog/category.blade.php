@@ -14,7 +14,7 @@
         @endif
     </div>
 
-    <form class="store-toolbar" method="get" action="{{ route('storefront.category', $category->slug) }}">
+    <form class="store-toolbar" method="get" action="{{ $category->url() }}">
         <div class="store-toolbar__search">
             <label class="visually-hidden" for="category-search">{{ __('storefront.catalog.filter_label') }}</label>
             <input id="category-search" class="store-input" type="search" name="q" value="{{ $searchQuery }}" placeholder="{{ __('storefront.catalog.filter_placeholder') }}">

@@ -159,6 +159,8 @@ final class SeedLoadCommand extends Command
             $parentId = (int) DB::table('categories')->insertGetId([
                 'name' => 'Load '.$name,
                 'slug' => $parentSlug,
+                // Raw inserts skip the model events, so the storefront path is written here.
+                'path' => $parentSlug,
                 'description' => 'Synthetic load-test category.',
                 'is_active' => true,
                 'parent_id' => null,
@@ -171,6 +173,7 @@ final class SeedLoadCommand extends Command
                 $leaves[] = (int) DB::table('categories')->insertGetId([
                     'name' => 'Load '.$name.' '.$child,
                     'slug' => $parentSlug.'-'.$child,
+                    'path' => $parentSlug.'/'.$parentSlug.'-'.$child,
                     'description' => 'Synthetic load-test subcategory.',
                     'is_active' => true,
                     'parent_id' => $parentId,

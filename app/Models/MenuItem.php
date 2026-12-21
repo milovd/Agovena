@@ -123,7 +123,7 @@ class MenuItem extends Model
                 ? route('storefront.page', $this->page->slug)
                 : null,
             'category' => $this->category?->is_active
-                ? route('storefront.category', $this->category->slug)
+                ? $this->category->url()
                 : null,
             default => null,
         };

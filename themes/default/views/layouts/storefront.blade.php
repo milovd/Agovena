@@ -14,7 +14,8 @@
             'login', 'register', 'password/*', 'two-factor/*',
         );
         $seoRobots = $seoPrivateSurface ? 'noindex, nofollow' : 'index, follow';
-        $seoPath = request()->getPathInfo();
+        // A page can name its own canonical path (a category passes its full parent path).
+        $seoPath = filled($canonicalPath ?? null) ? (string) $canonicalPath : request()->getPathInfo();
         $seoBaseUrl = rtrim((string) config('app.url', request()->getSchemeAndHttpHost()), '/');
         $seoCanonical = $seoPath === '/' || $seoPath === ''
             ? $seoBaseUrl

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Agovena\Catalog\CategoryPaths;
 use Database\Factories\CategoryFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -13,6 +14,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * @property array<string, array{name: string}>|null $translations Name per extra store language.
+ * @property string|null $path Full storefront path (`parent/child`), kept current by CategoryPaths.
  */
 #[Fillable(['parent_id', 'name', 'translations', 'slug', 'description', 'image_path', 'is_active'])]
 class Category extends Model
@@ -22,6 +24,46 @@ class Category extends Model
 
     /** Longest name the Admin accepts, in the store language and in translations alike. */
     public const NAME_MAX_LENGTH = 255;
+
+    /**
+     * Levels a category tree may have: a category and one level of subcategories, the depth the
+     * Default Theme menu shows. Admin, the API and importers refuse or flatten deeper nesting.
+     */
+    public const MAX_DEPTH = 2;
+
+    protected static function booted(): void
+    {
+        static::saving(function (Category $category): void {
+            if (! $category->exists || $category->isDirty(['slug', 'parent_id']) || blank($category->path)) {
+                $category->path = app(CategoryPaths::class)->compute($category);
+            }
+        });
+
+        static::created(function (Category $category): void {
+            app(CategoryPaths::class)->created($category);
+        });
+
+        // Fired before the original values are synced, so getOriginal() still holds the old path.
+        static::updated(function (Category $category): void {
+            if ($category->wasChanged('path')) {
+                $old = $category->getOriginal('path');
+                $oldSlug = $category->getOriginal('slug');
+                app(CategoryPaths::class)->moved($category, is_string($old) ? $old : null, is_string($oldSlug) ? $oldSlug : null);
+            }
+        });
+    }
+
+    /** The storefront path without `/categories/`, e.g. `clothing/shirts`. */
+    public function canonicalPath(): string
+    {
+        return filled($this->path) ? (string) $this->path : app(CategoryPaths::class)->compute($this);
+    }
+
+    /** The category page URL, with the full parent path. */
+    public function url(): string
+    {
+        return route('storefront.category', $this->canonicalPath());
+    }
 
     protected function casts(): array
     {
@@ -79,6 +121,12 @@ class Category extends Model
     public function children(): HasMany
     {
         return $this->hasMany(Category::class, 'parent_id')->orderBy('name');
+    }
+
+    /** @return HasMany<CategoryRedirect, $this> */
+    public function redirects(): HasMany
+    {
+        return $this->hasMany(CategoryRedirect::class);
     }
 
     /** @return HasMany<Product, $this> */

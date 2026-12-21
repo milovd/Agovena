@@ -15,7 +15,7 @@
         <ul class="store-category-grid store-category-grid--page" role="list">
             @foreach ($categories as $category)
                 <li>
-                    <a class="store-category-card" href="{{ route('storefront.category', $category->slug) }}">
+                    <a class="store-category-card" href="{{ $category->url() }}">
                         <span class="store-category-card__media" aria-hidden="true">
                             @php $categoryImageUrl = \App\Agovena\Media\PublicMedia::url($category->image_path); @endphp
                             @if ($categoryImageUrl)
@@ -38,7 +38,7 @@
                         <ul class="store-category-card__children" role="list">
                             @foreach ($category->children as $child)
                                 <li>
-                                    <a href="{{ route('storefront.category', $child->slug) }}">{{ $child->localizedName() }}</a>
+                                    <a href="{{ $child->url() }}">{{ $child->localizedName() }}</a>
                                 </li>
                             @endforeach
                         </ul>

@@ -29,7 +29,7 @@
             @foreach ($discoveryCategories as $category)
                 <div class="store-drawer__category-group">
                     <div class="store-drawer__category-row" :class="{ 'is-open': mobileCategoryOpen === {{ $category->id }} }">
-                        <a class="store-drawer__category-root" href="{{ route('storefront.category', $category->slug) }}" @click="closeDrawerOnNavigate">
+                        <a class="store-drawer__category-root" href="{{ $category->url() }}" @click="closeDrawerOnNavigate">
                             <span class="store-cats__thumb" aria-hidden="true">
                                 @php $categoryImageUrl = \App\Agovena\Media\PublicMedia::url($category->image_path); @endphp
                                 @if ($categoryImageUrl)
@@ -68,7 +68,7 @@
                             aria-label="{{ $category->localizedName() }}"
                         >
                             @foreach ($category->children as $child)
-                                <a href="{{ route('storefront.category', $child->slug) }}" @click="closeDrawerOnNavigate">{{ $child->localizedName() }}</a>
+                                <a href="{{ $child->url() }}" @click="closeDrawerOnNavigate">{{ $child->localizedName() }}</a>
                             @endforeach
                         </div>
                     @endif

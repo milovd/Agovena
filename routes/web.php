@@ -137,7 +137,9 @@ Route::get('/search/suggest', SearchSuggestController::class)
 Route::get('/products/{slug}', ProductShow::class)->name('storefront.product');
 Route::get('/products/{slug}/configure', ProductConfigure::class)->name('storefront.product.configure');
 Route::get('/categories', StorefrontCategoriesIndex::class)->name('storefront.categories');
-Route::get('/categories/{slug}', CategoryShow::class)->name('storefront.category');
+// {slug} holds the full category path (`parent/child`); the name stays `slug` so existing
+// route('storefront.category', ['slug' => ...]) calls keep working. Older paths answer with a 301.
+Route::get('/categories/{slug}', CategoryShow::class)->where('slug', '.+')->name('storefront.category');
 Route::get('/cart', CartPage::class)->name('storefront.cart');
 Route::get('/checkout', CheckoutPage::class)
     ->middleware(['abuse', 'throttle:checkout'])

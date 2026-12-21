@@ -84,8 +84,8 @@ test('the product configuration breadcrumb is the full trail with every parent c
         ->and(array_column($trail, 'href'))->toBe([
             route('storefront.home'),
             route('storefront.category', 'departments'),
-            route('storefront.category', 'computing'),
-            route('storefront.category', 'servers'),
+            route('storefront.category', 'departments/computing'),
+            route('storefront.category', 'departments/computing/servers'),
             route('storefront.product', 'trail-server'),
             null,
         ]);
@@ -119,7 +119,7 @@ test('a product without a category keeps a short trail and still reaches the con
 test('the category page lists its parent categories before the category itself', function (): void {
     nestedCategoryProduct();
 
-    $trail = storefrontTrail($this->get(route('storefront.category', 'servers'))->assertOk()->getContent());
+    $trail = storefrontTrail($this->get(route('storefront.category', 'departments/computing/servers'))->assertOk()->getContent());
 
     expect(array_column($trail, 'label'))->toBe([__('storefront.nav.home'), 'Departments', 'Computing', 'Servers'])
         ->and(end($trail)['href'])->toBeNull();

@@ -21,7 +21,7 @@
         $isCurrent = ($categoryIsCurrent ?? false) && $index === array_key_last($chain);
         $items[] = [
             'label' => $node->localizedName(),
-            'url' => $isCurrent ? null : route('storefront.category', $node->slug),
+            'url' => $isCurrent ? null : $node->url(),
         ];
     }
     foreach ($trail ?? [] as $item) {

@@ -33,7 +33,7 @@
                         @mouseenter="setActiveCategory({{ $category->id }})"
                         :class="categoryClass({{ $category->id }}, {{ $loop->first ? 'true' : 'false' }})"
                     >
-                        <a class="store-cats__root" href="{{ route('storefront.category', $category->slug) }}">
+                        <a class="store-cats__root" href="{{ $category->url() }}">
                             <span class="store-cats__thumb" aria-hidden="true">
                                 @php $categoryImageUrl = \App\Agovena\Media\PublicMedia::url($category->image_path); @endphp
                                 @if ($categoryImageUrl)
@@ -56,12 +56,12 @@
                         x-cloak
                     >
                         <p class="store-cats__subhead">{{ $category->localizedName() }}</p>
-                        <a class="store-cats__all" href="{{ route('storefront.category', $category->slug) }}"><span @previewKey('storefront.nav.shop_all', ['name' => $category->localizedName()])>{{ __('storefront.nav.shop_all', ['name' => $category->localizedName()]) }}</span></a>
+                        <a class="store-cats__all" href="{{ $category->url() }}"><span @previewKey('storefront.nav.shop_all', ['name' => $category->localizedName()])>{{ __('storefront.nav.shop_all', ['name' => $category->localizedName()]) }}</span></a>
                         @if ($category->children->isNotEmpty())
                             <ul class="store-cats__children" role="list">
                                 @foreach ($category->children as $child)
                                     <li>
-                                        <a href="{{ route('storefront.category', $child->slug) }}">{{ $child->localizedName() }}</a>
+                                        <a href="{{ $child->url() }}">{{ $child->localizedName() }}</a>
                                     </li>
                                 @endforeach
                             </ul>

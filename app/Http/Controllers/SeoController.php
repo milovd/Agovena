@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Models\Category;
 use Illuminate\Http\Response;
 
 final class SeoController
@@ -26,6 +27,14 @@ final class SeoController
     public function sitemap(): Response
     {
         $urls = [route('storefront.home'), route('storefront.categories')];
+        // Every active category with its full path, from the stored path: one query for all.
+        Category::query()
+            ->where('is_active', true)
+            ->orderBy('id')
+            ->get(['id', 'parent_id', 'slug', 'path'])
+            ->each(function (Category $category) use (&$urls): void {
+                $urls[] = $category->url();
+            });
         $xml = '<?xml version="1.0" encoding="UTF-8"?>';
         $xml .= '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">';
         foreach ($urls as $url) {

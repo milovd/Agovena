@@ -15,7 +15,7 @@
     <ul class="store-promo-tiles" role="list">
         @foreach ($categories->take(4) as $index => $category)
             <li>
-                <a class="store-promo-tile store-promo-tile--{{ $tileTone[$index % 4] }}" href="{{ route('storefront.category', $category->slug) }}">
+                <a class="store-promo-tile store-promo-tile--{{ $tileTone[$index % 4] }}" href="{{ $category->url() }}">
                     <span class="store-promo-tile__copy">
                         <span class="store-promo-tile__name">{{ $category->localizedName() }}</span>
                         @php $tileCount = (int) $category->products_count; @endphp
