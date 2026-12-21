@@ -114,7 +114,7 @@ AGOVENA_PACKAGES_MONOREPO_URL=https://github.com/milovd/optional-packages
 
 `config/agovena.php` `version` is the only Core version. Each Module and Extension declares the Core versions it runs on in the `agovena` field of its manifest.
 
-- While Core is `0.x`, a patch release (`0.0.1` → `0.0.2`) must not break packages; a minor release (`0.0.x` → `0.1.0`) may. Packages therefore declare a range such as `>=0.0.1 <0.1.0`, not `^0.0.1` (which Composer reads as `>=0.0.1 <0.0.2` and would disable every package on the next patch release). `make:agovena-*` scaffolding writes this range for the current Core.
+- While Core is `0.x`, a patch release (`0.0.1` → `0.0.2`) must not break packages; a minor release (`0.0.x` → `0.1.0`) may. Packages therefore declare a range up to the next minor release, such as `>=0.1.0 <0.2.0`. Avoid a caret on a `0.0.x` version: Composer reads `^0.0.1` as `>=0.0.1 <0.0.2`, which would disable every package on the next patch release. `make:agovena-*` scaffolding writes this range for the current Core. When a minor release ships, every first-party package that still runs on it widens its range in the optional-packages release that comes first (v0.1.0: `>=0.0.1 <0.2.0`); packages that keep a `<0.1.0` range stop running on Core 0.1.0 until they are updated.
 - Bump a package's `version` whenever its shipped files change, so installs see the update.
 - When Core stops supporting older first-party package releases, set `agovena.packages.minimum_versions` (for example `'events' => '1.1.0'`). Older installs cannot be installed or enabled, stay enabled but are not booted, and show an Update action.
 

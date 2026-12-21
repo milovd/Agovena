@@ -14,7 +14,8 @@ use Composer\Semver\VersionParser;
  * Two rules apply:
  *  1. The package's "agovena" constraint must accept the Core version. While Core
  *     is 0.x, a minor release (0.1.0, 0.2.0) may change the package API and a patch
- *     release (0.0.2) must not, so packages declare ">=0.0.1 <0.1.0" style ranges.
+ *     release (0.0.2) must not, so packages declare ranges up to the next minor
+ *     release (">=0.1.0 <0.2.0").
  *     A package that ran on an older Core keeps running on newer patch releases.
  *  2. Core may require a minimum version of a package it knows about
  *     (agovena.packages.minimum_versions), for example before removing something

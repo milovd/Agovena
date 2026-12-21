@@ -6,7 +6,7 @@ return [
     /*
      * Platform version for Extension/Module compatibility constraints.
      */
-    'version' => '0.0.4',
+    'version' => '0.1.0',
 
     'admin' => [
         'support_links' => [
@@ -75,15 +75,23 @@ return [
          * 1.1.5 and Provisioning 1.1.6: register their dashboard count, getting
          * started step, subscription services and import target with Core, which no
          * longer reads Module tables itself. Mollie 1.0.3: registers its own sandbox
-         * guard (Core no longer names Mollie credentials).
+         * guard (Core no longer names Mollie credentials). Mollie 1.0.4 and Stripe 1.0.3:
+         * run on the provider SDK majors Core ships (mollie-api-php 4, stripe-php 24).
+         * Paddle 1.0.3 and PayPal 1.0.3: their checkout scripts carry the CSP nonce.
+         * Domains 1.5.0: a domain product made in the Admin keeps its required Domain
+         * name option, so a domain chosen in the search reaches the cart (older
+         * releases ended the checkout with an empty cart).
          */
         'minimum_versions' => [
             'digital-delivery' => '1.1.5',
-            'domains' => '1.1.5',
+            'domains' => '1.5.0',
             'downloads' => '1.1.4',
             'events' => '1.1.3',
-            'mollie' => '1.0.3',
+            'mollie' => '1.0.4',
+            'paddle' => '1.0.3',
+            'paypal' => '1.0.3',
             'provisioning' => '1.1.6',
+            'stripe' => '1.0.3',
         ],
         /*
          * GitHub monorepo distribution (option B). Core installs individual packages
@@ -97,7 +105,7 @@ return [
              * (vX.Y.Z), which Core resolves to a commit and records in the package lock; dev uses
              * the main branch, which agovena:doctor and Admin flag as a moving ref.
              */
-            'default_ref' => env('AGOVENA_PACKAGES_MONOREPO_REF', 'main'),
+            'default_ref' => env('AGOVENA_PACKAGES_MONOREPO_REF', 'v0.1.0'),
             'packages' => [
                 'downloads' => ['kind' => 'module', 'path' => 'modules/downloads'],
                 'digital-delivery' => ['kind' => 'module', 'path' => 'modules/digital-delivery'],
