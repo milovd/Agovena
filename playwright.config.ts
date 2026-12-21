@@ -25,7 +25,7 @@ export default defineConfig({
     projects: [
         {
             name: 'chromium-ci',
-            testMatch: /csp\.spec|livewire-on-demand\.spec|images\.spec|cart\.spec|digital-checkout\.spec|responsive\.spec|storefront-regressions\.spec|account-pages\.spec|configure-layout\.spec|layout-shift\.spec|auth-pages\.spec/,
+            testMatch: /csp\.spec|livewire-on-demand\.spec|images\.spec|cart\.spec|digital-checkout\.spec|responsive\.spec|storefront-regressions\.spec|account-pages\.spec|configure-layout\.spec|layout-shift\.spec|auth-pages\.spec|storefront-nested-categories\.spec/,
             use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } },
         },
         {

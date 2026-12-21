@@ -85,6 +85,17 @@ $e2eCategory = Category::query()->updateOrCreate(
     ],
 );
 
+// A subcategory, for the nested category URL spec: /categories/e2e-products/e2e-accessories.
+Category::query()->updateOrCreate(
+    ['slug' => 'e2e-accessories'],
+    [
+        'name' => 'E2E Accessories',
+        'description' => 'A subcategory used by browser regression tests.',
+        'is_active' => true,
+        'parent_id' => $e2eCategory->id,
+    ],
+);
+
 DB::table('shipping_methods')->updateOrInsert(
     ['code' => 'e2e-standard'],
     [

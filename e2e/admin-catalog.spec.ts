@@ -119,10 +119,12 @@ test('a category is created, renamed, found by search and deleted', async ({ pag
 
     await page.goto('/admin/categories');
     await expect(page.getByRole('heading', { name: 'Categories', level: 1 })).toBeVisible();
-    await expect(page.getByRole('row', { name: /E2E Products/ })).toBeVisible();
+    // Its subcategory E2E Accessories names it in the Parent column, so match the row by its own delete button.
+    const productsRow = page.getByRole('row').filter({ has: page.getByRole('button', { name: 'Delete E2E Products', exact: true }) });
+    await expect(productsRow).toBeVisible();
 
     // A category that still holds products cannot be deleted: the dialog only offers to close.
-    await page.getByRole('row', { name: /E2E Products/ }).getByRole('button', { name: 'Delete E2E Products' }).click();
+    await productsRow.getByRole('button', { name: 'Delete E2E Products', exact: true }).click();
     const blocked = page.getByRole('dialog', { name: 'Delete E2E Products?' });
     await expect(blocked.getByText(/still has 1 product/)).toBeVisible();
     await expect(blocked.getByRole('button', { name: 'Delete', exact: true })).toHaveCount(0);
