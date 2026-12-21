@@ -119,6 +119,8 @@ if ($mode === 'tokens') {
     touch($file);
     chmod($file, 0600);
     file_put_contents($file, json_encode([
+        // From v0.1.0 the previous release already gave open tokens a date; the upgrade leaves this one open.
+        'expiry_migration_ran' => DB::table('migrations')->where('migration', '2026_12_17_000000_give_api_tokens_without_expiry_a_date')->exists(),
         'open' => ['id' => $open->accessToken->id, 'token' => $open->plainTextToken],
         'dated' => [
             'id' => $dated->accessToken->id,

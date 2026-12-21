@@ -238,6 +238,11 @@ class TokenExpiryTest(unittest.TestCase):
         self.assertIn("disappeared", self.problems({8: "2027-01-16 10:00:00"}, "after")[0])
         self.assertIn("changed its date", self.problems({7: "2027-03-17 23:59:59", 8: "2027-03-17 23:59:59"}, "after")[0])
 
+    def test_from_a_release_that_already_dated_open_tokens_the_open_token_stays_open(self) -> None:
+        tokens = {**self.TOKENS, "expiry_migration_ran": True}
+        self.assertEqual(check.token_expiry_problems({7: None, 8: "2027-01-16 10:00:00"}, tokens, "after", self.NOW, 90), [])
+        self.assertIn("should not touch it", check.token_expiry_problems(
+            {7: "2027-03-17 23:59:59", 8: "2027-01-16 10:00:00"}, tokens, "after", self.NOW, 90)[0])
 
 
 class CategoryPagesTest(unittest.TestCase):

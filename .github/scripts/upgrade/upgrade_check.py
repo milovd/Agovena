@@ -454,6 +454,8 @@ def token_expiry_problems(rows: dict[int, str | None], tokens: dict, phase: str,
 
     Before the upgrade the first token has no expiry. From v0.1.0 the upgrade gives such tokens the
     default term counted from the upgrade instead of revoking them; a token that had a date keeps it.
+    A previous release that already ran that migration (v0.1.0 and later) only keeps an open token
+    when the store allows it (AGOVENA_API_TOKEN_MAX_DAYS=0), so the upgrade must leave it open.
     """
     problems: list[str] = []
     open_id, dated_id = int(tokens["open"]["id"]), int(tokens["dated"]["id"])
@@ -472,6 +474,10 @@ def token_expiry_problems(rows: dict[int, str | None], tokens: dict, phase: str,
             problems.append(f"API token without expiry has one before the upgrade: {open_expiry}")
         return problems
 
+    if tokens.get("expiry_migration_ran"):
+        if open_expiry is not None:
+            problems.append(f"API token without expiry got one from an upgrade that should not touch it: {open_expiry}")
+        return problems
     if open_expiry is None:
         problems.append("API token without expiry still has none after the upgrade")
         return problems
