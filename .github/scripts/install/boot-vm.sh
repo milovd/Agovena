@@ -43,8 +43,16 @@ if [[ -e /dev/kvm && ! -w /dev/kvm ]]; then
   sudo chmod 0666 /dev/kvm
 fi
 [[ -w /dev/kvm ]] || { echo "/dev/kvm is not available on this runner" >&2; false; }
-sudo apt-get update -q > /dev/null
-sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -q --no-install-recommends qemu-system-x86 qemu-utils cloud-image-utils > /dev/null
+# A mirror of the runner can be briefly out of sync (apt-get update exits 100); retry before
+# calling the case failed.
+for attempt in 1 2 3; do
+  if sudo apt-get update -q -o Acquire::Retries=3 > /dev/null; then
+    break
+  fi
+  (( attempt < 3 )) || { echo "apt-get update failed three times" >&2; false; }
+  sleep 15
+done
+sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -q -o Acquire::Retries=3 --no-install-recommends qemu-system-x86 qemu-utils cloud-image-utils > /dev/null
 
 echo "==> Image $IMAGE_URL"
 curl -fsSL --retry 3 -o "$VM_DIR/base.qcow2" "$IMAGE_URL"
