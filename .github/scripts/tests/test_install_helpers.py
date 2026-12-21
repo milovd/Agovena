@@ -70,6 +70,15 @@ class InstallerHelpersTest(unittest.TestCase):
         self.assertNotEqual(bash('valid_presets "physical,wholesale"').returncode, 0)
         self.assertNotEqual(bash('valid_list "mollie;rm -rf /"').returncode, 0)
 
+    def test_password_variables_leave_the_environment_of_started_commands(self) -> None:
+        result = bash(
+            'printf "%s|%s|" "$ADMIN_PASSWORD" "$DB_PASSWORD"; env | grep -c "PASSWORD" || true',
+            AGOVENA_ADMIN_PASSWORD="Owner-Pass-1!",
+            AGOVENA_DB_PASSWORD="db-pass-2",
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout.strip(), "Owner-Pass-1!|db-pass-2|0")
+
     def test_password_options_are_refused(self) -> None:
         for option in ("--admin-password", "--db-password", "--password"):
             with self.subTest(option=option):

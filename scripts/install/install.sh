@@ -57,6 +57,10 @@ RELEASE_BASE="${AGOVENA_RELEASE_BASE:-$DEFAULT_RELEASE_BASE}"
 ARCHIVE_FILE="${AGOVENA_ARCHIVE:-}"
 CHECKSUM_FILE="${AGOVENA_CHECKSUMS:-}"
 LOG_FILE="${AGOVENA_INSTALL_LOG:-$LOG_FILE_DEFAULT}"
+# The passwords now live in shell variables only. Removed from the environment, they are not
+# inherited by the commands the installer starts (package managers, PHP as the agovena user), so
+# they never show up in /proc/PID/environ or ps e of those processes.
+unset AGOVENA_DB_PASSWORD AGOVENA_ADMIN_PASSWORD
 INTERACTIVE=1
 ASSUME_YES=0
 # The one-time setup link (web store setup). Shown on the terminal only, never logged.
