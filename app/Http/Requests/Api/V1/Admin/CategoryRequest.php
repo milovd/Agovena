@@ -5,10 +5,23 @@ declare(strict_types=1);
 namespace App\Http\Requests\Api\V1\Admin;
 
 use App\Models\Category;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
 final class CategoryRequest extends AdminApiRequest
 {
+    /**
+     * The slug is stored in its URL form (`Lighting` becomes `lighting`), so the uniqueness rule
+     * checks that form; checking the raw input let a duplicate reach the database.
+     */
+    protected function prepareForValidation(): void
+    {
+        $slug = $this->input('slug');
+        if (is_string($slug) && trim($slug) !== '') {
+            $this->merge(['slug' => Str::slug($slug)]);
+        }
+    }
+
     /** @return array<string, mixed> */
     public function rules(): array
     {

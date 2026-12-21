@@ -54,3 +54,15 @@ test('the API adds a path to categories without changing the existing fields', f
     $this->asToken($token)->patchJson('/api/v1/admin/categories/'.$clothing->id, ['parent_id' => $sale['id']])
         ->assertOk()->assertJsonPath('data.path', 'sale/clothing');
 });
+
+test('the API checks a slug in the form it is stored in', function (): void {
+    $staff = $this->createStaff([], ['categories.view', 'categories.create']);
+    $token = $staff->createToken('Catalog', ['*'])->plainTextToken;
+    $this->asToken($token)->postJson('/api/v1/admin/categories', ['name' => 'Lighting'])->assertCreated();
+
+    // `Lighting` is stored as `lighting`, which is taken: a validation error, not a database error.
+    $this->asToken($token)->postJson('/api/v1/admin/categories', ['name' => 'Other', 'slug' => 'Lighting'])
+        ->assertUnprocessable()->assertJsonValidationErrors(['slug']);
+    $this->asToken($token)->postJson('/api/v1/admin/categories', ['name' => 'Desk lamps', 'slug' => 'Desk Lamps'])
+        ->assertCreated()->assertJsonPath('data.slug', 'desk-lamps')->assertJsonPath('data.path', 'desk-lamps');
+});
